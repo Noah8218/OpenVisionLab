@@ -11,14 +11,14 @@ English | [한국어](README.ko.md)
 
 ## Try it in 3 steps
 
-1. Download the `win-x64` ZIP from [Releases](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.1.0-rc.3). It requires the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0).
+1. Download the `win-x64` ZIP from [Releases](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.2.0). It requires the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0).
 2. Extract the ZIP into a new folder and run `OpenVisionLab.exe`.
 3. Open a public sample in Sample Catalog, then choose Preview or Run.
 
-The published ZIP is `v2.1.0-rc.3`; it predates the source workflow shown here.
-To use that workflow, [build from source](#build-from-source): clone the repository, build the solution, then press F5.
+The ZIP is built from the `v2.2.0` source shown here.
+To change or debug it, [build from source](#build-from-source): clone the repository, build the solution, then press F5.
 
-Current version: `v2.2.0-dev.13` · [Changelog](CHANGELOG.md)
+Current version: `v2.2.0` · [Changelog](CHANGELOG.md)
 
 ## What it does
 
@@ -183,7 +183,7 @@ steps to follow and results to check.
 
 ## Status and limitations
 
-The source is `v2.2.0-dev.13`; the published ZIP is the older `v2.1.0-rc.3` prerelease.
+The source and the published ZIP are both `v2.2.0`.
 LLM/XML assistance is optional and is not part of inspection execution.
 Validate Recipes with representative production images before using them for inspection.
 Check UI changes in the build that contains them; recordings do not verify later changes.

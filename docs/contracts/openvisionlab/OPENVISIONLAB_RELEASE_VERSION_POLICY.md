@@ -22,9 +22,9 @@ product identity from that property. Versions published in this repository use
 plain `X.Y.Z` (Semantic Versioning 2.0.0), and every publication raises the
 version: PATCH for fixes only, MINOR for new features or behavior changes,
 MAJOR for incompatible Recipe, API or file-format changes. Development versions
-`X.Y.Z-dev.N` stay in the private development repository. `2.2.0-dev.13` and
-earlier `-dev`/`-rc` identities were published under the previous scheme and
-remain unchanged; the next publication is `2.2.0`.
+`X.Y.Z-dev.N` stay in the private development repository. `2.2.0` is the first
+plain release; `2.2.0-dev.13` and earlier `-dev`/`-rc` identities were
+published under the previous scheme and remain unchanged.
 
 `AssemblyVersion` and `FileVersion` are separate properties. The current project
 keeps both at `2.2.0.0`; do not infer the product prerelease suffix from assembly

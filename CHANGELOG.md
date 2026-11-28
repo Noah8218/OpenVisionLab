@@ -3,6 +3,14 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
+## [Unreleased]
+
+## [2.2.0] - 2026-11-29
+
+### Changed
+
+- First release with a plain version number. The application, manuals and Recipe behavior are the same as `2.2.0-dev.13` below. The Release adds the `win-x64` framework-dependent ZIP built from this source.
+
 ## 2.2.0-dev.13 - 2026-11-29
 
 - Judge detection results by sequence: an error stops the run, while OK, NG and no-detection results follow each Step's acceptance. After an NG Step, Steps that do not use its output still run and Steps that use it are marked as not run.

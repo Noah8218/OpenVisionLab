@@ -4,8 +4,8 @@
 
 ## Published ZIP
 
-The published prerelease is [v2.1.0-rc.3](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.1.0-rc.3).
-It predates the `v2.2.0-dev.11` source workflow shown in the README.
+The published release is [v2.2.0](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.2.0).
+It is built from the `v2.2.0` source shown in the README.
 Download `OpenVisionLab-win-x64-framework-dependent.zip`, extract it into a
 new folder, and run `OpenVisionLab.exe`. Install the
 [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)
