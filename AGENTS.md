@@ -211,3 +211,12 @@ Before editing:
 Name bitmap/Mat/lease creation and release owners. Dispose temporary copies and unsubscribe events/timers deterministically. UI mutations follow dispatcher affinity. Preserve cancellation, reentry, failure recovery, explicit Preview/Run and pending edits across navigation and shutdown.
 
 Run checks only with isolated test data and an explicit `OPENVISIONLAB_DATA_ROOT`; never use existing user Recipe/CONFIG as a smoke fixture. Preserve dependency manifests, LICENSE, NOTICE and public-sample redistribution rights.
+
+## Version Numbering (user decision 2026-11-29)
+
+- This is the public repository. Everything published here is a release and uses plain `X.Y.Z` (Semantic Versioning 2.0.0) without a pre-release suffix. Development versions (`X.Y.Z-dev.N`) stay in the private development repository and are never pushed here.
+- Raise the version on every publication: PATCH for fixes only, MINOR for new features or behavior changes, MAJOR for incompatible Recipe, API or file-format changes.
+- Version source: `src/OpenVisionLab/OpenVisionLab.csproj` `<Version>` until it moves to `Directory.Build.props`. Change it together with `docs/manual/manual-manifest.json`, `docs/manual/manual-manifest.en.json`, the generated manual headers, `docs/manual/generated/guide-manifest.json` (`applicationVersion` and both manual SHA-256 values), the README version lines (English and Korean) and `CHANGELOG.md`, in one `release: vX.Y.Z` commit.
+- `CHANGELOG.md` follows Keep a Changelog 1.1: newest first, `## [X.Y.Z] - YYYY-MM-DD`, grouped Added, Changed, Fixed, Removed, Security. The README shows one current-version line and states when the downloadable ZIP is older than the source.
+- Tag each publication `vX.Y.Z` and create a GitHub Release with its changes; attach the ZIP when one is built. Commit, push, tag and Release remain separately approved steps.
+- Existing tags and releases such as `v2.1.0-rc.3` stay unchanged. The repository currently shows `2.2.0-dev.13` from the previous scheme; the next publication is `2.2.0`.

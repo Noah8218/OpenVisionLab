@@ -18,8 +18,13 @@ Updated: 2026-11-28
 
 `src/OpenVisionLab/OpenVisionLab.csproj` owns `<Version>`. Shell captions,
 application metadata and the generated integration runtime manifest derive the
-product identity from that property. A `-dev.N` suffix denotes a development
-prerelease; do not present it as a stable-version identity.
+product identity from that property. Versions published in this repository use
+plain `X.Y.Z` (Semantic Versioning 2.0.0), and every publication raises the
+version: PATCH for fixes only, MINOR for new features or behavior changes,
+MAJOR for incompatible Recipe, API or file-format changes. Development versions
+`X.Y.Z-dev.N` stay in the private development repository. `2.2.0-dev.13` and
+earlier `-dev`/`-rc` identities were published under the previous scheme and
+remain unchanged; the next publication is `2.2.0`.
 
 `AssemblyVersion` and `FileVersion` are separate properties. The current project
 keeps both at `2.2.0.0`; do not infer the product prerelease suffix from assembly
