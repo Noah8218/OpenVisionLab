@@ -40,21 +40,21 @@ namespace OpenVisionLab
         [Browsable(true)]
         [PropertyEditor(typeof(WpgSliderEditor))]
         [NumberRange(0, 255, 1, 0)]
-        [CategoryAttribute("Edge"), DescriptionAttribute("픽셀간의 차이이며, 값이 30일시 현재 픽셀과 이전 픽셀의 차이가 30이 차이면 엣지로 결정합니다."), DisplayNameAttribute("Contrast")]
+        [CategoryAttribute("Edge"), DescriptionAttribute("현재 픽셀과 이전 픽셀의 밝기 차이 기준입니다. 값이 30이면 차이가 30에 이른 위치를 Edge로 판단합니다."), DisplayNameAttribute("Contrast")]
         public double CONTRAST { get; set; } = 30;
 
         [PropertyOrder(3)]
         [Browsable(true)]
         [PropertyEditor(typeof(WpgSliderEditor))]
         [NumberRange(1, 50, 1, 0)]
-        [CategoryAttribute("Edge"), DescriptionAttribute("연속성 검사 파라미터이며, 값이 10일시 10개가 연속해서 CONTRAST차이가 나면 엣ㅅ지로 결정합니다."), DisplayNameAttribute("Thickness")]        
+        [CategoryAttribute("Edge"), DescriptionAttribute("연속 조건입니다. 값이 10이면 Contrast 차이가 10픽셀 연속으로 날 때 Edge로 판단합니다."), DisplayNameAttribute("Thickness")]        
         public double THICKNESS { get; set; } = 5;
 
         [PropertyOrder(4)]
         [Browsable(true)]
         [PropertyEditor(typeof(WpgSliderEditor))]
         [NumberRange(1, 100, 1, 0)]
-        [CategoryAttribute("Edge"), DescriptionAttribute("엣지의 간격 파라미터이며, 10개일시 10픽셀마다 엣지를 검출합니다."), DisplayNameAttribute("Sampling step")]
+        [CategoryAttribute("Edge"), DescriptionAttribute("Edge를 찾는 간격입니다. 값이 10이면 10픽셀마다 Edge를 찾습니다."), DisplayNameAttribute("Sampling step")]
         public double SAMPLING_STEP { get; set; } = 10;
 
         [PropertyOrder(0)]
@@ -72,7 +72,7 @@ namespace OpenVisionLab
         [RefreshProperties(RefreshProperties.All)]
         [PropertyOrder(2)]
         [Browsable(true)]
-        [CategoryAttribute("Scan Line"), DescriptionAttribute("True시 지정한 각도로 스캔 라인을 생성합니다."), DisplayNameAttribute("Use scan angle")]
+        [CategoryAttribute("Scan Line"), DescriptionAttribute("켜면 지정한 각도로 스캔 라인을 만듭니다."), DisplayNameAttribute("Use scan angle")]
         public bool USE_MANUAL_ANGLE { get; set; }
 
         [PropertyOrder(3)]
@@ -84,7 +84,7 @@ namespace OpenVisionLab
 
         [PropertyOrder(0)]
         [Browsable(true)]
-        [CategoryAttribute("Fit Line"), DescriptionAttribute("사용시 Fitting Line에 길이를 늘리는 옵션 적용합니다."), DisplayNameAttribute("Extend fit line")]
+        [CategoryAttribute("Fit Line"), DescriptionAttribute("켜면 Fitting Line의 길이를 늘립니다."), DisplayNameAttribute("Extend fit line")]
         public bool USE_EXTEND_FIT_LINE { get; set; } = false;
 
         [PropertyOrder(1)]
@@ -144,8 +144,10 @@ namespace OpenVisionLab
         [CategoryAttribute("Compatibility"), DescriptionAttribute("Legacy bitmap Draw value. Current WPF Preview and Pipeline Review retain fitted-line evidence."), DisplayNameAttribute("Legacy draw · Fit line")]
         public bool SHOW_FITLINE { get; set; } = true;
 
-        public LineGaugeProperty() : base() { }
-        public LineGaugeProperty(string strName) : base(strName) { }
+        // 이진화는 끈 상태로 만듭니다. 임계값 0으로 이진화하면 밝기 변화가 사라져 에지를 찾지 못합니다
+        // (자세한 이유는 BlobProperty 생성자 설명 참고).
+        public LineGaugeProperty() : base() { USE_THRESHOLD = false; }
+        public LineGaugeProperty(string strName) : base(strName) { USE_THRESHOLD = false; }
 
         public LineGaugeProperty DeepCopy() => (LineGaugeProperty)this.MemberwiseClone();        
 

@@ -71,6 +71,20 @@ namespace OpenVisionLab
             List<VisionToolOverlay> overlays = CreateOverlays(leftTool, rightTool, crosses, intersection);
 
             stopwatch.Stop();
+            if (!crosses)
+            {
+                // 두 Line의 에지는 찾았지만 맞춤선이 평행하거나 없어 교점을 구할 수 없습니다. 알고리즘이 결과를 만들지 못한 것이라
+                // 오류입니다(안정 계약 "검출 결과와 판정 기준"). 원인을 볼 수 있게 찾은 두 Line을 그린 이미지와 IntersectionCross=0 지표를 남깁니다.
+                VisionToolResult notMeasured = VisionToolResult.Failed(
+                    VisionToolErrorCode.LineGaugeFitFailed,
+                    "LineIntersection found no intersection point; the fitted lines are parallel or missing.",
+                    stopwatch.Elapsed);
+                notMeasured.ResultImage = resultImage;
+                foreach (KeyValuePair<string, double> metric in metrics) notMeasured.Metrics[metric.Key] = metric.Value;
+                notMeasured.Overlays.AddRange(overlays);
+                return notMeasured;
+            }
+
             return VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
         }
 

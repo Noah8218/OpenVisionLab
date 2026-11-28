@@ -186,10 +186,10 @@ $requiredFiles = @(
     "openvisionlab.runtime.json",
     "OpenVisionLab.runtimeconfig.json",
     "OpenVisionLab.Core.dll",
+    "OpenVisionLab.Compute.dll",
     "OpenVisionLab.Vision2D.dll",
     "OpenVisionLab.Vision2D.Blob.dll",
     "OpenCvSharp.dll",
-    "OpenCvSharp.Blob.dll",
     "OpenCvSharpExtern.dll",
     "sdk-manifest.json",
     "System.Windows.Controls.WpfPropertyGrid.dll"

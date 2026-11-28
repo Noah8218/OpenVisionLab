@@ -422,7 +422,7 @@ namespace OpenVisionLab
             CancelRecipeNameEditCommand = new RelayCommand(() => EditRecipeName = RecipeManagerSelectedRecipeName);
             ManageBrowsedPipelineCommand = new RelayCommand<string>(ManageBrowsedPipeline, CanManageBrowsedPipeline);
             CancelPipelineNameEditCommand = new RelayCommand(() => RecipeManagerPipelineEditName = RecipeManagerSelectedPipelineName);
-            OpenMainRecentRecipeCommand = new RelayCommand<string>(async name => { if (CanOpenMainRecentRecipe(name)) { await SelectRecipeAsync(name); } }, CanOpenMainRecentRecipe);
+            OpenMainRecentRecipeCommand = new RelayCommand<string>(async name => { InvalidateCommandFileStateCache(); if (CanOpenMainRecentRecipe(name)) { await SelectRecipeAsync(name); } }, CanOpenMainRecentRecipe);
             SaveRecipeCommand = new RelayCommand(SaveSelectedRecipe, CanUseSelectedRecipe);
             ImportPipelineXmlCommand = new RelayCommand(ImportPipelineXml, CanUseSelectedRecipe);
             ExportPipelineXmlCommand = new RelayCommand(ExportActivePipelineXml, CanUseSelectedRecipe);
@@ -638,6 +638,7 @@ namespace OpenVisionLab
             {
                 if (validationSetSelectionOwner.SelectSet(value))
                 {
+                    InvalidateCommandFileStateCache();
                     RefreshValidationSetImageRows();
                     OnPropertyChanged(nameof(SelectedValidationSetOption));
                     OnPropertyChanged(nameof(ValidationSetSelectionSummaryText));
@@ -2141,6 +2142,7 @@ namespace OpenVisionLab
             {
                 if (SetProperty(ref selectedSampleOption, value))
                 {
+                    InvalidateCommandFileStateCache();
                     LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.CreatePending(value);
                     LatestPairRunSummary = OpenVisionRecipePairRunSummary.CreatePending(value);
                     RefreshSampleMatrixRows();
@@ -3553,6 +3555,7 @@ namespace OpenVisionLab
 
         public void RefreshOptions()
         {
+            InvalidateCommandFileStateCache();
             if (isRefreshingOptions)
             {
                 return;
@@ -4296,7 +4299,7 @@ namespace OpenVisionLab
 
         internal bool CanOpenMainRecentRecipe(string name) => CanCreateMainRecipe(false) && workbenchPipeline.CanCommitToolEdits?.Invoke() != false
             && RecipeWorkspaceService.IsValidRecipeName(name) && !string.Equals(MainRecipeName, name, StringComparison.OrdinalIgnoreCase)
-            && RecipeWorkspaceService.GetRecipeNames().Contains(name, StringComparer.OrdinalIgnoreCase);
+            && GetCommandRecipeNames().Contains(name, StringComparer.OrdinalIgnoreCase);
 
         private bool IsMainRecipeOpenComplete(string name)
         {
@@ -4653,6 +4656,7 @@ namespace OpenVisionLab
 
         private void RunRecipeGuidedNextAction()
         {
+            InvalidateCommandFileStateCache();
             switch (OpenVisionRecipeGuidedWorkflowPresenter.ResolveNextAction(
                 CreateRecipeGuidedWorkflowActionRequest()))
             {
@@ -4781,6 +4785,7 @@ namespace OpenVisionLab
 
         private async Task RunValidationSuiteAsync()
         {
+            InvalidateCommandFileStateCache();
             if (!CanRunValidationSuite())
             {
                 return;
@@ -4836,6 +4841,7 @@ namespace OpenVisionLab
 
         private async Task RunSelectedSamplePairCheckAsync()
         {
+            InvalidateCommandFileStateCache();
             if (!CanRunSelectedSamplePairCheck())
             {
                 return;
@@ -6350,7 +6356,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            string pipelinePath = RecipeWorkspaceService.GetVisionPipelinePath(
+            string pipelinePath = RecipeWorkspaceService.ResolveVisionPipelinePath(
                 NormalizeRecipeName(selectedRecipeName),
                 SelectedPipelineOption.PipelineName);
             return !string.IsNullOrWhiteSpace(SelectedSampleOption.Sample.ImageFullPath)
@@ -6377,7 +6383,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            string pipelinePath = RecipeWorkspaceService.GetVisionPipelinePath(
+            string pipelinePath = RecipeWorkspaceService.ResolveVisionPipelinePath(
                 NormalizeRecipeName(selectedRecipeName),
                 SelectedPipelineOption.PipelineName);
             if (string.IsNullOrWhiteSpace(pipelinePath) || !File.Exists(pipelinePath))
@@ -6385,7 +6391,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            return VisionPipelineSampleCheckService.GetPairSamples(SelectedSampleOption.Sample).Count >= 2;
+            return HasCommandPairSamples(SelectedSampleOption.Sample);
         }
 
         private bool CanRunCatalogBenchmark()
@@ -6400,7 +6406,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            string pipelinePath = RecipeWorkspaceService.GetVisionPipelinePath(
+            string pipelinePath = RecipeWorkspaceService.ResolveVisionPipelinePath(
                 NormalizeRecipeName(selectedRecipeName),
                 SelectedPipelineOption.PipelineName);
             if (string.IsNullOrWhiteSpace(pipelinePath) || !File.Exists(pipelinePath))
@@ -6474,7 +6480,7 @@ namespace OpenVisionLab
                 || HasSelectedRecipePersistenceFailure
                 || option?.Set?.Images == null
                 || option.Set.Images.Count == 0
-                || option.Set.Images.Any(image => image == null || !image.Exists))
+                || !AreCommandValidationImagesPresent(option.Set.Images))
             {
                 return false;
             }
@@ -6488,10 +6494,63 @@ namespace OpenVisionLab
                 return false;
             }
 
-            string pipelinePath = RecipeWorkspaceService.GetVisionPipelinePath(
+            string pipelinePath = RecipeWorkspaceService.ResolveVisionPipelinePath(
                 NormalizeRecipeName(selectedRecipeName),
                 SelectedPipelineOption.PipelineName);
             return File.Exists(pipelinePath);
+        }
+
+        // 명령 활성 판단(CanExecute)이 디스크에서 읽는 값을 보관합니다. CommandManager.RequerySuggested는
+        // 클릭·키 입력·포커스 이동마다 모든 명령의 CanExecute를 다시 부르고, 최근 레시피 메뉴는 메뉴가 닫혀 있어도
+        // 항목마다 판단하므로 레시피 폴더 열거, 샘플 카탈로그 CSV 읽기, 검증 이미지별 File.Exists가 매번 반복됐습니다.
+        // - 쌍 샘플 판단은 선택한 샘플 객체가, 이미지 존재 판단은 이미지 목록 객체나 개수가 바뀌면 다시 계산합니다.
+        // - 샘플·검증 세트 선택 변경, RefreshOptions(레시피 생성·복제·이름 변경·삭제·전환 뒤 호출),
+        //   RefreshValidationSetOptions(레시피 전환, 검증 세트 생성·삭제, 이미지 추가·제거·경로 복구, 세트 저장 실패 뒤 호출)가
+        //   전체를 비웁니다. 텍스트 입력마다 불리는 RefreshCommandState에서는 비우지 않습니다.
+        // - 실행 명령은 시작할 때 전체를 비우고 다시 판단하므로, 실행 직전에는 항상 최신 파일 상태를 확인합니다.
+        // 앱 밖에서 파일이 바뀌면 버튼 상태는 위 시점이나 실행 시도 때 반영됩니다. Pipeline XML 존재 확인은
+        // 다른 owner(작업본 저장)가 파일을 만들 수 있어 보관하지 않고 매번 확인합니다.
+        private string[] commandRecipeNames;
+        private VisionPipelineSampleCatalogItem commandPairSample;
+        private bool commandPairSampleRunnable;
+        private List<OpenVisionRecipeValidationSetImage> commandValidationImages;
+        private int commandValidationImageCount;
+        private bool commandValidationImagesPresent;
+
+        private void InvalidateCommandFileStateCache()
+        {
+            commandRecipeNames = null;
+            commandPairSample = null;
+            commandValidationImages = null;
+        }
+
+        private string[] GetCommandRecipeNames()
+        {
+            return commandRecipeNames ??= RecipeWorkspaceService.GetRecipeNames();
+        }
+
+        private bool HasCommandPairSamples(VisionPipelineSampleCatalogItem sample)
+        {
+            if (!ReferenceEquals(commandPairSample, sample))
+            {
+                commandPairSampleRunnable = VisionPipelineSampleCheckService.GetPairSamples(sample).Count >= 2;
+                commandPairSample = sample;
+            }
+
+            return commandPairSampleRunnable;
+        }
+
+        private bool AreCommandValidationImagesPresent(List<OpenVisionRecipeValidationSetImage> images)
+        {
+            if (!ReferenceEquals(commandValidationImages, images)
+                || commandValidationImageCount != images.Count)
+            {
+                commandValidationImagesPresent = !images.Any(image => image == null || !image.Exists);
+                commandValidationImages = images;
+                commandValidationImageCount = images.Count;
+            }
+
+            return commandValidationImagesPresent;
         }
 
         private void ApplyRecipeFilter()
@@ -6948,6 +7007,7 @@ namespace OpenVisionLab
 
         private void RerunCorrectedOutput()
         {
+            InvalidateCommandFileStateCache();
             if (IsSelectedStepEditDirty)
             {
                 StatusText = LocalText(
@@ -10604,10 +10664,21 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(NormalizeRecipeName(selectedRecipeName))) { return false; }
             try
             {
-                if (workbenchPipeline != null && (workbenchPipeline.IsRunning || !workbenchPipeline.TryCommitPendingToolEdits())) { HasRecipeSaveFailure = true; return false; }
+                // 저장 실패 표시(HasRecipeSaveFailure)만 켜면 저장 상태 툴팁(StatusText)이 비어 운영자가 이유를 알 수 없으므로 사유를 함께 남깁니다.
+                if (workbenchPipeline != null && (workbenchPipeline.IsRunning || !workbenchPipeline.TryCommitPendingToolEdits()))
+                {
+                    HasRecipeSaveFailure = true;
+                    StatusText = OpenVisionLanguageService.T(workbenchPipeline.IsRunning ? "Workbench.Save.FailedRunning" : "Workbench.Save.FailedToolSettings");
+                    return false;
+                }
                 if (selectedStepEditSession.IsDirty && !TryApplySelectedStepParameters(prepareFullSave: true)) { HasRecipeSaveFailure = true; return false; }
                 bool pipelineChanged = workbenchPipeline?.IsDirty == true;
-                if (workbenchPipeline != null && !workbenchPipeline.TrySave()) { HasRecipeSaveFailure = true; return false; }
+                if (workbenchPipeline != null && !workbenchPipeline.TrySave())
+                {
+                    HasRecipeSaveFailure = true;
+                    if (!string.IsNullOrWhiteSpace(workbenchPipeline.StatusText)) { StatusText = workbenchPipeline.StatusText; }
+                    return false;
+                }
                 return pipelineChanged || SaveRuntimeRecipe();
             }
             catch (Exception ex)
@@ -11177,6 +11248,7 @@ namespace OpenVisionLab
 
         private void RefreshValidationSetOptions(string preferredSetName = null, bool refreshCommandState = true)
         {
+            InvalidateCommandFileStateCache();
             string recipeName = NormalizeRecipeName(selectedRecipeName);
             string previousName = preferredSetName
                 ?? SelectedValidationSetOption?.Name

@@ -121,6 +121,10 @@ namespace OpenVisionLab
                 result = executePreview(source);
                 stopwatch.Stop();
                 cancellationToken.ThrowIfCancellationRequested();
+                // 파이프라인 실행과 같은 규칙(안정 계약 "검출 결과와 판정 기준"): 대상을 찾지 못한 것(결과 0개, 에지 없음)은
+                // 정상 실행이고, 툴 파라미터 게이트 미달은 툴은 실행됐지만 NG입니다.
+                bool noDetection = VisionPipelineExecutionService.TreatNoDetectionAsEmptyResult(result, source);
+                bool toolGateNg = !noDetection && VisionPipelineExecutionService.TreatToolGateNgAsRanResult(result, source);
                 if (result == null || !result.Success || result.ResultImage == null || result.ResultImage.Empty())
                 {
                     string message;
@@ -152,7 +156,7 @@ namespace OpenVisionLab
                     return OpenVisionNativePreviewComputation.Failed(message, CaptureSummary(resultStep, result, message));
                 }
 
-                VisionPipelineStepResultSummary summary = CaptureSummary(resultStep, result);
+                VisionPipelineStepResultSummary summary = CaptureSummary(resultStep, result, noDetection: noDetection, toolGateNg: toolGateNg);
                 Bitmap resultBitmap = BitmapImageConverter.ToBitmap(result.ResultImage);
                 return OpenVisionNativePreviewComputation.Passed(resultBitmap, stopwatch.Elapsed, summary);
             }
@@ -293,12 +297,20 @@ namespace OpenVisionLab
                 return FailedStatus("Preview", computation.Status);
             }
 
+            // 툴은 실행됐지만 결과 요약이 NG(툴 게이트 미달, 판정 조건 미달)이거나 검출 없음이면 상태줄도 같은 결과를 보여 줍니다.
+            // 이 값이 없으면 상태줄은 "미리보기 OK / 검사 판정 미평가"로 남아 결과 칩과 어긋납니다.
+            string judgmentText = computation.Summary?.IsAcceptanceNg == true
+                ? VisionToolVerificationText.InspectionJudgmentNg
+                : computation.Summary?.IsNoDetection == true
+                    ? VisionToolVerificationText.InspectionNoDetection
+                    : null;
             return PublishResultBitmap(
                 outputLayer,
                 activationLayer,
                 computation.ResultBitmap,
                 computation.Elapsed,
-                successLabel);
+                successLabel,
+                judgmentText);
         }
 
         private OpenVisionNativePreviewExecutionResult PublishResultBitmap(
@@ -306,7 +318,8 @@ namespace OpenVisionLab
             string activationLayer,
             Bitmap resultBitmap,
             TimeSpan elapsed,
-            string successLabel)
+            string successLabel,
+            string judgmentText = null)
         {
             if (resultBitmap == null)
             {
@@ -319,7 +332,7 @@ namespace OpenVisionLab
                 CultureInfo.CurrentCulture,
                 "{0} OK / {1} / {2} / {3}x{4}",
                 string.IsNullOrWhiteSpace(successLabel) ? "Preview" : successLabel,
-                VisionToolVerificationText.InspectionJudgmentNotEvaluated,
+                string.IsNullOrWhiteSpace(judgmentText) ? VisionToolVerificationText.InspectionJudgmentNotEvaluated : judgmentText,
                 outputLayer,
                 resultBitmap.Width,
                 resultBitmap.Height);
@@ -333,10 +346,17 @@ namespace OpenVisionLab
                 && string.Equals(inputLayer.Trim(), outputLayer.Trim(), StringComparison.OrdinalIgnoreCase);
         }
 
-        internal static VisionPipelineStepResultSummary CaptureSummary(VisionPipelineStep step, VisionToolResult result, string failure = null)
+        internal static VisionPipelineStepResultSummary CaptureSummary(VisionPipelineStep step, VisionToolResult result, string failure = null, bool noDetection = false, bool toolGateNg = false)
         {
             if (step == null) { return null; }
-            VisionPipelineAcceptanceResult acceptance = result == null ? null : VisionPipelineExecutionService.EvaluateAcceptance(step, result);
+            // 평균 밝기 단계는 파이프라인 실행처럼 평균 범위를 판정 기준으로 씁니다. 실행용 사본에만 적용합니다.
+            if (VisionPipelineJudgment.UsesIntrinsicMeanAcceptance(step))
+            {
+                step = VisionPipelineStepEditService.CopyStep(step);
+                VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(step);
+            }
+            // 판정은 파이프라인 실행과 같은 규칙으로 정합니다(툴 게이트 NG, 검출 없음 단계의 측정값 조건).
+            VisionPipelineAcceptanceResult acceptance = result == null ? null : VisionPipelineExecutionService.ResolveAcceptance(step, result, noDetection, toolGateNg);
             VisionPipelineStepResultSummary summary = VisionPipelineResultSummaryService.CreateStepSummary(0, new VisionPipelineStepResult
             {
                 Step = step,
@@ -349,6 +369,7 @@ namespace OpenVisionLab
                 summary.Success = false;
                 summary.IsToolError = true;
                 summary.IsAcceptanceNg = false;
+                summary.IsNoDetection = false;
                 summary.Executed = result != null;
                 summary.Message = failure ?? summary.Message;
             }

@@ -273,6 +273,23 @@ namespace System.Windows.Controls.WpfPropertyGrid
             "Description",
             innerDescriptor.Description);
 
+        // vendor PropertyGrid의 행 툴팁(PropertyItem.ToolTip)은 Description 속성이 아니라 Attributes의 DescriptionAttribute를 직접 읽습니다.
+        // 그대로 두면 catalog 설명이 툴팁에 쓰이지 않고 attribute 원문(대부분 한국어)이 English UI에도 보입니다.
+        // DescriptionAttribute만 현재 언어의 설명으로 바꾼 집합을 돌려줍니다. 설명이 같으면 원래 집합을 그대로 씁니다.
+        // 언어를 바꾸거나 catalog를 고치면 다음 조회부터 반영되도록 결과를 캐시하지 않습니다.
+        public override AttributeCollection Attributes
+        {
+            get
+            {
+                AttributeCollection inner = innerDescriptor.Attributes;
+                string description = Description ?? string.Empty;
+                string original = (inner[typeof(DescriptionAttribute)] as DescriptionAttribute)?.Description ?? string.Empty;
+                return string.Equals(description, original, StringComparison.Ordinal)
+                    ? inner
+                    : AttributeCollection.FromExisting(inner, new DescriptionAttribute(description));
+            }
+        }
+
         public override string Category => PropertyGridLocalization.TranslateCategory(innerDescriptor.Category);
 
         public override Type ComponentType => innerDescriptor.ComponentType;

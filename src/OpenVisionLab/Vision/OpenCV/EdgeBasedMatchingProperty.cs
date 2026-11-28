@@ -224,14 +224,17 @@ namespace OpenVisionLab
 
         internal Mat ImageTemplate { get; set; } = new Mat();
 
+        // USE_ROI 기본값을 끄는 이유는 BlobProperty 생성자의 설명과 같습니다.
         public EdgeBasedMatchingProperty() : base()
         {
             USE_THRESHOLD = false;
+            USE_ROI = false;
         }
 
         public EdgeBasedMatchingProperty(string strName) : base(strName)
         {
             USE_THRESHOLD = false;
+            USE_ROI = false;
         }
 
         public EdgeBasedMatchingProperty DeepCopy()

@@ -111,6 +111,19 @@ namespace OpenVisionLab
             return true;
         }
 
+        // 실행 중이고 아직 취소를 요청하지 않았을 때만 true입니다. 중지 명령의 사용 가능 여부에 씁니다.
+        public bool CanCancel
+        {
+            get
+            {
+                lock (executionSync)
+                {
+                    return isRunning && !disposed && activeCancellationSource?.IsCancellationRequested == false;
+                }
+            }
+        }
+
+        // 세대를 올리지 않으므로 이 실행의 완료 처리는 그대로 진행되고, 결과는 취소로 게시됩니다(CompleteOnUi).
         public bool Cancel()
         {
             CancellationTokenSource cancellationSource;
@@ -124,7 +137,16 @@ namespace OpenVisionLab
                 cancellationSource = activeCancellationSource;
             }
 
-            cancellationSource?.Cancel();
+            try
+            {
+                cancellationSource?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 잠금을 푼 사이 EndRun이 토큰 원본을 해제했습니다. 실행이 이미 끝났으므로 취소할 것이 없습니다.
+                return false;
+            }
+
             return true;
         }
 
@@ -179,8 +201,15 @@ namespace OpenVisionLab
             OpenVisionNativePreviewComputation computation = null;
             try
             {
+                // 토큰은 작업 스레드로 넘어가기 전에 꺼냅니다. Dispose가 먼저 토큰 원본을 해제하면 작업 스레드에서
+                // Token을 읽을 때 ObjectDisposedException이 나기 때문입니다. 같은 토큰을 툴 실행에도 넘겨 Cancel이 계산을 멈추게 합니다.
+                CancellationToken cancellationToken = cancellationSource.Token;
                 computation = await Task.Run(
-                    () => executionController.ComputeSingleInput(snapshot, operation.Execute, cancellationSource.Token, operation.IsTeachingPreview ? null : resultStep))
+                    () => executionController.ComputeSingleInput(
+                        snapshot,
+                        source => operation.ExecuteCancellable(source, cancellationToken),
+                        cancellationToken,
+                        operation.IsTeachingPreview ? null : resultStep))
                     .ConfigureAwait(false);
 
                 OpenVisionNativePreviewComputation completedComputation = computation;
@@ -332,6 +361,19 @@ namespace OpenVisionLab
         public OpenVisionNativePreviewOperation(Func<Mat, VisionToolResult> execute, Action publishEvidence = null, bool publishEvidenceOnFailure = false, Action release = null, bool isTeachingPreview = false)
         {
             Execute = execute ?? throw new ArgumentNullException(nameof(execute));
+            ExecuteCancellable = (source, _) => execute(source);
+            PublishEvidence = publishEvidence;
+            PublishEvidenceOnFailure = publishEvidenceOnFailure;
+            IsTeachingPreview = isTeachingPreview;
+            this.release = release;
+        }
+
+        // 취소를 지원하는 SDK 툴(Matching·EdgeBasedMatching·Feature 등)용입니다. 실행 경계가 이 실행의 토큰을 넘겨
+        // 중지 명령이 툴 계산까지 멈추게 합니다. 기존 1인자 Execute는 토큰 없이 같은 계산을 실행합니다.
+        public OpenVisionNativePreviewOperation(Func<Mat, CancellationToken, VisionToolResult> executeCancellable, Action publishEvidence = null, bool publishEvidenceOnFailure = false, Action release = null, bool isTeachingPreview = false)
+        {
+            ExecuteCancellable = executeCancellable ?? throw new ArgumentNullException(nameof(executeCancellable));
+            Execute = source => executeCancellable(source, CancellationToken.None);
             PublishEvidence = publishEvidence;
             PublishEvidenceOnFailure = publishEvidenceOnFailure;
             IsTeachingPreview = isTeachingPreview;
@@ -339,6 +381,8 @@ namespace OpenVisionLab
         }
 
         public Func<Mat, VisionToolResult> Execute { get; }
+
+        public Func<Mat, CancellationToken, VisionToolResult> ExecuteCancellable { get; }
 
         public Action PublishEvidence { get; }
 

@@ -118,8 +118,9 @@ namespace OpenVisionLab
             string recipeName,
             out RecipeDataPersistenceState state)
         {
+            // 메모리에 기록된 상태를 경로 키로 찾기만 하므로 작업 폴더를 만들지 않는 경로 계산을 씁니다.
             state = GetPersistenceState(
-                RecipeWorkspaceService.GetVisionDataPath(recipeName));
+                RecipeWorkspaceService.ResolveVisionDataPath(recipeName));
             return state != null;
         }
 

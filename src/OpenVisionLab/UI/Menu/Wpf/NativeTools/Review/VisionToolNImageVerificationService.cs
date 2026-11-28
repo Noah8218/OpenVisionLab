@@ -110,6 +110,8 @@ namespace OpenVisionLab
                 step.OutputLayer = "NImageResult";
                 pipeline.Steps.Add(step);
             }
+            // 평균 밝기 단계는 파이프라인 실행(F5)처럼 평균 범위를 판정 기준으로 씁니다. 이 사본에만 적용합니다.
+            foreach (VisionPipelineStep candidate in pipeline.Steps) { VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(candidate); }
             int prefixCount = pipeline.Steps.Count - 1;
             string pipelineXml = SerializePipeline(pipeline);
             string definitionSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(pipelineXml)));
@@ -243,8 +245,12 @@ namespace OpenVisionLab
             VisionPipelineSampleCheckResult check,
             VisionPipelineStep target, int prefixCount, (string Path, string Name) identity)
         {
-            bool hasAcceptance = target.UseAcceptance;
             VisionPipelineRunReport report = VisionPipelineRunReportStorage.Load(check?.RunReportPath);
+            // 판정 조건이 없어도 시퀀스가 NG를 내린 단계(툴 게이트 NG, 앞 단계 검출 없음 → 다음 단계 NG)가 있으면 판정된 결과입니다.
+            // 단계 설정만 보면 이 NG가 "판정 없음(RUN OK)"으로 표시됩니다(안정 계약 "검출 결과와 판정 기준" 8).
+            bool sequenceNg = report?.Steps?.Any(item => item != null && item.Executed && item.ToolSuccess
+                && item.AcceptanceEvaluated && !item.AcceptancePassed) == true;
+            bool hasAcceptance = target.UseAcceptance || sequenceNg;
             VisionPipelineStepRunReport targetReport = report?.Steps?.LastOrDefault(item => item.Name == target.Name);
             VisionPipelineStepResultSummary targetSummary = targetReport == null ? null : new VisionPipelineStepResultSummary
             {

@@ -60,6 +60,7 @@ namespace OpenVisionLab
         private Action<VisionPipelineStep> applyStepParameters;
         private Func<bool> templateReady = () => true;
         private Func<string, string, VisionPipelineStep> captureParameterStep;
+        private Action<string> prepareForPipelineAdd;
         private Func<object> createDefaultParameters;
         private Func<bool> autoPreviewOptedIn;
         private Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> getTemplateStatus;
@@ -249,6 +250,12 @@ namespace OpenVisionLab
             this.autoPreviewOptedIn = autoPreviewOptedIn;
         }
 
+        // 파이프라인에 추가하기 직전에 툴이 설정값을 보정해야 할 때 등록합니다. 인자는 현재 입력 레이어 이름입니다.
+        internal void ConfigurePipelineAddPreparation(Action<string> prepare)
+        {
+            prepareForPipelineAdd = prepare;
+        }
+
         internal void ConfigureTemplateState(Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> status,
             Func<System.Windows.Media.ImageSource> thumbnail, Func<string, bool> applyPath)
         {
@@ -328,6 +335,7 @@ namespace OpenVisionLab
                 LoadParameters = loadParameters,
                 CreateStep = CaptureStep,
                 CommitPendingEdits = CommitPendingEdits,
+                PrepareForPipelineAdd = prepareForPipelineAdd == null ? null : () => prepareForPipelineAdd(ResolveInputLayer()),
                 SupportsPipeline = createStep != null || arithmeticView != null,
                 InitializeTestRoute = arithmeticView == null ? null : step =>
                     step.Parameters[VisionPipelineArithmeticStep.ParameterInputLayerB] = layerRouteController.ResolveDefaultArithmeticInputLayerB(step.InputLayer, step.OutputLayer),
@@ -337,6 +345,9 @@ namespace OpenVisionLab
                 GetTemplateThumbnail = getTemplateThumbnail,
                 ChangeTemplate = applyTemplatePath == null ? null : ChangeTemplate,
                 IsRunning = () => IsPreviewRunning,
+                // Cancel은 실행 세대를 유지하므로 결과는 버려지지 않고 취소로 게시됩니다(CancelAndDiscard와 다름).
+                CanCancelRun = () => previewExecutionBoundary?.CanCancel == true,
+                CancelRun = () => previewExecutionBoundary?.Cancel(),
                 AutoPreviewOptedIn = autoPreviewOptedIn,
                 Run = RunPreview,
                 CreateDefaults = createDefaultParameters,
@@ -957,9 +968,18 @@ namespace OpenVisionLab
             }
 
             string text = OpenVisionLanguageService.T(isWorkbenchDocument ? "Workbench.Tool.NTest" : "ToolView.NImageVerification");
-            string tooltip = isWorkbenchDocument ? workbenchEditor?.NImageToolTip ?? text : OpenVisionLanguageService.T("ToolView.NImageVerification.ToolTip");
             if (isWorkbenchDocument) { nImageVerificationShell.NImageVerificationButton.IsEnabled = workbenchEditor?.CanUseToolActions == true && (workbenchRoot?.Images?.Count ?? 0) > 0; }
             nImageVerificationShell.NImageVerificationText.Text = text;
+            // 작업대 툴팁(NImageToolTip)은 앞 단계 이름을 나열하려고 작업 파이프라인 전체를 복사합니다(XML 직렬화).
+            // 이 메서드는 툴·이미지 ViewModel의 모든 상태 알림에서 호출되므로, 실행 중에는(단계가 하나 진행될 때마다
+            // 여러 번) 다시 계산하지 않고 직전 툴팁을 둡니다. 실행 중에는 파이프라인을 편집할 수 없어 내용이 달라지지
+            // 않고, 실행이 끝난 뒤의 상태 알림에서 다시 계산합니다. 이미지 10장 일괄 검사에서 UI 스레드 시간의 약 23%였습니다.
+            if (isWorkbenchDocument && workbenchRoot?.Pipeline?.IsRunning == true && nImageVerificationShell.NImageVerificationButton.ToolTip != null)
+            {
+                return;
+            }
+
+            string tooltip = isWorkbenchDocument ? workbenchEditor?.NImageToolTip ?? text : OpenVisionLanguageService.T("ToolView.NImageVerification.ToolTip");
             VisionToolChromePresenter.ApplyTooltip(
                 nImageVerificationShell.NImageVerificationButton,
                 tooltip);

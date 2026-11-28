@@ -170,9 +170,11 @@ namespace OpenVisionLab
                     overlays);
             }
 
+            // 여기부터는 두 기준선을 받아 계산한 결과가 운영자가 정한 게이트(지지점 수, 잔차, 끼인각, 연장 거리, 이미지 안 교점)를
+            // 넘지 못한 경우라 NG입니다. 위의 입력·설정 확인과 평행선(교점 없음)은 Fail로 오류를 돌려줍니다.
             if (lineA.SupportCount < minimumSupportA || lineB.SupportCount < minimumSupportB)
             {
-                return Fail(
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"LineFixture support is below the configured minimum. A={lineA.SupportCount}/{minimumSupportA}, B={lineB.SupportCount}/{minimumSupportB}.",
@@ -182,7 +184,7 @@ namespace OpenVisionLab
 
             if (lineA.FitResidualPx > maximumResidualA || lineB.FitResidualPx > maximumResidualB)
             {
-                return Fail(
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"LineFixture residual is above the configured maximum. A={lineA.FitResidualPx:0.###}/{maximumResidualA:0.###}px, B={lineB.FitResidualPx:0.###}/{maximumResidualB:0.###}px.",
@@ -198,7 +200,7 @@ namespace OpenVisionLab
             metrics[VisionPipelineKnownMetrics.FixtureIncludedAngleDeg] = includedAngle;
             if (includedAngle < minimumIncludedAngle || includedAngle > maximumIncludedAngle)
             {
-                return Fail(
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"LineFixture included angle {includedAngle:0.###} deg is outside {minimumIncludedAngle:0.###}..{maximumIncludedAngle:0.###} deg.",
@@ -206,6 +208,7 @@ namespace OpenVisionLab
                     overlays);
             }
 
+            // 두 선이 평행하면 교점이 없어 기준점을 만들 수 없습니다. 알고리즘이 결과를 만들지 못한 것이라 오류입니다.
             if (!TryIntersectInfinite(a1, a2, b1, b2, out Point2d origin))
             {
                 return Fail(
@@ -222,7 +225,7 @@ namespace OpenVisionLab
             metrics[VisionPipelineKnownMetrics.GeometryExtensionBPx] = extensionB;
             if (extensionA > maximumExtensionA || extensionB > maximumExtensionB)
             {
-                return Fail(
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"LineFixture intersection extension is out of bounds. A={extensionA:0.###}/{maximumExtensionA:0.###}px, B={extensionB:0.###}/{maximumExtensionB:0.###}px.",
@@ -232,7 +235,7 @@ namespace OpenVisionLab
 
             if (!IsInside(origin, input.Width, input.Height))
             {
-                return Fail(
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"LineFixture intersection ({origin.X:0.###}, {origin.Y:0.###}) is outside the current image.",
@@ -588,6 +591,27 @@ namespace OpenVisionLab
                 ErrorCode = VisionToolErrorCode.InvalidParameter,
                 ResultStatus = VisionToolResultStatus.InvalidParameter
             };
+            foreach (KeyValuePair<string, double> metric in metrics
+                ?? new Dictionary<string, double>())
+            {
+                result.Metrics[metric.Key] = metric.Value;
+            }
+            result.Overlays.AddRange(overlays ?? Enumerable.Empty<VisionToolOverlay>());
+            return result;
+        }
+
+        // 운영자 게이트 미달 결과입니다. 그려 둔 기준선 이미지(image)와 그때까지 계산한 지표를 그대로 넘기며,
+        // image의 해제 책임은 Fail과 같이 돌려준 결과가 집니다.
+        private static VisionToolResult Ng(
+            Mat image,
+            Stopwatch stopwatch,
+            string message,
+            IDictionary<string, double> metrics,
+            IEnumerable<VisionToolOverlay> overlays)
+        {
+            DrawStatus(image, "REJECT: " + message, false);
+            stopwatch.Stop();
+            VisionToolResult result = VisionPipelineJudgment.Ng(message, stopwatch.Elapsed, image);
             foreach (KeyValuePair<string, double> metric in metrics
                 ?? new Dictionary<string, double>())
             {

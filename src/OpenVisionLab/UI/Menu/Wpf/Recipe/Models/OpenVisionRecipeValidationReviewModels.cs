@@ -577,12 +577,19 @@ namespace OpenVisionLab
 
         public string EditorActionText { get; }
 
-        public string DisplayText =>
-            Index.ToString(CultureInfo.InvariantCulture) + ". "
-            + (IsEnabled ? OpenVisionRecipeText.Local("[사용] ", "[ON] ") : OpenVisionRecipeText.Local("[중지] ", "[OFF] "))
-            + Shorten(Name, 42)
-            + " / "
-            + ToolType;
+        // 사용 중인 단계에는 표시를 붙이지 않고, 사용 안 함인 단계만 표시합니다. 단계 이름과 툴 이름이 같으면 툴 이름은 생략합니다.
+        public string DisplayText
+        {
+            get
+            {
+                string tool = OpenVisionShellCommandCatalog.ToolTypeDisplayName(ToolType);
+                string name = OpenVisionWorkbenchStepViewModel.DisplayName(Name, ToolType);
+                return Index.ToString(CultureInfo.InvariantCulture) + ". "
+                    + (IsEnabled ? string.Empty : OpenVisionRecipeText.Local("[사용 안 함] ", "[Disabled] "))
+                    + Shorten(name, 42)
+                    + (string.Equals(name.Trim(), tool, StringComparison.OrdinalIgnoreCase) ? string.Empty : " / " + tool);
+            }
+        }
 
         public string DetailText =>
             Shorten(InputLayer, 32)

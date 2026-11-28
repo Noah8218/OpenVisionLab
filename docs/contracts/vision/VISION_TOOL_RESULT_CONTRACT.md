@@ -58,7 +58,7 @@ Tools should fail with a code, not only a message. Messages can change for users
 | `403` | `ContourNoResult` | Contour executed but no contour passed ROI/area filters |
 | `500` | `BlobInvalidAreaRange` | Blob area min/max is invalid |
 | `501` | `BlobRoiInvalid` | Blob ROI configuration is invalid |
-| `502` | `BlobLabelingFailed` | Blob labeling failed inside OpenCV/OpenCvSharp.Blob |
+| `502` | `BlobLabelingFailed` | Blob labeling failed inside OpenCV or the Vision SDK Blob labeling implementation |
 | `503` | `BlobInvalidAdaptiveBlockSize` | Blob internal adaptive threshold block size is invalid |
 | `504` | `BlobNoResult` | Blob executed but no blob passed ROI/area filters |
 | `600` | `MatchingTemplateMissing` | Template matching has no template image |

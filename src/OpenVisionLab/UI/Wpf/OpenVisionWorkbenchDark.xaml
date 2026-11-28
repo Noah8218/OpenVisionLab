@@ -30,7 +30,7 @@
     <SolidColorBrush x:Key="OpenVision.Workbench.TextBrush" Color="{StaticResource OpenVision.Workbench.TextBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.SecondaryTextBrush.Color">#AEB6C3</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.SecondaryTextBrush" Color="{StaticResource OpenVision.Workbench.SecondaryTextBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.MutedTextBrush.Color">#858EA0</Color>
+    <Color x:Key="OpenVision.Workbench.MutedTextBrush.Color">#9AA3B2</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.MutedTextBrush" Color="{StaticResource OpenVision.Workbench.MutedTextBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.AccentBrush.Color">#2EC4B6</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.AccentBrush" Color="{StaticResource OpenVision.Workbench.AccentBrush.Color}" />
@@ -48,7 +48,7 @@
     <SolidColorBrush x:Key="OpenVision.Workbench.OkBrush" Color="{StaticResource OpenVision.Workbench.OkBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.OkSoftBrush.Color">#263FD17F</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.OkSoftBrush" Color="{StaticResource OpenVision.Workbench.OkSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.NgBrush.Color">#FF6161</Color>
+    <Color x:Key="OpenVision.Workbench.NgBrush.Color">#FF9D9D</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.NgBrush" Color="{StaticResource OpenVision.Workbench.NgBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.NgSoftBrush.Color">#26FF6161</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.NgSoftBrush" Color="{StaticResource OpenVision.Workbench.NgSoftBrush.Color}" />
@@ -60,7 +60,7 @@
     <SolidColorBrush x:Key="OpenVision.Workbench.StaleBrush" Color="{StaticResource OpenVision.Workbench.StaleBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.StaleSoftBrush.Color">#26F2CB4E</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.StaleSoftBrush" Color="{StaticResource OpenVision.Workbench.StaleSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.DoneBrush.Color">#6AAEFF</Color>
+    <Color x:Key="OpenVision.Workbench.DoneBrush.Color">#97C6FF</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.DoneBrush" Color="{StaticResource OpenVision.Workbench.DoneBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.DoneSoftBrush.Color">#266AAEFF</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.DoneSoftBrush" Color="{StaticResource OpenVision.Workbench.DoneSoftBrush.Color}" />

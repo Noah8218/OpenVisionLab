@@ -122,8 +122,11 @@ namespace OpenVisionLab
 
         internal Mat ImageTemplate { get; set; } = new Mat();
 
-        public MatchingProperty() : base() { }
-        public MatchingProperty(string strName) : base(strName) { }
+        // 기본은 이미지 전체 탐색입니다. 이유는 BlobProperty 생성자의 설명과 같습니다
+        // (툴 실행은 ROI 미지정을 이미지 전체로 처리하지만 Pipeline 검증은 오류로 봄).
+        // 이진화도 끕니다. 임계값 0으로 이진화하면 영상과 템플릿이 모두 흰색이 되어 점수가 100이 됩니다.
+        public MatchingProperty() : base() { USE_ROI = false; USE_THRESHOLD = false; }
+        public MatchingProperty(string strName) : base(strName) { USE_ROI = false; USE_THRESHOLD = false; }
 
         public MatchingProperty DeepCopy()
         {

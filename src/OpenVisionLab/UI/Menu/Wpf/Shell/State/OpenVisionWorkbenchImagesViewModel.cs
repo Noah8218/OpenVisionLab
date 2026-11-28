@@ -134,13 +134,14 @@ namespace OpenVisionLab
             {
                 OpenVisionWorkbenchImageItem[] done = images.Where(item => item.Result?.Source == "batch" && (!item.Result.IsStale || batchSummaryStale)).ToArray();
                 int ok = done.Count(item => item.Result.Verdict == "Ok"), ng = done.Count(item => item.Result.Verdict == "Ng"), error = done.Count(item => item.Result.Verdict == "Error");
-                int none = done.Count(item => item.Result.Verdict == "Done");
+                int none = done.Count(item => item.Result.Verdict == "Done"), empty = done.Count(item => item.Result.Verdict == "NoDetection");
                 OpenVisionWorkbenchImageItem[] labeled = done.Where(item => item.HasLabel && (item.Result.Verdict == "Ok" || item.Result.Verdict == "Ng")).ToArray();
                 int over = labeled.Count(item => item.Label == "good" && item.Result.Verdict == "Ng"), under = labeled.Count(item => item.Label == "bad" && item.Result.Verdict == "Ok");
                 double[] times = done.Select(item => item.Result.ElapsedMilliseconds).Where(value => double.IsFinite(value) && value > 0).OrderBy(value => value).ToArray();
                 string text = Format("Workbench.Batch.Summary", batchAt.ToString("MM-dd HH:mm", CultureInfo.CurrentCulture), done.Length, ok, ng, error);
                 if (batchStopped) { text += " · " + Format("Workbench.Batch.Stopped", batchPlanned); }
                 if (none > 0) { text += " · " + T("Workbench.Status.NoVerdict") + " " + none; }
+                if (empty > 0) { text += " · " + T("Workbench.Status.NoDetection") + " " + empty; }
                 text += " · " + (labeled.Length == 0 ? T("Workbench.Batch.Unlabeled") : Format("Workbench.Batch.LabelSummary", labeled.Length - over - under, labeled.Length, over, under, 100D * (labeled.Length - over - under) / labeled.Length));
                 if (times.Length > 0) { text += " · " + Format("Workbench.Batch.Times", Ms(times.Average()), Ms(times[Math.Min(times.Length - 1, (int)Math.Ceiling(times.Length * .95D) - 1)]), Ms(times[^1])); }
                 if (batchSummaryStale) { text += " · " + T("Workbench.Batch.Stale"); }

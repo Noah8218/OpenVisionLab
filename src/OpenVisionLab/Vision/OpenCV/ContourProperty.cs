@@ -104,8 +104,9 @@ namespace OpenVisionLab
             set { DrawColor = ColorTranslator.FromHtml(value); }
         }
 
-        public ContourProperty() : base() { }
-        public ContourProperty(string strName) : base(strName) { }        
+        // 기본은 이진화 없이 이미지 전체 검사입니다. 이유는 BlobProperty 생성자의 설명과 같습니다.
+        public ContourProperty() : base() { USE_ROI = false; USE_THRESHOLD = false; }
+        public ContourProperty(string strName) : base(strName) { USE_ROI = false; USE_THRESHOLD = false; }
 
         public ContourProperty DeepCopy()
         {

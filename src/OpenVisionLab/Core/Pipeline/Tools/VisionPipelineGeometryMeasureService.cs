@@ -78,8 +78,19 @@ namespace OpenVisionLab
             AddFeatureOverlay(overlays, a, "Source A");
             AddFeatureOverlay(overlays, b, "Source B");
 
-            if (!TryMeasure(step, input, mode, a, b, out Measurement measurement, out string error))
+            if (!TryMeasure(step, input, mode, a, b, out Measurement measurement, out string error, out bool notMeasured))
             {
+                if (notMeasured)
+                {
+                    // 운영자 게이트 미달은 NG입니다. 그때까지 계산한 값(교점, 연장 거리, 평행 각도 차)을 함께 남깁니다.
+                    foreach (KeyValuePair<string, double> metric in measurement.Metrics)
+                    {
+                        metrics[metric.Key] = metric.Value;
+                    }
+
+                    return Ng(resultImage, stopwatch, error, metrics, overlays);
+                }
+
                 return Fail(resultImage, stopwatch, error, metrics, overlays);
             }
 
@@ -269,10 +280,14 @@ namespace OpenVisionLab
             VisionPipelineGeometryFeatureResult a,
             VisionPipelineGeometryFeatureResult b,
             out Measurement measurement,
-            out string error)
+            out string error,
+            out bool notMeasured)
         {
+            // notMeasured=true: 측정값은 계산했지만 운영자가 정한 게이트(평행 각도 차, 연장 거리, 이미지·결과 ROI 안 교점)를 넘지 못한 NG입니다.
+            // false로 실패하면 종류 불일치·지원하지 않는 모드 같은 정의 오류이거나, 평행선 교점처럼 알고리즘이 결과를 만들지 못한 오류입니다.
             measurement = new Measurement();
             error = string.Empty;
+            notMeasured = false;
             Point2d aPoint = PointOf(a);
             Point2d bPoint = PointOf(b);
             Point2d aStart = new Point2d(a.X1, a.Y1);
@@ -302,7 +317,9 @@ namespace OpenVisionLab
                     double maximumDelta = GetDouble(step.Parameters, MaximumParallelAngleDeltaParameter, 2D);
                     if (parallelDelta > maximumDelta)
                     {
+                        measurement.Metrics[VisionPipelineKnownMetrics.GeometryParallelDeltaDeg] = parallelDelta;
                         error = $"LineLineDistance requires near-parallel segments. Angle delta {parallelDelta:0.###} deg exceeds {maximumDelta:0.###} deg.";
+                        notMeasured = true;
                         return false;
                     }
                     Point2d aMid = Midpoint(aStart, aEnd);
@@ -320,6 +337,7 @@ namespace OpenVisionLab
                     if (!RequireKinds(a, b, VisionPipelineGeometryKind.Segment, VisionPipelineGeometryKind.Segment, out error)) return false;
                     if (!TryIntersectInfinite(aStart, aEnd, bStart, bEnd, out Point2d intersection))
                     {
+                        // 평행선은 교점이 없어 결과를 만들 수 없는 오류입니다.
                         error = "LineLineIntersection requires non-parallel source segments.";
                         return false;
                     }
@@ -327,19 +345,27 @@ namespace OpenVisionLab
                     double extensionB = ExtensionDistance(intersection, bStart, bEnd);
                     double maximumExtensionA = GetDouble(step.Parameters, MaximumExtensionAParameter, 100D);
                     double maximumExtensionB = GetDouble(step.Parameters, MaximumExtensionBParameter, 100D);
+                    // 아래 게이트에서 NG가 되면 운영자가 교점 위치와 연장 거리를 볼 수 있도록 먼저 기록합니다.
+                    measurement.Metrics[VisionPipelineKnownMetrics.IntersectionX] = intersection.X;
+                    measurement.Metrics[VisionPipelineKnownMetrics.IntersectionY] = intersection.Y;
+                    measurement.Metrics[VisionPipelineKnownMetrics.GeometryExtensionAPx] = extensionA;
+                    measurement.Metrics[VisionPipelineKnownMetrics.GeometryExtensionBPx] = extensionB;
                     if (extensionA > maximumExtensionA || extensionB > maximumExtensionB)
                     {
                         error = $"LineLineIntersection extension is out of bounds. A={extensionA:0.###}/{maximumExtensionA:0.###}px, B={extensionB:0.###}/{maximumExtensionB:0.###}px.";
+                        notMeasured = true;
                         return false;
                     }
                     if (GetBool(step.Parameters, RequireResultInImageParameter, true)
                         && (intersection.X < 0D || intersection.Y < 0D || intersection.X >= input.Width || intersection.Y >= input.Height))
                     {
                         error = $"LineLineIntersection ({intersection.X:0.###}, {intersection.Y:0.###}) is outside the current image.";
+                        notMeasured = true;
                         return false;
                     }
                     if (GetBool(step.Parameters, "USE_ROI", false))
                     {
+                        // 결과 ROI 자체가 잘못된 경우는 설정 값 오류라 NG가 아닌 오류로 남깁니다.
                         if (!TryGetRect(step.Parameters, "CvROI", out Rect resultRoi))
                         {
                             error = "LineLineIntersection requires a valid CvROI when USE_ROI=true.";
@@ -348,6 +374,7 @@ namespace OpenVisionLab
                         if (!resultRoi.Contains(ToPoint(intersection)))
                         {
                             error = $"LineLineIntersection ({intersection.X:0.###}, {intersection.Y:0.###}) is outside the reviewed result ROI.";
+                            notMeasured = true;
                             return false;
                         }
                     }
@@ -365,6 +392,7 @@ namespace OpenVisionLab
                     double centerDistance = Distance(aPoint, nearest);
                     if (centerDistance <= 1e-9)
                     {
+                        // 중심이 선분 위에 있으면 간격의 방향을 정할 수 없어 결과를 만들 수 없는 오류입니다.
                         error = "CircleSegmentClearance is undefined because the circle center lies on the segment.";
                         return false;
                     }
@@ -457,6 +485,22 @@ namespace OpenVisionLab
                 ErrorCode = VisionToolErrorCode.InvalidParameter,
                 ResultStatus = VisionToolResultStatus.InvalidParameter
             };
+            foreach (KeyValuePair<string, double> metric in metrics ?? new Dictionary<string, double>()) result.Metrics[metric.Key] = metric.Value;
+            result.Overlays.AddRange(overlays ?? Enumerable.Empty<VisionToolOverlay>());
+            return result;
+        }
+
+        // 운영자 게이트 미달 결과입니다. 입력 형상을 그려 둔 image는 Fail과 같이 돌려준 결과가 해제합니다.
+        private static VisionToolResult Ng(
+            Mat image,
+            Stopwatch stopwatch,
+            string message,
+            IDictionary<string, double> metrics,
+            IEnumerable<VisionToolOverlay> overlays)
+        {
+            DrawStatus(image, "REJECT: " + message, false);
+            stopwatch.Stop();
+            VisionToolResult result = VisionPipelineJudgment.Ng(message, stopwatch.Elapsed, image);
             foreach (KeyValuePair<string, double> metric in metrics ?? new Dictionary<string, double>()) result.Metrics[metric.Key] = metric.Value;
             result.Overlays.AddRange(overlays ?? Enumerable.Empty<VisionToolOverlay>());
             return result;

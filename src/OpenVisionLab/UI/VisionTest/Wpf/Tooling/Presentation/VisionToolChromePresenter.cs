@@ -142,6 +142,11 @@ namespace OpenVisionLab
             ApplyTooltip(outputPreviewFrame, outputTooltip);
             ApplyTooltip(outputPreviewImage, outputTooltip);
             ApplyTooltip(outputLayerSelector, OpenVisionLanguageService.T("VisionTest.OutputLayerWriteTargetTooltip"));
+            // 입력 선택란에는 툴팁도 이름도 없어 화면 읽기 프로그램이 이름 없는 콤보로 읽습니다. 그룹 머리글과 같은 이름을 붙입니다.
+            if (inputLayerGroup?.FindName("cbInputLayer") is FrameworkElement inputLayerSelector)
+            {
+                AutomationProperties.SetName(inputLayerSelector, OpenVisionLanguageService.T("VisionTest.InputLayer"));
+            }
 
             string createOutputLayerText = OpenVisionLanguageService.T("VisionTest.CreateOutputLayer");
             ApplyTooltip(createOutputLayerButton, createOutputLayerText);

@@ -1,6 +1,6 @@
 # OpenVisionLab Release and Version Policy
 
-Updated: 2026-08-05
+Updated: 2026-11-28
 
 이 문서는 OpenVisionLab과 외부 런타임의 버전·출처·호환성 검증 기준을 정의합니다.
 
@@ -10,7 +10,7 @@ Updated: 2026-08-05
 | --- | --- | --- |
 | `OpenVisionLab` | WPF UI, Pipeline, Recipe Runner, Tool View, Tutorial, Sample Catalog | application version |
 | `dll\OpenCVSharp` | shared OpenCVSharp native runtime, including OpenCvSharpExtern.dll | vendored native runtime |
-| `dll\OpenVisionLab-Vision-SDK` | OpenVisionLab.Core/OpenVisionLab.Vision2D/OpenVisionLab.Vision2D.Blob 및 OpenCvSharp 관리 DLL | manifest-verified vendored SDK 3.0 set |
+| `dll\OpenVisionLab-Vision-SDK` | OpenVisionLab.Core/OpenVisionLab.Compute/OpenVisionLab.Vision2D/OpenVisionLab.Vision2D.Blob 및 OpenCvSharp 관리 DLL | manifest-verified vendored SDK 3.3 set |
 | `dll\System.Windows.Controls.WpfPropertyGrid.dll` | WPF PropertyGrid runtime | prepared DLL |
 | `OpenVisionLab.ImageCompare` | Image Compare standalone tool | standalone executable |
 

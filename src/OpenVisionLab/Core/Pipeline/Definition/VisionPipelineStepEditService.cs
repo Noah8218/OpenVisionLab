@@ -61,6 +61,7 @@ namespace OpenVisionLab
             RequireIndex(copy, index);
             VisionPipelineStep duplicated = CopyValue(copy.Steps[index]);
             VisionPipelineAppendService.EnsureUniqueStepName(copy, duplicated);
+            duplicated.OutputLayer = CreateUniqueOutputLayer(copy, duplicated.OutputLayer);
             copy.Steps.Insert(index + 1, duplicated);
             return Complete(pipeline, copy, sourceLayers, index + 1, index + 1);
         }
@@ -139,15 +140,44 @@ namespace OpenVisionLab
             return new VisionPipelineStepEditResult(copy, Validate(copy, inputs), affectedIndex, selectedIndex);
         }
 
+        // 복제본이 원본과 같은 출력 이름을 가지면 곧바로 "출력 이름 중복" 검증 오류가 되어 파이프라인 실행이 막힙니다.
+        // 단계 이름과 같은 방식으로, 끝의 번호를 올려 겹치지 않는 이름을 붙입니다(Blob_1 → Blob_2, 번호가 없으면 _2).
+        // 입력은 바꾸지 않으므로 복제본은 원본과 같은 입력을 읽고, 뒤 단계는 계속 원본의 출력을 읽습니다.
+        private static string CreateUniqueOutputLayer(VisionPipeline pipeline, string output)
+        {
+            string name = output?.Trim() ?? string.Empty;
+            if (name.Length == 0) { return output; }
+            HashSet<string> used = new HashSet<string>(
+                pipeline.Steps.Where(step => step != null).Select(step => step.OutputLayer?.Trim() ?? string.Empty),
+                StringComparer.OrdinalIgnoreCase) { VisionRecipeRunner.DefaultInputLayer };
+            if (!used.Contains(name)) { return name; }
+            int separator = name.LastIndexOf('_');
+            bool numbered = separator > 0 && separator < name.Length - 1 && name.Skip(separator + 1).All(char.IsDigit);
+            string stem = numbered ? name.Substring(0, separator) : name;
+            int number = numbered && int.TryParse(name.Substring(separator + 1), out int parsed) ? parsed : 1;
+            string candidate;
+            do { number++; candidate = stem + "_" + number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+            while (used.Contains(candidate));
+            return candidate;
+        }
+
         private static void RequireIndex(VisionPipeline pipeline, int index)
         {
             if (index < 0 || index >= pipeline.Steps.Count) { throw new ArgumentOutOfRangeException(nameof(index)); }
             if (pipeline.Steps[index] == null) { throw new InvalidOperationException("The selected step is null."); }
         }
 
+        // XmlSerializer를 만들 때마다 타입 매핑을 reflection으로 다시 계산합니다. 단계 복사는 이미지 전환과
+        // 상태 갱신마다 여러 번 호출되므로 타입별로 한 번만 만들어 재사용합니다.
+        // XmlSerializer의 Serialize/Deserialize는 여러 스레드에서 호출해도 안전합니다.
+        private static class SerializerCache<T>
+        {
+            internal static readonly XmlSerializer Instance = new XmlSerializer(typeof(T));
+        }
+
         private static T CopyValue<T>(T value)
         {
-            XmlSerializer serializer = new XmlSerializer(typeof(T));
+            XmlSerializer serializer = SerializerCache<T>.Instance;
             using MemoryStream stream = new MemoryStream();
             serializer.Serialize(stream, value);
             stream.Position = 0;

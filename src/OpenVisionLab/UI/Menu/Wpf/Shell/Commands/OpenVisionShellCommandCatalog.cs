@@ -884,6 +884,25 @@ namespace OpenVisionLab
             return T("VisionMenu." + menu, menu.ToString());
         }
 
+        // 단계 종류(ToolType)를 맡는 툴 메뉴입니다. Line 메뉴 하나가 LineGauge·LineDistance·LineIntersection을,
+        // RotateAndScale 메뉴가 RotateScale을 맡습니다(작업대 단계 카드의 OpenVisionWorkbenchPipelineViewModel.FindToolForStep과 같은 규칙).
+        // 메뉴가 없는 종류(OverlayMerge, MultiMatchMean 등)는 false를 돌려줍니다.
+        internal static bool TryGetToolMenu(string toolType, out VISION_MENU menu)
+        {
+            string type = VisionPipelineNormalizer.NormalizeToolType(toolType);
+            menu = VISION_MENU.Pipeline;
+            if (type is "linegauge" or "linedistance" or "lineintersection") { menu = VISION_MENU.Line; return true; }
+            if (type == "rotatescale") { menu = VISION_MENU.RotateAndScale; return true; }
+            foreach (VISION_MENU candidate in Enum.GetValues(typeof(VISION_MENU)))
+            {
+                if (candidate != VISION_MENU.Pipeline && VisionPipelineNormalizer.NormalizeToolType(candidate.ToString()) == type) { menu = candidate; return true; }
+            }
+            return false;
+        }
+
+        // 단계 종류의 표시 이름(현재 언어의 툴 이름)입니다. 메뉴가 없는 종류는 ToolType을 그대로 씁니다.
+        internal static string ToolTypeDisplayName(string toolType) => TryGetToolMenu(toolType, out VISION_MENU menu) ? DisplayName(menu) : toolType ?? string.Empty;
+
         private static string T(string key, string fallback)
         {
             string value = OpenVisionLanguageService.T(key);

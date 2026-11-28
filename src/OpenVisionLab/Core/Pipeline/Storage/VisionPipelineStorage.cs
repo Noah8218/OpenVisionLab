@@ -232,8 +232,9 @@ namespace OpenVisionLab
                 return false;
             }
 
+            // 메모리에 기록된 상태를 경로 키로 찾기만 하므로 작업 폴더를 만들지 않는 경로 계산을 씁니다.
             string path =
-                RecipeWorkspaceService.GetVisionPipelinePath(
+                RecipeWorkspaceService.ResolveVisionPipelinePath(
                     recipeName,
                     name);
             state = GetPersistenceState(path);
@@ -656,7 +657,11 @@ namespace OpenVisionLab
             out string message)
         {
             message = string.Empty;
-            string journalPath = GetLifecycleJournalPath(recipeName);
+            // 미완료 journal이 없는 일반 경로는 상태 조회마다 지나갑니다. 존재 확인에는 폴더가 필요 없으므로
+            // 작업 폴더를 만들지 않는 경로 계산을 쓰고, journal이 있으면 그 폴더는 이미 존재합니다.
+            string journalPath = RecipeWorkspaceService.ResolveVisionConfigPath(
+                recipeName,
+                LifecycleJournalFileName);
             if (!File.Exists(journalPath))
             {
                 return true;

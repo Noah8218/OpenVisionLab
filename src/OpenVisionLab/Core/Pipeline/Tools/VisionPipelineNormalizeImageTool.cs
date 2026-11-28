@@ -117,16 +117,6 @@ namespace OpenVisionLab
                     Scalar.Black);
 
                 double validPixelRatio = Cv2.CountNonZero(validMask) / (double)(referenceWidth * referenceHeight);
-                if (!IsFinite(validPixelRatio) || validPixelRatio < minimumValidPixelRatio)
-                {
-                    resultImage.Dispose();
-                    stopwatch.Stop();
-                    return VisionToolResult.Failed(
-                        VisionToolErrorCode.InvalidParameter,
-                        $"NormalizeImage valid-pixel ratio {validPixelRatio:0.###} is below the required {minimumValidPixelRatio:0.###}.",
-                        stopwatch.Elapsed);
-                }
-
                 Rect validBounds = ResolveValidBounds(validMask, referenceWidth, referenceHeight);
                 Dictionary<string, double> metrics = CreateMetrics(
                     source,
@@ -147,6 +137,24 @@ namespace OpenVisionLab
                     validPixelRatio);
 
                 stopwatch.Stop();
+                if (!IsFinite(validPixelRatio) || validPixelRatio < minimumValidPixelRatio)
+                {
+                    // 운영자가 정한 유효 픽셀 비율 게이트 미달은 실행 오류가 아니라 NG입니다.
+                    // 정규화한 이미지(resultImage)와 비율·유효 영역을 NG 결과에 넘겨 어느 부분이 비었는지 보이게 합니다.
+                    // resultImage의 해제 책임은 NG 결과로 넘어갑니다.
+                    VisionToolResult ng = VisionPipelineJudgment.Ng(
+                        $"NormalizeImage valid-pixel ratio {validPixelRatio:0.###} is below the required {minimumValidPixelRatio:0.###}.",
+                        stopwatch.Elapsed,
+                        resultImage);
+                    foreach (KeyValuePair<string, double> metric in metrics)
+                    {
+                        ng.Metrics[metric.Key] = metric.Value;
+                    }
+
+                    ng.Overlays.AddRange(overlays);
+                    return ng;
+                }
+
                 return VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
             }
             catch (Exception ex)

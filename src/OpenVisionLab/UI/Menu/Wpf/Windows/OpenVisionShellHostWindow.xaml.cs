@@ -242,6 +242,8 @@ namespace OpenVisionLab
                 ICommand command = e.Key switch { Key.D1 => ViewerSingleCommand, Key.D2 => ViewerSplit2Command, Key.D4 => ViewerSplit4Command, _ => null };
                 if (command?.CanExecute(null) == true) { command.Execute(null); e.Handled = true; return; }
             }
+            // 막혀 있는 실행 단축키는 사유만 알리고 키는 그대로 흘려보냅니다(Handled를 바꾸지 않음).
+            if (!e.Handled && e.Key is Key.F5 or Key.F6 or Key.F8) { workbenchPresentation?.NotifyBlockedRunShortcut(e.Key, Keyboard.Modifiers); }
             base.OnPreviewKeyDown(e);
         }
 

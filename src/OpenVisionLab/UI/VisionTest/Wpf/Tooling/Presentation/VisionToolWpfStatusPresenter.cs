@@ -68,6 +68,18 @@ namespace OpenVisionLab
                 return FindBrush(element, "VisionTool.StatusErrorBrush");
             }
 
+            // 툴은 실행됐지만 판정이 NG인 상태줄("미리보기 OK / 검사 판정 NG / …")은 성공색이 아니라 경고색으로 보여 줍니다.
+            if (raw.IndexOf(VisionToolVerificationText.InspectionJudgmentNg, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return FindBrush(element, "VisionTool.StatusWarningBrush");
+            }
+
+            // 검출 없음은 정상 실행이지만 OK 판정은 아니므로 성공색 대신 기본 글자색으로 보여 줍니다.
+            if (raw.IndexOf(VisionToolVerificationText.InspectionNoDetection, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return FindBrush(element, "VisionTool.SecondaryTextBrush");
+            }
+
             if (StartsWithAny(raw, "Preview OK", "Offset OK", "Pipeline added", "Output layer ready")
                 || ContainsAny(combined, "ok", "passed", "success", "ready", "added"))
             {

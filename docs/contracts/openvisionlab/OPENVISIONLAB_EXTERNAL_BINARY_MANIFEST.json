@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-10-26",
+  "updated": "2026-11-28",
   "scope": "Tracked DLL files under dll. This is a repository inventory and release-admission record; it is not a legal opinion.",
   "rules": {
     "required": "The file is part of the current application/runtime contract and must remain hash-verified.",
@@ -239,27 +239,21 @@
     },
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenCvSharp.Blob.dll",
-      "repositoryState": "present",
+      "repositoryState": "deleted-in-worktree",
       "length": 40960,
       "sha256": "E03FE75D2C9D88886384EDBC445C63DA051EE3450286C8D0982FCD9F4BC24D54",
+      "hashBasis": "HEAD blob; file absent in current worktree",
+      "headBlobSha1": "d2fc535d357ea483ee3a822a2b990760ef3f66c8",
       "assembly": "OpenCvSharp.Blob, Version=1.0.0.0",
-      "classification": "runtime-required",
-      "directReferences": [
-        "src/OpenVisionLab/OpenVisionLab.csproj",
-        "tools/VisionRecipeRunnerSmoke/VisionRecipeRunnerSmoke.csproj"
-      ],
+      "classification": "removed-repository-only-forbidden",
+      "directReferences": [],
       "dynamicReferences": [],
-      "buildCopy": "clean-runtime-observed",
-      "publishCopy": "clean-runtime-observed",
-      "licenseStatus": "manifest-provenance-recorded-notice-covered",
-      "licenseEvidence": [
-        "dll/OpenVisionLab-Vision-SDK/sdk-manifest.json",
-        "NOTICE",
-        "https://github.com/Noah8218/OpenVisionLab-Vision-SDK"
-      ],
-      "noticeMarker": "OpenVisionLab Vision SDK",
-      "releasePolicy": "allow-with-third-party-notice",
-      "action": "Retain and verify through sdk-manifest.json; root NOTICE covers the SDK MIT attribution."
+      "buildCopy": "not-observed-after-removal",
+      "publishCopy": "not-observed-after-removal",
+      "licenseStatus": "not-applicable-after-explicit-removal",
+      "licenseEvidence": [],
+      "releasePolicy": "forbidden",
+      "action": "Keep absent: Vision SDK 3.3.0-hardening.20261116.8 reimplements Blob/Contour labeling and no longer references this cvBlob-derived assembly; fail if reintroduced."
     },
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenCvSharp.dll",
@@ -290,10 +284,34 @@
       "action": "Retain and verify through sdk-manifest.json; root NOTICE covers the OpenCvSharp Apache attribution."
     },
     {
+      "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Compute.dll",
+      "repositoryState": "present",
+      "length": 40960,
+      "sha256": "4EA786EFADB89027A9D65FA1331029F64F44958E5F4E3FB67C84E511AF7D7E49",
+      "assembly": "OpenVisionLab.Compute, Version=3.0.0.0",
+      "classification": "runtime-required",
+      "directReferences": [
+        "src/OpenVisionLab/OpenVisionLab.csproj"
+      ],
+      "dynamicReferences": [
+        "OpenVisionLab.Vision2D.dll -> OpenVisionLab.Compute.dll"
+      ],
+      "buildCopy": "clean-runtime-observed",
+      "publishCopy": "not-observed",
+      "licenseStatus": "manifest-provenance-recorded-notice-covered",
+      "licenseEvidence": [
+        "dll/OpenVisionLab-Vision-SDK/sdk-manifest.json",
+        "https://github.com/Noah8218/OpenVisionLab-Vision-SDK"
+      ],
+      "noticeMarker": "OpenVisionLab Vision SDK",
+      "releasePolicy": "allow-with-third-party-notice",
+      "action": "Retain and verify through sdk-manifest.json; root NOTICE covers the SDK MIT attribution. The optional CUDA native module is not bundled; the SDK uses its CPU path."
+    },
+    {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Core.dll",
       "repositoryState": "present",
-      "length": 35840,
-      "sha256": "6233CE81E3EFB83BF70C701873D83A2829463EC9F45AA7BD41CA037E132006B6",
+      "length": 38912,
+      "sha256": "9AE21499B6F52D117858154E1A9A3ECED8B01BA07D228DDA901BDB643B08A992",
       "assembly": "OpenVisionLab.Core, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [
@@ -316,8 +334,8 @@
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.Blob.dll",
       "repositoryState": "present",
-      "length": 24576,
-      "sha256": "EF9E85C37794B066EB97FA4E959241AD02F7B850EDF4EDF05B1AB41B903D8FCA",
+      "length": 28672,
+      "sha256": "7FE890B34DF65B4EDE2F9657459FA7DA1FB3D501CE129B056AF8807FF6BFB996",
       "assembly": "OpenVisionLab.Vision2D.Blob, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [
@@ -339,8 +357,8 @@
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.dll",
       "repositoryState": "present",
-      "length": 355328,
-      "sha256": "91A6D4DB01AA2E97F54BB5FF7A61FB0D0404432D0D86821E889350CCA5007B62",
+      "length": 505344,
+      "sha256": "D3E31FDF61B4927F32FD6EB9BA16779B7E15A11EBC2F9DFDDA558DB2B3BFC77B",
       "assembly": "OpenVisionLab.Vision2D, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [

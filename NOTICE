@@ -54,13 +54,13 @@ OpenVisionLab Vision SDK
 The retained SDK files are:
 
 - dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Core.dll
+- dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Compute.dll
 - dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.dll
 - dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.Blob.dll
-- dll/OpenVisionLab-Vision-SDK/OpenCvSharp.Blob.dll
 
-They are from OpenVisionLab Vision SDK 3.0.0, source commit
-f4f0c0dc8bee5b7a849ae6eb66a5307bed4b8a6b, and are distributed under the MIT
-License. Source: https://github.com/Noah8218/OpenVisionLab-Vision-SDK
+They are from OpenVisionLab Vision SDK 3.3.0-hardening.20261116.8, source
+commit 28e4057a67b5138e2aee13b7e42b4df8a72c12b5, and are distributed under the
+MIT License. Source: https://github.com/Noah8218/OpenVisionLab-Vision-SDK
 
 Copyright (c) 2026 최노아(Noah-Choi).
 

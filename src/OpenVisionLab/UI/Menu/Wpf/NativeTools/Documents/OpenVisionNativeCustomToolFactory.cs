@@ -47,6 +47,24 @@ namespace OpenVisionLab
                         return OpenVisionNativeToolPreviewExecutor.CaptureLineGaugePreview(view, input?.Width ?? 0, input?.Height ?? 0);
                     }));
             LineToolWpfView lineView = (LineToolWpfView)document.View;
+            // 툴 실행(Preview)은 ROI를 지정하지 않은 Line에 입력 이미지 전체를 ROI로 채운 뒤 실행합니다
+            // (CaptureLineGaugePreview의 EnsureDefaultRoi). 파이프라인에 추가할 때는 이 처리가 없어서, 툴 실행 없이
+            // 추가한 Line 단계가 CvROI 0×0으로 남고 Pipeline 검증 오류로 실행이 막혔습니다. 추가 직전에 같은 처리를 합니다.
+            // 단계 파라미터는 "열 때의 값과 달라진 것만" 병합되므로, 복사본이 아니라 화면의 설정값에 적용해야 반영됩니다.
+            // lease로 크기만 읽고 이미지는 복사하지 않습니다.
+            // 입력 레이어가 아직 실행되지 않은 앞 단계의 출력이면 이미지가 없습니다. 그때는 원본 이미지 크기를 씁니다
+            // (크기를 바꾸는 단계 뒤라면 실제 입력과 다를 수 있으므로 운영자가 ROI를 다시 잡아야 합니다).
+            // 원본 이미지도 없으면 크기를 알 수 없어 그대로 둡니다.
+            document.ConfigurePipelineAddPreparation(inputLayer =>
+            {
+                using OpenVisionLab.ImageSpace.Core.ImageSpaceImageLease lease = displayManager?.ImageSpace?.AcquireImage(inputLayer)
+                    ?? displayManager?.ImageSpace?.AcquireImage(VisionRecipeRunner.DefaultInputLayer);
+                if (lease != null)
+                {
+                    System.Drawing.Size size = lease.Image.Size;
+                    lineView.EnsureDefaultRoi(size.Width, size.Height);
+                }
+            });
             var defaults = Tuple.Create(VisionPipelineStepPropertyMapper.CaptureNativeParameters(new LineGaugeProperty("Line(L)_1")),
                 VisionPipelineStepPropertyMapper.CaptureNativeParameters(new LineGaugeProperty("Line(R)_1")), nameof(LineToolPurpose.Edge));
             document.ConfigureParameterState(forWorkbench,

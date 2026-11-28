@@ -203,7 +203,7 @@
                           BorderThickness="0"
                           ClickMode="Press"
                           Focusable="False"
-                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
                     <ControlTemplate TargetType="{x:Type ToggleButton}">
                         <Border Background="Transparent" />
@@ -432,7 +432,7 @@
                                       BorderThickness="0"
                                       ClickMode="Press"
                                       Focusable="False"
-                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
                                     <Border Background="Transparent" />
@@ -952,6 +952,7 @@
             <DataTrigger Binding="{Binding ResultKind}" Value="Error"><Setter TargetName="resultChip" Property="Background" Value="{DynamicResource OpenVision.Workbench.ErrorSoftBrush}" /><Setter TargetName="resultStatus" Property="Foreground" Value="{DynamicResource OpenVision.Workbench.ErrorBrush}" /></DataTrigger>
             <DataTrigger Binding="{Binding ResultKind}" Value="Previous"><Setter TargetName="resultChip" Property="Background" Value="{DynamicResource OpenVision.Workbench.StaleSoftBrush}" /><Setter TargetName="resultStatus" Property="Foreground" Value="{DynamicResource OpenVision.Workbench.StaleBrush}" /><Setter TargetName="previousIcon" Property="Visibility" Value="Visible" /></DataTrigger>
             <DataTrigger Binding="{Binding ResultKind}" Value="Done"><Setter TargetName="resultChip" Property="Background" Value="{DynamicResource OpenVision.Workbench.DoneSoftBrush}" /><Setter TargetName="resultStatus" Property="Foreground" Value="{DynamicResource OpenVision.Workbench.DoneBrush}" /></DataTrigger>
+            <DataTrigger Binding="{Binding ResultKind}" Value="NoDetection"><Setter TargetName="resultChip" Property="Background" Value="{DynamicResource OpenVision.Workbench.DoneSoftBrush}" /><Setter TargetName="resultStatus" Property="Foreground" Value="{DynamicResource OpenVision.Workbench.DoneBrush}" /></DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 

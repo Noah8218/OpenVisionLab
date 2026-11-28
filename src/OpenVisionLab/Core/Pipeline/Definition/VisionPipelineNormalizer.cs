@@ -132,7 +132,8 @@ namespace OpenVisionLab
         {
             if (pipeline == null
                 || step == null
-                || !IsLinkedToPreviousEnabledOutput(pipeline, stepIndex, step.InputLayer))
+                || !IsLinkedToPreviousEnabledOutput(pipeline, stepIndex, step.InputLayer)
+                || !IsProcessedChainInput(pipeline, stepIndex, step.InputLayer))
             {
                 return null;
             }
@@ -169,6 +170,75 @@ namespace OpenVisionLab
             return TryGetPreviousEnabledOutput(pipeline, stepIndex, out string previousOutput)
                 && !string.IsNullOrWhiteSpace(inputLayer)
                 && string.Equals(inputLayer.Trim(), previousOutput, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>입력 레이어가 이진화·필터 같은 전처리 단계가 만든 영상인지 판단합니다.</summary>
+        /// <remarks>
+        /// 블롭·평균 밝기·매칭 같은 검출 툴은 결과 이미지로 입력 사본을 내보내므로, 그 출력은 처리된 영상이 아니라 검출 툴이 받은 영상입니다.
+        /// 그래서 입력을 그대로 넘기는 단계를 거슬러 올라가 그 영상을 실제로 만든 단계를 찾고, 원본 레이어에 이르면 처리되지 않은 영상으로 봅니다.
+        /// 이 구분 없이 블롭 → 컨투어의 컨투어 이진화를 끄면 회색조 원본에서 윤곽을 찾아 이미지 전체가 객체 1개가 됩니다.
+        /// </remarks>
+        public static bool IsProcessedChainInput(VisionPipeline pipeline, int stepIndex, string inputLayer)
+        {
+            string layer = inputLayer?.Trim() ?? string.Empty;
+            int beforeIndex = stepIndex;
+            while (TryFindLatestEnabledProducer(pipeline, beforeIndex, layer, out int producerIndex, out VisionPipelineStep producer))
+            {
+                if (!PassesInputThrough(NormalizeToolType(producer.ToolType)))
+                {
+                    return true;
+                }
+
+                layer = producer.InputLayer?.Trim() ?? string.Empty;
+                beforeIndex = producerIndex;
+            }
+
+            return false;
+        }
+
+        // SDK 검출 툴은 결과 이미지로 입력 사본을 돌려줍니다(BlobTool·MatchingTool·SiftTool·LineGaugeTool·MeanTool은 결과 이미지를 바꾸지 않고,
+        // ContourTool·EdgeBasedTemplateMatchingTool·CornerTool은 입력 사본으로 바꿈). 앱 측정 툴(LineDistance, LineIntersection 등)은
+        // 결과를 그린 이미지를 출력하므로 여기에 넣지 않습니다.
+        private static readonly HashSet<string> PassThroughToolTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching",
+            "featurematching", "feature", "sift", "line", "linegauge", "mean", "corner"
+        };
+
+        /// <summary>출력 레이어가 입력 이미지 사본인 툴인지 확인합니다. <paramref name="normalizedToolType"/>은 <see cref="NormalizeToolType"/> 결과입니다.</summary>
+        public static bool PassesInputThrough(string normalizedToolType)
+        {
+            return !string.IsNullOrEmpty(normalizedToolType) && PassThroughToolTypes.Contains(normalizedToolType);
+        }
+
+        private static bool TryFindLatestEnabledProducer(
+            VisionPipeline pipeline,
+            int beforeIndex,
+            string layer,
+            out int producerIndex,
+            out VisionPipelineStep producer)
+        {
+            producerIndex = -1;
+            producer = null;
+            if (pipeline?.Steps == null || string.IsNullOrEmpty(layer))
+            {
+                return false;
+            }
+
+            for (int i = Math.Min(beforeIndex, pipeline.Steps.Count) - 1; i >= 0; i--)
+            {
+                VisionPipelineStep candidate = pipeline.Steps[i];
+                if (candidate != null
+                    && candidate.Enabled
+                    && string.Equals(candidate.OutputLayer?.Trim(), layer, StringComparison.OrdinalIgnoreCase))
+                {
+                    producerIndex = i;
+                    producer = candidate;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static bool TryGetPreviousEnabledOutput(VisionPipeline pipeline, int stepIndex, out string previousOutput)
@@ -208,7 +278,9 @@ namespace OpenVisionLab
 
         public static bool HasInternalPreprocessingEnabled(VisionPipelineStep step)
         {
-            return GetBool(step, "USE_THRESHOLD", defaultValue: true)
+            // 키가 없을 때의 값은 실행에 쓰는 속성 생성자 기본값과 같아야 한다. 이 판단을 쓰는 툴
+            // (블롭·컨투어·라인 계열·형상 매칭·평균 밝기)은 모두 이진화가 꺼진 상태로 만들어진다.
+            return GetBool(step, "USE_THRESHOLD", defaultValue: false)
                 || GetBool(step, "USE_ADAPTIVE_THRESHOLD", defaultValue: false)
                 || GetBool(step, "USE_BITWISENOT", defaultValue: false);
         }

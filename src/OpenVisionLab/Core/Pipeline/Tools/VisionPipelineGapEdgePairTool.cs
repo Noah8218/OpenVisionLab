@@ -60,6 +60,7 @@ namespace OpenVisionLab
                 || roi.Right > source.Width
                 || roi.Bottom > source.Height)
             {
+                // ROI가 없거나 이미지 밖이면 에지를 찾아볼 수도 없으므로 검출 없음이 아니라 설정 값 오류입니다.
                 Mat invalidImage = CreateResultImage(source);
                 DrawStatus(invalidImage, "REJECT: reviewed ROI is required", false);
                 return Fail(
@@ -67,7 +68,8 @@ namespace OpenVisionLab
                     stopwatch,
                     "Gap edge-pair mode requires one reviewed ROI fully inside the source image.",
                     new Dictionary<string, double>(),
-                    CreateRoiOverlays(roi));
+                    CreateRoiOverlays(roi),
+                    VisionToolErrorCode.InvalidRoi);
             }
 
             double minimumGap = GetDouble(MinimumGapParameter, 12D);
@@ -141,7 +143,9 @@ namespace OpenVisionLab
                     stopwatch,
                     $"Gap edge-pair is ambiguous. Score margin {scoreMargin.ToString("0.###", CultureInfo.InvariantCulture)} is below {minimumScoreMargin.ToString("0.###", CultureInfo.InvariantCulture)}.",
                     metrics,
-                    overlays);
+                    overlays,
+                    // 후보가 여럿이라 하나를 고르지 못한 것은 매칭 모호와 같이 알고리즘이 결과를 만들지 못한 오류입니다.
+                    VisionToolErrorCode.MatchingAmbiguous);
             }
 
             DrawStatus(resultImage, $"PASS Gap {metrics[VisionPipelineKnownMetrics.DistancePxAvg]:0.##} px", true);
@@ -822,10 +826,13 @@ namespace OpenVisionLab
             Stopwatch stopwatch,
             string message,
             IDictionary<string, double> metrics,
-            IEnumerable<VisionToolOverlay> overlays)
+            IEnumerable<VisionToolOverlay> overlays,
+            VisionToolErrorCode errorCode = VisionToolErrorCode.LineGaugeEdgeNotFound)
         {
+            // LineGaugeEdgeNotFound(에지 없음)는 실행 서비스가 검출 없음인 정상 실행으로 바꿉니다.
+            // 실행 자체를 못 했거나 결과를 고르지 못한 경우는 다른 오류 코드를 넘겨 오류로 남깁니다.
             stopwatch.Stop();
-            VisionToolResult failed = VisionToolResult.Failed(VisionToolErrorCode.LineGaugeEdgeNotFound, message, stopwatch.Elapsed);
+            VisionToolResult failed = VisionToolResult.Failed(errorCode, message, stopwatch.Elapsed);
             failed.ResultImage = resultImage;
             foreach (KeyValuePair<string, double> metric in metrics ?? new Dictionary<string, double>())
             {

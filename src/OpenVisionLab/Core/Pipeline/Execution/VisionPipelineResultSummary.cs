@@ -45,6 +45,10 @@ namespace OpenVisionLab
         public string ResultStatus { get; set; } = string.Empty;
         public bool IsToolError { get; set; }
         public bool IsAcceptanceNg { get; set; }
+        // 판정 조건이 없는 단계가 정상 실행됐지만 찾은 대상이 0개(ResultCount=0)입니다. 화면에는 "완료" 대신 "검출 없음"으로 표시합니다.
+        // 판정 조건이 있으면 그 조건이 OK/NG를 정하므로 false입니다(안정 계약 "검출 결과와 판정 기준").
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public bool IsNoDetection { get; set; }
         public string AcceptanceMessage { get; set; } = string.Empty;
         public string MetricsText { get; set; } = string.Empty;
         public string DiagnosticHint { get; set; } = string.Empty;
@@ -152,6 +156,11 @@ namespace OpenVisionLab
 
         public static VisionPipelineStepResultSummary CreateStepSummary(int index, VisionPipelineStepResult stepResult)
         {
+            if (VisionPipelineJudgment.IsNotRunAfterNg(stepResult))
+            {
+                return CreateUnexecutedSummary(index, stepResult.Step, NotRunAfterFailureState, stepResult.AcceptanceMessage);
+            }
+
             VisionPipelineStep step = stepResult?.Step;
             VisionToolResult toolResult = stepResult?.ToolResult;
             string resolvedMessage = ResolveMessage(stepResult);
@@ -187,6 +196,12 @@ namespace OpenVisionLab
                 ResultStatus = toolResult?.ResultStatusName ?? string.Empty,
                 IsToolError = toolResult != null && !toolResult.Success,
                 IsAcceptanceNg = toolResult != null && toolResult.Success && stepResult?.AcceptancePassed == false,
+                IsNoDetection = stepResult?.Skipped != true
+                    && toolResult != null
+                    && toolResult.Success
+                    && stepResult.AcceptancePassed
+                    && step?.UseAcceptance != true
+                    && HasZeroMetric(toolResult, VisionPipelineKnownMetrics.ResultCount),
                 AcceptanceMessage = stepResult?.AcceptanceMessage ?? string.Empty,
                 MetricsText = VisionPipelineKnownMetrics.FormatMetrics(toolResult?.Metrics),
                 DiagnosticHint = VisionPipelineStepDiagnosticService.ResolveDiagnosticHint(stepResult, resolvedMessage),
@@ -222,7 +237,8 @@ namespace OpenVisionLab
         private static VisionPipelineStepResultSummary CreateUnexecutedSummary(
             int index,
             VisionPipelineStep step,
-            string executionState)
+            string executionState,
+            string message = null)
         {
             bool disabled = string.Equals(executionState, DisabledState, StringComparison.Ordinal);
             bool cancelled = string.Equals(executionState, CancelledState, StringComparison.Ordinal);
@@ -238,7 +254,7 @@ namespace OpenVisionLab
                 Skipped = disabled,
                 Executed = false,
                 ExecutionState = executionState,
-                Message = disabled
+                Message = !string.IsNullOrWhiteSpace(message) ? message : disabled
                     ? "Step is disabled."
                     : cancelled
                         ? "Step was not run because pipeline execution was canceled."
@@ -277,7 +293,7 @@ namespace OpenVisionLab
 
             if (stepResult.Skipped)
             {
-                return "SKIP";
+                return VisionPipelineJudgment.IsNotRunAfterNg(stepResult) ? "NOT RUN" : "SKIP";
             }
 
             if (stepResult.ToolResult == null)
@@ -321,6 +337,14 @@ namespace OpenVisionLab
                 && stepResult.ToolResult.Success
                 && stepResult.AcceptancePassed == false)
             {
+                // 실행 서비스가 툴 게이트 NG·앞 단계 결과 없음 NG·검출 없음 단계의 측정값 조건 NG를 내릴 때는 판정 사유로 툴 메시지를 그대로 넣습니다.
+                // 이때 판정 조건 설정으로 사유를 다시 만들면 "Distance was not produced"처럼 실제 원인(에지 없음)이 가려집니다.
+                if (!string.IsNullOrWhiteSpace(toolMessage)
+                    && string.Equals(acceptanceMessage, toolMessage, StringComparison.Ordinal))
+                {
+                    return toolMessage;
+                }
+
                 string friendlyMessage = ResolveAcceptanceFailureMessage(stepResult, acceptanceMessage);
                 return string.IsNullOrWhiteSpace(friendlyMessage) ? toolMessage : friendlyMessage;
             }

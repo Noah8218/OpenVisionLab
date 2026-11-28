@@ -30,7 +30,7 @@ else {
     if ($manifest.schemaVersion -ne 1) {
         $failures.Add("Unsupported SDK manifest schema: $($manifest.schemaVersion)") | Out-Null
     }
-    if ($manifest.sdk.version -ne "3.0.0") {
+    if ($manifest.sdk.version -ne "3.3.0-hardening.20261116.8") {
         $failures.Add("Unexpected SDK version: $($manifest.sdk.version)") | Out-Null
     }
     if ([string]::IsNullOrWhiteSpace($manifest.sdk.commit)) {
@@ -227,5 +227,5 @@ if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
 
 $lines | ForEach-Object { Write-Host $_ }
 if ($failures.Count -gt 0) {
-    throw "Vendored DLL check failed. Restore the manifest-verified OpenVisionLab Vision SDK 3.0 files and WPF PropertyGrid runtime."
+    throw "Vendored DLL check failed. Restore the manifest-verified OpenVisionLab Vision SDK 3.3 files and WPF PropertyGrid runtime."
 }

@@ -13,6 +13,8 @@ namespace OpenVisionLab
     {
         private static readonly IReadOnlyList<OpenVisionLocalizationEntry> workbenchValidationTemplates =
             OpenVisionLanguageService.GetDefaultEntries("Workbench.Validate.Detail.");
+        private static readonly IReadOnlyList<OpenVisionLocalizationEntry> workbenchFailureTemplates =
+            OpenVisionLanguageService.GetDefaultEntries("Workbench.Failure.Detail.");
 
         public static string ResolvePairActionText(VisionPipelineSampleCatalogItem counterpartSample)
         {
@@ -558,28 +560,53 @@ namespace OpenVisionLab
             if ((detail.StartsWith("input layer B '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
                 || detail.StartsWith("InputLayerB is required", StringComparison.Ordinal)) { return T("Workbench.Validate.InputBMissing", "No earlier step creates input B."); }
             if ((detail.StartsWith("input layer '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
-                || detail == "InputLayer is required.") { return TF("Workbench.Validate.InputMissingFormat", "No earlier step creates input ‘{0}’.", step?.InputLayer ?? string.Empty); }
+                || detail == "InputLayer is required.")
+            {
+                // 입력이 원본(Main)인데 없다는 것은 앞 단계 문제가 아니라 이미지를 아직 열지 않았다는 뜻입니다.
+                // "‘Main’을 만드는 앞 단계가 없습니다"는 내부 이름을 보여 주고 원인도 다르게 읽히므로 따로 안내합니다.
+                if (string.Equals(step?.InputLayer?.Trim(), VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase))
+                {
+                    return T("Workbench.Validate.SourceImageMissing", "There is no source image. Open an image first.");
+                }
+                return TF("Workbench.Validate.InputMissingFormat", "No earlier step creates input ‘{0}’.", step?.InputLayer ?? string.Empty);
+            }
             if (detail == "OutputLayer is required." || detail == "output layer must not be Main.") { return T("Workbench.Validate.OutputInvalid", "The output name is empty or Main."); }
             if (detail.StartsWith("output layer '", StringComparison.Ordinal) && detail.EndsWith("duplicates an earlier step.", StringComparison.Ordinal))
             {
                 return TF("Workbench.Validate.OutputDuplicateFormat", "Output name ‘{0}’ is used by an earlier step.", step?.OutputLayer ?? string.Empty);
             }
             if (detail == "ToolType is required." || detail.StartsWith("unsupported ToolType '", StringComparison.Ordinal)) { return T("Workbench.Validate.ToolNotInPipeline", "This tool cannot run in a pipeline."); }
-            foreach (OpenVisionLocalizationEntry template in workbenchValidationTemplates)
+            return FormatByEnglishTemplate(workbenchValidationTemplates, detail) ?? detail;
+        }
+
+        // 영어 원문(catalog의 English 열, {0}·{1}은 값 자리)과 일치하는 문구를 현재 언어 문구로 바꿉니다. 일치하는 것이 없으면 null입니다.
+        private static string FormatByEnglishTemplate(IReadOnlyList<OpenVisionLocalizationEntry> templates, string detail)
+        {
+            if (string.IsNullOrEmpty(detail)) { return null; }
+            foreach (OpenVisionLocalizationEntry template in templates)
             {
                 string pattern = Regex.Replace(Regex.Escape(template.English), @"\\\{(\d+)\}", match => "(?<p" + match.Groups[1].Value + ">.+?)");
                 Match matched = Regex.Match(detail, "\\A" + pattern + "\\z", RegexOptions.CultureInvariant | RegexOptions.Singleline, TimeSpan.FromMilliseconds(100));
                 if (!matched.Success) { continue; }
                 int count = Regex.Matches(template.English, @"\{\d+\}").Count;
-                object[] args = Enumerable.Range(0, count).Select(number => (object)matched.Groups["p" + number].Value).ToArray();
+                // 자리 표시자에 다른 원문이 통째로 들어가는 경우(예: "LineDistance left edge failed. {0}")도 같은 표로 한 번 더 번역합니다.
+                object[] args = Enumerable.Range(0, count).Select(number => matched.Groups["p" + number].Value)
+                    .Select(value => (object)(value.Length > 12 ? FormatByEnglishTemplate(templates, value.Trim()) ?? value : value)).ToArray();
                 return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(template.Key), args);
             }
-            return detail;
+            return null;
         }
 
         internal static string FormatWorkbenchSummary(VisionPipelineStepResultSummary summary)
         {
             if (summary == null || !summary.Executed || summary.Skipped || (!summary.Success && !summary.IsAcceptanceNg)) { return string.Empty; }
+            // 검출 툴이 대상을 0개 찾은 결과는 무엇을 찾지 못했는지 문장으로 보여 줍니다(안정 계약 "검출 결과와 판정 기준").
+            // 예: 패턴 매칭 "템플릿과 일치하는 위치를 찾지 못했습니다.", Blob "조건에 맞는 Blob이 없습니다. Area …"
+            if (summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.ResultCount, out double detected) && detected == 0D)
+            {
+                string noDetection = FormatNoDetection(summary);
+                if (!string.IsNullOrEmpty(noDetection)) { return noDetection; }
+            }
             string Parameter(string name) => summary.Parameters.TryGetValue(name, out string value) ? value : string.Empty;
             if (string.Equals(summary.ToolType, "Threshold", StringComparison.OrdinalIgnoreCase) && summary.Parameters.ContainsKey("Mode"))
             {
@@ -608,6 +635,20 @@ namespace OpenVisionLab
             return !string.IsNullOrEmpty(metrics) ? metrics : summary.HasResultImage ? summary.ResultImageWidth + " × " + summary.ResultImageHeight + " px" : string.Empty;
         }
 
+        private static string FormatNoDetection(VisionPipelineStepResultSummary summary)
+        {
+            string translated = FormatByEnglishTemplate(workbenchFailureTemplates, summary.Message?.Trim());
+            if (!string.IsNullOrEmpty(translated)) { return translated; }
+            return VisionPipelineNormalizer.NormalizeToolType(summary.ToolType) switch
+            {
+                "blob" => T("Workbench.Result.NoDetection.Blob", "No blobs matched the conditions."),
+                "contour" => T("Workbench.Result.NoDetection.Contour", "No contours matched the conditions."),
+                "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching" => T("Workbench.Failure.Detail.02MatchingNoResult", "Matching found no result."),
+                "featurematching" or "feature" => T("Workbench.Failure.Detail.03FeatureNoResult", "Feature matching found no result."),
+                _ => string.Empty
+            };
+        }
+
         internal static string FormatWorkbenchNextAction(VisionPipelineStepResultSummary summary)
         {
             if ((summary?.Success != true && summary?.IsAcceptanceNg != true) || (summary.ToolType != "Blob" && summary.ToolType != "Contour")) { return string.Empty; }
@@ -620,7 +661,11 @@ namespace OpenVisionLab
         internal static string WorkbenchResultKind(VisionPipelineStep step, VisionPipelineStepResultSummary summary) => summary == null ? "NotRun"
             : summary.ExecutionState == VisionPipelineResultSummaryService.NotRunAfterFailureState ? "NotRun"
             : summary.ExecutionState == VisionPipelineResultSummaryService.CancelledState ? "Cancelled"
-            : summary.Skipped ? "Disabled" : summary.IsAcceptanceNg ? "Ng" : !summary.Success ? "Error" : step?.UseAcceptance == true ? "Ok" : "Done";
+            : summary.Skipped ? "Disabled" : summary.IsAcceptanceNg ? "Ng" : !summary.Success ? "Error"
+            // 평균 밝기는 판정 조건을 켜지 않아도 평균 범위로 판정하는 단계라 통과하면 OK입니다(VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance).
+            : step?.UseAcceptance == true || VisionPipelineJudgment.UsesIntrinsicMeanAcceptance(step) ? "Ok"
+            // 판정 조건이 없는 단계의 결과 0개는 "완료"가 아니라 "검출 없음"입니다(안정 계약 "검출 결과와 판정 기준").
+            : summary.IsNoDetection ? "NoDetection" : "Done";
 
         internal static string FormatWorkbenchAcceptance(VisionPipelineStep step)
         {
@@ -638,8 +683,11 @@ namespace OpenVisionLab
         {
             if (!summary.IsAcceptanceNg)
             {
+                // 툴이 돌려주는 실패 문구는 영어 고정입니다. 자주 나오는 문구(검출 없음, 에지 없음, 입력 없음 등)는
+                // catalog의 Workbench.Failure.Detail.* 행으로 현재 언어 문구를 냅니다. 목록에 없는 문구는 원문 그대로입니다.
                 return summary.ErrorName == "MatchingTemplateMissing" || summary.ErrorName == "FeatureTemplateMissing" || summary.ErrorName == "TemplateImageMissing"
-                    ? T("Workbench.Tool.TemplateMissing", "No template") : summary.Message;
+                    ? T("Workbench.Tool.TemplateMissing", "No template")
+                    : FormatByEnglishTemplate(workbenchFailureTemplates, summary.Message?.Trim()) ?? summary.Message;
             }
             bool intrinsicMean = !step.UseAcceptance && string.Equals(step.ToolType, "Mean", StringComparison.OrdinalIgnoreCase);
             string metricName = step.AcceptanceMetricName ?? string.Empty;
@@ -673,7 +721,9 @@ namespace OpenVisionLab
                         WorkbenchMetricValue(metricName, maximum)));
                 }
             }
-            return reasons.Count > 0 ? string.Join(" · ", reasons) : summary.AcceptanceMessage;
+            // 판정 조건 문구가 없는 NG(앞 단계 검출 0개로 계산할 수 없는 단계 등)는 기록된 사유를 현재 언어 문구로 바꿔 보여 줍니다.
+            return reasons.Count > 0 ? string.Join(" · ", reasons)
+                : FormatByEnglishTemplate(workbenchFailureTemplates, summary.AcceptanceMessage?.Trim()) ?? summary.AcceptanceMessage;
         }
 
         internal static string WorkbenchMetricName(string name) => T("Workbench.Metric." + name, name ?? string.Empty);

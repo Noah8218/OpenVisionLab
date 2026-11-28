@@ -191,7 +191,8 @@ namespace OpenVisionLab
                     && !string.IsNullOrWhiteSpace(step.InputLayer)
                     && string.Equals(step.InputLayer, previousEnabledStep.OutputLayer, StringComparison.OrdinalIgnoreCase)
                     && VisionPipelineNormalizer.IsOpenCvInspectionToolWithInternalThreshold(VisionPipelineNormalizer.NormalizeToolType(step.ToolType))
-                    && VisionPipelineNormalizer.HasInternalPreprocessingEnabled(step))
+                    && VisionPipelineNormalizer.HasInternalPreprocessingEnabled(step)
+                    && VisionPipelineNormalizer.IsProcessedChainInput(pipeline, i, step.InputLayer))
                 {
                     result.Warnings.Add(
                         $"{label} '{step.Name}': Review duplicated preprocessing. Input already comes from previous processed output '{step.InputLayer}', but this tool still has internal Threshold/Adaptive/Invert options enabled. Usually turn those off when a separate preprocessing step exists.");

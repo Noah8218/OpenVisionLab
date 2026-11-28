@@ -40,9 +40,9 @@ namespace OpenVisionLab
         internal bool IsStale { get; set; }
         internal string FailedStep => !string.IsNullOrEmpty(Error) ? Error : Summaries.OrderBy(item => item.Key)
             .Where(item => item.Value.Executed && !item.Value.Skipped && (!item.Value.Success || item.Value.IsAcceptanceNg))
-            .Select(item => OpenVisionWorkbenchStepViewModel.DisplayName(item.Value.Name)).FirstOrDefault() ?? "";
+            .Select(item => OpenVisionWorkbenchStepViewModel.DisplayName(item.Value.Name, Definition.Steps.ElementAtOrDefault(item.Key)?.ToolType)).FirstOrDefault() ?? "";
         internal string KeyValues => string.Join(" · ", Definition.Steps.Select((step, index) => new { step, index })
-            .Where(item => item.step.UseAcceptance).Select(item => OpenVisionWorkbenchStepViewModel.DisplayName(item.step.Name) + " "
+            .Where(item => item.step.UseAcceptance).Select(item => OpenVisionWorkbenchStepViewModel.DisplayName(item.step.Name, item.step.ToolType) + " "
                 + (Summaries.TryGetValue(item.index, out VisionPipelineStepResultSummary result)
                     && result.Metrics.TryGetValue(item.step.AcceptanceMetricName ?? "", out double value)
                         ? OpenVisionPipelineReviewResultPresenter.WorkbenchMetricValue(item.step.AcceptanceMetricName, value) : "—")));

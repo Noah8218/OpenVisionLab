@@ -70,9 +70,29 @@ namespace OpenVisionLab
             metrics[VisionPipelineKnownMetrics.CircleSupportCount] = points.Count;
             metrics[VisionPipelineKnownMetrics.CircleSupportRatio] = supportRatio;
             metrics[VisionPipelineKnownMetrics.CircleCoverageDeg] = coverage;
-            if (points.Count < 3 || supportRatio < config.MinimumSupportRatio)
+            // 여기부터는 원을 재 본 결과입니다(안정 계약 "검출 결과와 판정 기준"). 어느 경우든 그려 둔 탐색 영역·후보점 이미지와
+            // 지표, 원 증거를 결과에 남깁니다.
+            // - 원을 맞출 에지 점이 3개 미만: 찾을 대상이 없는 검출 없음(정상 실행, 결과 0개)
+            // - 원 맞춤 계산 실패: 알고리즘이 결과를 만들지 못한 오류
+            // - 지지 비율·반지름·잔차가 운영자가 정한 범위 밖: NG
+            // 위의 설정 확인(Fail)은 실행 자체를 할 수 없는 오류입니다.
+            if (points.Count < 3)
             {
-                VisionToolResult failed = Fail(
+                VisionToolResult empty = NoDetection(
+                    resultImage,
+                    stopwatch,
+                    $"CircleGauge found {points.Count} edge points ({points.Count}/{config.ScanCount}); at least 3 are needed to fit a circle.",
+                    metrics,
+                    overlays);
+                VisionPipelineCircleEvidenceStore.Set(
+                    empty,
+                    CreateEvidence(source, config, samples, null, null, 0D));
+                return empty;
+            }
+
+            if (supportRatio < config.MinimumSupportRatio)
+            {
+                VisionToolResult failed = Ng(
                     resultImage,
                     stopwatch,
                     $"CircleGauge support ratio {supportRatio:0.###} is below {config.MinimumSupportRatio:0.###} ({points.Count}/{config.ScanCount}).",
@@ -131,19 +151,19 @@ namespace OpenVisionLab
 
             if (fit.Radius < config.MinimumRadius || fit.Radius > config.MaximumRadius)
             {
-                VisionToolResult failed = Fail(resultImage, stopwatch, $"CircleGauge fitted radius {fit.Radius:0.###}px is outside {config.MinimumRadius:0.###}..{config.MaximumRadius:0.###}px.", metrics, overlays);
+                VisionToolResult failed = Ng(resultImage, stopwatch, $"CircleGauge fitted radius {fit.Radius:0.###}px is outside {config.MinimumRadius:0.###}..{config.MaximumRadius:0.###}px.", metrics, overlays);
                 VisionPipelineCircleEvidenceStore.Set(failed, circleEvidence);
                 return failed;
             }
             if (supportRatio < config.MinimumSupportRatio)
             {
-                VisionToolResult failed = Fail(resultImage, stopwatch, $"CircleGauge robust-fit support ratio {supportRatio:0.###} is below {config.MinimumSupportRatio:0.###}.", metrics, overlays);
+                VisionToolResult failed = Ng(resultImage, stopwatch, $"CircleGauge robust-fit support ratio {supportRatio:0.###} is below {config.MinimumSupportRatio:0.###}.", metrics, overlays);
                 VisionPipelineCircleEvidenceStore.Set(failed, circleEvidence);
                 return failed;
             }
             if (fit.Residual > config.MaximumFitResidual)
             {
-                VisionToolResult failed = Fail(resultImage, stopwatch, $"CircleGauge fit residual {fit.Residual:0.###}px exceeds {config.MaximumFitResidual:0.###}px.", metrics, overlays);
+                VisionToolResult failed = Ng(resultImage, stopwatch, $"CircleGauge fit residual {fit.Residual:0.###}px exceeds {config.MaximumFitResidual:0.###}px.", metrics, overlays);
                 VisionPipelineCircleEvidenceStore.Set(failed, circleEvidence);
                 return failed;
             }
@@ -534,6 +554,28 @@ namespace OpenVisionLab
                 ErrorCode = VisionToolErrorCode.InvalidParameter,
                 ResultStatus = VisionToolResultStatus.InvalidParameter
             };
+            foreach (KeyValuePair<string, double> metric in metrics ?? new Dictionary<string, double>()) result.Metrics[metric.Key] = metric.Value;
+            result.Overlays.AddRange(overlays ?? Enumerable.Empty<VisionToolOverlay>());
+            return result;
+        }
+
+        // 운영자 게이트 미달 결과입니다. image의 해제 책임은 Fail과 같이 돌려준 결과가 집니다.
+        private static VisionToolResult Ng(Mat image, Stopwatch stopwatch, string message, IDictionary<string, double> metrics, IEnumerable<VisionToolOverlay> overlays)
+        {
+            DrawStatus(image, "REJECT: " + message, false);
+            stopwatch.Stop();
+            return CopyEvidence(VisionPipelineJudgment.Ng(message, stopwatch.Elapsed, image), metrics, overlays);
+        }
+
+        // 에지 점이 부족해 원을 맞출 대상이 없는 결과입니다. 판정(REJECT) 문구는 그리지 않습니다. image의 해제 책임은 돌려준 결과가 집니다.
+        private static VisionToolResult NoDetection(Mat image, Stopwatch stopwatch, string message, IDictionary<string, double> metrics, IEnumerable<VisionToolOverlay> overlays)
+        {
+            stopwatch.Stop();
+            return CopyEvidence(VisionPipelineJudgment.NoDetection(message, stopwatch.Elapsed, image), metrics, overlays);
+        }
+
+        private static VisionToolResult CopyEvidence(VisionToolResult result, IDictionary<string, double> metrics, IEnumerable<VisionToolOverlay> overlays)
+        {
             foreach (KeyValuePair<string, double> metric in metrics ?? new Dictionary<string, double>()) result.Metrics[metric.Key] = metric.Value;
             result.Overlays.AddRange(overlays ?? Enumerable.Empty<VisionToolOverlay>());
             return result;

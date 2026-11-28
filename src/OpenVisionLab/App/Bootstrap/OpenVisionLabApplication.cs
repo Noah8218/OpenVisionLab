@@ -19,9 +19,10 @@ namespace OpenVisionLab
 
             if (!singleInstance.IsOwner)
             {
+                // Program.Main이 언어 서비스의 데이터 폴더를 먼저 지정하므로 여기서 선택된 UI 언어를 읽을 수 있습니다.
                 MessageBox.Show(
-                    "Program Already Running",
-                    "Check Job Process",
+                    OpenVisionLanguageService.T("App.SingleInstance.Message"),
+                    "OpenVisionLab",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
                 return 1;

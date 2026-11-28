@@ -37,12 +37,15 @@ namespace OpenVisionLab.Vision._1._Tools.OpenCV
 
         internal Mat ImageTemplate { get; set; } = new Mat();
 
+        // USE_ROI·USE_THRESHOLD 기본값을 끄는 이유는 BlobProperty 생성자의 설명과 같습니다.
         public FeatureMatchingProperty(string strName)
         {
             NAME = strName;
+            USE_ROI = false;
+            USE_THRESHOLD = false;
         }
 
-        public FeatureMatchingProperty() { }
+        public FeatureMatchingProperty() { USE_ROI = false; USE_THRESHOLD = false; }
 
         public FeatureMatchingProperty DeepCopy() => (FeatureMatchingProperty)this.MemberwiseClone();
 

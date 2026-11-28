@@ -18,7 +18,7 @@ English | [한국어](README.ko.md)
 The published ZIP is `v2.1.0-rc.3`; it predates the source workflow shown here.
 To use that workflow, [build from source](#build-from-source): clone the repository, build the solution, then press F5.
 
-Current version: `v2.2.0-dev.12` · [Changelog](CHANGELOG.md)
+Current version: `v2.2.0-dev.13` · [Changelog](CHANGELOG.md)
 
 ## What it does
 
@@ -32,7 +32,7 @@ Current version: `v2.2.0-dev.12` · [Changelog](CHANGELOG.md)
 
 1. In **Recipe Manager**, create `Shape Count`, then choose **Open work with selected inspection** and open an image.
 2. Open **Threshold**. Turn **Run on change** off, set the threshold to `150`, and choose **Run tool (F8)**. Compare the original and binary images, then choose **Add to pipeline → Add at end**.
-3. Open **Contour** and confirm the input is `Threshold_1`. Turn **Use threshold** off, draw the inspection ROI around the five shapes, then choose **Apply** or press **Enter**.
+3. Open **Contour** and confirm the input is `Threshold_1` and **Use threshold** is off. Draw the inspection ROI around the five shapes, then choose **Apply** or press **Enter**.
 4. Enable **Acceptance** and select **Detection count**. Check **Lower** and **Upper**, set both to `5`, and press **F8**. Confirm `5` detections, then press **Ctrl+Enter** to add the Step.
 5. Run the Pipeline with **F5**. Review **Results** and compare source, intermediate and output Layers in the one-, two- or four-panel viewer.
 6. Save with **Ctrl+S**. Select another Recipe and return to reload the saved Steps, parameters, ROI and Layer connections.
@@ -43,9 +43,10 @@ the Tool runs. Loading a Recipe restores its settings without running the
 inspection. Saving and running are separate actions.
 
 If no enabled Step has acceptance criteria, a run can finish without an OK/NG
-verdict. Execution errors are reported separately from NG. After input or
-parameter changes, retained results are marked as previous results; run again
-to update them. Batch inspection does not retain every intermediate image.
+verdict. Execution errors are reported separately from NG. After an NG Step,
+Steps that do not use its output still run; Steps that use it are marked as not
+run. After input or parameter changes, retained results are marked as previous
+results; run again to update them. Batch inspection does not retain every intermediate image.
 Run the selected image to inspect those outputs.
 
 Use the saved `Shape Count` Recipe on the original and missing-shape images.
@@ -182,7 +183,7 @@ steps to follow and results to check.
 
 ## Status and limitations
 
-The source is `v2.2.0-dev.12`; the published ZIP is the older `v2.1.0-rc.3` prerelease.
+The source is `v2.2.0-dev.13`; the published ZIP is the older `v2.1.0-rc.3` prerelease.
 LLM/XML assistance is optional and is not part of inspection execution.
 Validate Recipes with representative production images before using them for inspection.
 Check UI changes in the build that contains them; recordings do not verify later changes.

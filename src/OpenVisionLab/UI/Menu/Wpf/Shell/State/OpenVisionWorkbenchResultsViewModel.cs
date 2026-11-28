@@ -93,7 +93,7 @@ namespace OpenVisionLab
         public bool IsMatching => HasResult && VisionPipelineNormalizer.NormalizeToolType(CurrentStep?.ToolType).Contains("matching", StringComparison.OrdinalIgnoreCase) == true;
         public bool IsMetrics => HasResult && !IsObjects && !IsMatching;
         public bool HasObjects => objects.Count > 0;
-        public string DetailName => trialSelected ? workbench.Tool.DisplayName : OpenVisionWorkbenchStepViewModel.DisplayName(CurrentStep?.Name);
+        public string DetailName => trialSelected ? workbench.Tool.DisplayName : OpenVisionWorkbenchStepViewModel.DisplayName(CurrentStep?.Name, CurrentStep?.ToolType);
         public string EmptyText => CurrentStep == null ? this["Workbench.Results.SelectStep"] : DetailName + " · " + this["Workbench.Results.None"];
         public string DetailKind => currentSummary == null ? "NotRun" : IsPrevious ? "Previous" : OpenVisionPipelineReviewResultPresenter.WorkbenchResultKind(CurrentStep, currentSummary);
         public string DetailStatus => this["Workbench.Status." + DetailKind];

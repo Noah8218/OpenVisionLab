@@ -2197,34 +2197,47 @@ namespace OpenVisionLab.ImageCanvas.Rendering
 				_shapesViewPort = new List<CanvasShape>();
 				return;
 			}
-			// 이미지 영역을 좌하단 기준으로 설정합니다.
-			ConcurrentBag<CanvasShape> concurrentBag = new ConcurrentBag<CanvasShape>();
-			Parallel.ForEach(visibleOverlays, d =>
+			// 이 메서드는 UI 스레드에서 RefreshGL과 마우스 이동마다 호출됩니다. Parallel.ForEach를 쓰면
+			// UI 스레드가 작업 스레드를 기다리며 멈추고(오버레이가 몇 개뿐이어도 호출마다 대기),
+			// ConcurrentBag 때문에 그리기 순서가 호출마다 달라집니다. 계산은 도형당 점 몇 개의
+			// 최소·최대 비교뿐이므로 순서대로 한 번만 훑어 등록 순서를 그대로 유지합니다.
+			List<CanvasShape> shapesInViewport = new List<CanvasShape>();
+			foreach (var d in visibleOverlays)
 			{
-				var dots = d.Shape.ShapePoints.ToArray();
-				if (dots.Length != 0)
+				bool hasPoint = false;
+				float shapeLeft = float.MaxValue;
+				float shapeRight = float.MinValue;
+				float shapeTop = float.MinValue;
+				float shapeBottom = float.MaxValue;
+				foreach (var dot in d.Shape.ShapePoints)
 				{
-					float shapeLeft = dots.Min(dot => dot.X);
-					float shapeRight = dots.Max(dot => dot.X);
-					float shapeTop = dots.Max(dot => dot.Y);
-					float shapeBottom = dots.Min(dot => dot.Y);
-
-					if (shapeLeft < viewportRight &&
-						shapeRight > viewportLeft &&
-						shapeTop > viewportBottom &&
-						shapeBottom < viewportTop)
-					{
-						if (d.IsExtensionRectangle)
-						{
-							concurrentBag.Add((d.Shape as CanvasRect<float>).ExtendedRectangle);
-						}
-
-						concurrentBag.Add(d.Shape);
-					}
+					hasPoint = true;
+					if (dot.X < shapeLeft) { shapeLeft = dot.X; }
+					if (dot.X > shapeRight) { shapeRight = dot.X; }
+					if (dot.Y > shapeTop) { shapeTop = dot.Y; }
+					if (dot.Y < shapeBottom) { shapeBottom = dot.Y; }
 				}
-			});
 
-			_shapesViewPort = concurrentBag.ToList();
+				if (!hasPoint)
+				{
+					continue;
+				}
+
+				if (shapeLeft < viewportRight &&
+					shapeRight > viewportLeft &&
+					shapeTop > viewportBottom &&
+					shapeBottom < viewportTop)
+				{
+					if (d.IsExtensionRectangle)
+					{
+						shapesInViewport.Add((d.Shape as CanvasRect<float>).ExtendedRectangle);
+					}
+
+					shapesInViewport.Add(d.Shape);
+				}
+			}
+
+			_shapesViewPort = shapesInViewport;
 		}
 		#endregion
 

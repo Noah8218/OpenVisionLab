@@ -21,29 +21,29 @@
                                 Style="{StaticResource LearnPanelStyle}"
                                 AutomationProperties.AutomationId="OpenVisionLearnMorphologyPracticePanel">
                             <StackPanel>
-                                <TextBlock Text="공개 샘플로 확인"
+                                <TextBlock x:Name="txtMorphologyPracticeTitle" Text="공개 샘플로 확인"
                                            FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Good: Public_Morphology_Cleanup_Good  |  Bad: Public_Morphology_Cleanup_Missing_Bad" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtMorphologyPracticePipeline" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Pipeline: Public_Morphology_Cleanup  |  판정: ResultCount 4는 OK, 2는 NG" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtMorphologyPracticeSteps" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="상단 실습 샘플 버튼으로 두 장을 연 뒤 Morphology Tool에서 Open, Rect, 5×5 Kernel을 확인하고, Preview 또는 Pipeline Review를 직접 실행해 작은 노이즈와 최종 개수를 비교합니다." />
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="모폴로지는 이진 영상의 흰 영역 모양을 정리합니다"
+                        <TextBlock x:Name="txtMorphologyIntroTitle" Text="모폴로지는 이진 영상의 흰 영역 모양을 정리합니다"
                                    FontWeight="SemiBold" />
-                        <TextBlock Margin="0,8,0,0"
+                        <TextBlock x:Name="txtMorphologyIntroBody1" Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="Threshold 후에는 작은 흰 점, 끊어진 선, 구멍이 남을 수 있습니다. 모폴로지는 3x3 같은 커널을 움직이며 흰 영역을 줄이거나 키워 Blob과 Contour가 더 안정적으로 보게 만듭니다." />
-                        <TextBlock Margin="0,5,0,0"
+                        <TextBlock x:Name="txtMorphologyIntroBody2" Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="Threshold 결과를 Morphology 입력으로 사용하면 흰 영역의 작은 노이즈와 구멍을 정리할 수 있습니다. 정리된 결과는 Blob 또는 Contour 입력으로 이어집니다." />
 
@@ -52,7 +52,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center"
+                            <TextBlock x:Name="txtMorphologyRelatedLabel" VerticalAlignment="Center"
                                        Text="관련 Tool View"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnMorphologyOpenTool"
@@ -101,14 +101,16 @@
                                     Click="MorphologyPlayButton_Click"
                                     ToolTip="커널을 한 셀씩 자동으로 이동합니다."
                                     AutomationProperties.AutomationId="OpenVisionLearnMorphologyPlayButton" />
-                            <Button Grid.Column="2"
+                            <Button x:Name="btnMorphologyStep"
+                                    Grid.Column="2"
                                     MinWidth="78"
                                     Height="30"
                                     Content="Step"
                                     Click="MorphologyStepButton_Click"
                                     ToolTip="다음 픽셀 하나를 계산합니다."
                                     AutomationProperties.AutomationId="OpenVisionLearnMorphologyStepButton" />
-                            <Button Grid.Column="4"
+                            <Button x:Name="btnMorphologyReset"
+                                    Grid.Column="4"
                                     MinWidth="72"
                                     Height="30"
                                     Content="Reset"
@@ -132,9 +134,9 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Threshold 후 이진 영상"
+                                    <TextBlock x:Name="txtMorphologyInputTitle" Text="Threshold 후 이진 영상"
                                                FontWeight="SemiBold" />
-                                    <TextBlock Margin="0,3,0,10"
+                                    <TextBlock x:Name="txtMorphologyInputHint" Margin="0,3,0,10"
                                                Text="흰색은 검사 대상, 검정은 배경입니다."
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <UniformGrid x:Name="morphologyInputGrid"
@@ -145,7 +147,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="모폴로지 적용 후"
+                                    <TextBlock x:Name="txtMorphologyOutputTitle" Text="모폴로지 적용 후"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtMorphologyFormula"
                                                Margin="0,3,0,10"
@@ -174,7 +176,7 @@
                                         <ColumnDefinition Width="220" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="연산 종류"
+                                    <TextBlock x:Name="txtMorphologyModeLabel" Text="연산 종류"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
                                     <ComboBox x:Name="morphologyModeCombo"
@@ -192,7 +194,8 @@
                                 <TextBlock x:Name="txtMorphologyMeaning"
                                            Grid.Row="2"
                                            Style="{StaticResource LearnMutedTextStyle}" />
-                                <TextBlock Grid.Row="4"
+                                <TextBlock x:Name="txtMorphologyNote"
+                                           Grid.Row="4"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="커널 크기와 반복 횟수는 항상 정리 전/후 레이어를 비교하면서 정합니다." />
                             </Grid>
@@ -211,28 +214,28 @@
                                 Style="{StaticResource LearnPanelStyle}"
                                 AutomationProperties.AutomationId="OpenVisionLearnBlobPracticePanel">
                             <StackPanel>
-                                <TextBlock Text="공개 샘플로 확인"
+                                <TextBlock x:Name="txtBlobPracticeTitle" Text="공개 샘플로 확인"
                                            FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Good: Public_Blob_Particles_Good  |  Bad: Public_Blob_Particles_Sparse_Bad" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtBlobPracticePipeline" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Pipeline: Public_Blob_Particles  |  판정: ResultCount 8..14는 OK, 2..4는 NG" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtBlobPracticeSteps" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="상단 실습 샘플 버튼으로 두 장을 연 뒤 Blob Tool에서 MIN_AREA와 MAX_AREA를 확인하고, Preview 또는 Pipeline Review를 직접 실행해 후보 box와 최종 개수를 비교합니다." />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="Blob은 붙어 있는 흰 영역을 하나의 후보로 셉니다"
+                        <TextBlock x:Name="txtBlobIntroTitle" Text="Blob은 붙어 있는 흰 영역을 하나의 후보로 셉니다"
                                    FontWeight="SemiBold" />
-                        <TextBlock Margin="0,8,0,0"
+                        <TextBlock x:Name="txtBlobIntroBody1" Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="Threshold와 Morphology 후, 연결된 흰 픽셀 묶음을 찾고 개수, 면적, 위치, 폭/높이를 측정합니다." />
-                        <TextBlock Margin="0,5,0,0"
+                        <TextBlock x:Name="txtBlobIntroBody2" Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="MIN_AREA와 MAX_AREA는 작은 먼지와 큰 배경 덩어리를 제외하는 면적 범위입니다. 후보 색을 보며 통과 영역과 제외 영역을 구분하세요." />
 
@@ -241,7 +244,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center"
+                            <TextBlock x:Name="txtBlobRelatedLabel" VerticalAlignment="Center"
                                        Text="관련 Tool View"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnBlobOpenTool"
@@ -284,12 +287,14 @@
                                     <RowDefinition Height="4" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="판단 기준: Blob = 연결 영역"
+                                <TextBlock x:Name="txtBlobDecisionTitle" Text="판단 기준: Blob = 연결 영역"
                                            FontWeight="SemiBold" />
-                                <TextBlock Grid.Row="2"
+                                <TextBlock x:Name="txtBlobDecisionUse"
+                                           Grid.Row="2"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="쓸 때: 흰 픽셀 덩어리의 개수, 면적, BoundsWidth/BoundsHeight가 OK/NG 기준일 때." />
-                                <TextBlock Grid.Row="4"
+                                <TextBlock x:Name="txtBlobDecisionCheck"
+                                           Grid.Row="4"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="먼저 볼 것: polarity, ROI, MIN_AREA/MAX_AREA. ResultCount만 보지 말고 AreaMin/AreaMax와 box metric을 같이 확인합니다." />
                             </Grid>
@@ -304,9 +309,9 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="이진 입력"
+                                    <TextBlock x:Name="txtBlobInputTitle" Text="이진 입력"
                                                FontWeight="SemiBold" />
-                                    <TextBlock Margin="0,3,0,10"
+                                    <TextBlock x:Name="txtBlobInputHint" Margin="0,3,0,10"
                                                Text="흰색 묶음 하나가 Blob 후보입니다."
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <UniformGrid x:Name="blobInputGrid"
@@ -317,7 +322,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="면적 필터 후 후보"
+                                    <TextBlock x:Name="txtBlobOutputTitle" Text="면적 필터 후 후보"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtBlobFormula"
                                                Margin="0,3,0,10"
@@ -339,14 +344,16 @@
                                                 Click="BlobPlayButton_Click"
                                                 ToolTip="Blob 후보를 하나씩 표시합니다."
                                                 AutomationProperties.AutomationId="OpenVisionLearnBlobPlayButton" />
-                                        <Button Grid.Column="2"
+                                        <Button x:Name="btnBlobStep"
+                                                Grid.Column="2"
                                                 MinWidth="78"
                                                 Height="30"
                                                 Content="Step"
                                                 Click="BlobStepButton_Click"
                                                 ToolTip="다음 Blob 후보를 판단합니다."
                                                 AutomationProperties.AutomationId="OpenVisionLearnBlobStepButton" />
-                                        <Button Grid.Column="4"
+                                        <Button x:Name="btnBlobReset"
+                                                Grid.Column="4"
                                                 MinWidth="72"
                                                 Height="30"
                                                 Content="Reset"
@@ -403,7 +410,8 @@
                                 <TextBlock x:Name="txtBlobMeaning"
                                            Grid.Row="4"
                                            Style="{StaticResource LearnMutedTextStyle}" />
-                                <TextBlock Grid.Row="6"
+                                <TextBlock x:Name="txtBlobNote"
+                                           Grid.Row="6"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="Blob이 NG라면 이진 입력 레이어와 MIN_AREA/MAX_AREA를 먼저 확인합니다." />
                             </Grid>
@@ -422,28 +430,28 @@
                                 Style="{StaticResource LearnPanelStyle}"
                                 AutomationProperties.AutomationId="OpenVisionLearnContourPracticePanel">
                             <StackPanel>
-                                <TextBlock Text="공개 샘플로 확인"
+                                <TextBlock x:Name="txtContourPracticeTitle" Text="공개 샘플로 확인"
                                            FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Good: Public_Contour_Shapes_Good  |  Bad: Public_Contour_Shapes_Missing_Bad" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtContourPracticePipeline" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="Pipeline: Public_Contour_Shapes  |  판정: ResultCount 5는 OK, 2는 NG" />
-                                <TextBlock Margin="0,3,0,0"
+                                <TextBlock x:Name="txtContourPracticeSteps" Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
                                            Text="상단 실습 샘플 버튼으로 두 장을 연 뒤 Contour Tool에서 Retrieval mode, MIN_AREA, MAX_AREA, 컨투어 표시를 확인하고, Preview 또는 Pipeline Review를 직접 실행해 외곽선과 최종 개수를 비교합니다." />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="Contour는 통과한 영역의 경계선을 따라갑니다"
+                        <TextBlock x:Name="txtContourIntroTitle" Text="Contour는 통과한 영역의 경계선을 따라갑니다"
                                    FontWeight="SemiBold" />
-                        <TextBlock Margin="0,8,0,0"
+                        <TextBlock x:Name="txtContourIntroBody1" Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="Blob이 연결된 영역을 후보로 세는 단계라면, Contour는 그 후보의 외곽선을 따라 실제 모양, 위치, 폭/높이를 확인하는 단계입니다." />
-                        <TextBlock Margin="0,5,0,0"
+                        <TextBlock x:Name="txtContourIntroBody2" Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
                                    Text="Threshold와 Morphology 결과가 흔들리면 Contour도 흔들립니다. 그래서 보통 이진 입력, 면적 필터, 외곽선 결과를 같은 레시피에서 비교합니다." />
 
@@ -452,7 +460,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center"
+                            <TextBlock x:Name="txtContourRelatedLabel" VerticalAlignment="Center"
                                        Text="관련 Tool View"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnContourOpenTool"
@@ -495,12 +503,14 @@
                                     <RowDefinition Height="4" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="판단 기준: Contour = 외곽선/모양"
+                                <TextBlock x:Name="txtContourDecisionTitle" Text="판단 기준: Contour = 외곽선/모양"
                                            FontWeight="SemiBold" />
-                                <TextBlock Grid.Row="2"
+                                <TextBlock x:Name="txtContourDecisionUse"
+                                           Grid.Row="2"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="쓸 때: 통과한 후보의 경계, 중심, 폭/높이, shape 개수, DrawMode 표시를 확인할 때." />
-                                <TextBlock Grid.Row="4"
+                                <TextBlock x:Name="txtContourDecisionCheck"
+                                           Grid.Row="4"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="먼저 볼 것: Threshold/Morphology Output, RetrievalMode, DrawMode, MIN_AREA/MAX_AREA. ResultCount와 AreaMax, BoundsWidthMax, BoundsHeightMax를 같이 봅니다." />
                             </Grid>
@@ -515,9 +525,9 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Blob 필터 후 이진 후보"
+                                    <TextBlock x:Name="txtContourInputTitle" Text="Blob 필터 후 이진 후보"
                                                FontWeight="SemiBold" />
-                                    <TextBlock Margin="0,3,0,10"
+                                    <TextBlock x:Name="txtContourInputHint" Margin="0,3,0,10"
                                                Text="큰 흰 영역은 검사 대상, 작은 점은 제외 후보입니다."
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <UniformGrid x:Name="contourInputGrid"
@@ -528,7 +538,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="외곽선 표시 결과"
+                                    <TextBlock x:Name="txtContourOutputTitle" Text="외곽선 표시 결과"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtContourFormula"
                                                Margin="0,3,0,10"
@@ -546,14 +556,16 @@
                                                     Click="ContourPlayButton_Click"
                                                     ToolTip="Show the Contour decision steps."
                                                     AutomationProperties.AutomationId="OpenVisionLearnContourPlayButton" />
-                                            <Button MinWidth="78"
+                                            <Button x:Name="btnContourStep"
+                                                    MinWidth="78"
                                                     Height="30"
                                                     Margin="8,0,0,0"
                                                     Content="Step"
                                                     Click="ContourStepButton_Click"
                                                     ToolTip="Advance one Contour decision step."
                                                     AutomationProperties.AutomationId="OpenVisionLearnContourStepButton" />
-                                            <Button MinWidth="72"
+                                            <Button x:Name="btnContourReset"
+                                                    MinWidth="72"
                                                     Height="30"
                                                     Margin="8,0,0,0"
                                                     Content="Reset"
@@ -593,7 +605,7 @@
                                         <ColumnDefinition Width="220" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="표시 방식"
+                                    <TextBlock x:Name="txtContourModeLabel" Text="표시 방식"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
                                     <ComboBox x:Name="contourDrawModeCombo"
@@ -610,7 +622,8 @@
                                 <TextBlock x:Name="txtContourMeaning"
                                            Grid.Row="2"
                                            Style="{StaticResource LearnMutedTextStyle}" />
-                                <TextBlock Grid.Row="4"
+                                <TextBlock x:Name="txtContourNote"
+                                           Grid.Row="4"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            Text="Contour 결과가 NG라면 먼저 Threshold/Morphology Output과 Blob 면적 필터를 확인합니다." />
                             </Grid>

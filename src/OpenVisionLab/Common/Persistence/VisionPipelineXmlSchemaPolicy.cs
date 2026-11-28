@@ -18,7 +18,8 @@ namespace OpenVisionLab
         FutureSchemaVersion,
         UnknownCriticalElement,
         UnknownCriticalAttribute,
-        UnsupportedNamespace
+        UnsupportedNamespace,
+        UnsupportedArtifactReference
     }
 
     internal sealed class VisionPipelineXmlSchemaInspection
@@ -33,7 +34,8 @@ namespace OpenVisionLab
             || IssueKind == VisionPipelineXmlSchemaIssueKind.UnsupportedSchemaVersion
             || IssueKind == VisionPipelineXmlSchemaIssueKind.UnknownCriticalElement
             || IssueKind == VisionPipelineXmlSchemaIssueKind.UnknownCriticalAttribute
-            || IssueKind == VisionPipelineXmlSchemaIssueKind.UnsupportedNamespace;
+            || IssueKind == VisionPipelineXmlSchemaIssueKind.UnsupportedNamespace
+            || IssueKind == VisionPipelineXmlSchemaIssueKind.UnsupportedArtifactReference;
 
         public string ErrorMessage { get; set; } = string.Empty;
     }
@@ -57,8 +59,14 @@ namespace OpenVisionLab
 
     internal static class VisionPipelineXmlSchemaPolicy
     {
-        internal const int CurrentSchemaVersion = 1;
+        // Unversioned XML is the original v1 contract. v2 is what the bundled Vision SDK
+        // VisionPipeline serializer writes (schemaVersion="2" plus an empty <Artifacts /> per Step).
+        internal const int LegacySchemaVersion = 1;
+        internal const int CurrentSchemaVersion = 2;
         internal const string OptionalExtensionNamespace = "urn:openvisionlab:extension";
+
+        private const string ArtifactsElementName = "Artifacts";
+        private const string ArtifactElementName = "Artifact";
 
         private const string XmlSchemaInstanceNamespace = "http://www.w3.org/2001/XMLSchema-instance";
         private const string XmlnsNamespace = "http://www.w3.org/2000/xmlns/";
@@ -85,7 +93,13 @@ namespace OpenVisionLab
             "AcceptanceMetricMinimum",
             "UseAcceptanceMetricMaximum",
             "AcceptanceMetricMaximum",
+            "Artifacts",
             "Parameters",
+            "Extensions");
+
+        // The application has no Pipeline artifact resolver, so a Step may declare only an
+        // empty Artifacts list. Artifact entries are rejected by ValidateArtifacts.
+        private static readonly HashSet<string> ArtifactsElements = CreateSet(
             "Extensions");
 
         private static readonly HashSet<string> StepsElements = CreateSet(
@@ -242,7 +256,7 @@ namespace OpenVisionLab
                         CurrentSchemaVersion));
             }
 
-            if (schemaVersion < CurrentSchemaVersion)
+            if (schemaVersion < LegacySchemaVersion)
             {
                 return Failure(
                     VisionPipelineXmlSchemaIssueKind.UnsupportedSchemaVersion,
@@ -302,6 +316,19 @@ namespace OpenVisionLab
                     return attributeResult;
                 }
 
+                if (string.Equals(child.Name.LocalName, ArtifactsElementName, StringComparison.Ordinal))
+                {
+                    VisionPipelineXmlSchemaInspection artifactResult = ValidateArtifacts(
+                        child,
+                        BuildPath(path, child.Name.LocalName));
+                    if (!artifactResult.IsSupported)
+                    {
+                        return artifactResult;
+                    }
+
+                    continue;
+                }
+
                 IReadOnlySet<string> childAllowedNames = ResolveAllowedChildren(child.Name.LocalName);
                 if (childAllowedNames == null)
                 {
@@ -329,6 +356,25 @@ namespace OpenVisionLab
             {
                 IssueKind = VisionPipelineXmlSchemaIssueKind.None
             };
+        }
+
+        private static VisionPipelineXmlSchemaInspection ValidateArtifacts(XElement artifacts, string path)
+        {
+            int referenceCount = artifacts.Elements().Count(element =>
+                string.IsNullOrEmpty(element.Name.NamespaceName)
+                && string.Equals(element.Name.LocalName, ArtifactElementName, StringComparison.Ordinal));
+            if (referenceCount > 0)
+            {
+                return Failure(
+                    VisionPipelineXmlSchemaIssueKind.UnsupportedArtifactReference,
+                    string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Pipeline XML element '{0}' contains {1} artifact reference(s), but this application cannot resolve Pipeline artifacts; execution is blocked and the original XML is preserved.",
+                        path,
+                        referenceCount));
+            }
+
+            return ValidateChildren(artifacts, ArtifactsElements, path);
         }
 
         private static VisionPipelineXmlSchemaInspection ValidateAttributes(XElement element, string path)
@@ -364,7 +410,7 @@ namespace OpenVisionLab
             out int schemaVersion,
             out VisionPipelineXmlSchemaInspection failure)
         {
-            schemaVersion = CurrentSchemaVersion;
+            schemaVersion = LegacySchemaVersion;
             failure = null;
             List<string> values = root.Attributes()
                 .Where(attribute => !attribute.IsNamespaceDeclaration && IsVersionName(attribute.Name.LocalName))

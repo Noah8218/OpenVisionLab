@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 
 namespace OpenVisionLab
 {
@@ -277,12 +278,20 @@ namespace OpenVisionLab
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
-                source =>
+                (source, cancellationToken) =>
                 {
+                    // 파이프라인 실행과 같은 사전 검사입니다. 배율이 너무 작으면 SDK가 메모리를 수십 GB까지 쓰므로 실행 전에 막습니다.
+                    VisionPipelineOutputAllocationPreflightResult magnificationCheck =
+                        VisionPipelineOutputAllocationGuard.ValidateMatchingMagnification(property.MAGNIFIATION);
+                    if (!magnificationCheck.Success)
+                    {
+                        return VisionToolResult.Failed(magnificationCheck.ErrorCode, magnificationCheck.Message, TimeSpan.Zero, null);
+                    }
+
                     using MatchingTool tool = new MatchingTool();
                     tool.SetProperty(property);
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
-                    return ExecuteMatchingPreviewCore(source, tool, () => tool.results, out review, out elapsed);
+                    return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed);
                 },
                 () => { if (review != null) publishReview(review, elapsed); },
                 publishEvidenceOnFailure: true,
@@ -298,13 +307,13 @@ namespace OpenVisionLab
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
-                source =>
+                (source, cancellationToken) =>
                 {
                     using EdgeBasedTemplateMatchingTool tool = new EdgeBasedTemplateMatchingTool();
                     tool.SetProperty(property);
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
                     // Lib.Noah draws the taught edge model outline; retain its no-extra-box behavior.
-                    return ExecuteMatchingPreviewCore(source, tool, () => tool.results, out review, out elapsed, drawResultBoxes: false);
+                    return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed, drawResultBoxes: false);
                 },
                 () => { if (review != null) publishReview(review, elapsed); },
                 publishEvidenceOnFailure: true,
@@ -320,12 +329,12 @@ namespace OpenVisionLab
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
-                source =>
+                (source, cancellationToken) =>
                 {
                     using SiftTool tool = new SiftTool();
                     tool.SetProperty(property);
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
-                    return ExecuteMatchingPreviewCore(source, tool, () => tool.results, out review, out elapsed);
+                    return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed);
                 },
                 () => { if (review != null) publishReview(review, elapsed); },
                 publishEvidenceOnFailure: true,
@@ -333,12 +342,22 @@ namespace OpenVisionLab
         }
 
         private static VisionToolResult ExecuteMatchingPreviewCore(
-            Mat source, IVisionTool tool, Func<IEnumerable<MatchingResult>> getResults,
+            Mat source, IVisionTool tool, CancellationToken cancellationToken, Func<IEnumerable<MatchingResult>> getResults,
             out MatchingResult[] review, out TimeSpan elapsed, bool drawResultBoxes = true)
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
-            VisionToolResult result = tool.Execute(source);
+            VisionToolResult result = tool is ICancellableVisionTool cancellableTool
+                ? cancellableTool.Execute(source, cancellationToken)
+                : tool.Execute(source);
             stopwatch.Stop();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                // 취소 뒤에는 툴의 results 목록이 이전 실행이나 중간 상태일 수 있어(Matching·Sift는 취소 때 비우지 않음)
+                // 검토 값을 읽지 않고 결과를 해제한 뒤 취소로 끝냅니다. 실행 경계가 이 예외를 취소 결과로 바꿉니다.
+                result?.Dispose();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
             try
             {
                 elapsed = result != null && result.Elapsed > TimeSpan.Zero ? result.Elapsed : stopwatch.Elapsed;

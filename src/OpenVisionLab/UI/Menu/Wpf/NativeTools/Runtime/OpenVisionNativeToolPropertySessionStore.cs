@@ -213,7 +213,11 @@ namespace OpenVisionLab
         {
             recipeName ??= PropertyGridEditorFactory.GetRecipeName();
             string path = RecipeWorkspaceService.GetVisionConfigPath(recipeName, toolKey);
-            if (SerializeHelper.TryLoadFromXmlFile(path, out TProperty loaded, out Exception error)) { return loaded; }
+            if (SerializeHelper.TryLoadFromXmlFile(path, out TProperty loaded, out Exception error))
+            {
+                TreatUnsetRoiAsFullImage(loaded);
+                return loaded;
+            }
             if (error != null)
             {
                 lock (syncRoot)
@@ -320,6 +324,7 @@ namespace OpenVisionLab
                 }
 
                 TProperty loaded = property.LoadConfig(recipeName);
+                TreatUnsetRoiAsFullImage(loaded);
                 TrackLoadResult(storageKey, recipeName, loaded);
 
                 return loaded;
@@ -337,6 +342,30 @@ namespace OpenVisionLab
                 }
 
                 return property;
+            }
+        }
+
+        // 이전 기본값은 Blob·Contour·Matching 계열이 "ROI 사용 켬 + ROI 미지정(0,0,0,0)"이었고, 앱이 이 상태를
+        // 툴 설정 파일에 그대로 저장했습니다. 툴 실행은 이 상태를 이미지 전체로 처리하지만 Pipeline 검증과 실행은
+        // 오류로 보므로, 불러올 때 "ROI 사용 안 함"으로 맞춥니다. 처리 범위는 그대로 이미지 전체입니다.
+        // ROI를 하나라도 지정한 설정과 다중 ROI 설정은 바꾸지 않습니다. 파일은 여기서 다시 쓰지 않으며,
+        // 운영자가 값을 바꿔 저장할 때 함께 기록됩니다. Line은 추가 직전에 ROI를 채우는 방식으로 따로 처리합니다.
+        private static void TreatUnsetRoiAsFullImage(OpenCvPropertyBase property)
+        {
+            if (property is not (BlobProperty or ContourProperty or MatchingProperty or EdgeBasedMatchingProperty or FeatureMatchingProperty))
+            {
+                return;
+            }
+
+            OpenCvSharp.Rect roi = property.CvROI;
+            if (property.USE_ROI
+                && !property.USE_MULTI_ROI
+                && roi.X == 0
+                && roi.Y == 0
+                && roi.Width == 0
+                && roi.Height == 0)
+            {
+                property.USE_ROI = false;
             }
         }
 

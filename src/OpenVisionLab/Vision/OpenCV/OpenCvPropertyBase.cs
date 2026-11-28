@@ -67,16 +67,16 @@ namespace OpenVisionLab.Vision._1._Tools.OpenCV
         internal XmlFileLoadResult LastConfigLoadResult { get; private set; }
 
         [PropertyOrder(0)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("검사를 하기전 이진화처리를 하고 검사를 할지 결정합니다."), DisplayNameAttribute("Use threshold")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("검사 전에 Threshold를 먼저 적용합니다."), DisplayNameAttribute("Use threshold")]
         public virtual bool USE_THRESHOLD { get; set; } = true;
 
         [PropertyOrder(3)]
         [Browsable(true)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("True시 이미지를 반전합니다. White -> Black / Black -> White"), DisplayNameAttribute("Invert result")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("켜면 결과의 흑백을 반전합니다."), DisplayNameAttribute("Invert result")]
         public bool USE_BITWISENOT { get; set; } = false;
 
         [PropertyOrder(1)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("이진화의 알고리즘의 타입입니다. 옵션에 따라 이진화 결과가 틀립니다."), DisplayNameAttribute("Threshold type")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("Threshold 방식입니다. 방식에 따라 결과가 달라집니다."), DisplayNameAttribute("Threshold type")]
         public virtual ThresholdTypes THRESHOLD_TYPES { get; set; } = ThresholdTypes.Binary;
 
         [PropertyOrder(2)]
@@ -88,7 +88,7 @@ namespace OpenVisionLab.Vision._1._Tools.OpenCV
         
         [PropertyOrder(4)]
         [Browsable(true)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("검사를 하기전 적응형 이진화처리를 하고 검사를 할지 결정합니다."), DisplayNameAttribute("Use adaptive threshold")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("검사 전에 Adaptive Threshold를 먼저 적용합니다."), DisplayNameAttribute("Use adaptive threshold")]
         public bool USE_ADAPTIVE_THRESHOLD { get; set; } = false;
 
         [PropertyOrder(7)]
@@ -99,12 +99,12 @@ namespace OpenVisionLab.Vision._1._Tools.OpenCV
         public virtual double ADAPTIVE_THRESHOLD { get; set; }
 
         [PropertyOrder(5)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("이진화의 알고리즘의 타입입니다. 옵션에 따라 이진화 결과가 틀립니다."), DisplayNameAttribute("Adaptive type")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("Threshold 방식입니다. 방식에 따라 결과가 달라집니다."), DisplayNameAttribute("Adaptive type")]
         public virtual ThresholdTypes ADAPTIVE_THRESHOLD_TYPES { get; set; } = ThresholdTypes.Binary;
 
         [PropertyOrder(6)]
         [Browsable(true)]
-        [CategoryAttribute("Threshold"), DescriptionAttribute("적응형 이진화의 알고리즘의 타입입니다. 옵션에 따라 이진화 결과가 틀립니다."), DisplayNameAttribute("Adaptive algorithm")]
+        [CategoryAttribute("Threshold"), DescriptionAttribute("Adaptive Threshold 계산 방식입니다. 방식에 따라 결과가 달라집니다."), DisplayNameAttribute("Adaptive algorithm")]
         public AdaptiveThresholdTypes ADAPTIVE_THRESHOLD_ALGORITHM { get; set; } = AdaptiveThresholdTypes.GaussianC;
 
         [PropertyOrder(8)]

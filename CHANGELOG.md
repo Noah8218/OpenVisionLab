@@ -3,6 +3,15 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
+## 2.2.0-dev.13 - 2026-11-29
+
+- Judge detection results by sequence: an error stops the run, while OK, NG and no-detection results follow each Step's acceptance. After an NG Step, Steps that do not use its output still run and Steps that use it are marked as not run.
+- Bundle Vision SDK 3.3 and let Stop and Step timeouts cancel matching, edge detection, line and other cancellable SDK Tools during F5, Batch inspection and F8.
+- Fix Tool defects found while running every Tool in the application, including threshold block-size and HSV channel errors, Mean and Line acceptance evaluation, and matching messages and magnification limits.
+- Create new Matching, Line, Blob, Contour and FeatureMatching Tools with internal thresholding off, and make the Matching **Fast** preset search at half size.
+- Keep a Contour Step's own thresholding when it follows Blob or Mean, whose output is a copy of their input, so F5 matches F8.
+- Show the input a Step actually runs on in the input selector, input preview and Step run (F8), including Steps automatically linked after preprocessing, and fix the default input when adding before the selected Step.
+
 ## 2.2.0-dev.12 - 2026-11-09
 
 - Make Learn windows follow the selected theme, including open-window theme changes, checkbox interaction states and readable diagram values.

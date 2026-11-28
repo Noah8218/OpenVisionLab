@@ -118,8 +118,12 @@ namespace OpenVisionLab
             if (disposed) { return null; }
             if (source.StartsWith("layer:", StringComparison.Ordinal)) { return source[6..]; }
             if (source == "final") { return "Main"; }
-            var step = workbench.Tool.IsOpen ? workbench.Tool.CurrentStep : workbench.Pipeline.GetStep(workbench.Pipeline.SelectedStepIndex);
-            return source == "follow:in" ? step?.InputLayer ?? "Main" : step?.OutputLayer;
+            // pane마다, 그리고 이름·이미지·오버레이를 읽을 때마다 호출됩니다. 레이어 이름만 필요하므로 단계를 복사하지 않습니다.
+            string input, output;
+            bool hasStep = workbench.Tool.IsOpen
+                ? workbench.Tool.TryGetCurrentRoute(out input, out output)
+                : workbench.Pipeline.TryGetStepRoute(workbench.Pipeline.SelectedStepIndex, out input, out output);
+            return source == "follow:in" ? (hasStep ? input : null) ?? "Main" : hasStep ? output : null;
         }
 
         internal void ReadImage(OpenVisionWorkbenchViewerPane pane, Action<Bitmap> read)
@@ -207,11 +211,13 @@ namespace OpenVisionLab
             if (disposed) { return Array.Empty<OpenVisionMainPaneOverlay>(); }
             if (pane.Source.StartsWith("snap:", StringComparison.Ordinal)) { return snapshotOverlays.TryGetValue(pane.Source, out var frozen) ? frozen : Array.Empty<OpenVisionMainPaneOverlay>(); }
             List<OpenVisionMainPaneOverlay> overlays = new();
+            // pane이 보는 레이어는 이 메서드 안에서 바뀌지 않으므로 한 번만 구합니다. 판정 여부는 단계를 복사하지 않고 읽습니다.
+            bool isFinal = pane.Source == "final";
+            string paneLayer = isFinal ? null : ResolveLayer(pane.Source);
             foreach (OpenVisionWorkbenchStepViewModel row in workbench.Pipeline.Rows)
             {
-                VisionPipelineStep step = workbench.Pipeline.GetStep(row.Index);
                 VisionPipelineStepResultSummary result = workbench.Pipeline.GetResult(row.Index);
-                if (result == null || !result.Executed || result.Skipped || (pane.Source == "final" ? !OpenVisionWorkbenchPipelineViewModel.IsJudged(step) : !string.Equals(row.OutputLayer, ResolveLayer(pane.Source), StringComparison.OrdinalIgnoreCase))) { continue; }
+                if (result == null || !result.Executed || result.Skipped || (isFinal ? !workbench.Pipeline.IsStepJudged(row.Index) : !string.Equals(row.OutputLayer, paneLayer, StringComparison.OrdinalIgnoreCase))) { continue; }
                 foreach (var overlay in result.Overlays) { overlays.Add(new(VisionPipelineOverlayMergeService.CloneOverlay(overlay), false, !result.Success)); }
             }
             VisionPipelineStep holder = workbench.Tool.IsOpen ? workbench.Tool.CurrentStep : workbench.Pipeline.GetStep(workbench.Pipeline.SelectedStepIndex);

@@ -245,6 +245,35 @@ namespace OpenVisionLab
             ClearState();
         }
 
+        // Workbench 중지 명령용입니다. Reset·Dispose와 달리 executionGeneration을 올리지 않으므로 이 실행은
+        // 현재 실행으로 남고, 취소된 단계 결과(StepCanceled)와 그 뒤 미실행 단계가 그대로 화면에 반영됩니다.
+        // 실행 중인 단계의 툴에도 단계 토큰으로 취소가 전달됩니다(VisionPipelineExecutionService).
+        internal bool RequestStop()
+        {
+            CancellationTokenSource cancellationSource;
+            lock (executionSync)
+            {
+                if (disposed || !isRunning || activeCancellationSource == null)
+                {
+                    return false;
+                }
+
+                isStopping = true;
+                cancellationSource = activeCancellationSource;
+            }
+
+            try
+            {
+                cancellationSource.Cancel();
+                return true;
+            }
+            catch (ObjectDisposedException)
+            {
+                // 잠금을 푼 사이 EndRun이 토큰 원본을 해제했습니다. 실행이 이미 끝났으므로 멈출 것이 없습니다.
+                return false;
+            }
+        }
+
         public Task<OpenVisionPipelineReviewExecutionResult> RunAsync(
             VisionPipeline pipeline,
             int stepTimeoutMilliseconds)

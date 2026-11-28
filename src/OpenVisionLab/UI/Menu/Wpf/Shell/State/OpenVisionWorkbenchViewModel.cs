@@ -297,6 +297,7 @@ namespace OpenVisionLab
                 + (mainImportFailed > 0 ? string.Format(CultureInfo.CurrentCulture, this["Workbench.Action.ImagesFailedSuffixFormat"], mainImportFailed) : "")
                 + (mainImportNestedExcluded > 0 ? string.Format(CultureInfo.CurrentCulture, this["Workbench.Action.ImagesNestedExcludedSuffixFormat"], mainImportNestedExcluded) : "")
             : mainActionKey is "Workbench.Action.PipelineRunCompletedFormat" or "Workbench.Action.PrefixRunCompletedFormat"
+                or "Workbench.Action.PipelineRunErrorFormat" or "Workbench.Action.PrefixRunErrorFormat"
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionResultKind], mainActionElapsed)
             : mainActionKey == "Workbench.Action.RunCompletedFormat"
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionKind], mainActionElapsed)
@@ -304,6 +305,7 @@ namespace OpenVisionLab
             : mainActionKey is "Workbench.Action.PrefixRunStartedFormat" or "Workbench.Action.StepRunStartedFormat" or "Workbench.Action.ToolRunStartedFormat" or "Workbench.Action.InputChangedFormat" or "Workbench.Action.OutputChangedFormat" or "Workbench.Action.ImagesOpeningFormat"
                 ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], string.IsNullOrEmpty(mainActionArgumentKey) ? mainActionArgument : this[mainActionArgumentKey])
             : mainActionKey is "Workbench.Action.StepRunCompletedFormat" or "Workbench.Action.ToolRunCompletedFormat"
+                or "Workbench.Action.StepRunErrorFormat" or "Workbench.Action.ToolRunErrorFormat"
                 ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], string.IsNullOrEmpty(mainActionArgumentKey) ? mainActionArgument : this[mainActionArgumentKey], this["Workbench.Status." + mainActionResultKind])
             : mainActionKey is "Workbench.Action.RecipeOpenedFormat" or "Workbench.Action.PipelineSwitchedFormat" ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], mainActionArgument) : this[mainActionKey];
         public bool MainActionHasPrefixTarget => mainActionKey == "Workbench.Action.PrefixRunStartedFormat";
@@ -415,9 +417,18 @@ namespace OpenVisionLab
         public string RecipeSaveStatusToolTip => RecipeSaveState == "Error"
             ? (Recipes?.HasRecipeSaveFailure == true ? Recipes.StatusText : Recipes?.HasSelectedRecipePersistenceFailure == true ? Recipes.SelectedRecipePersistenceHelpText : Recipes?.SelectedPipelineOption?.StatusText)
             : this["Workbench.Recipe." + RecipeSaveState + "Help"] + " · r" + SavedRecipeRevision;
-        public string DocumentTitle => (Recipes?.MainRecipeName ?? string.Empty)
-            + (Recipes?.IsSelectedStepEditDirty == true || Recipes?.IsWorkbenchPipelineDirty == true ? " •" : string.Empty)
-            + " — " + (Recipes?.SelectedPipelineOption?.PipelineName ?? string.Empty);
+        // "레시피 — 파이프라인" 뒤에 저장하지 않은 변경 표시(•)를 붙입니다. 이전에는 •가 레시피 이름 바로 뒤에 붙어
+        // "Default • — Pipeline"처럼 읽혔고, 파이프라인 이름이 없으면 끝에 "—"만 남았습니다.
+        public string DocumentTitle
+        {
+            get
+            {
+                string recipe = Recipes?.MainRecipeName ?? string.Empty;
+                string pipelineName = Recipes?.SelectedPipelineOption?.PipelineName ?? string.Empty;
+                string title = string.IsNullOrEmpty(pipelineName) ? recipe : string.IsNullOrEmpty(recipe) ? pipelineName : recipe + " — " + pipelineName;
+                return title + (Recipes?.IsSelectedStepEditDirty == true || Recipes?.IsWorkbenchPipelineDirty == true ? " •" : string.Empty);
+            }
+        }
         public string LayoutStatusText => recentRecipeSaveFailed ? this["Workbench.Recipe.RecentSaveFailed"] : string.IsNullOrEmpty(layoutStatusKey) ? string.Empty : this[layoutStatusKey];
         public bool HasLayoutStatus => recentRecipeSaveFailed || !string.IsNullOrEmpty(layoutStatusKey);
         public bool IsCompact => viewportWidth <= 1360D;
@@ -672,6 +683,26 @@ namespace OpenVisionLab
             if (!result.Succeeded && !result.Canceled) { ShowMainNotice("Workbench.Pipeline.CopyFailedFormat", result.Error); }
         }
 
+        // 실행 단축키(F5·Ctrl+F5·F6·F8)를 눌렀는데 명령이 막혀 있으면 WPF는 아무 일도 하지 않습니다.
+        // 사유는 버튼 툴팁에만 있어 키보드로 쓰는 운영자는 왜 반응이 없는지 알 수 없으므로, 같은 사유를 알림으로 보여 줍니다.
+        // 명령이 실행 가능한 상태면 아무것도 하지 않고 false를 돌려줍니다(키는 기존 KeyBinding이 처리).
+        internal bool NotifyBlockedRunShortcut(Key key, ModifierKeys modifiers)
+        {
+            if (disposed || !IsMainInteractive || Pipeline == null) { return false; }
+            string reason = null;
+            if (key == Key.F5 && modifiers == ModifierKeys.None) { reason = Pipeline.RunCommand.CanExecute(null) ? null : Pipeline.RunDisabledToolTip; }
+            else if (key == Key.F5 && modifiers == ModifierKeys.Control) { reason = Pipeline.RunToSelectedCommand.CanExecute(null) ? null : Pipeline.RunToDisabledToolTip; }
+            else if (key == Key.F6 && modifiers == ModifierKeys.None && Images != null) { reason = Images.RunBatchCommand.CanExecute("all") ? null : Images.BatchDisabledToolTip; }
+            else if (key == Key.F8 && modifiers == ModifierKeys.None && Tool?.IsOpen == true && !Tool.RunCommand.CanExecute(null))
+            {
+                reason = this["Workbench.Tool.RunTool"] + " (F8) — " + (Tool.HasAcceptanceError ? Tool.AcceptanceError
+                    : this[Pipeline.IsRunning ? "Workbench.Status.Running" : Pipeline.HasPersistenceFailure ? "Workbench.Save.Failed" : "Workbench.Command.ContextUnavailable"]);
+            }
+            if (string.IsNullOrEmpty(reason)) { return false; }
+            ShowMainNotice("Workbench.Notice.PlainFormat", reason);
+            return true;
+        }
+
         private void ShowMainNotice(string key, string argument)
         {
             mainNoticeKey = key ?? string.Empty;
@@ -909,7 +940,18 @@ namespace OpenVisionLab
             if (mainSingleRunning == Pipeline.IsSingleRunning) { return; }
             mainSingleRunning = Pipeline.IsSingleRunning;
             if (mainSingleRunning) { PresentMainAction(Pipeline.SingleRunPrefix ? "Workbench.Action.PrefixRunStartedFormat" : "Workbench.Action.PipelineRunStarted", "Running", argument: Pipeline.SingleRunTarget); }
-            else if (Pipeline.SingleRunCompleted) { PresentMainAction(Pipeline.SingleRunPrefix ? "Workbench.Action.PrefixRunCompletedFormat" : "Workbench.Action.PipelineRunCompletedFormat", Pipeline.SingleRunResultKind == "NoVerdict" ? "" : Pipeline.SingleRunResultKind, elapsed: Pipeline.SingleRunElapsedText, resultKind: Pipeline.SingleRunResultKind); }
+            else if (Pipeline.SingleRunCompleted)
+            {
+                // 결과가 오류면 "실행 완료 · 오류"가 한 줄에 이어져 모순으로 읽히므로 "완료"가 없는 문구를 씁니다.
+                bool failed = Pipeline.SingleRunResultKind == "Error";
+                string key = Pipeline.SingleRunPrefix
+                    ? (failed ? "Workbench.Action.PrefixRunErrorFormat" : "Workbench.Action.PrefixRunCompletedFormat")
+                    : (failed ? "Workbench.Action.PipelineRunErrorFormat" : "Workbench.Action.PipelineRunCompletedFormat");
+                // 판정 없음·검출 없음은 정상 실행이지만 OK/NG 판정이 아니므로 상태줄 색과 아이콘은 기본값으로 둡니다.
+                PresentMainAction(key, Pipeline.SingleRunResultKind is "NoVerdict" or "NoDetection" ? "" : Pipeline.SingleRunResultKind, elapsed: Pipeline.SingleRunElapsedText, resultKind: Pipeline.SingleRunResultKind);
+            }
+            // 중지로 끝난 실행은 오류도 이전 결과도 아니므로 툴 실행(F8) 취소와 같은 "실행 종료" 문구를 씁니다.
+            else if (Pipeline.SingleRunStopped) { PresentMainAction("Workbench.Action.RunEnded", "Warning"); }
             else if (Pipeline.HasStatus) { PresentMainAction("Workbench.Action.RunFailed", "Error"); }
             else if (Pipeline.IsVerdictPrevious) { PresentMainAction("Workbench.Action.RunPrevious", "Warning"); }
             else { PresentMainAction("Workbench.Action.RunEnded"); }
@@ -931,6 +973,9 @@ namespace OpenVisionLab
                 string argumentKey = Tool.RouteActionKey == "Workbench.Action.InputChangedFormat" && string.Equals(Tool.RouteActionName, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase) ? "Workbench.Pane.Original" : string.Empty;
                 PresentMainAction(Tool.RouteActionKey, argumentKey: argumentKey, argument: Tool.RouteActionName);
             }
+            // 거부된 조작은 하단의 마지막 동작 문구를 바꾸지 않습니다(성공한 동작으로 읽히지 않게 하는 기존 계약).
+            // 이유는 내보내기·복제 실패와 같은 알림 토스트로 알립니다.
+            if (!disposed && e.PropertyName == nameof(OpenVisionWorkbenchToolViewModel.BlockedReasonKey)) { ShowMainNotice(Tool.BlockedReasonKey, Tool.BlockedReasonArgument); }
             if (!disposed && e.PropertyName == nameof(OpenVisionWorkbenchToolViewModel.EditActionKey)) { PresentMainAction(Tool.EditActionKey, Tool.EditActionKey == "Workbench.Status.Error" ? "Error" : ""); }
             if (!disposed && e.PropertyName == nameof(OpenVisionWorkbenchToolViewModel.NewTestActionKey)) { PresentMainAction(Tool.NewTestActionKey, argumentKey: Tool.NewTestToolNameKey); }
             if (!disposed && e.PropertyName == nameof(OpenVisionWorkbenchToolViewModel.AppliedPresetNameKey) && Tool.HasPresetApplied)

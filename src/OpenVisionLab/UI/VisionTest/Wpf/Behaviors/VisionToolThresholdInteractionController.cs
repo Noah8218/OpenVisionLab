@@ -104,6 +104,7 @@ namespace OpenVisionLab
         public void Detach()
         {
             txtThreshold.LostKeyboardFocus -= Threshold_LostKeyboardFocus;
+            txtBlockSize.LostKeyboardFocus -= BlockSize_LostKeyboardFocus;
             rbBasic.Checked -= Mode_Checked;
             rbRange.Checked -= Mode_Checked;
             rbAdaptive.Checked -= Mode_Checked;
@@ -204,6 +205,24 @@ namespace OpenVisionLab
             CommitThresholdInput();
         }
 
+        // 블록 크기는 3~99의 홀수만 쓸 수 있습니다. 입력 중(1 -> 15)에는 그대로 두고 입력란을 벗어날 때 보정해 입력란과 슬라이더에 함께 씁니다.
+        // 실행에 쓰는 값은 ThresholdToolViewModel.CreateProperty가 이 보정과 별개로 항상 홀수로 맞춥니다.
+        public void CommitBlockSizeInput()
+        {
+            RunSuppressed(() =>
+            {
+                VisionToolControlBinding.UpdateTextSource(txtBlockSize);
+                presenter.NormalizeBlockSize();
+                txtBlockSize.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+                sliderBlockSize.GetBindingExpression(RangeBase.ValueProperty)?.UpdateTarget();
+            });
+        }
+
+        private void BlockSize_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            CommitBlockSizeInput();
+        }
+
         public void FlushParameterBindings()
         {
             // Threshold has several coupled controls; flush them together before deriving OpenCV properties or summary text.
@@ -301,6 +320,7 @@ namespace OpenVisionLab
         private void AttachControlBehaviors()
         {
             txtThreshold.LostKeyboardFocus += Threshold_LostKeyboardFocus;
+            txtBlockSize.LostKeyboardFocus += BlockSize_LostKeyboardFocus;
             // Toggle events must handle both user clicks and test/programmatic IsChecked changes while keeping the View free of handlers.
             rbBasic.Checked += Mode_Checked;
             rbRange.Checked += Mode_Checked;
@@ -380,10 +400,9 @@ namespace OpenVisionLab
             {
                 presenter.KeepRangeOrdered(preferMinimum: false);
             }
-            else if (ReferenceEquals(sender, sliderBlockSize) || ReferenceEquals(sender, txtBlockSize))
-            {
-                presenter.NormalizeBlockSize();
-            }
+            // 블록 크기는 여기서 보정하지 않습니다. 입력란에 짝수(예: 6)가 있을 때 보정하면 슬라이더가 7로 바뀌고, 그 처리기의 요약 갱신이
+            // 입력란의 6을 다시 기록해 보정과 기록이 끝없이 반복됩니다(스택 오버플로로 앱 종료). 슬라이더 조작은 홀수 눈금에 맞춰지고,
+            // 입력란 값은 CommitBlockSizeInput에서, 실행 값은 CreateProperty에서 보정합니다.
         }
 
         private void RunSuppressed(Action action)

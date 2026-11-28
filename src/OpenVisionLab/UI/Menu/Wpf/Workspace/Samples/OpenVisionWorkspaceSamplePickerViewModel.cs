@@ -1002,6 +1002,13 @@ namespace OpenVisionLab
                 .ToList();
         }
 
+        // CanOpen은 읽을 때마다 이미지와 Pipeline 파일의 존재를 확인합니다. 묶음 결과는 선택한 샘플에만
+        // 달려 있는데 바인딩 속성 10여 개와 CanExecute가 각각 이 메서드를 호출하므로, 선택이 바뀔 때까지
+        // 결과를 보관해 창을 열 때와 조작할 때마다 파일 조회가 반복되지 않게 합니다.
+        // 반환한 목록은 호출부에서 읽기만 합니다.
+        private VisionPipelineSampleCatalogItem pairSamplesSelection;
+        private List<VisionPipelineSampleCatalogItem> pairSamplesForSelection;
+
         private List<VisionPipelineSampleCatalogItem> ResolvePairSamples()
         {
             if (SelectedSample == null || string.IsNullOrWhiteSpace(SelectedSample.PairGroup))
@@ -1009,14 +1016,22 @@ namespace OpenVisionLab
                 return new List<VisionPipelineSampleCatalogItem>();
             }
 
+            if (pairSamplesForSelection != null && ReferenceEquals(pairSamplesSelection, SelectedSample))
+            {
+                return pairSamplesForSelection;
+            }
+
             string pairGroup = SelectedSample.PairGroup.Trim();
-            return samples
+            List<VisionPipelineSampleCatalogItem> resolved = samples
                 .Where(item => item != null
                     && item.CanOpen
                     && string.Equals(item.PairGroup?.Trim(), pairGroup, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(item => IsOkReference(item) ? 0 : 1)
                 .ThenBy(item => item.SampleName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            pairSamplesSelection = SelectedSample;
+            pairSamplesForSelection = resolved;
+            return resolved;
         }
 
         private List<VisionPipelineSampleCatalogItem> ResolveCounterpartSamples()

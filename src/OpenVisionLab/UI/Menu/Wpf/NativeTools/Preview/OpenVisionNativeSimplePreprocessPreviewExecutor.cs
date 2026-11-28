@@ -4,6 +4,8 @@ using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 
@@ -142,6 +144,7 @@ namespace OpenVisionLab
         private static VisionToolResult ExecuteHsvPreview(Mat source, int hueMin, int hueMax, int satMin, int satMax, int valMin, int valMax, out SimplePreprocessResultReview? review)
         {
             review = null;
+            Stopwatch stopwatch = Stopwatch.StartNew();
             using Mat hsv = ConvertToHsv(source);
             using Mat mask = new Mat();
             Mat preview = new Mat();
@@ -150,7 +153,22 @@ namespace OpenVisionLab
                 Cv2.InRange(hsv, new Scalar(hueMin, satMin, valMin), new Scalar(hueMax, satMax, valMax), mask);
                 Cv2.BitwiseAnd(source, source, preview, mask);
                 review = SimplePreprocessResultExplanation.CreateHsv(mask, hueMin, hueMax, satMin, satMax, valMin, valMax);
-                return VisionToolResult.Passed(preview, TimeSpan.Zero);
+                // 판정 조건(마스크 비율·픽셀 수)이 쓰는 지표입니다. 파이프라인 HSV 툴(VisionPipelineHsvMaskTool)과 같은 이름과 계산을 씁니다.
+                double maskPixelCount = Cv2.CountNonZero(mask);
+                double area = (double)mask.Width * mask.Height;
+                Dictionary<string, double> metrics = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [VisionPipelineKnownMetrics.MaskPixelCount] = maskPixelCount,
+                    [VisionPipelineKnownMetrics.MaskPixelRatio] = area > 0D ? maskPixelCount / area : 0D,
+                    [VisionPipelineKnownMetrics.SourceImageWidth] = source.Width,
+                    [VisionPipelineKnownMetrics.SourceImageHeight] = source.Height,
+                    [VisionPipelineKnownMetrics.SourceImageChannels] = source.Channels(),
+                    [VisionPipelineKnownMetrics.ResultImageWidth] = preview.Width,
+                    [VisionPipelineKnownMetrics.ResultImageHeight] = preview.Height,
+                    [VisionPipelineKnownMetrics.ResultImageChannels] = preview.Channels()
+                };
+                stopwatch.Stop();
+                return VisionToolResult.Passed(preview, stopwatch.Elapsed, metrics);
             }
             catch
             {
@@ -187,6 +205,7 @@ namespace OpenVisionLab
         {
             review = null;
             evidence = null;
+            Stopwatch stopwatch = Stopwatch.StartNew();
             Mat result = source.Clone();
             try
             {
@@ -207,9 +226,11 @@ namespace OpenVisionLab
                         Cv2.Normalize(result, result, alpha, beta, NormTypes.MinMax);
                         break;
                 }
+                // 처리 시간은 보정 연산만 잽니다. 신호 검사기 증거 생성은 화면 표시용이라 넣지 않습니다.
+                stopwatch.Stop();
                 review = SimplePreprocessResultExplanation.CreateHistogram(source, result, histogramType, criteria);
                 evidence = OpenVisionNativeHistogramSignalEvidenceFactory.Create(source, result, "Histogram/" + histogramType, inputLayer, criteria);
-                return VisionToolResult.Passed(result, TimeSpan.Zero);
+                return VisionToolResult.Passed(result, stopwatch.Elapsed);
             }
             catch
             {
@@ -239,6 +260,7 @@ namespace OpenVisionLab
             }
         }
 
+        // 레이어 이미지(BitmapImageConverter.ToMat)는 OpenCV 기본 순서인 BGR(A)입니다. RGB로 보고 변환하면 빨강과 파랑의 Hue가 바뀝니다.
         private static Mat ConvertToHsv(Mat source)
         {
             Mat hsv = new Mat();
@@ -246,19 +268,19 @@ namespace OpenVisionLab
             {
                 if (source.Channels() == 1)
                 {
-                    using Mat rgb = new Mat();
-                    Cv2.CvtColor(source, rgb, ColorConversionCodes.GRAY2RGB);
-                    Cv2.CvtColor(rgb, hsv, ColorConversionCodes.RGB2HSV);
+                    using Mat bgr = new Mat();
+                    Cv2.CvtColor(source, bgr, ColorConversionCodes.GRAY2BGR);
+                    Cv2.CvtColor(bgr, hsv, ColorConversionCodes.BGR2HSV);
                     return hsv;
                 }
                 if (source.Channels() == 4)
                 {
-                    using Mat rgb = new Mat();
-                    Cv2.CvtColor(source, rgb, ColorConversionCodes.RGBA2RGB);
-                    Cv2.CvtColor(rgb, hsv, ColorConversionCodes.RGB2HSV);
+                    using Mat bgr = new Mat();
+                    Cv2.CvtColor(source, bgr, ColorConversionCodes.BGRA2BGR);
+                    Cv2.CvtColor(bgr, hsv, ColorConversionCodes.BGR2HSV);
                     return hsv;
                 }
-                Cv2.CvtColor(source, hsv, ColorConversionCodes.RGB2HSV);
+                Cv2.CvtColor(source, hsv, ColorConversionCodes.BGR2HSV);
                 return hsv;
             }
             catch

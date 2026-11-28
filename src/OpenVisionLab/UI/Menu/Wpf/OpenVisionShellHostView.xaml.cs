@@ -584,10 +584,7 @@ namespace OpenVisionLab
             Workbench.AttachResults(new OpenVisionWorkbenchResultsViewModel(Workbench));
             dockedLayerWorkspaceComposition.Commands.AttachMainViewer(Workbench.Viewer);
             Workbench.Tool.PropertyChanged += OnWorkbenchToolChanged;
-            toolWindowController.AttachWorkbenchEditor(Workbench.Tool, toolType => viewModel.NavigationGroups.SelectMany(group => group.Items).FirstOrDefault(item =>
-                string.Equals(VisionPipelineNormalizer.NormalizeToolType(item.CommandId), VisionPipelineNormalizer.NormalizeToolType(toolType), StringComparison.OrdinalIgnoreCase)
-                || (item.Menu == VISION_MENU.Line && new[] { "linegauge", "linedistance", "lineintersection" }.Contains(VisionPipelineNormalizer.NormalizeToolType(toolType)))
-                || (item.Menu == VISION_MENU.RotateAndScale && VisionPipelineNormalizer.NormalizeToolType(toolType) == "rotatescale")), Workbench);
+            toolWindowController.AttachWorkbenchEditor(Workbench.Tool, toolType => OpenVisionWorkbenchPipelineViewModel.FindToolForStep(viewModel.NavigationGroups, toolType), Workbench);
             Workbench.RecipeManagerOpenRequested += OnWorkbenchRecipeManagerOpenRequested;
             Workbench.ToolPaletteFocusRequested += OnWorkbenchToolPaletteFocusRequested;
             InputBindings.Add(new KeyBinding(Workbench.Tool.RunCommand, new KeyGesture(Key.F8)));
@@ -783,6 +780,13 @@ namespace OpenVisionLab
             lifecycle.Track(
                 () => wpfLayerWorkspace.PreviewDrop += layerInteractionController.HandleWorkspacePreviewDrop,
                 () => wpfLayerWorkspace.PreviewDrop -= layerInteractionController.HandleWorkspacePreviewDrop);
+            // 파일 탐색기에서 끌어온 이미지 파일·폴더. 레이어 탭 끌기(위 Preview 처리)와는 데이터 형식이 달라 겹치지 않습니다.
+            lifecycle.Track(
+                () => wpfLayerWorkspace.DragOver += commandController.HandleWorkspaceFileDragOver,
+                () => wpfLayerWorkspace.DragOver -= commandController.HandleWorkspaceFileDragOver);
+            lifecycle.Track(
+                () => wpfLayerWorkspace.Drop += commandController.HandleWorkspaceFileDrop,
+                () => wpfLayerWorkspace.Drop -= commandController.HandleWorkspaceFileDrop);
             lifecycle.Track(
                 () => floatingToolWindowHost.ClosedByUser += toolWindowLifecycleController.OnFloatingToolWindowClosedByUser,
                 () => floatingToolWindowHost.ClosedByUser -= toolWindowLifecycleController.OnFloatingToolWindowClosedByUser);

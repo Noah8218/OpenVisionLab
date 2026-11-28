@@ -256,12 +256,38 @@ namespace OpenVisionLab
 
         public static string GetVisionConfigPath(string recipeName, string configName)
         {
-            string path = GetStorageFilePath(
+            string path = ResolveVisionConfigPath(recipeName, configName);
+            EnsureVisionWorkspace(recipeName);
+            return path;
+        }
+
+        // Resolve* 경로 함수는 경로 문자열만 계산하고 작업 폴더를 만들지 않습니다.
+        // 저장 상태 조회는 버튼 활성 판단(CanExecute)에서 UI 조작마다 반복 호출되므로,
+        // 파일을 쓰지 않는 조회 경로에서는 폴더 생성 호출(Directory.CreateDirectory 4회)을 피하려고 사용합니다.
+        // 파일을 읽거나 쓰는 호출은 기존 Get* 함수를 그대로 사용합니다.
+        internal static string ResolveVisionConfigPath(string recipeName, string configName)
+        {
+            return GetStorageFilePath(
                 GetVisionDirectory(recipeName),
                 configName,
                 "Vision config name");
-            EnsureVisionWorkspace(recipeName);
-            return path;
+        }
+
+        internal static string ResolveVisionDataPath(string recipeName)
+        {
+            return GetStorageFilePath(
+                GetRecipeDirectory(recipeName),
+                "VISION",
+                "Vision data file name");
+        }
+
+        internal static string ResolveVisionPipelinePath(string recipeName, string pipelineName)
+        {
+            return GetStorageFilePath(
+                GetVisionDirectory(recipeName),
+                pipelineName,
+                "Pipeline name",
+                fallback: "Pipeline");
         }
 
         public static string GetAccountConfigPath(string configName)
@@ -285,21 +311,14 @@ namespace OpenVisionLab
 
         public static string GetVisionDataPath(string recipeName)
         {
-            string path = GetStorageFilePath(
-                GetRecipeDirectory(recipeName),
-                "VISION",
-                "Vision data file name");
+            string path = ResolveVisionDataPath(recipeName);
             EnsureVisionWorkspace(recipeName);
             return path;
         }
 
         public static string GetVisionPipelinePath(string recipeName, string pipelineName)
         {
-            string path = GetStorageFilePath(
-                GetVisionDirectory(recipeName),
-                pipelineName,
-                "Pipeline name",
-                fallback: "Pipeline");
+            string path = ResolveVisionPipelinePath(recipeName, pipelineName);
             EnsureVisionWorkspace(recipeName);
             return path;
         }

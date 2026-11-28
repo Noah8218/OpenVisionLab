@@ -12,6 +12,12 @@ namespace OpenVisionLab
         public static string InspectionJudgmentNotEvaluated =>
             T("VisionTool.Status.InspectionJudgmentNotEvaluated", "Inspection judgment not evaluated");
 
+        public static string InspectionJudgmentNg =>
+            T("VisionTool.Status.InspectionJudgmentNg", "Inspection judgment NG");
+
+        public static string InspectionNoDetection =>
+            T("VisionTool.Status.InspectionNoDetection", "No detection");
+
         public static string PreviewNotRun => T("VisionTool.Verification.PreviewNotRun", "Preview not run");
 
         public static string RunPreview => T("VisionTool.Verification.RunPreview", "Run Preview");

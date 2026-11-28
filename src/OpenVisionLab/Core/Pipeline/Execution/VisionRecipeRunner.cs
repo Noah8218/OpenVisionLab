@@ -260,7 +260,9 @@ namespace OpenVisionLab
                     Skipped = resultSummary.Skipped,
                     Executed = resultSummary.Executed,
                     ExecutionState = resultSummary.ExecutionState,
-                    AcceptanceEvaluated = resultSummary.Executed && step?.UseAcceptance == true,
+                    // 판정 조건이 없어도 툴 게이트 NG·앞 단계 결과 없음 NG는 시퀀스가 판정을 내린 것이므로 평가됨으로 기록합니다
+                    // (안정 계약 "검출 결과와 판정 기준"). 이 값이 false면 여러 장 테스트가 NG 단계를 OK로 셉니다.
+                    AcceptanceEvaluated = resultSummary.Executed && (step?.UseAcceptance == true || resultSummary.IsAcceptanceNg),
                     AcceptancePassed = stepResult?.AcceptancePassed == true,
                     AcceptanceMessage = stepResult?.AcceptanceMessage ?? resultSummary.AcceptanceMessage,
                     ElapsedMilliseconds = resultSummary.ElapsedMilliseconds,

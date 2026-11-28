@@ -30,7 +30,7 @@
     <SolidColorBrush x:Key="OpenVision.Workbench.TextBrush" Color="{StaticResource OpenVision.Workbench.TextBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.SecondaryTextBrush.Color">#4A5566</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.SecondaryTextBrush" Color="{StaticResource OpenVision.Workbench.SecondaryTextBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.MutedTextBrush.Color">#646F81</Color>
+    <Color x:Key="OpenVision.Workbench.MutedTextBrush.Color">#616C7D</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.MutedTextBrush" Color="{StaticResource OpenVision.Workbench.MutedTextBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.AccentBrush.Color">#0C7F77</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.AccentBrush" Color="{StaticResource OpenVision.Workbench.AccentBrush.Color}" />
@@ -44,27 +44,27 @@
     <SolidColorBrush x:Key="OpenVision.Workbench.AccentOnSoftBrush" Color="{StaticResource OpenVision.Workbench.AccentOnSoftBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.AccentLineBrush.Color">#730C7F77</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.AccentLineBrush" Color="{StaticResource OpenVision.Workbench.AccentLineBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.OkBrush.Color">#127A42</Color>
+    <Color x:Key="OpenVision.Workbench.OkBrush.Color">#11733E</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.OkBrush" Color="{StaticResource OpenVision.Workbench.OkBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.OkSoftBrush.Color">#1A127A42</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.OkSoftBrush" Color="{StaticResource OpenVision.Workbench.OkSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.NgBrush.Color">#D23535</Color>
+    <Color x:Key="OpenVision.Workbench.NgBrush.Color">#AA2A2A</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.NgBrush" Color="{StaticResource OpenVision.Workbench.NgBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.NgSoftBrush.Color">#17D23535</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.NgSoftBrush" Color="{StaticResource OpenVision.Workbench.NgSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.ErrorBrush.Color">#A35507</Color>
+    <Color x:Key="OpenVision.Workbench.ErrorBrush.Color">#A05307</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.ErrorBrush" Color="{StaticResource OpenVision.Workbench.ErrorBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.ErrorSoftBrush.Color">#1AA35507</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.ErrorSoftBrush" Color="{StaticResource OpenVision.Workbench.ErrorSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.StaleBrush.Color">#8A6300</Color>
+    <Color x:Key="OpenVision.Workbench.StaleBrush.Color">#765500</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.StaleBrush" Color="{StaticResource OpenVision.Workbench.StaleBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.StaleSoftBrush.Color">#1A8A6300</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.StaleSoftBrush" Color="{StaticResource OpenVision.Workbench.StaleSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.DoneBrush.Color">#2464C9</Color>
+    <Color x:Key="OpenVision.Workbench.DoneBrush.Color">#2058B1</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.DoneBrush" Color="{StaticResource OpenVision.Workbench.DoneBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.DoneSoftBrush.Color">#172464C9</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.DoneSoftBrush" Color="{StaticResource OpenVision.Workbench.DoneSoftBrush.Color}" />
-    <Color x:Key="OpenVision.Workbench.SkipBrush.Color">#6B7486</Color>
+    <Color x:Key="OpenVision.Workbench.SkipBrush.Color">#687182</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.SkipBrush" Color="{StaticResource OpenVision.Workbench.SkipBrush.Color}" />
     <Color x:Key="OpenVision.Workbench.SkipSoftBrush.Color">#1A6B7486</Color>
     <SolidColorBrush x:Key="OpenVision.Workbench.SkipSoftBrush" Color="{StaticResource OpenVision.Workbench.SkipSoftBrush.Color}" />

@@ -22,6 +22,27 @@ namespace OpenVisionLab
     {
         internal const int MaximumAffineDimension = 32768;
 
+        // 패턴 매칭의 MAGNIFIATION은 SDK에서 나눗수입니다(작업 이미지 = 원본 / 배율). 1보다 작으면 이미지와 템플릿을 1/배율 배로 키우고
+        // 각도마다 병렬로 상관 행렬을 만들어, 0.1이면 수 GB·수십 초, 0.01이면 20 GB 넘게 메모리를 쓰고 멈출 수 없습니다.
+        // 기존 "빠른" 프리셋 값(0.5, 작업 이미지 4배)까지만 허용하고 그보다 작은 값은 할당 전에 오류로 막습니다.
+        internal const double MinimumMatchingMagnification = 0.5D;
+
+        internal static VisionPipelineOutputAllocationPreflightResult ValidateMatchingMagnification(double magnification)
+        {
+            if (double.IsNaN(magnification) || double.IsInfinity(magnification) || magnification < MinimumMatchingMagnification)
+            {
+                return Failure(
+                    VisionToolErrorCode.MatchingInvalidScale,
+                    string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Matching magnification {0} is below the minimum {1}; native allocation was skipped.",
+                        magnification,
+                        MinimumMatchingMagnification));
+            }
+
+            return new VisionPipelineOutputAllocationPreflightResult { Success = true };
+        }
+
         public static VisionPipelineOutputAllocationPreflightResult Validate(
             VisionPipelineStep step,
             Mat input)
@@ -39,6 +60,17 @@ namespace OpenVisionLab
             }
 
             string toolType = VisionPipelineNormalizer.NormalizeToolType(step.ToolType);
+            if (toolType == "matching" || toolType == "templatematching")
+            {
+                double magnification = step.Parameters != null
+                    && step.Parameters.TryGetValue("MAGNIFIATION", out string magnificationText)
+                    && double.TryParse(magnificationText, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+                        ? parsed
+                        : 1D;
+                VisionPipelineOutputAllocationPreflightResult magnificationCheck = ValidateMatchingMagnification(magnification);
+                return magnificationCheck.Success ? Success(input.Width, input.Height, input.ElemSize()) : magnificationCheck;
+            }
+
             if (toolType != "rotatescale"
                 && toolType != "rotateandscale"
                 && toolType != "affine"

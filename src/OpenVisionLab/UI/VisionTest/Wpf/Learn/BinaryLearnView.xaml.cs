@@ -30,6 +30,10 @@ namespace OpenVisionLab
         private readonly List<Border> contourOutputCells = new();
         private readonly List<TextBlock> contourOutputTexts = new();
         private Action<VISION_MENU> openRelatedToolAction;
+        private VisionToolLanguageChangeController languageChangeController;
+        private bool morphologyToolOpened;
+        private bool blobToolOpened;
+        private bool contourToolOpened;
 
         public BinaryLearnView()
         {
@@ -43,6 +47,7 @@ namespace OpenVisionLab
             BuildMorphologyCells();
             BuildBlobCells();
             BuildContourCells();
+            ApplyLocalization();
             blobMinAreaSlider.Value = 3;
             UpdateMorphologyGuide();
             UpdateBlobGuide();
@@ -57,6 +62,109 @@ namespace OpenVisionLab
             morphologyTopicPanel.Visibility = topicIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
             blobTopicPanel.Visibility = topicIndex == 5 ? Visibility.Visible : Visibility.Collapsed;
             contourTopicPanel.Visibility = topicIndex == 6 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static string PlayText => OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+
+        private static string LocalizedText(string key) => OpenVisionLanguageService.T(key);
+
+        // Tool 열기 버튼을 누른 뒤에는 Presenter가 만든 안내문이 표시되므로, 언어가 바뀌어도 그 문구를 초기 안내문으로 되돌리지 않는다.
+        private void ApplyLocalization()
+        {
+            string pauseText = LocalizedText("Learn.Binary.Button.Pause");
+            string stepText = LocalizedText("Learn.Binary.Button.Step");
+            string resetText = LocalizedText("Learn.Binary.Button.Reset");
+            string practiceTitle = LocalizedText("Learn.Binary.Common.PracticeTitle");
+            string relatedToolView = LocalizedText("Learn.Binary.Common.RelatedToolView");
+
+            // Morphology
+            txtMorphologyPracticeTitle.Text = practiceTitle;
+            txtMorphologyPracticePipeline.Text = LocalizedText("Learn.Binary.Morphology.PracticePipeline");
+            txtMorphologyPracticeSteps.Text = LocalizedText("Learn.Binary.Morphology.PracticeSteps");
+            txtMorphologyIntroTitle.Text = LocalizedText("Learn.Binary.Morphology.IntroTitle");
+            txtMorphologyIntroBody1.Text = LocalizedText("Learn.Binary.Morphology.IntroBody1");
+            txtMorphologyIntroBody2.Text = LocalizedText("Learn.Binary.Morphology.IntroBody2");
+            txtMorphologyRelatedLabel.Text = relatedToolView;
+            btnMorphologyOpenTool.Content = LocalizedText("Learn.Binary.Morphology.OpenTool");
+            btnMorphologyOpenTool.ToolTip = LocalizedText("Learn.Binary.Morphology.OpenToolToolTip");
+            if (!morphologyToolOpened)
+            {
+                txtMorphologyToolLocationTitle.Text = LocalizedText("Learn.Binary.Morphology.LocationTitle");
+                txtMorphologyToolLocationDetail.Text = LocalizedText("Learn.Binary.Morphology.LocationDetail");
+            }
+
+            btnMorphologyPlay.Content = morphologyAnimationTimer.IsEnabled ? pauseText : PlayText;
+            btnMorphologyPlay.ToolTip = LocalizedText("Learn.Binary.Morphology.PlayToolTip");
+            btnMorphologyStep.Content = stepText;
+            btnMorphologyStep.ToolTip = LocalizedText("Learn.Binary.Morphology.StepToolTip");
+            btnMorphologyReset.Content = resetText;
+            btnMorphologyReset.ToolTip = LocalizedText("Learn.Binary.Morphology.ResetToolTip");
+            txtMorphologyInputTitle.Text = LocalizedText("Learn.Binary.Morphology.InputTitle");
+            txtMorphologyInputHint.Text = LocalizedText("Learn.Binary.Morphology.InputHint");
+            txtMorphologyOutputTitle.Text = LocalizedText("Learn.Binary.Morphology.OutputTitle");
+            txtMorphologyModeLabel.Text = LocalizedText("Learn.Binary.Morphology.ModeLabel");
+            txtMorphologyNote.Text = LocalizedText("Learn.Binary.Morphology.Note");
+
+            // Blob
+            txtBlobPracticeTitle.Text = practiceTitle;
+            txtBlobPracticePipeline.Text = LocalizedText("Learn.Binary.Blob.PracticePipeline");
+            txtBlobPracticeSteps.Text = LocalizedText("Learn.Binary.Blob.PracticeSteps");
+            txtBlobIntroTitle.Text = LocalizedText("Learn.Binary.Blob.IntroTitle");
+            txtBlobIntroBody1.Text = LocalizedText("Learn.Binary.Blob.IntroBody1");
+            txtBlobIntroBody2.Text = LocalizedText("Learn.Binary.Blob.IntroBody2");
+            txtBlobRelatedLabel.Text = relatedToolView;
+            btnBlobOpenTool.Content = LocalizedText("Learn.Binary.Blob.OpenTool");
+            btnBlobOpenTool.ToolTip = LocalizedText("Learn.Binary.Blob.OpenToolToolTip");
+            if (!blobToolOpened)
+            {
+                // 초기 위치 제목(PropertyGrid: ...)은 속성 이름뿐이라 XAML 값을 그대로 쓰고 설명만 언어별로 바꾼다.
+                txtBlobToolLocationDetail.Text = LocalizedText("Learn.Binary.Blob.LocationDetail");
+            }
+
+            btnBlobPlay.Content = blobAnimationTimer.IsEnabled ? pauseText : PlayText;
+            btnBlobPlay.ToolTip = LocalizedText("Learn.Binary.Blob.PlayToolTip");
+            btnBlobStep.Content = stepText;
+            btnBlobStep.ToolTip = LocalizedText("Learn.Binary.Blob.StepToolTip");
+            btnBlobReset.Content = resetText;
+            btnBlobReset.ToolTip = LocalizedText("Learn.Binary.Blob.ResetToolTip");
+            txtBlobDecisionTitle.Text = LocalizedText("Learn.Binary.Blob.DecisionTitle");
+            txtBlobDecisionUse.Text = LocalizedText("Learn.Binary.Blob.DecisionUse");
+            txtBlobDecisionCheck.Text = LocalizedText("Learn.Binary.Blob.DecisionCheck");
+            txtBlobInputTitle.Text = LocalizedText("Learn.Binary.Blob.InputTitle");
+            txtBlobInputHint.Text = LocalizedText("Learn.Binary.Blob.InputHint");
+            txtBlobOutputTitle.Text = LocalizedText("Learn.Binary.Blob.OutputTitle");
+            txtBlobNote.Text = LocalizedText("Learn.Binary.Blob.Note");
+
+            // Contour
+            txtContourPracticeTitle.Text = practiceTitle;
+            txtContourPracticePipeline.Text = LocalizedText("Learn.Binary.Contour.PracticePipeline");
+            txtContourPracticeSteps.Text = LocalizedText("Learn.Binary.Contour.PracticeSteps");
+            txtContourIntroTitle.Text = LocalizedText("Learn.Binary.Contour.IntroTitle");
+            txtContourIntroBody1.Text = LocalizedText("Learn.Binary.Contour.IntroBody1");
+            txtContourIntroBody2.Text = LocalizedText("Learn.Binary.Contour.IntroBody2");
+            txtContourRelatedLabel.Text = relatedToolView;
+            btnContourOpenTool.Content = LocalizedText("Learn.Binary.Contour.OpenTool");
+            btnContourOpenTool.ToolTip = LocalizedText("Learn.Binary.Contour.OpenToolToolTip");
+            if (!contourToolOpened)
+            {
+                txtContourToolLocationTitle.Text = LocalizedText("Learn.Binary.Contour.LocationTitle");
+                txtContourToolLocationDetail.Text = LocalizedText("Learn.Binary.Contour.LocationDetail");
+            }
+
+            btnContourPlay.Content = contourAnimationTimer.IsEnabled ? pauseText : PlayText;
+            btnContourPlay.ToolTip = LocalizedText("Learn.Binary.Contour.PlayToolTip");
+            btnContourStep.Content = stepText;
+            btnContourStep.ToolTip = LocalizedText("Learn.Binary.Contour.StepToolTip");
+            btnContourReset.Content = resetText;
+            btnContourReset.ToolTip = LocalizedText("Learn.Binary.Contour.ResetToolTip");
+            txtContourDecisionTitle.Text = LocalizedText("Learn.Binary.Contour.DecisionTitle");
+            txtContourDecisionUse.Text = LocalizedText("Learn.Binary.Contour.DecisionUse");
+            txtContourDecisionCheck.Text = LocalizedText("Learn.Binary.Contour.DecisionCheck");
+            txtContourInputTitle.Text = LocalizedText("Learn.Binary.Contour.InputTitle");
+            txtContourInputHint.Text = LocalizedText("Learn.Binary.Contour.InputHint");
+            txtContourOutputTitle.Text = LocalizedText("Learn.Binary.Contour.OutputTitle");
+            txtContourModeLabel.Text = LocalizedText("Learn.Binary.Contour.ModeLabel");
+            txtContourNote.Text = LocalizedText("Learn.Binary.Contour.Note");
         }
 
         internal void SetOpenRelatedToolAction(Action<VISION_MENU> action)
@@ -79,6 +187,9 @@ namespace OpenVisionLab
             morphologyAnimationTimer.Tick += MorphologyAnimationTimer_Tick;
             blobAnimationTimer.Tick += BlobAnimationTimer_Tick;
             contourAnimationTimer.Tick += ContourAnimationTimer_Tick;
+            // 화면이 열려 있는 동안에만 언어 변경 이벤트를 구독하고, 다시 붙을 때 현재 언어로 한 번 갱신한다.
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(ApplyLocalization);
+            ApplyLocalization();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -88,9 +199,11 @@ namespace OpenVisionLab
             morphologyAnimationTimer.Tick -= MorphologyAnimationTimer_Tick;
             blobAnimationTimer.Tick -= BlobAnimationTimer_Tick;
             contourAnimationTimer.Tick -= ContourAnimationTimer_Tick;
-            btnMorphologyPlay.Content = "Play";
-            btnBlobPlay.Content = "Play";
-            btnContourPlay.Content = "Play";
+            btnMorphologyPlay.Content = PlayText;
+            btnBlobPlay.Content = PlayText;
+            btnContourPlay.Content = PlayText;
+            languageChangeController?.Dispose();
+            languageChangeController = null;
         }
 
         internal bool CanOpenMorphologyToolForTest => btnMorphologyOpenTool.IsEnabled;
@@ -253,7 +366,7 @@ namespace OpenVisionLab
             txtMorphologyFormula.Text = presenter.MorphologyFormulaText;
             txtMorphologyMeaning.Text = presenter.MorphologyMeaningText;
             morphologyAnimationTimer.Stop();
-            btnMorphologyPlay.Content = "Play";
+            btnMorphologyPlay.Content = PlayText;
             PaintMorphologyAnimationFrame();
         }
 
@@ -394,7 +507,7 @@ namespace OpenVisionLab
         private void ResetMorphologyAnimation()
         {
             morphologyAnimationTimer.Stop();
-            btnMorphologyPlay.Content = "Play";
+            btnMorphologyPlay.Content = PlayText;
             presenter.ResetMorphologyAnimation();
             PaintMorphologyAnimationFrame();
         }
@@ -406,14 +519,14 @@ namespace OpenVisionLab
             if (presenter.IsMorphologyAnimationComplete)
             {
                 morphologyAnimationTimer.Stop();
-                btnMorphologyPlay.Content = "Play";
+                btnMorphologyPlay.Content = PlayText;
             }
         }
 
         private void ResetBlobAnimation()
         {
             blobAnimationTimer.Stop();
-            btnBlobPlay.Content = "Play";
+            btnBlobPlay.Content = PlayText;
             presenter.ResetBlobAnimation();
             PaintBlobAnimationFrame();
         }
@@ -425,14 +538,14 @@ namespace OpenVisionLab
             if (presenter.IsBlobAnimationComplete)
             {
                 blobAnimationTimer.Stop();
-                btnBlobPlay.Content = "Play";
+                btnBlobPlay.Content = PlayText;
             }
         }
 
         private void ResetContourAnimation()
         {
             contourAnimationTimer.Stop();
-            btnContourPlay.Content = "Play";
+            btnContourPlay.Content = PlayText;
             presenter.ResetContourAnimation();
             PaintContourAnimationFrame();
         }
@@ -444,7 +557,7 @@ namespace OpenVisionLab
             if (presenter.IsContourAnimationComplete)
             {
                 contourAnimationTimer.Stop();
-                btnContourPlay.Content = "Play";
+                btnContourPlay.Content = PlayText;
             }
         }
 
@@ -516,7 +629,7 @@ namespace OpenVisionLab
             if (morphologyAnimationTimer.IsEnabled)
             {
                 morphologyAnimationTimer.Stop();
-                btnMorphologyPlay.Content = "Play";
+                btnMorphologyPlay.Content = PlayText;
                 return;
             }
 
@@ -526,13 +639,13 @@ namespace OpenVisionLab
             }
 
             morphologyAnimationTimer.Start();
-            btnMorphologyPlay.Content = "Pause";
+            btnMorphologyPlay.Content = LocalizedText("Learn.Binary.Button.Pause");
         }
 
         private void MorphologyStepButton_Click(object sender, RoutedEventArgs e)
         {
             morphologyAnimationTimer.Stop();
-            btnMorphologyPlay.Content = "Play";
+            btnMorphologyPlay.Content = PlayText;
             AdvanceMorphologyAnimation();
         }
 
@@ -546,7 +659,7 @@ namespace OpenVisionLab
             if (blobAnimationTimer.IsEnabled)
             {
                 blobAnimationTimer.Stop();
-                btnBlobPlay.Content = "Play";
+                btnBlobPlay.Content = PlayText;
                 return;
             }
 
@@ -556,13 +669,13 @@ namespace OpenVisionLab
             }
 
             blobAnimationTimer.Start();
-            btnBlobPlay.Content = "Pause";
+            btnBlobPlay.Content = LocalizedText("Learn.Binary.Button.Pause");
         }
 
         private void BlobStepButton_Click(object sender, RoutedEventArgs e)
         {
             blobAnimationTimer.Stop();
-            btnBlobPlay.Content = "Play";
+            btnBlobPlay.Content = PlayText;
             AdvanceBlobAnimation();
         }
 
@@ -576,7 +689,7 @@ namespace OpenVisionLab
             if (contourAnimationTimer.IsEnabled)
             {
                 contourAnimationTimer.Stop();
-                btnContourPlay.Content = "Play";
+                btnContourPlay.Content = PlayText;
                 return;
             }
 
@@ -586,13 +699,13 @@ namespace OpenVisionLab
             }
 
             contourAnimationTimer.Start();
-            btnContourPlay.Content = "Pause";
+            btnContourPlay.Content = LocalizedText("Learn.Binary.Button.Pause");
         }
 
         private void ContourStepButton_Click(object sender, RoutedEventArgs e)
         {
             contourAnimationTimer.Stop();
-            btnContourPlay.Content = "Play";
+            btnContourPlay.Content = PlayText;
             AdvanceContourAnimation();
         }
 
@@ -614,7 +727,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 contourAnimationTimer.Stop();
-                btnContourPlay.Content = "Play";
+                btnContourPlay.Content = PlayText;
                 presenter.CompleteContourAnimation();
                 UpdateContourGuide();
             }
@@ -639,6 +752,7 @@ namespace OpenVisionLab
                 openRelatedToolAction?.Invoke(menu);
                 if (menu == VISION_MENU.Morphology && ReferenceEquals(button, btnMorphologyOpenTool))
                 {
+                    morphologyToolOpened = true;
                     txtMorphologyToolLocationTitle.Text = BinaryLearnPresenter.MorphologyOpenedTitle;
                     txtMorphologyToolLocationDetail.Text = BinaryLearnPresenter.MorphologyOpenedDetail;
                     return;
@@ -646,6 +760,7 @@ namespace OpenVisionLab
 
                 if (menu == VISION_MENU.Blob && ReferenceEquals(button, btnBlobOpenTool))
                 {
+                    blobToolOpened = true;
                     txtBlobToolLocationTitle.Text = BinaryLearnPresenter.BlobOpenedTitle;
                     txtBlobToolLocationDetail.Text = BinaryLearnPresenter.BlobOpenedDetail;
                     return;
@@ -653,6 +768,7 @@ namespace OpenVisionLab
 
                 if (menu == VISION_MENU.Contour && ReferenceEquals(button, btnContourOpenTool))
                 {
+                    contourToolOpened = true;
                     txtContourToolLocationTitle.Text = BinaryLearnPresenter.ContourOpenedTitle;
                     txtContourToolLocationDetail.Text = BinaryLearnPresenter.ContourOpenedDetail;
                 }

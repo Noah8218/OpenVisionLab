@@ -290,14 +290,16 @@ namespace OpenVisionLab
                     "VisionTool.Preset.Fast",
                     "Fast",
                     "VisionTool.Preset.Matching.Fast.Description",
-                    "Lower work scale and one strict match. Use for quick screening before tuning.",
+                    "Half-size first search and one strict match. Use for quick screening before tuning.",
                     property =>
                     {
                         property.AUTO_PREVIEW = false;
                         property.MATCH_MODE = TemplateMatchModes.CCoeffNormed;
                         property.SCORE_MIN = 0.7D;
                         property.NUM_MATCH = 1;
-                        property.MAGNIFIATION = 0.5D;
+                        // SDK는 MAGNIFIATION으로 작업 이미지를 나눈다. 2.0이면 1차 검색을 1/2 크기에서 하고,
+                        // 1보다 작으면 오히려 이미지가 커져 느려지므로 빠른 프리셋은 1보다 큰 값을 쓴다.
+                        property.MAGNIFIATION = 2.0D;
                         property.USE_FIND_ANGLE = false;
                         property.USE_COARSE_TO_FINE_ANGLE_SEARCH = false;
                         property.USE_FIND_SCALE = false;

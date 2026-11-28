@@ -97,9 +97,12 @@ namespace OpenVisionLab
                 return Fail(resultImage, stopwatch, sourceError, metrics, overlays);
             }
 
+            // 앞 단계 매칭 결과의 개수·겹침이 운영자 게이트를 넘지 못하면 NG입니다. 받은 매칭 개수를 함께 남깁니다.
+            // 위의 설정·앞 단계 확인 실패는 실행 자체를 할 수 없는 오류로 남깁니다.
             if (matches.Count < config.MinimumInstances || matches.Count > config.MaximumInstances)
             {
-                return Fail(
+                metrics[InstanceCountMetric] = matches.Count;
+                return Ng(
                     resultImage,
                     stopwatch,
                     $"MultiMatchMean source count {matches.Count} is outside {config.MinimumInstances}..{config.MaximumInstances}.",
@@ -109,7 +112,8 @@ namespace OpenVisionLab
 
             if (TryFindOverlap(matches, config.MaximumOverlapRatio, out string overlapError))
             {
-                return Fail(resultImage, stopwatch, overlapError, metrics, overlays);
+                metrics[InstanceCountMetric] = matches.Count;
+                return Ng(resultImage, stopwatch, overlapError, metrics, overlays);
             }
 
             List<VisionPipelineMatchResultEvidence> ordered =
@@ -249,7 +253,10 @@ namespace OpenVisionLab
                 normalizeParameters).Execute(input);
             try
             {
+                // NormalizeImage는 유효 픽셀 비율 미달을 성공 결과에 NG 표시를 붙여 돌려줍니다(VisionPipelineJudgment.Ng).
+                // 그 이미지로 평균을 재지 않고 이 인스턴스를 거부합니다.
                 if (normalized?.Success != true
+                    || VisionPipelineJudgment.IsNg(normalized)
                     || normalized.ResultImage == null
                     || normalized.ResultImage.Empty())
                 {
@@ -734,6 +741,31 @@ namespace OpenVisionLab
             }
 
             return failed;
+        }
+
+        // 개수·겹침 게이트 미달 결과입니다. image의 해제 책임은 Fail과 같이 돌려준 결과가 집니다.
+        private static VisionToolResult Ng(
+            Mat image,
+            Stopwatch stopwatch,
+            string message,
+            IDictionary<string, double> metrics,
+            IEnumerable<VisionToolOverlay> overlays)
+        {
+            DrawStatus(image, "REJECT " + message, false);
+            stopwatch.Stop();
+            VisionToolResult result = VisionPipelineJudgment.Ng(
+                message,
+                stopwatch.Elapsed,
+                image);
+            foreach (KeyValuePair<string, double> metric in
+                metrics ?? new Dictionary<string, double>())
+            {
+                result.Metrics[metric.Key] = metric.Value;
+            }
+
+            result.Overlays.AddRange(
+                overlays ?? Enumerable.Empty<VisionToolOverlay>());
+            return result;
         }
 
         private static Mat CreateColor(Mat input)

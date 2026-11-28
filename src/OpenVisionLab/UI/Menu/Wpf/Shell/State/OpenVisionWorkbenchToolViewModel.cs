@@ -30,6 +30,9 @@ namespace OpenVisionLab
         private string routeActionKey = string.Empty;
         private string routeActionName = string.Empty;
         private string editActionKey = string.Empty;
+        private string blockedReasonKey = string.Empty;
+        private string blockedReasonArgument = string.Empty;
+        private bool reopeningStep;
         private string newTestActionKey = string.Empty;
         private string newTestToolNameKey = string.Empty;
         private string executionActionKey = string.Empty;
@@ -51,6 +54,8 @@ namespace OpenVisionLab
             this.pipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
             pipeline.CanCommitToolEdits = () => !IsStepEditing || !HasAcceptanceError;
             pipeline.CommitToolEdits = CommitPendingEdits;
+            pipeline.CanStopToolRun = () => !disposed && editor?.CanCancelRun?.Invoke() == true;
+            pipeline.StopToolRun = () => { if (!disposed) { editor?.CancelRun?.Invoke(); } };
             pipeline.PropertyChanged += OnPipelineChanged;
             pipeline.StepSelected += OnStepSelected;
             pipeline.NewTestRequested += OnNewTestRequested;
@@ -101,6 +106,9 @@ namespace OpenVisionLab
         public bool CanUseToolActions => CanEditParameters && !HasAcceptanceError;
         public bool CanAddToPipeline => IsNewTest && CanUseToolActions && editor.SupportsPipeline;
         public string AddAfterText => this[pipeline.SelectedStepIndex >= 0 ? "Workbench.Tool.AddAfter" : "Workbench.Tool.AddEnd"];
+        // 선택한 단계가 없으면 첫 항목이 이미 "맨 끝에 추가"로 표시됩니다. 같은 문구가 두 번 보이지 않도록
+        // 그때는 별도 "맨 끝에 추가" 항목을 숨깁니다. 항목과 Command 바인딩은 그대로 둡니다.
+        public System.Windows.Visibility AddEndVisibility => pipeline.SelectedStepIndex >= 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         public string AddTooltip => this[editor?.SupportsPipeline == true ? "Workbench.Tool.AddTooltip" : "Workbench.Tool.NotAddableTooltip"];
         public string BadgeText => this[IsStepEditing ? IsChanged
             ? "Workbench.Tool.BadgeChanged" : "Workbench.Tool.BadgeSaved" : "Workbench.Tool.BadgeTesting"];
@@ -152,6 +160,18 @@ namespace OpenVisionLab
         public string RouteActionKey => routeActionKey;
         public string RouteActionName => routeActionName;
         public string EditActionKey => editActionKey;
+        // 단계 추가나 출력 이름 변경이 거부된 이유입니다. StatusText는 작업대 화면 어디에도 표시되지 않으므로,
+        // 하단 상태 표시줄이 읽을 수 있게 키와 인자를 따로 알립니다.
+        public string BlockedReasonKey => blockedReasonKey;
+        public string BlockedReasonArgument => blockedReasonArgument;
+        private void NotifyBlocked(string key, string argument = "")
+        {
+            blockedReasonKey = key;
+            blockedReasonArgument = argument ?? string.Empty;
+            OnPropertyChanged(nameof(BlockedReasonKey));
+        }
+        // pipeline.ValidateOutput이 돌려준 거부 사유(이미 현재 언어 문구)를 그대로 알립니다.
+        private void NotifyOutputRejected(string reason) => NotifyBlocked("Workbench.Notice.PlainFormat", reason);
         public string NewTestActionKey => newTestActionKey;
         public string NewTestToolNameKey => newTestToolNameKey;
         public string ExecutionActionKey => executionActionKey;
@@ -335,9 +355,23 @@ namespace OpenVisionLab
         internal Action RefreshRoute { get; set; }
         public bool CanEditParameters => IsOpen && !disposed && !changing && pipeline.CanEdit && !editor.IsRunning();
         internal bool CanChangeSelection => !disposed && pipeline.CanEdit && (editor == null || !editor.IsRunning());
-        internal string InputLayer => CurrentStep?.InputLayer ?? VisionRecipeRunner.DefaultInputLayer;
+        // 레이어 이름만 읽을 때는 단계를 복사하지 않습니다(CurrentStep은 단계 편집 중이면 호출마다 XML 직렬화로 복사).
+        // 결과는 CurrentStep?.InputLayer / CurrentStep?.OutputLayer와 같습니다.
+        internal bool TryGetCurrentRoute(out string inputLayer, out string outputLayer)
+        {
+            if (IsStepEditing) { return pipeline.TryGetStepRoute(stepIndex, out inputLayer, out outputLayer); }
+            inputLayer = test?.Step?.InputLayer;
+            outputLayer = test?.Step?.OutputLayer;
+            return test?.Step != null;
+        }
+        // 입력 선택란·입력 미리보기·단계 실행(F8)이 쓰는 입력입니다. 저장된 입력이 원본이어도 실행 직전 자동 연결이 앞 단계 출력을 쓰면
+        // 그 출력을 돌려줍니다. 그래야 선택란이 단계 카드·파이프라인 실행(F5)과 같은 입력을 보여 줍니다.
+        internal string InputLayer => (IsStepEditing ? pipeline.ResolveEffectiveInput(stepIndex)
+            : test?.Step != null ? pipeline.ResolveEffectiveInput(test.Step, DraftPosition) : null) ?? VisionRecipeRunner.DefaultInputLayer;
+        // 초안을 기본 추가(선택 단계 뒤, 선택이 없으면 맨 끝)했을 때 들어갈 위치입니다.
+        private int DraftPosition => pipeline.SelectedStepIndex >= 0 ? pipeline.SelectedStepIndex + 1 : pipeline.StepCount;
         internal string InputLayerB => CurrentStep is VisionPipelineStep step && step.Parameters.TryGetValue("InputLayerB", out string value) ? value : string.Empty;
-        internal string OutputLayer => CurrentStep?.OutputLayer ?? string.Empty;
+        internal string OutputLayer => TryGetCurrentRoute(out _, out string output) && output != null ? output : string.Empty;
         internal VisionPipelineStep CurrentStep => IsStepEditing ? pipeline.GetStep(stepIndex) : test?.Step;
         internal string GetStepToolType(int index) => pipeline.GetStep(index)?.ToolType;
         internal bool IsActive(long token) => !disposed && token == generation && editor != null;
@@ -423,8 +457,13 @@ namespace OpenVisionLab
             if (resultKind is "Cancelled" or "Disabled" or "NotRun") { PresentExecutionAction("Workbench.Action.RunEnded", "Warning", string.Empty, string.Empty); }
             else
             {
-                string kind = resultKind == "Error" ? "Error" : stepEditing ? resultKind == "Ng" ? "Ng" : "Ok" : string.Empty;
-                PresentExecutionAction(stepEditing ? "Workbench.Action.StepRunCompletedFormat" : "Workbench.Action.ToolRunCompletedFormat", kind, name, nameKey, resultKind);
+                // 검출 없음은 정상 실행이지만 OK 판정이 아니므로 상태줄을 OK 색으로 칠하지 않습니다.
+                string kind = resultKind == "Error" ? "Error" : stepEditing && resultKind != "NoDetection" ? resultKind == "Ng" ? "Ng" : "Ok" : string.Empty;
+                // 결과가 오류면 "실행 완료 · … · 오류"가 모순으로 읽히므로 "완료"가 없는 문구를 씁니다.
+                string key = resultKind == "Error"
+                    ? (stepEditing ? "Workbench.Action.StepRunErrorFormat" : "Workbench.Action.ToolRunErrorFormat")
+                    : (stepEditing ? "Workbench.Action.StepRunCompletedFormat" : "Workbench.Action.ToolRunCompletedFormat");
+                PresentExecutionAction(key, kind, name, nameKey, resultKind);
             }
         }
 
@@ -449,6 +488,7 @@ namespace OpenVisionLab
         internal long Activate(OpenVisionRecipeContext context, EditorBinding binding, int selectedStep = -1)
         {
             if (disposed) { throw new ObjectDisposedException(nameof(OpenVisionWorkbenchToolViewModel)); }
+            string discardedAcceptance = PendingAcceptanceDiscard();
             changing = true;
             try
             {
@@ -477,12 +517,45 @@ namespace OpenVisionLab
                         editor.RestoreParameters(parameters);
                         test = new TestDraft { Parameters = editor.CaptureParameters(), Step = editor.CreateStep() ?? new VisionPipelineStep { ToolType = binding.ToolName } };
                         test.Step.Name = editor.DisplayName();
-                        test.Step.InputLayer = pipeline.GetStep(pipeline.SelectedStepIndex)?.OutputLayer ?? VisionRecipeRunner.DefaultInputLayer;
+                        test.Step.InputLayer = pipeline.ResolveNewStepInput();
                         test.Step.OutputLayer = CreateTestOutput(binding.ToolName);
                         editor.InitializeTestRoute?.Invoke(test.Step);
                         tests.Add(key, test);
                     }
-                    else { editor.RestoreParameters(test.Parameters); }
+                    else
+                    {
+                        editor.RestoreParameters(test.Parameters);
+                        if (test.Added)
+                        {
+                            // 이 초안은 이미 단계로 추가됐습니다. 같은 툴을 다시 여는 것은 새 단계를 준비하는 것이므로
+                            // 처음 열 때와 같은 기준으로 입력(선택한 단계의 출력)과 출력 이름을 다시 정합니다.
+                            // 그대로 두면 출력 이름이 방금 추가한 단계와 겹쳐 추가가 거부되고, 입력도 이전 단계에 머뭅니다.
+                            // 파라미터는 직전에 쓰던 값을 유지합니다.
+                            test.Added = false;
+                            test.InputChosen = false;
+                            test.Step.InputLayer = pipeline.ResolveNewStepInput();
+                            test.Step.OutputLayer = CreateTestOutput(binding.ToolName);
+                            editor.InitializeTestRoute?.Invoke(test.Step);
+                            if (test.Result != null) { test.ResultPrevious = true; }
+                        }
+                        else
+                        {
+                            if (!string.IsNullOrEmpty(pipeline.ValidateOutput(test.Step.OutputLayer)))
+                            {
+                                // 추가하지 않은 초안인데 다른 경로(XML 가져오기, 다른 툴의 출력 이름 변경)로 같은 이름의 단계가 생긴 경우입니다.
+                                test.Step.OutputLayer = CreateTestOutput(binding.ToolName);
+                            }
+
+                            // 입력을 직접 고르지 않은 초안은 처음 연 뒤 단계가 추가·선택되었을 수 있으므로 현재 기본 입력을 다시 따릅니다.
+                            // 그대로 두면 이미지만 있을 때 연 초안이 계속 원본을 입력으로 보여 주고, 추가하면 실행 직전 자동 연결로 다른 입력을 씁니다.
+                            string defaultInput = pipeline.ResolveNewStepInput();
+                            if (!test.InputChosen && !string.Equals(test.Step.InputLayer, defaultInput, StringComparison.OrdinalIgnoreCase))
+                            {
+                                test.Step.InputLayer = defaultInput;
+                                if (test.Result != null) { test.ResultPrevious = true; }
+                            }
+                        }
+                    }
                     baseline = editor.CreateStep();
                 }
             }
@@ -494,20 +567,30 @@ namespace OpenVisionLab
                 newTestToolNameKey = "VisionMenu." + (binding.ToolName == "RotateScale" ? "RotateAndScale" : binding.ToolName);
                 OnPropertyChanged(nameof(NewTestActionKey));
             }
+            if (!string.IsNullOrEmpty(discardedAcceptance)) { NotifyBlocked("Workbench.Action.AcceptanceDiscardedFormat", discardedAcceptance); }
             return generation;
         }
 
         internal void Deactivate(long token)
         {
             if (!IsActive(token)) { return; }
+            string discardedAcceptance = PendingAcceptanceDiscard();
             editor = null;
             test = null;
             baseline = null;
             stepIndex = -1;
             generation++;
             RefreshRoute = null;
+            acceptanceInputs.Clear();
             RaiseState();
+            if (!string.IsNullOrEmpty(discardedAcceptance)) { NotifyBlocked("Workbench.Action.AcceptanceDiscardedFormat", discardedAcceptance); }
         }
+
+        // 판정 조건에 잘못된 값(문자, 하한 > 상한 등)을 넣은 채 다른 툴·단계로 옮기면 그 입력은 버려집니다.
+        // 아무 말 없이 이전 값으로 돌아가면 운영자가 값이 적용된 줄 알 수 있으므로, 버린 사유를 알림으로 남깁니다.
+        // 다른 툴의 단계를 고르면 이전 툴 문서가 먼저 Deactivate되고 새 문서가 Activate되므로 두 곳에서 모두 확인합니다.
+        // Deactivate가 편집기를 비우므로 같은 입력을 두 번 알리지는 않습니다.
+        private string PendingAcceptanceDiscard() => IsOpen && UseAcceptance && acceptanceInputs.Count > 0 ? AcceptanceError : string.Empty;
 
         internal void ParametersChanged(long token)
         {
@@ -550,11 +633,12 @@ namespace OpenVisionLab
         internal bool SetRoute(long token, string input, string inputB, string output)
         {
             if (!IsActive(token) || changing || !pipeline.CanEdit) { return false; }
-            string error = pipeline.ValidateOutput(output, stepIndex);
+            string error = pipeline.ValidateOutput(output, stepIndex, checkNaming: !string.Equals(OutputLayer, output?.Trim(), StringComparison.Ordinal));
             if (!string.IsNullOrEmpty(error))
             {
                 statusText = error;
                 RaiseState();
+                NotifyOutputRejected(error);
                 return false;
             }
 
@@ -566,10 +650,28 @@ namespace OpenVisionLab
                 byte[] previous = SerializeStep(next);
                 string previousInput = next.InputLayer, previousOutput = next.OutputLayer;
                 string previousInputB = next.Parameters.TryGetValue("InputLayerB", out string value) ? value : string.Empty;
-                next.InputLayer = input ?? VisionRecipeRunner.DefaultInputLayer;
+                int position = IsStepEditing ? stepIndex : DraftPosition;
+                // 입력 선택란은 자동 연결을 반영한 입력(InputLayer)을 보여 줍니다. 받은 입력이 그 값과 같으면 운영자가 입력을 바꾸지 않은 것이므로
+                // (출력 이름만 바꾼 경우 등) 저장된 입력을 그대로 둡니다. 원본으로 저장된 자동 연결 단계가 명시 입력으로 바뀌지 않게 합니다.
+                string previousEffective = pipeline.ResolveEffectiveInput(next, position) ?? VisionRecipeRunner.DefaultInputLayer;
+                string requestedInput = input ?? VisionRecipeRunner.DefaultInputLayer;
+                bool inputChanged = !string.Equals(previousEffective, requestedInput, StringComparison.OrdinalIgnoreCase);
+                next.InputLayer = inputChanged ? requestedInput : previousInput ?? requestedInput;
                 next.OutputLayer = output.Trim();
                 if (string.Equals(ToolName, "Arithmetic", StringComparison.OrdinalIgnoreCase)) { next.Parameters["InputLayerB"] = inputB ?? string.Empty; }
-                if (IsStepEditing) { pipeline.ReplaceStep(stepIndex, next); }
+                if (inputChanged)
+                {
+                    // 전처리 단계 바로 뒤의 검사 단계는 입력이 원본이면 실행할 때 앞 단계 출력으로 자동 연결됩니다.
+                    // 운영자가 입력 선택란에서 원본을 직접 고른 경우에는 그 선택이 실행에 적용되도록 분기 입력 허용을 함께 기록합니다.
+                    // 기록하지 않으면 상태 문구는 "입력: 원본"인데 단계 카드와 실행은 앞 단계 출력을 씁니다. 다른 레이어를 고르면 표시를 지웁니다.
+                    // 저장된 입력이 이미 원본이어도 선택란에는 자동 연결된 앞 단계 출력이 보이므로, 바뀌었는지는 실제 실행 입력으로 판단합니다.
+                    bool toSource = string.Equals(next.InputLayer?.Trim(), VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase);
+                    if (toSource && pipeline.WouldChainLinkInput(next.ToolType, position)) { next.Parameters[VisionPipelineNormalizer.AllowBranchInputParameter] = "true"; }
+                    else if (!toSource) { next.Parameters.Remove(VisionPipelineNormalizer.AllowBranchInputParameter); }
+                    if (!IsStepEditing) { test.InputChosen = true; }
+                }
+                if (IsStepEditing && !string.Equals(previousOutput, next.OutputLayer, StringComparison.Ordinal)) { pipeline.ReplaceStepAndFollowOutput(stepIndex, next, previousOutput); }
+                else if (IsStepEditing) { pipeline.ReplaceStep(stepIndex, next); }
                 else if (!previous.SequenceEqual(SerializeStep(next)) && test.Result != null) { test.ResultPrevious = true; }
                 if (!string.Equals(previousOutput, next.OutputLayer, StringComparison.Ordinal))
                 {
@@ -581,7 +683,7 @@ namespace OpenVisionLab
                     actionKey = "Workbench.Action.InputChangedFormat";
                     actionName = next.Parameters["InputLayerB"];
                 }
-                else if (!string.Equals(previousInput, next.InputLayer, StringComparison.Ordinal))
+                else if (inputChanged)
                 {
                     actionKey = "Workbench.Action.InputChangedFormat";
                     actionName = next.InputLayer;
@@ -604,11 +706,19 @@ namespace OpenVisionLab
             if (!IsActive(token) || !IsNewTest || !CanUseToolActions) { return null; }
             if (position == 1 && pipeline.SelectedStepIndex < 0) { return null; }
             if (!CommitPendingEdits()) { return null; }
-            if (editor.CreateStep() == null) { statusText = this["Workbench.Tools.NotAddable"]; RaiseState(); return null; }
-            if (!editor.TemplateReady()) { statusText = this["Workbench.Tool.TemplateMissing"]; RaiseState(); return null; }
+            // 보정은 아래 ParametersChanged가 단계에 병합하기 전에 끝나야 합니다.
+            editor.PrepareForPipelineAdd?.Invoke();
+            if (editor.CreateStep() == null) { statusText = this["Workbench.Tools.NotAddable"]; RaiseState(); NotifyBlocked("Workbench.Action.AddBlockedNoStep"); return null; }
+            if (!editor.TemplateReady()) { statusText = this["Workbench.Tool.TemplateMissing"]; RaiseState(); NotifyBlocked("Workbench.Action.AddBlockedTemplateMissing"); return null; }
             ParametersChanged(token);
             string error = pipeline.ValidateOutput(test.Step.OutputLayer);
-            if (!string.IsNullOrEmpty(error)) { statusText = error; RaiseState(); return null; }
+            if (!string.IsNullOrEmpty(error))
+            {
+                statusText = error;
+                RaiseState();
+                NotifyOutputRejected(error);
+                return null;
+            }
             VisionPipelineStep added;
             changing = true;
             try
@@ -617,8 +727,19 @@ namespace OpenVisionLab
                 step.Name = editor.DisplayName();
                 int selection = pipeline.SelectedStepIndex;
                 int insertion = selection < 0 || position == 2 ? pipeline.StepCount : position == 1 ? selection : selection + 1;
+                // 초안의 기본 입력은 선택 단계의 출력이라, 선택 단계 앞에 넣으면 아직 만들어지지 않은 레이어가 되어 "입력 없음"이 됩니다.
+                // 운영자가 입력을 직접 고르지 않았으면 들어갈 자리 앞에서 이미지를 출력하는 단계를 기준으로 다시 정합니다.
+                bool rerouted = false;
+                if (position == 1 && !test.InputChosen)
+                {
+                    string beforeInput = pipeline.ResolveNewStepInput(insertion - 1);
+                    rerouted = !string.Equals(step.InputLayer, beforeInput, StringComparison.OrdinalIgnoreCase);
+                    step.InputLayer = beforeInput;
+                }
                 added = pipeline.InsertStep(insertion, step);
-                if (added != null && test.Result != null) { pipeline.PublishToolResult(insertion, test.Result, IsResultPrevious); }
+                // 입력을 다시 정했으면 초안의 툴 실행 결과는 다른 입력으로 얻은 것이므로 이전 결과로 표시합니다.
+                if (added != null && test.Result != null) { pipeline.PublishToolResult(insertion, test.Result, IsResultPrevious || rerouted); }
+                if (added != null) { test.Added = true; }
             }
             finally { changing = false; }
             if (added != null) { OpenStepRequested?.Invoke(pipeline.SelectedStepIndex); }
@@ -698,6 +819,12 @@ namespace OpenVisionLab
                 return string.Format(CultureInfo.CurrentCulture, this["Workbench.Validate.Detail.91Numeric"], label);
             if (!double.IsFinite(number)) { return string.Format(CultureInfo.CurrentCulture, this["Workbench.Validate.Detail.84Finite"], label); }
             if (name == nameof(AcceptanceTimeLimitText)) { return number < 0D ? this["Workbench.Validate.Detail.06Time"] : string.Empty; }
+            // 개수 지표(검출 개수 등)의 기준은 0 이상의 정수여야 합니다. 음수나 소수를 받으면 단계 카드에 "-5~…개"처럼 뜻 없는 조건이 표시됩니다.
+            if (OpenVisionPipelineReviewResultPresenter.WorkbenchMetricFormat(step.AcceptanceMetricName ?? AcceptanceMetricName).Unit == "count")
+            {
+                if (number < 0D) { return string.Format(CultureInfo.CurrentCulture, this["Workbench.Validate.Detail.82AtLeastZero"], label); }
+                if (number != Math.Floor(number)) { return string.Format(CultureInfo.CurrentCulture, this["Workbench.Validate.Detail.90Integer"], label); }
+            }
             return step.UseAcceptanceMetricMinimum && step.UseAcceptanceMetricMaximum
                 && double.TryParse(AcceptanceInput(nameof(AcceptanceMinimumText), step.AcceptanceMetricMinimum), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out double minimum)
                 && double.TryParse(AcceptanceInput(nameof(AcceptanceMaximumText), step.AcceptanceMetricMaximum), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out double maximum) && minimum > maximum
@@ -759,7 +886,7 @@ namespace OpenVisionLab
             draft.InputLayer = draft.OutputLayer;
             draft.OutputLayer = CreateTestOutput(ToolName);
             draft.Enabled = true;
-            tests[contextKey + "\n" + ToolName] = new TestDraft { Parameters = editor.CaptureParameters(), Step = draft };
+            tests[contextKey + "\n" + ToolName] = new TestDraft { Parameters = editor.CaptureParameters(), Step = draft, InputChosen = true };
             editor.ClearResult?.Invoke();
             OpenTestRequested(ToolName);
         }
@@ -773,7 +900,17 @@ namespace OpenVisionLab
 
         private static void MergeParameters(VisionPipelineStep target, VisionPipelineStep previous, VisionPipelineStep captured)
         {
-            if (previous != null && !string.Equals(previous.ToolType, captured.ToolType, StringComparison.Ordinal)) { target.ToolType = captured.ToolType; }
+            if (previous != null && !string.Equals(previous.ToolType, captured.ToolType, StringComparison.Ordinal))
+            {
+                target.ToolType = captured.ToolType;
+                // Line은 측정 목적을 바꾸면 ToolType과 파라미터 구성이 함께 바뀝니다(에지: 접두사 없는 키, 거리 측정·교차점: Left*/Right* 키).
+                // 이전 구성의 키를 남겨 두면, 예컨대 에지 구성의 미지정 CvROI(0,0,0,0)가 거리 측정 단계에 남아 Pipeline 검증 오류가 됩니다.
+                // 직전 캡처에는 있었고 새 캡처에는 없는 키만 지웁니다. 편집기가 만든 적 없는 키(판정 조건, 경로 등)는 그대로 둡니다.
+                foreach (string staleKey in previous.Parameters.Keys.Where(key => !captured.Parameters.ContainsKey(key)).ToList())
+                {
+                    target.Parameters.Remove(staleKey);
+                }
+            }
             foreach (KeyValuePair<string, string> parameter in captured.Parameters)
             {
                 if (previous?.Parameters.TryGetValue(parameter.Key, out string oldValue) == true && string.Equals(oldValue, parameter.Value, StringComparison.Ordinal)) { continue; }
@@ -813,7 +950,12 @@ namespace OpenVisionLab
                 if (pipeline.SelectedStepIndex != stepIndex) { return; }
                 if (baseline != null && !string.Equals(current.ToolType, baseline.ToolType, StringComparison.Ordinal))
                 {
-                    OpenStepRequested?.Invoke(stepIndex);
+                    // 단계를 다시 여는 도중에 같은 알림이 다시 들어오면 재귀가 끝나지 않습니다(다시 열어도 종류가
+                    // 맞지 않는 단계가 있으면 스택이 넘칠 때까지 반복). 여는 중에는 한 번만 요청합니다.
+                    if (reopeningStep) { return; }
+                    reopeningStep = true;
+                    try { OpenStepRequested?.Invoke(stepIndex); }
+                    finally { reopeningStep = false; }
                     return;
                 }
                 byte[] nextSnapshot = SerializeStep(current);
@@ -874,6 +1016,8 @@ namespace OpenVisionLab
             acceptanceInputs.Clear();
             pipeline.CanCommitToolEdits = null;
             pipeline.CommitToolEdits = null;
+            pipeline.CanStopToolRun = null;
+            pipeline.StopToolRun = null;
             editor = null;
             RefreshRoute = null;
             OpenStepRequested = null;
@@ -892,6 +1036,8 @@ namespace OpenVisionLab
             internal Action<object> RestoreParameters { get; set; }
             internal Func<VisionPipelineStep> CreateStep { get; set; }
             internal Func<bool> CommitPendingEdits { get; set; }
+            // 파이프라인에 추가하기 직전에 툴이 설정값을 보정할 때 씁니다(예: Line의 미지정 ROI). 없으면 아무 일도 하지 않습니다.
+            internal Action PrepareForPipelineAdd { get; set; }
             internal bool SupportsPipeline { get; set; }
             internal Action<VisionPipelineStep> InitializeTestRoute { get; set; }
             internal Action<VisionPipelineStep> ApplyStep { get; set; }
@@ -900,6 +1046,9 @@ namespace OpenVisionLab
             internal Func<System.Windows.Media.ImageSource> GetTemplateThumbnail { get; set; }
             internal Func<bool, bool?> ChangeTemplate { get; set; }
             internal Func<bool> IsRunning { get; set; }
+            // 실행 중인 툴 실행(F8)을 취소합니다. 문서의 실행 경계가 결과를 취소로 게시합니다. 없으면 중지할 수 없습니다.
+            internal Func<bool> CanCancelRun { get; set; }
+            internal Action CancelRun { get; set; }
             internal Func<bool> AutoPreviewOptedIn { get; set; }
             internal Action Run { get; set; }
             internal Func<object> CreateDefaults { get; set; }
@@ -914,6 +1063,11 @@ namespace OpenVisionLab
             internal VisionPipelineStepResultSummary Result { get; set; }
             internal bool ResultPrevious { get; set; }
             internal long InputRevision { get; set; }
+            // 이 초안으로 단계를 추가한 뒤 아직 다시 열지 않았다는 표시입니다(Activate에서 입력·출력을 새로 정함).
+            internal bool Added { get; set; }
+            // 운영자가 입력 선택란에서 입력을 직접 골랐거나(SetRoute) 단계에서 이어 만든 초안이면 true입니다.
+            // false인 초안은 다시 열 때 현재 기본 입력(선택한 단계의 출력)을 따릅니다.
+            internal bool InputChosen { get; set; }
         }
     }
 }

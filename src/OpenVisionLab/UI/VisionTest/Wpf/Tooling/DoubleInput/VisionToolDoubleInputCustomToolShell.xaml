@@ -17,7 +17,7 @@
                 <ContextMenu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}" /></ContextMenu.Resources>
                 <MenuItem Header="{Binding AddAfterText}" Command="{Binding AddAfterCommand}" InputGestureText="Ctrl+Enter" />
                 <MenuItem Header="{Binding [Workbench.Tool.AddBefore]}" Command="{Binding AddBeforeCommand}" />
-                <MenuItem Header="{Binding [Workbench.Tool.AddEnd]}" Command="{Binding AddEndCommand}" />
+                <MenuItem Header="{Binding [Workbench.Tool.AddEnd]}" Command="{Binding AddEndCommand}" Visibility="{Binding AddEndVisibility}" />
             </ContextMenu>
             <DataTemplate x:Key="VisionTool.LayerNameTemplate">
                 <TextBlock x:Name="layerNameText"

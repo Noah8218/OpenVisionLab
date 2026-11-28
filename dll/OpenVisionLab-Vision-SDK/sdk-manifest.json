@@ -2,36 +2,36 @@
   "schemaVersion": 1,
   "sdk": {
     "name": "OpenVisionLab Vision SDK",
-    "version": "3.0.0",
+    "version": "3.3.0-hardening.20261116.8",
     "repository": "https://github.com/Noah8218/OpenVisionLab-Vision-SDK.git",
-    "commit": "f4f0c0dc8bee5b7a849ae6eb66a5307bed4b8a6b",
+    "commit": "28e4057a67b5138e2aee13b7e42b4df8a72c12b5",
     "configuration": "Release"
   },
   "files": [
     {
       "path": "OpenVisionLab.Core.dll",
-      "length": 35840,
-      "sha256": "6233CE81E3EFB83BF70C701873D83A2829463EC9F45AA7BD41CA037E132006B6"
+      "length": 38912,
+      "sha256": "9AE21499B6F52D117858154E1A9A3ECED8B01BA07D228DDA901BDB643B08A992"
+    },
+    {
+      "path": "OpenVisionLab.Compute.dll",
+      "length": 40960,
+      "sha256": "4EA786EFADB89027A9D65FA1331029F64F44958E5F4E3FB67C84E511AF7D7E49"
     },
     {
       "path": "OpenVisionLab.Vision2D.dll",
-      "length": 355328,
-      "sha256": "91A6D4DB01AA2E97F54BB5FF7A61FB0D0404432D0D86821E889350CCA5007B62"
+      "length": 505344,
+      "sha256": "D3E31FDF61B4927F32FD6EB9BA16779B7E15A11EBC2F9DFDDA558DB2B3BFC77B"
     },
     {
       "path": "OpenVisionLab.Vision2D.Blob.dll",
-      "length": 24576,
-      "sha256": "EF9E85C37794B066EB97FA4E959241AD02F7B850EDF4EDF05B1AB41B903D8FCA"
+      "length": 28672,
+      "sha256": "7FE890B34DF65B4EDE2F9657459FA7DA1FB3D501CE129B056AF8807FF6BFB996"
     },
     {
       "path": "OpenCvSharp.dll",
       "length": 862208,
       "sha256": "A5C477750EB4321B608F4B9183949915D4A42FE0B5D80CFB8376F5A326FA5F24"
-    },
-    {
-      "path": "OpenCvSharp.Blob.dll",
-      "length": 40960,
-      "sha256": "E03FE75D2C9D88886384EDBC445C63DA051EE3450286C8D0982FCD9F4BC24D54"
     }
   ],
   "sharedNativeRuntime": {

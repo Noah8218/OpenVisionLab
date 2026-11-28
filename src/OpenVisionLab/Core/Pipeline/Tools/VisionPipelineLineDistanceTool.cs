@@ -84,9 +84,11 @@ namespace OpenVisionLab
                 .ToList();
             if (distanceLines.Count == 0)
             {
+                // 두 에지는 찾았지만 같은 선이거나 평행해서 거리를 정의할 수 없는 경우입니다. 검출 0개(정상 실행)가 아니라
+                // 게이지 설정(ROI·투영 방향) 문제이므로 InvalidParameter로 구분합니다(안정 계약 "검출 결과와 판정 기준" 4).
                 stopwatch.Stop();
                 return VisionToolResult.Failed(
-                    VisionToolErrorCode.LineGaugeEdgeNotFound,
+                    VisionToolErrorCode.InvalidParameter,
                     "LineDistance found no positive finite distance. Check ROI, projection direction, polarity, POINT_RANGE, and VER_PRJ_DIR; coincident or parallel lines are not measurable.",
                     stopwatch.Elapsed);
             }

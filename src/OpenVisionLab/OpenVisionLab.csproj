@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows7.0</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <Version>2.2.0-dev.12</Version>
+    <Version>2.2.0-dev.13</Version>
     <AssemblyVersion>2.2.0.0</AssemblyVersion>
     <FileVersion>2.2.0.0</FileVersion>
     <Deterministic>true</Deterministic>
@@ -69,6 +69,10 @@
       <HintPath>$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Core.dll</HintPath>
       <Private>True</Private>
     </Reference>
+    <Reference Include="OpenVisionLab.Compute">
+      <HintPath>$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Compute.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="OpenVisionLab.Vision2D">
       <HintPath>$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Vision2D.dll</HintPath>
       <Private>True</Private>
@@ -79,10 +83,6 @@
     </Reference>
     <Reference Include="OpenCvSharp">
       <HintPath>$(OpenVisionLabVisionSdkDllRoot)OpenCvSharp.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-    <Reference Include="OpenCvSharp.Blob">
-      <HintPath>$(OpenVisionLabVisionSdkDllRoot)OpenCvSharp.Blob.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
@@ -140,10 +140,6 @@
       <Link>OpenCvSharp.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="$(OpenVisionLabVisionSdkDllRoot)OpenCvSharp.Blob.dll">
-      <Link>OpenCvSharp.Blob.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <Content Include="$(OpenVisionLabOpenCvSharpDllRoot)OpenCvSharpExtern.dll">
       <Link>OpenCvSharpExtern.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -176,10 +172,10 @@
   <Target Name="ValidateVendoredVisionSdkReferences" BeforeTargets="ResolveReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Core.dll" />
+      <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Compute.dll" />
       <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Vision2D.dll" />
       <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenVisionLab.Vision2D.Blob.dll" />
       <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenCvSharp.dll" />
-      <RequiredVisionSdkRuntime Include="$(OpenVisionLabVisionSdkDllRoot)OpenCvSharp.Blob.dll" />
       <RequiredOpenCvSharpRuntime Include="$(OpenVisionLabOpenCvSharpDllRoot)OpenCvSharpExtern.dll" />
     </ItemGroup>
     <Error Condition="!Exists('%(RequiredVisionSdkRuntime.Identity)')" Text="Missing vendored OpenVisionLab Vision SDK runtime: %(RequiredVisionSdkRuntime.Identity). Restore dll\OpenVisionLab-Vision-SDK from the repository or refresh the SDK DLLs." />

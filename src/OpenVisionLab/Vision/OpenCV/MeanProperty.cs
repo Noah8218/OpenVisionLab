@@ -26,8 +26,11 @@ namespace OpenVisionLab
         [CategoryAttribute("Mean"), DescriptionAttribute(""), DisplayNameAttribute("Mean type")]
         public MeanType MEAN_TYPES { get; set; } = MeanType.Mean;
         
-        public MeanProperty(string strName) { NAME = strName; }        
-        public MeanProperty() { }
+        // 기본은 이미지 전체 검사입니다. 이유는 BlobProperty 생성자의 설명과 같습니다.
+        // 평균 밝기 편집기에는 이진화 항목이 없어 사용자가 끌 수 없습니다. 공통 기본값(USE_THRESHOLD=true, 임계값 0)을 그대로 두면
+        // 0보다 밝은 화소가 모두 255가 된 영상의 평균을 재므로, 원본 밝기를 재도록 이진화를 끕니다(공개 예제의 평균 밝기 단계도 모두 꺼져 있음).
+        public MeanProperty(string strName) { NAME = strName; USE_ROI = false; USE_THRESHOLD = false; }
+        public MeanProperty() { USE_ROI = false; USE_THRESHOLD = false; }
 
         public MeanProperty DeepCopy() => (MeanProperty)this.MemberwiseClone();
     

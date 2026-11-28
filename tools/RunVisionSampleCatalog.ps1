@@ -123,10 +123,25 @@ function Get-ImageSize {
 }
 
 function Get-RunnerMetricMap {
-    param([object[]]$RunnerOutput)
+    param(
+        [object[]]$RunnerOutput,
+        # When above 0, ignore the per-step blocks after this step. An NG step no longer stops
+        # the run, so later independent steps would otherwise overwrite the failed step's metrics.
+        [int]$LastStepIndex = 0
+    )
 
     $metrics = @{}
+    $currentStep = 0
     foreach ($line in $RunnerOutput | ForEach-Object { $_.ToString() }) {
+        $stepHeader = [regex]::Match($line, '^\s*(\d+)\s+\|')
+        if ($stepHeader.Success) {
+            $currentStep = [int]$stepHeader.Groups[1].Value
+        }
+
+        if ($LastStepIndex -gt 0 -and $currentStep -gt $LastStepIndex) {
+            continue
+        }
+
         if ([string]::IsNullOrWhiteSpace($line) -or $line -notmatch '=') {
             continue
         }
@@ -696,7 +711,16 @@ foreach ($row in $runRows) {
     $expectedMetricText = "-"
     $expectedMetricChecks = @(Get-ExpectedMetricChecks $row)
     if ($expectedMetricChecks.Count -gt 0) {
-        $metrics = Get-RunnerMetricMap $runnerOutput
+        # ExpectedFailure rows describe the step that fails, so read metrics up to the first failed step.
+        $metricStepLimit = 0
+        if ($isExpectedFailure) {
+            $firstFailedStep = [regex]::Match([string]($runnerOutput | Where-Object { $_ -match '^FirstFailedStep=\d+\|' } | Select-Object -First 1), '^FirstFailedStep=(\d+)\|')
+            if ($firstFailedStep.Success) {
+                $metricStepLimit = [int]$firstFailedStep.Groups[1].Value
+            }
+        }
+
+        $metrics = Get-RunnerMetricMap $runnerOutput $metricStepLimit
         $expectedMetricParts = New-Object System.Collections.Generic.List[string]
         foreach ($metricCheck in $expectedMetricChecks) {
             $expectedMetricName = $metricCheck.Name

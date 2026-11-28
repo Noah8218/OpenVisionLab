@@ -318,7 +318,7 @@
                                       BorderThickness="0"
                                       ClickMode="Press"
                                       Focusable="False"
-                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
                                     <Border Background="Transparent" />
@@ -421,7 +421,7 @@
             <Path x:Name="comboDropGlyph" Width="8" Height="5" Margin="0,0,5,0" HorizontalAlignment="Right" VerticalAlignment="Center"
                   Data="M 0 0 L 4 5 L 8 0 Z" Fill="{TemplateBinding Foreground}" IsHitTestVisible="False" />
             <ToggleButton Background="Transparent" BorderThickness="0" ClickMode="Press" Focusable="False"
-                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" /></ControlTemplate></ToggleButton.Template>
             </ToggleButton>
             <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -639,6 +639,14 @@
         </Setter>
     </Style>
     <Style x:Key="OpenVision.Workbench.PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+        <Style.Resources>
+            <!-- 화면마다 둔 TextBlock 기본 스타일이 글자색을 TextBrush(밝은 색)로 고정하면, 버튼 안에 TextBlock을 직접 넣은
+                 경우 강조 배경 위에 밝은 글자가 그려져 대비가 1.8:1까지 떨어집니다. 강조 버튼 안의 TextBlock은
+                 버튼의 Foreground(AccentTextBrush, 비활성 시 MutedTextBrush)를 따르게 합니다. -->
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </Style>
+        </Style.Resources>
         <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.AccentTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" />

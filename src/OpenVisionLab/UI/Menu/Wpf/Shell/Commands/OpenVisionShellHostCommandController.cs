@@ -183,12 +183,21 @@ namespace OpenVisionLab
             Window owner = ownerProvider();
             bool ownerWasLoaded = owner?.IsLoaded == true;
             if (dialog.ShowDialog(owner) != true) { return; }
+            OpenWorkspaceFolderPath(dialog.FolderName, label, owner, ownerWasLoaded);
+        }
+
+        private static bool IsWorkspaceImagePath(string path) =>
+            new[] { ".bmp", ".png", ".jpg", ".jpeg", ".tif", ".tiff" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+        // 폴더 열기 대화상자와 뷰어에 끌어놓은 폴더가 함께 쓰는 경로입니다. 폴더 바로 아래의 이미지만 추가하고,
+        // 하위 폴더의 이미지는 개수만 세어 제외했다고 알려 줍니다.
+        private void OpenWorkspaceFolderPath(string folderName, string label, Window owner, bool ownerWasLoaded)
+        {
             try
             {
-                bool IsImagePath(string path) => new[] { ".bmp", ".png", ".jpg", ".jpeg", ".tif", ".tiff" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-                string[] top = Directory.EnumerateFiles(dialog.FolderName).Where(IsImagePath).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+                string[] top = Directory.EnumerateFiles(folderName).Where(IsWorkspaceImagePath).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
                 var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-                int nested = Directory.EnumerateFiles(dialog.FolderName, "*", options).Count(path => IsImagePath(path) && !string.Equals(Path.GetDirectoryName(path), dialog.FolderName, StringComparison.OrdinalIgnoreCase));
+                int nested = Directory.EnumerateFiles(folderName, "*", options).Count(path => IsWorkspaceImagePath(path) && !string.Equals(Path.GetDirectoryName(path), folderName, StringComparison.OrdinalIgnoreCase));
                 OpenVisionWorkbenchImagesViewModel images = workspaceImages;
                 OpenVisionRecipeContext context = recipeContextProvider();
                 AddWorkspaceImages(top, label ?? "", nested);
@@ -205,8 +214,63 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                OVLog.Write(LogCategory.Main, LogLevel.Error, "Workspace image folder load failed.", dialog.FolderName, ex);
-                if (!ownerWasLoaded || owner?.IsLoaded == true) { ShowWorkspaceImageLoadFailedMessage(dialog.FolderName); }
+                OVLog.Write(LogCategory.Main, LogLevel.Error, "Workspace image folder load failed.", folderName, ex);
+                if (!ownerWasLoaded || owner?.IsLoaded == true) { ShowWorkspaceImageLoadFailedMessage(folderName); }
+            }
+        }
+
+        // 뷰어의 빈 화면은 "이미지나 폴더를 … 여기로 끌어다 놓으세요"라고 안내합니다. 파일 탐색기에서 끌어온
+        // 이미지 파일과 폴더를 이미지 열기·폴더 열기와 같은 경로로 추가합니다. 이미지 목록을 바꿀 수 없는 동안
+        // (가져오는 중, 실행 중)에는 놓을 수 없다고 표시합니다. Preview/Run은 실행하지 않습니다.
+        public void HandleWorkspaceFileDragOver(object sender, DragEventArgs e)
+        {
+            if (e?.Data?.GetDataPresent(DataFormats.FileDrop) != true) { return; }
+            e.Effects = importingWorkspaceImages || workspaceImages?.CanEdit == false ? DragDropEffects.None : DragDropEffects.Copy;
+            e.Handled = true;
+        }
+
+        public void HandleWorkspaceFileDrop(object sender, DragEventArgs e)
+        {
+            if (e?.Data?.GetDataPresent(DataFormats.FileDrop) != true) { return; }
+            e.Handled = true;
+            string[] paths = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (paths == null || paths.Length == 0 || importingWorkspaceImages || workspaceImages?.CanEdit == false)
+            {
+                e.Effects = DragDropEffects.None;
+                return;
+            }
+
+            e.Effects = DragDropEffects.Copy;
+            // 가져오기는 미리보기를 만드는 동안 메시지 루프를 돌립니다. 끌어놓기 콜백 안에서 돌리면 끌어온 쪽
+            // (파일 탐색기)이 그동안 멈추므로, 콜백을 끝낸 뒤 이어서 처리합니다.
+            Window owner = ownerProvider();
+            var dispatcher = owner?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => OpenDroppedWorkspacePaths(paths)));
+        }
+
+        internal void OpenDroppedWorkspacePaths(IReadOnlyList<string> paths)
+        {
+            if (paths == null || importingWorkspaceImages || workspaceImages?.CanEdit == false) { return; }
+            string[] files = paths.Where(path => File.Exists(path) && IsWorkspaceImagePath(path)).ToArray();
+            string[] folders = paths.Where(Directory.Exists).ToArray();
+            if (files.Length == 0 && folders.Length == 0)
+            {
+                ShowWorkspaceImageLoadFailedMessage(string.Join(Environment.NewLine, paths));
+                return;
+            }
+
+            Window owner = ownerProvider();
+            bool ownerWasLoaded = owner?.IsLoaded == true;
+            if (files.Length > 0)
+            {
+                if (workspaceImages != null) { AddWorkspaceImages(files); }
+                else if (loadWorkspaceImage(files[0])) { RecordWorkspaceImagePath(files[0]); manualWorkspaceImageLoaded?.Invoke(); }
+                else { ShowWorkspaceImageLoadFailedMessage(files[0]); }
+            }
+
+            foreach (string folder in folders)
+            {
+                OpenWorkspaceFolderPath(folder, "", owner, ownerWasLoaded);
             }
         }
 
