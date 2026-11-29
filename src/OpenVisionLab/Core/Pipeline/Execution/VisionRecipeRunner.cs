@@ -168,7 +168,9 @@ namespace OpenVisionLab
                         null,
                         executionPlan.NormalizationChanges).ConfigureAwait(false);
 
-                    return CreateResult(executionPlan, context, runResult, normalizationMessages);
+                    VisionRecipeRunResult created = CreateResult(executionPlan, context, runResult, normalizationMessages);
+                    created.ValidationWarnings = validation.Warnings.ToList();
+                    return created;
                 }
                 finally
                 {
@@ -437,7 +439,13 @@ namespace OpenVisionLab
         public int FinalOverlayCount => FinalStepSummary?.OverlayCount ?? 0;
         public string FinalMetricsText => FinalStepSummary?.MetricsText ?? string.Empty;
         public bool HasFinalResultImage => ResultImage != null && !ResultImage.Empty();
-        public string OutcomeText => Success ? "OK" : "NG";
+        // 툴이 실행에 실패한 단계(ERROR·TIMEOUT·CANCEL)가 하나라도 있으면 판정 실패(NG)와 구분해 ERROR로 표시한다.
+        // 골든 비교 정합 실패나 ROI 누락처럼 검사 대상의 불량과 무관한 실패가 N장 통계의 NG에 섞이지 않게 하기 위함이다.
+        // Success와 러너 종료 코드(OK=0, 그 외=1)는 바꾸지 않는다.
+        public bool HasToolError => Steps?.Any(step => step.Executed && !step.ToolSuccess) == true;
+        public string OutcomeText => Success ? "OK" : HasToolError ? "ERROR" : "NG";
+        // 검증을 통과했지만 확인이 필요한 사항(예: 여러 단계가 같은 출력 이름을 쓴다)입니다. 실행은 막지 않습니다.
+        public List<string> ValidationWarnings { get; set; } = new List<string>();
         public string NormalizationText => NormalizationMessages == null || NormalizationMessages.Count == 0
             ? string.Empty
             : string.Join(" | ", NormalizationMessages);

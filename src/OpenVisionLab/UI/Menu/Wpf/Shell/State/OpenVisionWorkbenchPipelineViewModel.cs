@@ -765,6 +765,10 @@ namespace OpenVisionLab
             catch { foreach (Bitmap image in images.Values) { image.Dispose(); } throw; }
         }
 
+        // 일괄 검사 결과를 실행 이력에 남길 때 쓰는 현재 레시피·파이프라인 이름입니다.
+        internal string HistoryRecipeName => recipeName;
+        internal string HistoryPipelineName => pipelineName;
+
         internal OpenVisionWorkbenchImageResult CreateImageLoadError(string name) => new(ContextKey, recipeRevision,
             VisionPipelineStepEditService.Copy(pipeline), new(), new(), "Error", 0D, "batch",
             name);
@@ -1122,9 +1126,22 @@ namespace OpenVisionLab
 
             if (errors.Count > 0)
             {
-                StatusText = T("Workbench.Status.Error");
-                StatusKind = "Error";
                 ErrorText = OpenVisionPipelineReviewResultPresenter.FormatWorkbenchValidation(errors[0], step, flow.Index);
+                // 이미지를 아직 열지 않아 생긴 "입력 없음"은 단계 설정의 오류가 아닙니다. 단계 상태 배지를 "오류"로 두면
+                // 이미지를 열기만 하면 사라지는 문제가 설정 오류처럼 보이므로, 같은 줄의 준비 상태(입력 없음)만 남깁니다.
+                // 검증 실패(ValidationSucceeded, 실행 차단)와 ErrorText는 그대로 둡니다.
+                bool onlySourceImageMissing = flow.IsInputMissing && errors.Count == 1
+                    && OpenVisionPipelineReviewResultPresenter.IsWorkbenchSourceImageMissing(errors[0], step, flow.Index);
+                if (onlySourceImageMissing)
+                {
+                    StatusText = string.Empty;
+                    StatusKind = string.Empty;
+                }
+                else
+                {
+                    StatusText = T("Workbench.Status.Error");
+                    StatusKind = "Error";
+                }
             }
         }
 

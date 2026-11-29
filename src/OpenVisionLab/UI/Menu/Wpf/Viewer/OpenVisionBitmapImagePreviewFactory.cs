@@ -98,6 +98,24 @@ namespace OpenVisionLab
             return (frame.PixelWidth, frame.PixelHeight);
         }
 
+        // 헤더만 읽어 가로·세로를 돌려줍니다. 픽셀은 디코드하지 않으므로 이미지가 커도 시간·메모리가 거의 들지 않습니다.
+        // 헤더를 읽지 못하면(손상, 지원하지 않는 형식, 경로 길이 초과) null입니다.
+        public static (int Width, int Height)? TryReadPixelSizeFromHeader(string path)
+        {
+            try
+            {
+                BitmapFrame frame = BitmapFrame.Create(
+                    new Uri(Path.GetFullPath(path), UriKind.Absolute),
+                    BitmapCreateOptions.DelayCreation,
+                    BitmapCacheOption.None);
+                return (frame.PixelWidth, frame.PixelHeight);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         private static BitmapSource CreateBitmapImage(Bitmap image)
         {
             IntPtr hBitmap = IntPtr.Zero;

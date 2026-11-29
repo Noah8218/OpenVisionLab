@@ -68,6 +68,13 @@ namespace OpenVisionLab
                 return false;
             }
 
+            WorkspaceImageProblem problem = OpenVisionWorkspaceImageAdmission.Check(path, out _, out _);
+            if (problem != WorkspaceImageProblem.None)
+            {
+                OVLog.Write(LogCategory.Main, LogLevel.Error, "Workspace image rejected before decode: " + problem, path);
+                return false;
+            }
+
             Bitmap image;
             try
             {

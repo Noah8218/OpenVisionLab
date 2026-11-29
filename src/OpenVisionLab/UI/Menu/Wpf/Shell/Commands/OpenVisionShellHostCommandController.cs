@@ -136,9 +136,23 @@ namespace OpenVisionLab
                         try
                         {
                             string fullPath = Path.GetFullPath(path);
-                            using System.Drawing.Bitmap decoded = new System.Drawing.Bitmap(fullPath);
-                            var preview = OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(fullPath, 160)
-                                ?? OpenVisionBitmapImagePreviewFactory.Create(decoded, 160);
+                            // 디코드하기 전에 헤더 크기와 JPEG 끝 표식을 확인해 초대형·손상 파일을 목록에 올리지 않습니다.
+                            WorkspaceImageProblem problem = OpenVisionWorkspaceImageAdmission.Check(fullPath, out _, out _);
+                            if (problem != WorkspaceImageProblem.None)
+                            {
+                                failed.Add(path);
+                                OVLog.Write(LogCategory.Main, LogLevel.Error, "Workspace image rejected before decode: " + problem, path);
+                                continue;
+                            }
+
+                            // 160픽셀 미리보기는 WPF 디코더가 파일에서 축소해 읽는 경로로 만듭니다. 전체 해상도 GDI+ 디코드는
+                            // 이 경로가 실패한 파일에만 시도합니다(큰 이미지는 한 장에 1 GB 이상을 쓰기 때문입니다).
+                            System.Windows.Media.Imaging.BitmapSource preview = OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(fullPath, 160);
+                            if (preview == null)
+                            {
+                                using System.Drawing.Bitmap decoded = new System.Drawing.Bitmap(fullPath);
+                                preview = OpenVisionBitmapImagePreviewFactory.Create(decoded, 160);
+                            }
                             if (preview == null) { throw new InvalidDataException("Image preview missing."); }
                             prepared.Add((fullPath, Path.GetFileName(fullPath), preview));
                         }
@@ -165,7 +179,7 @@ namespace OpenVisionLab
                 int count = workspaceImages?.AddImages(added) ?? 0;
                 if (added.Count > 0 && (workspaceImages == null || workspaceImages.CurrentIndex < 0)) { TryLoadListedImage(added[0].Path); }
                 if (failed.Count > 0) { (reportFailure ?? ShowWorkspaceImageLoadFailedMessage)(string.Join(Environment.NewLine, failed)); }
-                if (added.Count + failed.Count > 0) { workspaceImages?.NotifyImportCompleted(count, failed.Count, nestedExcludedCount); }
+                if (added.Count + failed.Count > 0) { ReportImportCompleted(count, failed.Count, nestedExcludedCount); }
                 return count;
             }
             finally { if (images != null) { images.IsSampleImport = false; } importingWorkspaceImages = false; }
@@ -261,17 +275,53 @@ namespace OpenVisionLab
 
             Window owner = ownerProvider();
             bool ownerWasLoaded = owner?.IsLoaded == true;
-            if (files.Length > 0)
+            // 파일과 폴더 여러 개를 한 번에 놓으면 항목마다 AddWorkspaceImages가 따로 호출됩니다. 호출마다 상태 문구를 덮어쓰면
+            // 마지막 항목의 장수만 남으므로, 이 드롭 동안의 결과를 모아 마지막에 한 번만 알립니다.
+            ImportTotals totals = new ImportTotals();
+            dropImportTotals = totals;
+            try
             {
-                if (workspaceImages != null) { AddWorkspaceImages(files); }
-                else if (loadWorkspaceImage(files[0])) { RecordWorkspaceImagePath(files[0]); manualWorkspaceImageLoaded?.Invoke(); }
-                else { ShowWorkspaceImageLoadFailedMessage(files[0]); }
-            }
+                if (files.Length > 0)
+                {
+                    if (workspaceImages != null) { AddWorkspaceImages(files); }
+                    else if (loadWorkspaceImage(files[0])) { RecordWorkspaceImagePath(files[0]); manualWorkspaceImageLoaded?.Invoke(); }
+                    else { ShowWorkspaceImageLoadFailedMessage(files[0]); }
+                }
 
-            foreach (string folder in folders)
-            {
-                OpenWorkspaceFolderPath(folder, "", owner, ownerWasLoaded);
+                foreach (string folder in folders)
+                {
+                    OpenWorkspaceFolderPath(folder, "", owner, ownerWasLoaded);
+                }
             }
+            finally
+            {
+                dropImportTotals = null;
+                if (totals.Reported) { workspaceImages?.NotifyImportCompleted(totals.Added, totals.Failed, totals.NestedExcluded); }
+            }
+        }
+
+        private sealed class ImportTotals
+        {
+            public bool Reported { get; private set; }
+            public int Added { get; private set; }
+            public int Failed { get; private set; }
+            public int NestedExcluded { get; private set; }
+
+            public void Add(int added, int failed, int nestedExcluded)
+            {
+                Reported = true;
+                Added += added;
+                Failed += failed;
+                NestedExcluded += nestedExcluded;
+            }
+        }
+
+        private ImportTotals dropImportTotals;
+
+        private void ReportImportCompleted(int added, int failed, int nestedExcluded)
+        {
+            if (dropImportTotals != null) { dropImportTotals.Add(added, failed, nestedExcluded); return; }
+            workspaceImages?.NotifyImportCompleted(added, failed, nestedExcluded);
         }
 
         public void FitWorkspaceImage()
@@ -647,15 +697,12 @@ namespace OpenVisionLab
                 MessageBoxImage.Warning);
         }
 
+        // 실패한 경로(여러 개면 줄바꿈으로 구분)를 원인별로 묶어 안내합니다. 원인은 파일 헤더와 경로 길이로 다시 확인합니다.
         private static void ShowWorkspaceImageLoadFailedMessage(string path)
         {
+            string[] failedPaths = (path ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             MessageBox.Show(
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                        ? "Image could not be loaded. The file format or image dimensions may be unsupported:\n{0}"
-                        : "이미지를 불러올 수 없습니다. 파일 형식 또는 이미지 크기가 지원되지 않을 수 있습니다:\n{0}",
-                    path),
+                OpenVisionWorkspaceImageAdmission.FormatFailures(failedPaths, OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English),
                 "OpenVisionLab",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);

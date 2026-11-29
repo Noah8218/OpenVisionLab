@@ -185,6 +185,9 @@ namespace OpenVisionLab
             batchIndex = 0;
             batchStopped = false;
             batchError = "";
+            DateTime batchStartedAt = DateTime.Now;
+            // 이번 실행에서 처리한 이미지입니다. 이전 실행의 보존된 결과는 실행 이력에 넣지 않습니다.
+            List<OpenVisionWorkbenchImageItem> processedItems = new();
             try
             {
                 originalInput = captureInput?.Invoke();
@@ -198,9 +201,14 @@ namespace OpenVisionLab
                     bool loaded = string.IsNullOrEmpty(item.Path) && ReferenceEquals(item, original)
                         ? RestoreBatchInput(item, originalInput) : TrySelect(item, batch: true, reload: true);
                     if (!disposed) { BatchProgressed?.Invoke(batchIndex, batchPlanned, batchImageName); }
-                    if (!loaded) { item.ReplaceResult(pipeline.CreateImageLoadError(item.Name)); continue; }
+                    if (!loaded) { item.ReplaceResult(pipeline.CreateImageLoadError(item.Name)); processedItems.Add(item); continue; }
                     await pipeline.RunBatchImageAsync();
                     if (disposed) { return; }
+                    processedItems.Add(item);
+                }
+                if (!disposed)
+                {
+                    OpenVisionMainBatchHistoryRecorder.TryRecord(pipeline.HistoryRecipeName, pipeline.HistoryPipelineName, batchStartedAt, DateTime.Now, processedItems, batchStopped);
                 }
                 hasBatchSummary = true;
                 batchSummaryStale = false;

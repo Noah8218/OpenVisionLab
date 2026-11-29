@@ -5,6 +5,19 @@ User-facing changes to OpenVisionLab. Product and dependency versioning follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-11-29
+
+### Fixed
+
+- Opening an image larger than 200 megapixels (for example 18792×19859) no longer freezes the window for 15–25 seconds and uses about 7.4 GB of memory. The image header is read first and the image is refused with a message that names its size. Images up to about 150 megapixels open as before. Adding an image no longer decodes it a second time just to draw its list thumbnail.
+- A JPEG that was cut off before its end (an interrupted copy) is no longer opened as a partial image and judged NG. Opening, batch inspection, sample checks and the recipe runner now report it as damaged.
+- The load-failure message names the real cause: a path of 260 characters or more, an image that is too large, or a damaged JPEG. Other files keep the generic message.
+- Dropping several folders or files at once now reports the total ("24 images added") instead of the count of the last folder only.
+- A main image-list batch inspection (F6) is now recorded in Run History as one entry with the OK/NG/error counts and the per-image times. Labels are not used for the record.
+- With no image open, the first pipeline step shows its readiness (`Input missing`) instead of an `Error` badge. Running stays blocked until an image is opened.
+- Morphology kernel sizes above 99 and iteration counts above 20 are rejected before running, matching the editor ranges. A hand-edited 5001×5001 kernel with 50 iterations used to hang for more than 90 seconds.
+- The recipe runner reports `Outcome=ERROR` when a step fails to execute (for example a golden-reference registration failure or a missing ROI) and keeps `Outcome=NG` for failed judgments. `Success` and the exit code are unchanged. The runner also prints `ValidationWarnings` such as one output name written by two steps.
+
 ## [2.2.0] - 2026-11-29
 
 ### Changed

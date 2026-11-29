@@ -379,11 +379,14 @@ if (!File.Exists(pipelineXmlPath))
     return 2;
 }
 
-using Mat source = Cv2.ImRead(imagePath, ImreadModes.Unchanged);
+// imread opens a JPEG cut off before its end marker as a partial image without an error, so check the file end first.
+string truncatedReason = OpenVisionLab.Core.OpenVisionImageFileCheck.DescribeProblem(imagePath, loadFailed: false);
+using Mat source = truncatedReason.Length == 0 ? Cv2.ImRead(imagePath, ImreadModes.Unchanged) : new Mat();
 
 if (source.Empty())
 {
-    Console.Error.WriteLine($"Image could not be loaded: {imagePath}");
+    string loadReason = truncatedReason.Length > 0 ? truncatedReason : OpenVisionLab.Core.OpenVisionImageFileCheck.DescribeProblem(imagePath, loadFailed: true);
+    Console.Error.WriteLine(loadReason.Length > 0 ? $"Image could not be loaded ({loadReason}): {imagePath}" : $"Image could not be loaded: {imagePath}");
     return 2;
 }
 
@@ -404,6 +407,11 @@ Console.WriteLine($"SchemaVersion={result.SchemaVersion}");
 Console.WriteLine($"Success={result.Success}");
 
 Console.WriteLine($"Outcome={result.OutcomeText}");
+
+if (result.ValidationWarnings.Count > 0)
+{
+    Console.WriteLine($"ValidationWarnings={string.Join(" | ", result.ValidationWarnings)}");
+}
 
 Console.WriteLine($"Message={result.Message}");
 

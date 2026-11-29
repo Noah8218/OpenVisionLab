@@ -219,6 +219,8 @@ Required runner fields:
 
 External callers should treat `ErrorCodeValue` / `ErrorName` as stable and treat `Message`, `DiagnosticHint`, and `SuggestedFix` as user-facing text that may be refined.
 
+`OutcomeText` is `OK`, `NG` or `ERROR` (changed 2026-11-29; it was `OK` or `NG` only). `ERROR` means at least one executed step failed in the tool itself (`HasToolError`: status `ERROR`, `TIMEOUT` or `CANCEL`, for example a golden-reference registration failure or a missing ROI). `NG` means every executed step ran and a judgment (acceptance gate or tool gate) failed. `Success` and the runner exit code (`0` for OK, `1` otherwise) did not change, so callers that only test `Success` or the exit code behave as before; callers that compare `OutcomeText == "NG"` must also accept `ERROR` when they count failures. `ValidationWarnings` lists pre-validation warnings that do not stop execution, for example one output layer name written by more than one step (the editor rejects this when a step is edited, XML run by the runner only warns).
+
 `ActionSummaryText` is intended for operator-facing or LLM-facing feedback. On OK it points to the final result layer. On NG it points to the first failed step and uses the diagnostic fix text when available.
 
 `StepSummaryText` is intended for logs and external callers that need a compact ordered flow such as `01 OK Threshold Main->Binary | 02 ERROR Contour Binary->Contour Error=...`.

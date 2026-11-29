@@ -550,21 +550,40 @@ namespace OpenVisionLab
                 && !string.Equals(metricName, VisionPipelineKnownMetrics.ResultImageChannels, StringComparison.OrdinalIgnoreCase);
         }
 
-        internal static string FormatWorkbenchValidation(string error, VisionPipelineStep step = null, int index = -1)
+        // 검증 오류가 "원본 이미지를 아직 열지 않았다"는 뜻인지 판단합니다(입력이 원본 Main인데 없는 경우).
+        internal static bool IsWorkbenchSourceImageMissing(string error, VisionPipelineStep step = null, int index = -1)
+        {
+            string detail = StripWorkbenchValidationPrefix(error, step, index);
+            return IsMissingInputDetail(detail) && IsMainInputStep(step);
+        }
+
+        private static string StripWorkbenchValidationPrefix(string error, VisionPipelineStep step, int index)
         {
             string detail = error ?? string.Empty;
             string namedPrefix = $"Step {index + 1} '{step?.Name}': ";
             string prefix = $"Step {index + 1}: ";
             if (detail.StartsWith(namedPrefix, StringComparison.Ordinal)) { detail = detail.Substring(namedPrefix.Length); }
             else if (detail.StartsWith(prefix, StringComparison.Ordinal)) { detail = detail.Substring(prefix.Length); }
+            return detail;
+        }
+
+        private static bool IsMissingInputDetail(string detail) =>
+            (detail.StartsWith("input layer '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
+            || detail == "InputLayer is required.";
+
+        private static bool IsMainInputStep(VisionPipelineStep step) =>
+            string.Equals(step?.InputLayer?.Trim(), VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase);
+
+        internal static string FormatWorkbenchValidation(string error, VisionPipelineStep step = null, int index = -1)
+        {
+            string detail = StripWorkbenchValidationPrefix(error, step, index);
             if ((detail.StartsWith("input layer B '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
                 || detail.StartsWith("InputLayerB is required", StringComparison.Ordinal)) { return T("Workbench.Validate.InputBMissing", "No earlier step creates input B."); }
-            if ((detail.StartsWith("input layer '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
-                || detail == "InputLayer is required.")
+            if (IsMissingInputDetail(detail))
             {
                 // 입력이 원본(Main)인데 없다는 것은 앞 단계 문제가 아니라 이미지를 아직 열지 않았다는 뜻입니다.
                 // "‘Main’을 만드는 앞 단계가 없습니다"는 내부 이름을 보여 주고 원인도 다르게 읽히므로 따로 안내합니다.
-                if (string.Equals(step?.InputLayer?.Trim(), VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase))
+                if (IsMainInputStep(step))
                 {
                     return T("Workbench.Validate.SourceImageMissing", "There is no source image. Open an image first.");
                 }

@@ -48,6 +48,10 @@ namespace OpenVisionLab
 
     internal static class VisionPipelineValidator
     {
+        // Morphology·Filter PropertyGrid의 커널 범위(1~99)와 Morphology 반복 범위(1~20)입니다.
+        private const int MaxKernelSize = 99;
+        private const int MaxMorphologyIterations = 20;
+
         private static readonly HashSet<string> SupportedToolTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "threshold",
@@ -343,6 +347,11 @@ namespace OpenVisionLab
             ValidatePositiveInt(result, label, step, "KernelWidth", oddOnly: false);
             ValidatePositiveInt(result, label, step, "KernelHeight", oddOnly: false);
             ValidatePositiveInt(result, label, step, "Iterations", oddOnly: false);
+            // 상한은 PropertyGrid 범위(커널 1~99, 반복 1~20)와 같다. XML을 직접 고쳐 5001×5001 커널, 50회 같은 값을
+            // 넣으면 이미지보다 큰 커널로 연산이 90초 넘게 응답하지 않으므로 실행 전에 거부한다(F-05).
+            ValidateUpperBound(result, label, step, "KernelWidth", MaxKernelSize);
+            ValidateUpperBound(result, label, step, "KernelHeight", MaxKernelSize);
+            ValidateUpperBound(result, label, step, "Iterations", MaxMorphologyIterations);
             ValidatePositiveInt(result, label, step, "MedianKernelSize", oddOnly: true);
             ValidatePositiveInt(result, label, step, "Diameter", oddOnly: false);
             ValidatePositiveInt(result, label, step, "SigmaColor", oddOnly: false);
@@ -1169,6 +1178,15 @@ namespace OpenVisionLab
             else if (oddOnly && value % 2 == 0)
             {
                 result.Warnings.Add($"{label} '{step.Name}': {key} should usually be odd for this OpenCV operation.");
+            }
+        }
+
+        // 0 이하는 ValidatePositiveInt가 따로 거부하므로 여기서는 상한만 본다.
+        private static void ValidateUpperBound(VisionPipelineValidationResult result, string label, VisionPipelineStep step, string key, int maximum)
+        {
+            if (TryGetInt(step, key, out int value) && value > maximum)
+            {
+                result.Errors.Add($"{label} '{step.Name}': {key} must be {maximum} or less (got {value}).");
             }
         }
 
