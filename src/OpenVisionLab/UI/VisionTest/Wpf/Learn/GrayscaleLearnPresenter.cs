@@ -52,16 +52,16 @@ namespace OpenVisionLab
         {
             get
             {
-                string direction = brightnessEvaluation.ResultAverage > brightnessEvaluation.SourceAverage ? "오른쪽"
-                    : brightnessEvaluation.ResultAverage < brightnessEvaluation.SourceAverage ? "왼쪽" : "같은 위치";
+                string direction = brightnessEvaluation.ResultAverage > brightnessEvaluation.SourceAverage ? OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text01")
+                    : brightnessEvaluation.ResultAverage < brightnessEvaluation.SourceAverage ? OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text02") : OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text03");
                 return BrightnessAnimationStep switch
                 {
-                    0 => "0 / 3 - Reset: 원본 GV부터 확인합니다.",
-                    1 => "1 / 3 - Input GV: 각 픽셀의 밝기 값을 읽습니다.",
-                    2 => "2 / 3 - Brightness: GV " + FormatSigned(brightnessEvaluation.Offset) + " 후 0~255로 제한합니다.",
-                    _ => "3 / 3 - Histogram shift: 평균 GV " + brightnessEvaluation.SourceAverage.ToString(CultureInfo.InvariantCulture)
+                    0 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text04"),
+                    1 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text05"),
+                    2 => "2 / 3 - Brightness: GV " + FormatSigned(brightnessEvaluation.Offset) + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text06"),
+                    _ => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text07") + " " + brightnessEvaluation.SourceAverage.ToString(CultureInfo.InvariantCulture)
                         + " -> " + brightnessEvaluation.ResultAverage.ToString(CultureInfo.InvariantCulture)
-                        + ", 분포가 " + direction + "으로 이동합니다."
+                        + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text08") + " " + direction + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text09")
                 };
             }
         }
@@ -69,11 +69,11 @@ namespace OpenVisionLab
         internal string ArithmeticFormulaText => arithmeticMode + ": A/B -> Output";
         internal string ArithmeticMeaningText => arithmeticMode switch
         {
-            "Add" => "Add는 두 Layer 값을 더합니다. 결과가 255를 넘으면 255로 제한됩니다.",
-            "Subtract" => "Subtract는 A에서 B를 빼며 0보다 작은 결과는 0으로 제한됩니다.",
-            "Bitwise AND" => "Bitwise AND는 두 이진 마스크에서 모두 흰색인 픽셀만 남깁니다.",
-            "Bitwise OR" => "Bitwise OR는 두 이진 마스크 중 하나라도 흰색인 픽셀을 남깁니다.",
-            _ => "AbsDiff는 A와 B의 절대 차이를 계산해 달라진 픽셀을 강조합니다."
+            "Add" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text10"),
+            "Subtract" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text11"),
+            "Bitwise AND" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text12"),
+            "Bitwise OR" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text13"),
+            _ => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text14")
         };
 
         internal string ArithmeticAnimationStatusText
@@ -91,10 +91,10 @@ namespace OpenVisionLab
                 };
                 return ArithmeticAnimationStep switch
                 {
-                    0 => "0 / 3 - Reset: InputLayer A/B를 먼저 확인합니다.",
-                    1 => "1 / 3 - Inputs: 8개 A/B 픽셀 쌍을 읽습니다.",
-                    2 => "2 / 3 - " + arithmeticMode + " 적용: " + firstExpression,
-                    _ => "3 / 3 - OutputLayer: 8개 연산 결과를 비교할 준비가 됐습니다."
+                    0 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text15"),
+                    1 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text16"),
+                    2 => "2 / 3 - " + arithmeticMode + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text17") + " " + firstExpression,
+                    _ => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text18")
                 };
             }
         }
@@ -108,9 +108,9 @@ namespace OpenVisionLab
 
         internal string FilterMeaningText => filterMode switch
         {
-            "Median" => "미디언은 정렬한 값의 가운데 값을 사용합니다. 작은 먼지나 점 노이즈처럼 튀는 값을 줄일 때 유리합니다.",
-            "Sharpen" => "샤프닝은 중심 픽셀과 주변 픽셀 차이를 키웁니다. 흐릿한 경계를 강조하지만 노이즈도 같이 커질 수 있습니다.",
-            _ => "평균 블러는 주변 값을 평균내서 부드럽게 만듭니다. 랜덤 노이즈는 줄지만 경계도 함께 흐려질 수 있습니다."
+            "Median" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text19"),
+            "Sharpen" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text20"),
+            _ => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text21")
         };
 
         internal string FilterAnimationStatusText
@@ -119,22 +119,22 @@ namespace OpenVisionLab
             {
                 string calculation = filterMode switch
                 {
-                    "Median" => "Sort: " + string.Join(", ", filterEvaluation.SortedValues),
+                    "Median" => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Grayscale.Filter.Animation.Sort"), string.Join(", ", filterEvaluation.SortedValues)),
                     "Sharpen" => "220 x 5 - 58 - 60 - 65 - 62",
-                    _ => "Mean: " + filterEvaluation.Sum.ToString(CultureInfo.InvariantCulture) + " / 9"
+                    _ => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Grayscale.Filter.Animation.Mean"), filterEvaluation.Sum)
                 };
                 string outputMeaning = filterMode switch
                 {
-                    "Median" => "220 노이즈를 중앙값 " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + "로 바꿉니다.",
-                    "Sharpen" => "중심 GV가 " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + "로 커져 경계와 노이즈가 함께 강조됩니다.",
-                    _ => "중심 220을 평균 " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + "로 낮춰 밝은 노이즈를 완화합니다."
+                    "Median" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text22") + " " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text23"),
+                    "Sharpen" => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text24") + " " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text25"),
+                    _ => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text26") + " " + filterEvaluation.Result.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text27")
                 };
                 return FilterAnimationStep switch
                 {
-                    0 => "0 / 3 - Reset: 원본 3x3 GV부터 확인합니다.",
-                    1 => "1 / 3 - Kernel: 중심 220 주변의 9개 GV를 수집합니다.",
-                    2 => "2 / 3 - Calculate: " + calculation,
-                    _ => "3 / 3 - Output: " + outputMeaning
+                    0 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text28"),
+                    1 => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text29"),
+                    2 => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Grayscale.Filter.Animation.Calculate"), calculation),
+                    _ => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Grayscale.Filter.Animation.Output"), outputMeaning)
                 };
             }
         }
@@ -245,12 +245,12 @@ namespace OpenVisionLab
 
         private static string FormatSigned(int value) => value >= 0 ? "+" + value.ToString(CultureInfo.InvariantCulture) : value.ToString(CultureInfo.InvariantCulture);
 
-        internal static string MeanOpenedTitle => "열림: Mean | 찾을 위치: Mean Type, Min Mean, Max Mean, Input/Output Layer";
-        internal static string HistogramOpenedTitle => "열림: Histogram | 찾을 위치: Type, Clip Limit, Tile Grid 또는 Normalize Alpha/Beta";
-        internal static string BrightnessOpenedDetail => "입력과 출력 레이어를 확인하고 Preview 또는 Run Review에서 밝기 분포와 결과 지표를 비교하세요.";
-        internal static string ArithmeticOpenedTitle => "열림: Arithmetic | 찾을 위치: Input A / Input B / Output Layer, Mode, Arithmetic Type, Input B Source";
-        internal static string ArithmeticOpenedDetail => "Arithmetic에서 두 입력 레이어 또는 Constant/Offset 모드를 설정하고 Preview에서 픽셀 연산 결과를 확인하세요.";
-        internal static string FilteringOpenedTitle => "열림: Filter | 찾을 위치: Input/Output Layer, Filter Type, Border Type, Kernel Width/Height";
-        internal static string FilteringOpenedDetail => "Filter에서 Median Kernel 또는 Bilateral의 Diameter/Sigma를 확인하고 Preview를 눌러 입력과 출력 영상을 비교하세요.";
+        internal static string MeanOpenedTitle => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text30");
+        internal static string HistogramOpenedTitle => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text31");
+        internal static string BrightnessOpenedDetail => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text32");
+        internal static string ArithmeticOpenedTitle => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text33");
+        internal static string ArithmeticOpenedDetail => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text34");
+        internal static string FilteringOpenedTitle => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text35");
+        internal static string FilteringOpenedDetail => OpenVisionLanguageService.T("Learn.GrayscaleLearnPresenter.Text36");
     }
 }

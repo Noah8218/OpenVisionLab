@@ -31,16 +31,16 @@ namespace OpenVisionLab.ViewModels
                 string angle = property.USE_FIND_ANGLE
                     ? string.Format(
                         CultureInfo.CurrentCulture,
-                        "Angle {0:0.###} / {1}..{2} / {3}{4}",
+                        OpenVisionLanguageService.T("VisionTool.Residual.AngleSummaryFormat"),
                         property.FIND_ANGLE,
                         property.FIND_ANGLE_MIN,
                         property.FIND_ANGLE_MAX,
                         CreateAngleCandidateSummary(),
                         CreateAngleSearchWarningSuffix())
-                    : "Angle off";
+                    : OpenVisionLanguageService.T("VisionTool.Review.AngleOff");
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    "Score >= {0:0.###} / Match {1} / {2} / {3} / {4} / {5} / {6}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.MatchingSummaryFormat"),
                     property.SCORE_MIN,
                     property.NUM_MATCH,
                     angle,
@@ -124,12 +124,12 @@ namespace OpenVisionLab.ViewModels
         {
             if (!property.USE_FIND_SCALE)
             {
-                return "Scale off";
+                return OpenVisionLanguageService.T("VisionTool.Review.ScaleOff");
             }
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "Scale {0:0.###}..{1:0.###} / Step {2:0.###} / Candidates {3}",
+                OpenVisionLanguageService.T("VisionTool.Residual.ScaleSummaryFormat"),
                 property.FIND_SCALE_MIN,
                 property.FIND_SCALE_MAX,
                 property.FIND_SCALE_STEP,
@@ -161,13 +161,13 @@ namespace OpenVisionLab.ViewModels
         {
             if (!property.USE_PYRAMID_POSITION_PROPOSAL)
             {
-                return "Pyramid off";
+                return OpenVisionLanguageService.T("VisionTool.Residual.PyramidOff");
             }
 
-            string suffix = property.USE_FIND_ANGLE ? " / Angle fallback" : string.Empty;
+            string suffix = property.USE_FIND_ANGLE ? OpenVisionLanguageService.T("VisionTool.Residual.PyramidAngleFallbackSuffix") : string.Empty;
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "Pyramid Top {0} / Min {1:0.###}{2}",
+                OpenVisionLanguageService.T("VisionTool.Residual.PyramidSummaryFormat"),
                 property.PYRAMID_POSITION_TOP_N,
                 property.PYRAMID_POSITION_MIN_SCORE,
                 suffix);
@@ -178,12 +178,12 @@ namespace OpenVisionLab.ViewModels
             int fullCount = CalculateAngleCandidateCount(property.FIND_ANGLE);
             if (!property.USE_COARSE_TO_FINE_ANGLE_SEARCH || property.COARSE_ANGLE_STEP <= property.FIND_ANGLE)
             {
-                return string.Format(CultureInfo.CurrentCulture, "Candidates {0}", fullCount);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.CandidateCountFormat"), fullCount);
             }
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "Coarse step {0:0.###} x{1} / Candidates ~{2}/{3}",
+                OpenVisionLanguageService.T("VisionTool.Residual.CoarseEstimateFormat"),
                 property.COARSE_ANGLE_STEP,
                 property.COARSE_ANGLE_TOP_K,
                 CalculateCoarseAngleCandidateEstimate(fullCount),
@@ -226,12 +226,12 @@ namespace OpenVisionLab.ViewModels
             int candidateCount = CalculateEffectiveAngleCandidateCount();
             if (candidateCount >= 1500)
             {
-                return " / Very slow";
+                return OpenVisionLanguageService.T("VisionTool.Residual.SearchVerySlowSuffix");
             }
 
             if (candidateCount >= 500)
             {
-                return " / Slow";
+                return OpenVisionLanguageService.T("VisionTool.Residual.SearchSlowSuffix");
             }
 
             return string.Empty;

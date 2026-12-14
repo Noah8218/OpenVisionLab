@@ -1,6 +1,7 @@
 <local:VisionToolSingleInputCustomToolViewBase x:Class="OpenVisionLab.FilterToolWpfView"
                                                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
                                                xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                                                xmlns:local="clr-namespace:OpenVisionLab"
                                                MinWidth="860"
@@ -135,7 +136,7 @@
                 <RowDefinition Height="12" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-                <GroupBox x:Name="gbFilterOptions" Grid.Row="0" Header="Operations" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+                <GroupBox x:Name="gbFilterOptions" Grid.Row="0" Header="{uiText:ViewText Key=View.FilterToolWpfView.gbFilterOptions.Header}" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -143,17 +144,17 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock x:Name="lblFilterType" Text="Filter Type" Style="{StaticResource SectionTitleStyle}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
+                                        <TextBlock x:Name="lblFilterType" Text="{uiText:ViewText Key=View.FilterToolWpfView.lblFilterType.Text}" Style="{StaticResource SectionTitleStyle}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                                         <ComboBox x:Name="cbFilterType" SelectedItem="{Binding FilterType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock x:Name="lblBorderType" Text="Border Type" Style="{StaticResource SectionTitleStyle}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
+                                        <TextBlock x:Name="lblBorderType" Text="{uiText:ViewText Key=View.FilterToolWpfView.lblBorderType.Text}" Style="{StaticResource SectionTitleStyle}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                                         <ComboBox x:Name="cbBorderType" SelectedItem="{Binding BorderType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </Grid>
                             </GroupBox>
 
-                <GroupBox x:Name="gbKernel" Grid.Row="2" Header="Kernel" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+                <GroupBox x:Name="gbKernel" Grid.Row="2" Header="{uiText:ViewText Key=PropertyGrid.Category.Kernel}" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -163,12 +164,12 @@
 
                                     <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,-8">
                                         <StackPanel x:Name="panelWidth" Orientation="Horizontal" Margin="0,0,0,8">
-                                            <TextBlock x:Name="lblKernelWidth" Text="Width" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblKernelWidth" Text="{uiText:ViewText Key=VisionTool.Kernel.Width}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtWidth" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding KernelWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                         <TextBlock x:Name="kernelDimensionSeparator" Text="×" Margin="6,0,6,8" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" Visibility="{Binding Visibility, ElementName=panelWidth}" />
                                         <StackPanel x:Name="panelHeight" Orientation="Horizontal" Margin="0,0,12,8">
-                                            <TextBlock x:Name="lblKernelHeight" Text="Height" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblKernelHeight" Text="{uiText:ViewText Key=VisionTool.Kernel.Height}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtHeight" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding KernelHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                         <StackPanel x:Name="panelKernelLock"
@@ -183,19 +184,19 @@
                                         </StackPanel>
 
                                         <StackPanel x:Name="panelMedian" Orientation="Horizontal" Margin="0,0,12,8">
-                                            <TextBlock x:Name="lblMedianKernel" Text="Median Kernel" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblMedianKernel" Text="{uiText:ViewText Key=View.FilterToolWpfView.lblMedianKernel.Text}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtMedianKernel" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding MedianKernelSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                         <StackPanel x:Name="panelDiameter" Orientation="Horizontal" Margin="0,0,12,8">
-                                            <TextBlock x:Name="lblDiameter" Text="Diameter" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblDiameter" Text="{uiText:ViewText Key=PropertyGrid.Property.Diameter.DisplayName}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtDiameter" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding Diameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                         <StackPanel x:Name="panelSigmaColor" Orientation="Horizontal" Margin="0,0,12,8">
-                                            <TextBlock x:Name="lblSigmaColor" Text="Sigma Color" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblSigmaColor" Text="{uiText:ViewText Key=PropertyGrid.Property.SigmaColor.DisplayName}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtSigmaColor" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding SigmaColor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                         <StackPanel x:Name="panelSigmaSpace" Orientation="Horizontal" Margin="0,0,12,8">
-                                            <TextBlock x:Name="lblSigmaSpace" Text="Sigma Space" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="lblSigmaSpace" Text="{uiText:ViewText Key=PropertyGrid.Property.SigmaSpace.DisplayName}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                             <TextBox x:Name="txtSigmaSpace" Style="{StaticResource KernelNumberStyle}" HorizontalAlignment="Left" Text="{Binding SigmaSpace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                         </StackPanel>
                                     </WrapPanel>

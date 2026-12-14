@@ -76,20 +76,14 @@ namespace OpenVisionLab
                 : "Supersede";
             string message = string.Format(
                 System.Globalization.CultureInfo.CurrentCulture,
-                OpenVisionLanguageService.CurrentLanguage
-                    == OpenVisionLanguage.Korean
-                    ? "불변 적격 Snapshot에 '{0}' 생명주기 기록을 추가합니다.\n\nSnapshot: {1}\n사유: {2}\n\n증거 payload는 보존되며 이 기록은 삭제하지 않습니다. 계속하시겠습니까?"
-                    : "Append the '{0}' lifecycle record to this immutable qualified Snapshot.\n\nSnapshot: {1}\nReason: {2}\n\nThe evidence payload remains and this record is not deleted. Continue?",
+                OpenVisionLanguageService.T("Shell.Dialog.QualifiedSnapshot.ConfirmFormat"),
                 normalizedAction,
                 snapshotId,
                 reason);
             MessageBoxResult result = MessageBox.Show(
                 ownerWindowProvider(),
                 message,
-                OpenVisionLanguageService.CurrentLanguage
-                    == OpenVisionLanguage.Korean
-                    ? "Qualified Snapshot 생명주기 확인"
-                    : "Confirm qualified Snapshot lifecycle",
+                OpenVisionLanguageService.T("Shell.Dialog.QualifiedSnapshot.Title"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             return result == MessageBoxResult.Yes;
@@ -127,15 +121,13 @@ namespace OpenVisionLab
         {
             string message = string.Format(
                 System.Globalization.CultureInfo.CurrentCulture,
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "레시피 '{0}'에서 파이프라인 '{1}'을(를) 삭제하시겠습니까?"
-                    : "Delete pipeline '{1}' from recipe '{0}'?",
+                OpenVisionLanguageService.T("Shell.Dialog.DeletePipeline.ConfirmFormat"),
                 recipeName,
                 pipelineName);
             MessageBoxResult result = MessageBox.Show(
                 ownerWindowProvider(),
                 message,
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? "파이프라인 삭제" : "Delete pipeline",
+                OpenVisionLanguageService.T("Shell.Dialog.DeletePipeline.Title"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             return result == MessageBoxResult.Yes;
@@ -154,10 +146,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "파이프라인 XML 또는 검토 번들 열기"
-                    : "Open pipeline XML or review bundle",
-                Filter = "OpenVision XML / Review bundle (*.xml;*.review.zip;*.zip)|*.xml;*.review.zip;*.zip|OpenVision Pipeline XML (*.xml)|*.xml|Review bundle (*.review.zip;*.zip)|*.review.zip;*.zip|All files (*.*)|*.*",
+                Title = OpenVisionLanguageService.T("Shell.Dialog.OpenPipelineOrReview"),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.OpenPipelineOrReview"),
                 Multiselect = false
             };
 
@@ -168,10 +158,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "Locator Evidence Packet 열기"
-                    : "Open locator Evidence Packet",
-                Filter = "Locator Evidence Packet (*.packet.json;*.json)|*.packet.json;*.json|All files (*.*)|*.*",
+                Title = OpenVisionLanguageService.T("Shell.Dialog.OpenLocatorEvidence"),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.OpenLocatorEvidence"),
                 Multiselect = false
             };
 
@@ -182,10 +170,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "Locator review decision 열기"
-                    : "Open locator review decision",
-                Filter = "Locator review decision (*.json)|*.json|All files (*.*)|*.*",
+                Title = OpenVisionLanguageService.T("Shell.Dialog.OpenLocatorDecision"),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.OpenLocatorDecision"),
                 Multiselect = false
             };
 
@@ -196,10 +182,8 @@ namespace OpenVisionLab
         {
             SaveFileDialog dialog = new SaveFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "파이프라인 XML 내보내기"
-                    : "Export pipeline XML",
-                Filter = "OpenVision Pipeline XML (*.xml)|*.xml|All files (*.*)|*.*",
+                Title = OpenVisionLanguageService.T("Shell.Dialog.ExportPipeline"),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.ExportPipeline"),
                 FileName = string.IsNullOrWhiteSpace(suggestedFileName) ? "Pipeline.xml" : suggestedFileName,
                 AddExtension = true,
                 DefaultExt = ".xml",
@@ -213,10 +197,8 @@ namespace OpenVisionLab
         {
             SaveFileDialog dialog = new SaveFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "레시피 검토 번들 내보내기"
-                    : "Export recipe review bundle",
-                Filter = "OpenVision review bundle (*.review.zip)|*.review.zip|Zip archive (*.zip)|*.zip",
+                Title = OpenVisionLanguageService.T("Shell.Dialog.ExportReviewBundle"),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.ExportReviewBundle"),
                 FileName = string.IsNullOrWhiteSpace(suggestedFileName) ? "Pipeline.review.zip" : suggestedFileName,
                 AddExtension = true,
                 DefaultExt = ".zip",
@@ -230,10 +212,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "로컬 검증 세트에 " + expected + "개 이미지 추가"
-                    : "Add " + expected + " images to local validation set",
-                Filter = "Image files (*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff)|*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff|All files (*.*)|*.*",
+                Title = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.Dialog.AddValidationImagesFormat"), expected),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.ValidationImages"),
                 Multiselect = true,
                 CheckFileExists = true
             };
@@ -247,9 +227,7 @@ namespace OpenVisionLab
         {
             OpenFolderDialog dialog = new OpenFolderDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "로컬 검증 세트에 " + expected + "개 이미지 폴더 추가"
-                    : "Add " + expected + " folder to local validation set",
+                Title = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.Dialog.AddValidationFolderFormat"), expected),
                 Multiselect = false
             };
 
@@ -262,10 +240,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "누락된 검증 이미지 교체: " + Path.GetFileName(missingPath)
-                    : "Replace missing validation image: " + Path.GetFileName(missingPath),
-                Filter = "Image files (*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff)|*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff|All files (*.*)|*.*",
+                Title = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.Dialog.ReplaceValidationImageFormat"), Path.GetFileName(missingPath)),
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.ValidationImages"),
                 Multiselect = false,
                 CheckFileExists = true
             };
@@ -279,12 +255,8 @@ namespace OpenVisionLab
         {
             MessageBoxResult result = MessageBox.Show(
                 ownerWindowProvider(),
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "로컬 검증 세트 '" + setName + "'을(를) 삭제하시겠습니까? 원본 이미지는 삭제되지 않습니다."
-                    : "Delete local validation set '" + setName + "'? Source images will not be deleted.",
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "검증 세트 삭제"
-                    : "Delete validation set",
+                string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.Dialog.DeleteValidationSet.ConfirmFormat"), setName),
+                OpenVisionLanguageService.T("Shell.Dialog.DeleteValidationSet.Title"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             return result == MessageBoxResult.Yes;

@@ -1,26 +1,30 @@
 using OpenVisionLab.Vision2D.Pipeline;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 
 namespace OpenVisionLab
 {
     internal sealed class VisionPipelineStepEditResult
     {
-        public VisionPipelineStepEditResult(VisionPipeline pipeline, VisionPipelineValidationResult validation, int affectedIndex, int selectedIndex)
+        public VisionPipelineStepEditResult(VisionPipeline pipeline, VisionPipelineValidationResult validation, int affectedIndex, int selectedIndex, string error = "")
         {
             Pipeline = pipeline;
             Validation = validation;
             AffectedIndex = affectedIndex;
             SelectedIndex = selectedIndex;
+            Error = error;
         }
 
         public VisionPipeline Pipeline { get; }
         public VisionPipelineValidationResult Validation { get; }
         public int AffectedIndex { get; }
         public int SelectedIndex { get; }
+        public string Error { get; }
     }
 
     internal static class VisionPipelineStepEditService
@@ -75,7 +79,7 @@ namespace OpenVisionLab
             step.Name = name;
             VisionPipelineAppendService.EnsureUniqueStepName(copy, step);
             copy.Steps.Insert(index, step);
-            return Complete(pipeline, copy, sourceLayers, index, index);
+            return CompleteReplacement(pipeline, copy, index, sourceLayers);
         }
 
         public static VisionPipelineStepEditResult SetEnabled(VisionPipeline pipeline, int index, bool enabled, IEnumerable<string> sourceLayers = null)
@@ -92,8 +96,261 @@ namespace OpenVisionLab
             VisionPipeline copy = Copy(pipeline);
             RequireIndex(copy, index);
             copy.Steps[index] = CopyStep(step);
-            return Complete(pipeline, copy, sourceLayers, index, index);
+            return CompleteReplacement(pipeline, copy, index, sourceLayers);
         }
+
+        private static VisionPipelineStepEditResult CompleteReplacement(VisionPipeline original, VisionPipeline draft, int index, IEnumerable<string> sourceLayers)
+        {
+            VisionPipelineStep before = original.Steps[index];
+            VisionPipelineStep after = draft.Steps[index];
+            bool layerChanged = !string.Equals(before.OutputLayer, after.OutputLayer, StringComparison.Ordinal);
+            bool nameChanged = !string.Equals(before.Name, after.Name, StringComparison.Ordinal);
+            if (!layerChanged && !nameChanged) { return Complete(original, draft, sourceLayers, index, index); }
+            string[] inputs = sourceLayers?.ToArray();
+
+            string error = string.Empty;
+            if (layerChanged)
+            {
+                if (string.IsNullOrWhiteSpace(after.OutputLayer) || SameName(after.OutputLayer.Trim(), VisionRecipeRunner.DefaultInputLayer))
+                {
+                    error = OpenVisionLanguageService.T("Workbench.Validate.OutputInvalid");
+                }
+                else if (!SameName(before.OutputLayer, after.OutputLayer)
+                    && (draft.Steps.Where((step, position) => position != index && step?.Enabled == true)
+                        .Any(step => SameName(step.OutputLayer, after.OutputLayer))
+                        || (inputs?.Any(layer => SameName(layer, after.OutputLayer)) == true)))
+                {
+                    error = Format("Workbench.Rename.LayerConflictFormat", after.OutputLayer);
+                }
+            }
+
+            if (error.Length == 0 && nameChanged && (string.IsNullOrWhiteSpace(after.Name)
+                || (!SameName(before.Name, after.Name) && draft.Steps.Where((step, position) => position != index)
+                    .Any(step => SameName(step?.Name, after.Name)))))
+            {
+                error = OpenVisionLanguageService.T("Workbench.Rename.StepConflictFormat");
+            }
+
+            if (error.Length == 0) { error = RewriteReferences(original, draft, index, layerChanged, nameChanged); }
+            return error.Length == 0 ? Complete(original, draft, inputs, index, index)
+                : Complete(original, Copy(original), inputs, index, index, error);
+        }
+
+        private static string RewriteReferences(VisionPipeline original, VisionPipeline draft, int sourceIndex, bool layerChanged, bool nameChanged)
+        {
+            VisionPipelineStep before = original.Steps[sourceIndex];
+            VisionPipelineStep after = draft.Steps[sourceIndex];
+            string error = string.Empty;
+            for (int index = sourceIndex + 1; index < draft.Steps.Count; index++)
+            {
+                VisionPipelineStep follower = draft.Steps[index];
+                if (follower == null) { continue; }
+                string toolType = VisionPipelineNormalizer.NormalizeToolType(follower.ToolType);
+                if (layerChanged)
+                {
+                    follower.InputLayer = RewriteLayer(follower.InputLayer, nameof(follower.InputLayer));
+                    if (VisionPipelineArithmeticStep.IsArithmetic(follower))
+                    {
+                        RewriteParameter(follower, VisionPipelineArithmeticStep.ParameterInputLayerB, (value, key) => RewriteLayer(value, key));
+                    }
+                    if (toolType == "grayregionstatistics")
+                    {
+                        RewriteParameter(follower, VisionPipelineGrayMeasurement.MaskLayerParameter,
+                            (value, key) => RewriteToken(value, token => RewriteLayer(token, key, trim: true)));
+                    }
+                }
+
+                if (nameChanged)
+                {
+                    if (toolType is "geometrymeasure" or "geometricmeasurement" || VisionPipelineLineFixtureService.IsLineFixture(follower.ToolType))
+                    {
+                        RewriteStepParameter(VisionPipelineGeometryMeasureService.SourceStepAParameter);
+                        RewriteStepParameter(VisionPipelineGeometryMeasureService.SourceStepBParameter);
+                    }
+                    if (VisionPipelineMultiMatchMeanService.IsMultiMatchMean(follower.ToolType))
+                    {
+                        RewriteStepParameter(VisionPipelineMultiMatchMeanService.SourceStepParameter);
+                    }
+                    if (VisionPipelinePointFixtureService.IsPointFixture(follower.ToolType))
+                    {
+                        RewriteParameter(follower, VisionPipelinePointFixtureService.SourcePointsParameter,
+                            (value, key) => RewriteList(value, "(;)", token => RewriteFeature(token, key, pointFixture: true)));
+                    }
+                    if (VisionPipelineAffinePointBindingService.IsDetectedPointConsumer(follower))
+                    {
+                        RewriteParameter(follower, VisionPipelineAffinePointBindingService.SourcePoint1FeatureParameter, (value, key) => RewriteFeature(value, key, pointFixture: false));
+                        RewriteParameter(follower, VisionPipelineAffinePointBindingService.SourcePoint2FeatureParameter, (value, key) => RewriteFeature(value, key, pointFixture: false));
+                        RewriteParameter(follower, VisionPipelineAffinePointBindingService.SourcePoint3FeatureParameter, (value, key) => RewriteFeature(value, key, pointFixture: false));
+                    }
+                }
+
+                if (VisionPipelineOverlayMergeService.IsMergeTool(follower.ToolType) && error.Length == 0)
+                {
+                    error = RewriteOverlayFilters(original, draft, sourceIndex, index, layerChanged, nameChanged);
+                }
+                if (error.Length > 0) { return error; }
+
+                string RewriteLayer(string value, string key, bool trim = false)
+                {
+                    if (string.IsNullOrWhiteSpace(value) || SameName(value.Trim(), VisionRecipeRunner.DefaultInputLayer)) { return value; }
+                    if (SameName(value, before.OutputLayer) && LastLayerWriter(original, index, value) == sourceIndex)
+                    {
+                        if (trim && after.OutputLayer != after.OutputLayer.Trim())
+                        {
+                            error = Format("Workbench.Rename.ReferenceSeparatorFormat", follower.Name, key);
+                            return value;
+                        }
+                        if (LastLayerWriter(draft, index, after.OutputLayer) == sourceIndex) { return after.OutputLayer; }
+                        error = Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, key);
+                    }
+                    else if (SameName(value, after.OutputLayer) && LastLayerWriter(draft, index, value) == sourceIndex)
+                    {
+                        error = Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, key);
+                    }
+                    return value;
+                }
+
+                void RewriteStepParameter(string key) => RewriteParameter(follower, key,
+                    (value, parameter) => RewriteToken(value, token => RewriteStepName(token, parameter)));
+
+                string RewriteStepName(string token, string key)
+                {
+                    if (before.Enabled && SameName(token, before.Name))
+                    {
+                        if (after.Enabled && !string.IsNullOrWhiteSpace(after.Name) && after.Name == after.Name.Trim()
+                            && original.Steps.Take(index).Count(step => step?.Enabled == true && SameName(step.Name, token)) == 1)
+                        {
+                            return after.Name;
+                        }
+                        error = Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, key);
+                    }
+                    else if (after.Enabled && SameName(token, after.Name))
+                    {
+                        error = Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, key);
+                    }
+                    return token;
+                }
+
+                string RewriteFeature(string value, string key, bool pointFixture)
+                {
+                    int slash = value.LastIndexOf('/');
+                    if (slash <= 0 || string.IsNullOrWhiteSpace(value.Substring(slash + 1))
+                        || (pointFixture && value.IndexOf('/') != slash)) { return value; }
+                    string rewritten = RewriteToken(value.Substring(0, slash), token => RewriteStepName(token, key));
+                    if (pointFixture && !string.Equals(rewritten, value.Substring(0, slash), StringComparison.Ordinal)
+                        && after.Name.IndexOfAny(new[] { '/', ';' }) >= 0)
+                    {
+                        error = Format("Workbench.Rename.ReferenceSeparatorFormat", follower.Name, key);
+                    }
+                    return rewritten + value.Substring(slash);
+                }
+            }
+            return error;
+        }
+
+        private const string OverlaySeparatorPattern = "([;,|\r\n])";
+
+        private static string RewriteOverlayFilters(VisionPipeline original, VisionPipeline draft, int sourceIndex, int followerIndex, bool layerChanged, bool nameChanged)
+        {
+            VisionPipelineStep before = original.Steps[sourceIndex];
+            VisionPipelineStep after = draft.Steps[sourceIndex];
+            VisionPipelineStep follower = draft.Steps[followerIndex];
+            const string sourceLayers = "SourceLayers", sourceSteps = "SourceSteps";
+            HashSet<string> layers = ReadOverlayFilter(follower, sourceLayers);
+            HashSet<string> names = ReadOverlayFilter(follower, sourceSteps);
+            if (layers.Count == 0 && names.Count == 0) { return string.Empty; }
+
+            // OverlayMerge selects every matching earlier result. Its layer filter does not follow the last image writer.
+            int[] selected = Selected(original, layers, names);
+            if (selected.Contains(sourceIndex))
+            {
+                if (layerChanged && !SameName(before.OutputLayer?.Trim(), VisionRecipeRunner.DefaultInputLayer))
+                {
+                    string error = RewriteFilter(sourceLayers, layers, before.OutputLayer, after.OutputLayer, step => step.OutputLayer);
+                    if (error.Length > 0) { return error; }
+                }
+                if (nameChanged)
+                {
+                    string error = RewriteFilter(sourceSteps, names, before.Name, after.Name, step => step.Name);
+                    if (error.Length > 0) { return error; }
+                }
+            }
+
+            return selected.SequenceEqual(Selected(draft, ReadOverlayFilter(follower, sourceLayers), ReadOverlayFilter(follower, sourceSteps)))
+                ? string.Empty : Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, layerChanged ? sourceLayers : sourceSteps);
+
+            int[] Selected(VisionPipeline pipeline, HashSet<string> layerFilter, HashSet<string> nameFilter) => Enumerable.Range(0, followerIndex)
+                .Where(index => pipeline.Steps[index] is VisionPipelineStep step && step.Enabled
+                    && (layerFilter.Count == 0 || layerFilter.Contains(step.OutputLayer)) && (nameFilter.Count == 0 || nameFilter.Contains(step.Name)))
+                .ToArray();
+
+            string RewriteFilter(string key, HashSet<string> filter, string oldName, string newName, Func<VisionPipelineStep, string> name)
+            {
+                if (!filter.Contains(oldName)) { return string.Empty; }
+                if (string.IsNullOrWhiteSpace(newName) || newName != newName.Trim() || Regex.IsMatch(newName, OverlaySeparatorPattern))
+                {
+                    return Format("Workbench.Rename.ReferenceSeparatorFormat", follower.Name, key);
+                }
+                if (!SameName(oldName, newName) && selected.Any(index => index != sourceIndex && SameName(name(original.Steps[index]), oldName)))
+                {
+                    return Format("Workbench.Rename.ReferenceConflictFormat", follower.Name, key);
+                }
+                RewriteParameter(follower, key, (value, _) => RewriteList(value, OverlaySeparatorPattern,
+                    token => RewriteToken(token, text => SameName(text, oldName) ? newName : text)));
+                return string.Empty;
+            }
+        }
+
+        private static int LastLayerWriter(VisionPipeline pipeline, int beforeIndex, string layer)
+        {
+            for (int index = beforeIndex - 1; index >= 0; index--)
+            {
+                VisionPipelineStep step = pipeline.Steps[index];
+                if (step?.Enabled == true && SameName(step.OutputLayer, layer)) { return index; }
+            }
+            return -1;
+        }
+
+        private static HashSet<string> ReadOverlayFilter(VisionPipelineStep step, string key)
+        {
+            string parameter = FindParameterKey(step, key);
+            string value = parameter == null ? string.Empty : step.Parameters[parameter] ?? string.Empty;
+            return Regex.Split(value, OverlaySeparatorPattern).Where((_, index) => index % 2 == 0)
+                .Select(token => token.Trim()).Where(token => token.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static string FindParameterKey(VisionPipelineStep step, string key) => step.Parameters?.Keys.FirstOrDefault(item => SameName(item, key));
+
+        private static void RewriteParameter(VisionPipelineStep step, string key, Func<string, string, string> rewrite)
+        {
+            string parameter = FindParameterKey(step, key);
+            if (parameter != null && step.Parameters[parameter] is string value)
+            {
+                string updated = rewrite(value, key);
+                if (!string.Equals(value, updated, StringComparison.Ordinal)) { step.Parameters[parameter] = updated; }
+            }
+        }
+
+        private static string RewriteList(string value, string separatorPattern, Func<string, string> rewrite)
+        {
+            string[] tokens = Regex.Split(value, separatorPattern);
+            for (int index = 0; index < tokens.Length; index += 2) { tokens[index] = rewrite(tokens[index]); }
+            return string.Concat(tokens);
+        }
+
+        private static string RewriteToken(string value, Func<string, string> rewrite)
+        {
+            string token = value.Trim();
+            if (token.Length == 0) { return value; }
+            string replaced = rewrite(token);
+            if (string.Equals(token, replaced, StringComparison.Ordinal)) { return value; }
+            int start = value.Length - value.TrimStart().Length;
+            return value.Substring(0, start) + replaced + value.Substring(start + token.Length);
+        }
+
+        private static bool SameName(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+
+        private static string Format(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(key), args);
 
         public static VisionPipelineStep CopyStep(VisionPipelineStep step) => step == null ? null : CopyValue(step);
 
@@ -131,13 +388,13 @@ namespace OpenVisionLab
             return validation;
         }
 
-        private static VisionPipelineStepEditResult Complete(VisionPipeline original, VisionPipeline copy, IEnumerable<string> sourceLayers, int affectedIndex, int selectedIndex)
+        private static VisionPipelineStepEditResult Complete(VisionPipeline original, VisionPipeline copy, IEnumerable<string> sourceLayers, int affectedIndex, int selectedIndex, string error = "")
         {
             HashSet<string> originalOutputs = new HashSet<string>(original.Steps.Where(step => step != null)
                 .Select(step => step.OutputLayer).Where(output => !string.IsNullOrWhiteSpace(output)), StringComparer.OrdinalIgnoreCase);
             IEnumerable<string> inputs = (sourceLayers ?? new[] { VisionRecipeRunner.DefaultInputLayer })
                 .Where(layer => string.Equals(layer, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase) || !originalOutputs.Contains(layer));
-            return new VisionPipelineStepEditResult(copy, Validate(copy, inputs), affectedIndex, selectedIndex);
+            return new VisionPipelineStepEditResult(copy, Validate(copy, inputs), affectedIndex, selectedIndex, error);
         }
 
         // 복제본이 원본과 같은 출력 이름을 가지면 곧바로 "출력 이름 중복" 검증 오류가 되어 파이프라인 실행이 막힙니다.

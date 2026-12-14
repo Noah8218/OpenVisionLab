@@ -11,7 +11,7 @@ namespace OpenVisionLab
                 nameof(HeaderText),
                 typeof(string),
                 typeof(VisionToolVerificationGuideView),
-                new PropertyMetadata("검증 흐름"));
+                new PropertyMetadata(OpenVisionLanguageService.T("VisionTool.VisionToolVerificationGuideView.Text01")));
 
         public static readonly DependencyProperty StateTextProperty =
             DependencyProperty.Register(

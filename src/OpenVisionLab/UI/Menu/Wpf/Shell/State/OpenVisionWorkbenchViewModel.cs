@@ -301,7 +301,7 @@ namespace OpenVisionLab
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionResultKind], mainActionElapsed)
             : mainActionKey == "Workbench.Action.RunCompletedFormat"
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionKind], mainActionElapsed)
-            : mainActionKey is "Workbench.Tool.PresetAppliedFormat" or "Workbench.Action.ToolTestOpenedFormat" or "Workbench.Action.ToolTestOpenedRunOnlyFormat" ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this[mainActionArgumentKey])
+            : mainActionKey is "Workbench.Tool.PresetAppliedFormat" or "Workbench.Action.ToolTestOpenedFormat" or "Workbench.Action.ToolTestOpenedRunOnlyFormat" or "Workbench.Action.AddDraftFormat" ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this[mainActionArgumentKey])
             : mainActionKey is "Workbench.Action.PrefixRunStartedFormat" or "Workbench.Action.StepRunStartedFormat" or "Workbench.Action.ToolRunStartedFormat" or "Workbench.Action.InputChangedFormat" or "Workbench.Action.OutputChangedFormat" or "Workbench.Action.ImagesOpeningFormat"
                 ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], string.IsNullOrEmpty(mainActionArgumentKey) ? mainActionArgument : this[mainActionArgumentKey])
             : mainActionKey is "Workbench.Action.StepRunCompletedFormat" or "Workbench.Action.ToolRunCompletedFormat"
@@ -695,7 +695,8 @@ namespace OpenVisionLab
             else if (key == Key.F6 && modifiers == ModifierKeys.None && Images != null) { reason = Images.RunBatchCommand.CanExecute("all") ? null : Images.BatchDisabledToolTip; }
             else if (key == Key.F8 && modifiers == ModifierKeys.None && Tool?.IsOpen == true && !Tool.RunCommand.CanExecute(null))
             {
-                reason = this["Workbench.Tool.RunTool"] + " (F8) — " + (Tool.HasAcceptanceError ? Tool.AcceptanceError
+                reason = Tool.RequiresAddBeforeRun ? this["Workbench.Pane.AddBeforeRun"]
+                    : this["Workbench.Tool.RunTool"] + " (F8) — " + (Tool.HasAcceptanceError ? Tool.AcceptanceError
                     : this[Pipeline.IsRunning ? "Workbench.Status.Running" : Pipeline.HasPersistenceFailure ? "Workbench.Save.Failed" : "Workbench.Command.ContextUnavailable"]);
             }
             if (string.IsNullOrEmpty(reason)) { return false; }

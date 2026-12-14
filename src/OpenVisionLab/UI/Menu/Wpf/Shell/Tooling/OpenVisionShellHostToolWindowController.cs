@@ -85,12 +85,24 @@ namespace OpenVisionLab
         {
             if (workbenchEditor?.CanChangeSelection != true) { return; }
             string toolName = workbenchEditor?.GetStepToolType(index);
-            OpenVisionShellNavItem item = resolveWorkbenchTool?.Invoke(toolName);
+            bool isCaliper = VisionPipelineCaliperPropertyAdapter.Supports(toolName);
+            OpenVisionShellNavItem item = isCaliper ? null : resolveWorkbenchTool?.Invoke(toolName);
+            if (isCaliper || UsesMappedEditor(item) || (item == null && OpenVisionImportedStepEditor.SupportsMappedStep(toolName)))
+            {
+                OpenVisionImportedStepEditor imported = documentController.ActivateImportedStep(workbenchEditor, ResolveRecipeContext(), index, workbenchTheme);
+                ShowWpfToolWindow(imported.View, workbenchEditor.Title, 440, 680, null, preferDocked: true);
+                return;
+            }
+
+            if (item == null && documentController.ImportedStepEditor != null) { documentController.DeactivateForToolSwitch(); }
             if (item == null) { return; }
             workbenchStepIndex = index;
             try { ShowSelectedTool(item); }
             finally { workbenchStepIndex = -1; }
         }
+
+        private static bool UsesMappedEditor(OpenVisionShellNavItem item) =>
+            item?.Menu is VISION_MENU.HsvRange or VISION_MENU.GrayRegionStatistics or VISION_MENU.LabColorRange or VISION_MENU.LocalSpotRange;
 
         public bool HasPreparedPipelineReview =>
             documentController.HasPipelineReviewFor(ResolveRecipeContext());
@@ -100,6 +112,17 @@ namespace OpenVisionLab
             if (item == null)
             {
                 return false;
+            }
+
+            if (UsesMappedEditor(item))
+            {
+                if (workbenchEditor?.CanChangeSelection != true) { return false; }
+                toolWindowLifecycleController.PrepareForToolSelection(item.Menu);
+                OpenVisionImportedStepEditor draft = documentController.ActivateImportedStep(
+                    workbenchEditor, ResolveRecipeContext(), -1, workbenchTheme, item.CommandId);
+                ShowWpfToolWindow(draft.View, workbenchEditor.Title, 440, 680, null, preferDocked: true);
+                CompleteToolSelection(item.Title, hasDisplayablePreviewResult: false, refreshLayerRows: false);
+                return true;
             }
 
             Stopwatch totalStopwatch = Stopwatch.StartNew();
@@ -253,7 +276,7 @@ namespace OpenVisionLab
             toolWindowLifecycleController.PrepareForToolSelection(VISION_MENU.Pipeline);
             string title = OpenVisionLanguageService.T("PipelineReview.Title")
                 + " · "
-                + OpenVisionRecipeText.Local("과거 기록", "Stored result");
+                + OpenVisionLanguageService.T("Shell.StoredToolResult.TitleSuffix");
             if (!ShowDockedDocumentWorkspace(document.View, title, 1180, 760, null))
             {
                 documentController.ReturnFromHistoricalPipelineReview();

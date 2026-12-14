@@ -5,132 +5,132 @@ namespace OpenVisionLab
 {
     internal static class VisionToolVerificationText
     {
-        public static string PreviewOk => T("VisionTool.Status.PreviewOk", "Preview OK");
+        public static string PreviewOk => OpenVisionLanguageService.T("VisionTool.Status.PreviewOk");
 
-        public static string PreviewNg => T("VisionTool.Status.PreviewNg", "Preview NG");
+        public static string PreviewNg => OpenVisionLanguageService.T("VisionTool.Status.PreviewNg");
 
         public static string InspectionJudgmentNotEvaluated =>
-            T("VisionTool.Status.InspectionJudgmentNotEvaluated", "Inspection judgment not evaluated");
+            OpenVisionLanguageService.T("VisionTool.Status.InspectionJudgmentNotEvaluated");
 
         public static string InspectionJudgmentNg =>
-            T("VisionTool.Status.InspectionJudgmentNg", "Inspection judgment NG");
+            OpenVisionLanguageService.T("VisionTool.Status.InspectionJudgmentNg");
 
         public static string InspectionNoDetection =>
-            T("VisionTool.Status.InspectionNoDetection", "No detection");
+            OpenVisionLanguageService.T("VisionTool.Status.InspectionNoDetection");
 
-        public static string PreviewNotRun => T("VisionTool.Verification.PreviewNotRun", "Preview not run");
+        public static string PreviewNotRun => OpenVisionLanguageService.T("VisionTool.Verification.PreviewNotRun");
 
-        public static string RunPreview => T("VisionTool.Verification.RunPreview", "Run Preview");
+        public static string RunPreview => OpenVisionLanguageService.T("VisionTool.Verification.RunPreview");
 
-        public static string AddToPipeline => T("VisionTool.Verification.AddToPipeline", "Add to Pipeline");
+        public static string AddToPipeline => OpenVisionLanguageService.T("VisionTool.Verification.AddToPipeline");
 
         public static string CheckResultThenAddPipeline =>
-            T("VisionTool.Verification.CheckResultThenAddPipeline", "Check the result, then add to pipeline");
+            OpenVisionLanguageService.T("VisionTool.Verification.CheckResultThenAddPipeline");
 
         public static string AdjustAreaThreshold =>
-            T("VisionTool.Verification.AdjustAreaThreshold", "Adjust threshold, area, or ROI");
+            OpenVisionLanguageService.T("VisionTool.Verification.AdjustAreaThreshold");
 
         public static string AdjustRoiContrastScan =>
-            T("VisionTool.Verification.AdjustRoiContrastScan", "Adjust ROI, contrast, or scan settings");
+            OpenVisionLanguageService.T("VisionTool.Verification.AdjustRoiContrastScan");
 
-        public static string ResultNotRun => T("VisionTool.Review.ResultNotRun", "Result not run");
+        public static string ResultNotRun => OpenVisionLanguageService.T("VisionTool.Review.ResultNotRun");
 
-        public static string DecisionLabel => T("VisionTool.Review.Label.Decision", "Decision");
+        public static string DecisionLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Decision");
 
-        public static string CriteriaLabel => T("VisionTool.Review.Label.Criteria", "Criteria");
+        public static string CriteriaLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Criteria");
 
-        public static string CountLabel => T("VisionTool.Review.Label.Count", "Count");
+        public static string CountLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Count");
 
-        public static string StateLabel => T("VisionTool.Review.Label.State", "State");
+        public static string StateLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.State");
 
-        public static string MaxAreaLabel => T("VisionTool.Review.Label.MaxArea", "Max area");
+        public static string MaxAreaLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.MaxArea");
 
-        public static string CenterLabel => T("VisionTool.Review.Label.Center", "Center");
+        public static string CenterLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Center");
 
-        public static string BoxLabel => T("VisionTool.Review.Label.Box", "Box");
+        public static string BoxLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Box");
 
-        public static string ScoreLabel => T("VisionTool.Review.Label.Score", "Score");
+        public static string ScoreLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Score");
 
-        public static string AngleLabel => T("VisionTool.Review.Label.Angle", "Angle");
+        public static string AngleLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Angle");
 
-        public static string ScaleLabel => T("VisionTool.Review.Label.Scale", "Scale");
+        public static string ScaleLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Scale");
 
-        public static string TactLabel => T("VisionTool.Review.Label.Tact", "Tact");
+        public static string TactLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Tact");
 
-        public static string DistanceLabel => T("VisionTool.Review.Label.Distance", "Distance");
+        public static string DistanceLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Distance");
 
-        public static string LengthLabel => T("VisionTool.Review.Label.Length", "Length");
+        public static string LengthLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Length");
 
-        public static string LinesLabel => T("VisionTool.Review.Label.Lines", "Lines");
+        public static string LinesLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Lines");
 
-        public static string EdgeLabel => T("VisionTool.Review.Label.Edge", "Edge");
+        public static string EdgeLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Edge");
 
-        public static string PointLabel => T("VisionTool.Review.Label.Point", "Point");
+        public static string PointLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Point");
 
-        public static string CrossLabel => T("VisionTool.Review.Label.Cross", "Cross");
+        public static string CrossLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Cross");
 
-        public static string MmLabel => T("VisionTool.Review.Label.Mm", "mm");
+        public static string MmLabel => OpenVisionLanguageService.T("VisionTool.Review.Label.Mm");
 
-        public static string NoResult => T("VisionTool.Review.NoResult", "no result");
+        public static string NoResult => OpenVisionLanguageService.T("VisionTool.Review.NoResult");
 
-        public static string NoMatch => T("VisionTool.Review.NoMatch", "no match");
+        public static string NoMatch => OpenVisionLanguageService.T("VisionTool.Review.NoMatch");
 
-        public static string NoEdge => T("VisionTool.Review.NoEdge", "no edge");
+        public static string NoEdge => OpenVisionLanguageService.T("VisionTool.Review.NoEdge");
 
-        public static string NeedPair => T("VisionTool.Review.NeedPair", "need pair");
+        public static string NeedPair => OpenVisionLanguageService.T("VisionTool.Review.NeedPair");
 
-        public static string CrossYes => T("VisionTool.Review.CrossYes", "Yes");
+        public static string CrossYes => OpenVisionLanguageService.T("VisionTool.Review.CrossYes");
 
-        public static string CrossNo => T("VisionTool.Review.CrossNo", "No");
+        public static string CrossNo => OpenVisionLanguageService.T("VisionTool.Review.CrossNo");
 
-        public static string FullImage => T("VisionTool.Review.FullImage", "Full image");
+        public static string FullImage => OpenVisionLanguageService.T("VisionTool.Review.FullImage");
 
         public static string FullImageRoiFallback =>
-            T("VisionTool.Review.FullImageRoiFallback", "Full image (ROI not set)");
+            OpenVisionLanguageService.T("VisionTool.Review.FullImageRoiFallback");
 
-        public static string OriginalImage => T("VisionTool.Review.OriginalImage", "Original");
+        public static string OriginalImage => OpenVisionLanguageService.T("VisionTool.Review.OriginalImage");
 
-        public static string RoiOn => T("VisionTool.Review.RoiOn", "ROI on");
+        public static string RoiOn => OpenVisionLanguageService.T("VisionTool.Review.RoiOn");
 
-        public static string MultiRoi => T("VisionTool.Review.MultiRoi", "Multi ROI");
+        public static string MultiRoi => OpenVisionLanguageService.T("VisionTool.Review.MultiRoi");
 
-        public static string ThresholdOff => T("VisionTool.Review.ThresholdOff", "T off");
+        public static string ThresholdOff => OpenVisionLanguageService.T("VisionTool.Review.ThresholdOff");
 
-        public static string MaskOn => T("VisionTool.Review.MaskOn", "Mask on");
+        public static string MaskOn => OpenVisionLanguageService.T("VisionTool.Review.MaskOn");
 
-        public static string MaskOff => T("VisionTool.Review.MaskOff", "Mask off");
+        public static string MaskOff => OpenVisionLanguageService.T("VisionTool.Review.MaskOff");
 
-        public static string AngleOn => T("VisionTool.Review.AngleOn", "Angle on");
+        public static string AngleOn => OpenVisionLanguageService.T("VisionTool.Review.AngleOn");
 
-        public static string AngleOff => T("VisionTool.Review.AngleOff", "Angle off");
+        public static string AngleOff => OpenVisionLanguageService.T("VisionTool.Review.AngleOff");
 
-        public static string ScaleOn => T("VisionTool.Review.ScaleOn", "Scale on");
+        public static string ScaleOn => OpenVisionLanguageService.T("VisionTool.Review.ScaleOn");
 
-        public static string ScaleOff => T("VisionTool.Review.ScaleOff", "Scale off");
+        public static string ScaleOff => OpenVisionLanguageService.T("VisionTool.Review.ScaleOff");
 
-        public static string PyramidOn => T("VisionTool.Review.PyramidOn", "Pyramid on");
+        public static string PyramidOn => OpenVisionLanguageService.T("VisionTool.Review.PyramidOn");
 
-        public static string LinePurposeLabel => T("VisionTool.Line.PurposeLabel", "Purpose");
+        public static string LinePurposeLabel => OpenVisionLanguageService.T("VisionTool.Line.PurposeLabel");
 
-        public static string LineSettingLabel => T("VisionTool.Line.SettingLabel", "Setting");
+        public static string LineSettingLabel => OpenVisionLanguageService.T("VisionTool.Line.SettingLabel");
 
-        public static string LinePurposeEdge => T("VisionTool.Line.Purpose.Edge", "Edge");
+        public static string LinePurposeEdge => OpenVisionLanguageService.T("VisionTool.Line.Purpose.Edge");
 
-        public static string LinePurposeMeasure => T("VisionTool.Line.Purpose.Measure", "Measure");
+        public static string LinePurposeMeasure => OpenVisionLanguageService.T("VisionTool.Line.Purpose.Measure");
 
-        public static string LinePurposeIntersection => T("VisionTool.Line.Purpose.Intersection", "Intersection");
+        public static string LinePurposeIntersection => OpenVisionLanguageService.T("VisionTool.Line.Purpose.Intersection");
 
-        public static string LineA => T("VisionTool.Line.LineA", "Line A");
+        public static string LineA => OpenVisionLanguageService.T("VisionTool.Line.LineA");
 
-        public static string LineB => T("VisionTool.Line.LineB", "Line B");
+        public static string LineB => OpenVisionLanguageService.T("VisionTool.Line.LineB");
 
-        public static string EditSelectedLineRoiTooltip => T("VisionTool.Line.EditSelectedRoiToolTip", "Edit selected line ROI");
+        public static string EditSelectedLineRoiTooltip => OpenVisionLanguageService.T("VisionTool.Line.EditSelectedRoiToolTip");
 
         public static string FormatTeachingState(string toolName)
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.TeachingStateFormat", "{0} teaching"),
+                OpenVisionLanguageService.T("VisionTool.Verification.TeachingStateFormat"),
                 SafeText(toolName, "Tool"));
         }
 
@@ -138,7 +138,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.ResultStateFormat", "{0} result / {1}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.ResultStateFormat"),
                 SafeText(toolName, "Tool"),
                 SafeText(decision, "-"));
         }
@@ -147,7 +147,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.HeaderFormat", "{0} verification"),
+                OpenVisionLanguageService.T("VisionTool.Verification.HeaderFormat"),
                 SafeText(toolName, "Tool"));
         }
 
@@ -155,7 +155,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.NextActionFormat", "Next: {0}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.NextActionFormat"),
                 SafeText(nextAction, "-"));
         }
 
@@ -167,7 +167,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.CompactGuideFormat", "{0} / {1} / {2} / {3}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.CompactGuideFormat"),
                 SafeText(header, "-"),
                 SafeText(state, "-"),
                 SafeText(criteria, "-"),
@@ -182,7 +182,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.ResultGuidanceFormat", "{0} / Criteria: {1} / {2} / Next: {3}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.ResultGuidanceFormat"),
                 SafeText(decision, "-"),
                 SafeText(criteria, "-"),
                 SafeText(reason, "-"),
@@ -193,7 +193,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.AreaSuccessReasonFormat", "Count {0}, max area {1:0.#}."),
+                OpenVisionLanguageService.T("VisionTool.Verification.AreaSuccessReasonFormat"),
                 count,
                 maxArea);
         }
@@ -202,7 +202,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.AreaCriteriaFormat", "Area {0}-{1} / {2} / {3} / {4}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.AreaCriteriaFormat"),
                 minArea,
                 maxArea,
                 SafeText(thresholdText, "-"),
@@ -214,7 +214,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.ThresholdFormat", "T {0:0.#}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.ThresholdFormat"),
                 threshold);
         }
 
@@ -222,7 +222,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.AdaptiveThresholdFormat", "Adaptive {0:0.#}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.AdaptiveThresholdFormat"),
                 threshold);
         }
 
@@ -230,7 +230,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.TemplateStatus.ReadyFormat", "Template ready / {0}"),
+                OpenVisionLanguageService.T("VisionTool.TemplateStatus.ReadyFormat"),
                 SafeText(detail, "-"));
         }
 
@@ -238,15 +238,15 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.TemplateStatus.MissingFormat", "Template file missing / {0}"),
+                OpenVisionLanguageService.T("VisionTool.TemplateStatus.MissingFormat"),
                 SafeText(path, "-"));
         }
 
         public static string TemplateNotSelectedStatus =>
-            T("VisionTool.TemplateStatus.NotSelected", "Template not selected");
+            OpenVisionLanguageService.T("VisionTool.TemplateStatus.NotSelected");
 
         public static string AreaFailureReason =>
-            T("VisionTool.Verification.AreaFailureReason", "No result passed the current area/threshold criteria.");
+            OpenVisionLanguageService.T("VisionTool.Verification.AreaFailureReason");
 
         public static string FormatAreaSummary(
             string title,
@@ -259,7 +259,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.AreaSummaryFormat", "{0} / Count {1} / Max area {2:0.#} / Center {3:0.#},{4:0.#} / Box {5:0.#}x{6:0.#}"),
+                OpenVisionLanguageService.T("VisionTool.Review.AreaSummaryFormat"),
                 SafeText(title, "Area result"),
                 count,
                 maxArea,
@@ -273,7 +273,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.AreaEmptySummaryFormat", "{0} / Count 0 / {1}"),
+                OpenVisionLanguageService.T("VisionTool.Review.AreaEmptySummaryFormat"),
                 SafeText(title, "Area result"),
                 SafeText(emptyState, NoResult));
         }
@@ -282,43 +282,43 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.LineEdgeReasonFormat", "Lines {0}, edge {1}."),
+                OpenVisionLanguageService.T("VisionTool.Verification.LineEdgeReasonFormat"),
                 lineCount,
                 edgePointCount);
         }
 
         public static string LineEdgeFailureReason =>
-            T("VisionTool.Verification.LineEdgeFailureReason", "No line edge passed the current criteria.");
+            OpenVisionLanguageService.T("VisionTool.Verification.LineEdgeFailureReason");
 
         public static string CreateLineDistanceReason(double distancePx, double count)
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.LineDistanceReasonFormat", "Distance {0:0.#} px, count {1:0}."),
+                OpenVisionLanguageService.T("VisionTool.Verification.LineDistanceReasonFormat"),
                 distancePx,
                 count);
         }
 
         public static string LineDistanceFailureReason =>
-            T("VisionTool.Verification.LineDistanceFailureReason", "Distance not found.");
+            OpenVisionLanguageService.T("VisionTool.Verification.LineDistanceFailureReason");
 
         public static string LineIntersectionSuccessReason =>
-            T("VisionTool.Verification.LineIntersectionSuccessReason", "Intersection cross found.");
+            OpenVisionLanguageService.T("VisionTool.Verification.LineIntersectionSuccessReason");
 
         public static string LineIntersectionFailureReason =>
-            T("VisionTool.Verification.LineIntersectionFailureReason", "Intersection cross not found.");
+            OpenVisionLanguageService.T("VisionTool.Verification.LineIntersectionFailureReason");
 
         public static string PreviewNotRunCurrentParameters =>
-            T("VisionTool.Verification.PreviewNotRunCurrentParameters", "Preview not run / Run Preview to verify current parameters.");
+            OpenVisionLanguageService.T("VisionTool.Verification.PreviewNotRunCurrentParameters");
 
         public static string PreviewNotRunCurrentRoute =>
-            T("VisionTool.Verification.PreviewNotRunCurrentRoute", "Preview not run / Run Preview to verify the current input and output layer.");
+            OpenVisionLanguageService.T("VisionTool.Verification.PreviewNotRunCurrentRoute");
 
         public static string FormatMatchCountCriteria(int count)
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.MatchCountCriteriaFormat", "Match {0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.MatchCountCriteriaFormat"),
                 count);
         }
 
@@ -326,7 +326,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.CannyCriteriaFormat", "Canny {0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.CannyCriteriaFormat"),
                 SafeText(rangeText, "-"));
         }
 
@@ -334,7 +334,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.SearchCriteriaFormat", "Search {0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.SearchCriteriaFormat"),
                 SafeText(searchText, "-"));
         }
 
@@ -342,7 +342,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.PointsCriteriaFormat", "Points {0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.PointsCriteriaFormat"),
                 points);
         }
 
@@ -350,7 +350,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.FeatureRatioCriteriaFormat", "Ratio <= {0:0.###}"),
+                OpenVisionLanguageService.T("VisionTool.Review.FeatureRatioCriteriaFormat"),
                 ratio);
         }
 
@@ -358,7 +358,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.RansacCriteriaFormat", "RANSAC {0:0.#}"),
+                OpenVisionLanguageService.T("VisionTool.Review.RansacCriteriaFormat"),
                 threshold);
         }
 
@@ -376,7 +376,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.MatchingSummaryFormat", "{0} / Count {1} / Score {2:0.000} / Center {3:0.#},{4:0.#} / Box {5:0.#}x{6:0.#} / Angle {7:0.###}{8}{9}"),
+                OpenVisionLanguageService.T("VisionTool.Review.MatchingSummaryFormat"),
                 SafeText(title, "Match"),
                 count,
                 score,
@@ -393,7 +393,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.MatchingEmptySummaryFormat", "{0} / Count 0 / no match"),
+                OpenVisionLanguageService.T("VisionTool.Review.MatchingEmptySummaryFormat"),
                 SafeText(title, "Match"));
         }
 
@@ -401,7 +401,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Verification.LineCriteriaFormat", "{0} {1} / C{2:0.#} / S{3:0.#} / {4}"),
+                OpenVisionLanguageService.T("VisionTool.Verification.LineCriteriaFormat"),
                 SafeText(purpose, "Line"),
                 SafeText(lineName, "Line"),
                 contrast,
@@ -428,25 +428,25 @@ namespace OpenVisionLab
         {
             if (string.Equals(purposeName, "Measure", StringComparison.OrdinalIgnoreCase))
             {
-                return T("VisionTool.Line.Purpose.MeasureHint", "Line A scan lines to Line B edge intersections");
+                return OpenVisionLanguageService.T("VisionTool.Line.Purpose.MeasureHint");
             }
 
             if (string.Equals(purposeName, "Intersection", StringComparison.OrdinalIgnoreCase))
             {
-                return T("VisionTool.Line.Purpose.IntersectionHint", "Intersection point from Line A and Line B fit-line crossing");
+                return OpenVisionLanguageService.T("VisionTool.Line.Purpose.IntersectionHint");
             }
 
-            return T("VisionTool.Line.Purpose.EdgeHint", "Edge points and fitted line stability for the selected line");
+            return OpenVisionLanguageService.T("VisionTool.Line.Purpose.EdgeHint");
         }
 
         public static string FormatLineEdgeEmptySummary()
         {
-            return T("VisionTool.Review.LineEdgeEmptySummary", "Edge / Count 0 / no edge");
+            return OpenVisionLanguageService.T("VisionTool.Review.LineEdgeEmptySummary");
         }
 
         public static string FormatLineDistanceEmptySummary()
         {
-            return T("VisionTool.Review.LineDistanceEmptySummary", "Measure / Distance none / Count 0");
+            return OpenVisionLanguageService.T("VisionTool.Review.LineDistanceEmptySummary");
         }
 
         public static string FormatLineDistanceSummary(double distancePx, double? distanceMm, double count)
@@ -455,7 +455,7 @@ namespace OpenVisionLab
             {
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    T("VisionTool.Review.LineDistanceSummaryWithMmFormat", "Measure / Distance {0:0.#} px / {1:0.###} mm / Count {2:0}"),
+                    OpenVisionLanguageService.T("VisionTool.Review.LineDistanceSummaryWithMmFormat"),
                     distancePx,
                     distanceMm.Value,
                     count);
@@ -463,7 +463,7 @@ namespace OpenVisionLab
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineDistanceSummaryFormat", "Measure / Distance {0:0.#} px / Count {1:0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineDistanceSummaryFormat"),
                 distancePx,
                 count);
         }
@@ -472,7 +472,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineIntersectionSummaryFormat", "Intersection / Point {0:0},{1:0} / Cross {2} / Edge {3:0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineIntersectionSummaryFormat"),
                 x,
                 y,
                 crosses ? CrossYes : CrossNo,
@@ -483,7 +483,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineIntersectionNoCrossSummaryFormat", "Intersection / Cross No / Edge {0:0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineIntersectionNoCrossSummaryFormat"),
                 edgeCount);
         }
 
@@ -491,7 +491,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineMeasureSummaryFormat", "Measure / Length {0:0.#} px / {1:0.###} mm / Angle {2:0.#} deg"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineMeasureSummaryFormat"),
                 length,
                 lengthMm,
                 angle);
@@ -501,7 +501,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineEdgeSummaryFormat", "Edge / Count {0} / Edge {1} / Length {2:0.#}"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineEdgeSummaryFormat"),
                 lineCount,
                 edgePointCount,
                 length);
@@ -511,7 +511,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.LineNeedPairSummaryFormat", "Intersection / Need pair / Edge {0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.LineNeedPairSummaryFormat"),
                 edgePointCount);
         }
 

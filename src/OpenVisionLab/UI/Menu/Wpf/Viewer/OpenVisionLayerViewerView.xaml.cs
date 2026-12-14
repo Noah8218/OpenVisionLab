@@ -121,6 +121,7 @@ namespace OpenVisionLab
         {
             mainDisplayOverlays.Children.Clear();
             if (disposed || !HasImage) { return; }
+            List<Rect> acceptedLabels = new List<Rect>();
             foreach (OpenVisionMainPaneOverlay overlay in displayOverlays)
             {
                 VisionToolOverlay shape = overlay.Shape;
@@ -157,11 +158,25 @@ namespace OpenVisionLab
                 }
                 if (!string.IsNullOrWhiteSpace(shape.Label))
                 {
-                    TextBlock label = new() { Text = shape.Label, FontSize = 11D, FontWeight = FontWeights.SemiBold };
+                    string displayLabel = overlay.IsAcceptedObject ? OpenVisionLanguageService.T("Workbench.Pane.Overlay.AcceptedObject") : shape.Label;
+                    TextBlock label = new() { Text = displayLabel, FontSize = 11D, FontWeight = FontWeights.SemiBold };
                     label.SetResourceReference(TextBlock.ForegroundProperty, brush);
                     Border caption = new() { Child = label, Padding = new Thickness(3D, 1D, 3D, 1D), CornerRadius = new CornerRadius(2D) };
                     caption.SetResourceReference(Border.BackgroundProperty, "OpenVision.Workbench.CanvasBrush");
-                    Canvas.SetLeft(caption, anchor.X + 3D); Canvas.SetTop(caption, Math.Max(0D, anchor.Y - 19D)); mainDisplayOverlays.Children.Add(caption);
+                    double x = anchor.X + 3D;
+                    double y = Math.Max(0D, anchor.Y - 19D);
+                    if (overlay.IsAcceptedObject)
+                    {
+                        caption.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+                        x = Math.Clamp(x, 0D, Math.Max(0D, mainDisplayOverlays.ActualWidth - caption.DesiredSize.Width));
+                        Rect bounds = new Rect(new System.Windows.Point(x, y), caption.DesiredSize);
+                        if (acceptedLabels.Exists(previous => previous.IntersectsWith(bounds))) { continue; }
+                        acceptedLabels.Add(bounds);
+                    }
+
+                    Canvas.SetLeft(caption, x);
+                    Canvas.SetTop(caption, y);
+                    mainDisplayOverlays.Children.Add(caption);
                 }
             }
         }
@@ -363,6 +378,7 @@ namespace OpenVisionLab
         private void OnLanguageChanged(object sender, System.EventArgs e)
         {
             ApplyEmptyText();
+            RenderDisplayOverlays();
         }
 
         public void Dispose()

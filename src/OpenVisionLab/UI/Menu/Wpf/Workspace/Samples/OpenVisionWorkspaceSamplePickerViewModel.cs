@@ -92,9 +92,9 @@ namespace OpenVisionLab
             : ImageSelectionRole == "one" || string.IsNullOrWhiteSpace(SelectedSample.PairGroup) ? new[] { SelectedSample }
             : samples.Where(item => item.CatalogSourceKind == SelectedSample.CatalogSourceKind && string.Equals(item.PairGroup, SelectedSample.PairGroup, StringComparison.OrdinalIgnoreCase)).GroupBy(item => item.ImageFullPath, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToArray();
         public bool UseCatalogLabels => ImageSelectionRole == "set";
-        public string ImageSetText => LocalText("묶음 이미지", "Image set");
-        public string ImageOneText => LocalText("선택한 기준 이미지 1장", "Selected reference image");
-        public string ImageUnlabeledText => LocalText("양불 없는 묶음", "Unlabeled image set");
+        public string ImageSetText => OpenVisionLanguageService.T("Workspace.SamplePicker.ImageSet");
+        public string ImageOneText => OpenVisionLanguageService.T("Workspace.SamplePicker.ImageOne");
+        public string ImageUnlabeledText => OpenVisionLanguageService.T("Workspace.SamplePicker.ImageUnlabeled");
         public string ImageSelectionNotice => OpenVisionLanguageService.T("Workbench.Samples.SelectionNotice");
         public string ImageRoleSummary => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(UseCatalogLabels ? "Workbench.Samples.RoleWithLabelsFormat" : "Workbench.Samples.RoleWithoutLabelsFormat"), SelectedImageSamples.Count);
 
@@ -114,57 +114,55 @@ namespace OpenVisionLab
 
         public IReadOnlyList<OpenVisionWorkspaceSampleLearnPathOption> LearnPathOptions => learnPathOptions;
 
-        public string DialogTitleText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Title") : LocalText("샘플 카탈로그", "Sample Catalog");
+        public string DialogTitleText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Title") : OpenVisionLanguageService.T("Workspace.SamplePicker.CatalogTitle");
 
-        public string HeaderText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Title") : LocalText("검증 샘플 선택", "Select Verification Sample");
+        public string HeaderText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Title") : OpenVisionLanguageService.T("Workspace.SamplePicker.Header");
 
-        public string IntroText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Intro") : LocalText(
-            "목적, 도구 흐름, 기대 결과를 확인한 뒤 Main 이미지와 Sample_ 파이프라인만 준비합니다. Preview와 Run은 사용자가 직접 실행합니다.",
-            "Review the goal, tool flow, and expected result. This only prepares the Main image and Sample_ pipeline; Preview and Run remain manual.");
+        public string IntroText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.Intro") : OpenVisionLanguageService.T("Workspace.SamplePicker.Introduction");
 
-        public string SearchLabelText => T("Localization.Search", "Search");
+        public string SearchLabelText => OpenVisionLanguageService.T("Localization.Search");
 
-        public string CatalogSourceLabelText => T("PipelineSamples.CatalogSource", "Catalog Source");
+        public string CatalogSourceLabelText => OpenVisionLanguageService.T("PipelineSamples.CatalogSource");
 
         public string ActiveRouteSummaryText => string.Format(
             CultureInfo.CurrentCulture,
-            "Active route: {0} / {1} / {2}",
+            OpenVisionLanguageService.T("Workspace.SamplePicker.ActiveRouteFormat"),
             SelectedCatalogSourceOption?.DisplayName ?? "-",
             SelectedSampleFocusOption?.DisplayName ?? "-",
             SelectedLearnPathOption?.DisplayName ?? "-");
 
         public string ActiveCatalogSourceText => SelectedCatalogSourceOption == null
-            ? T("PipelineSamples.CatalogSourceEmpty", "No catalog source.")
+            ? OpenVisionLanguageService.T("PipelineSamples.CatalogSourceEmpty")
             : SelectedCatalogSourceOption.Description;
 
-        public string SampleFocusLabelText => LocalText("제품/툴 빠른 선택", "Product / Tool Focus");
+        public string SampleFocusLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.FocusLabel");
 
         public string ActiveSampleFocusText => SelectedSampleFocusOption == null
-            ? LocalText("현재 카탈로그의 모든 샘플을 표시합니다.", "Showing every sample in the selected catalog.")
+            ? OpenVisionLanguageService.T("Workspace.SamplePicker.AllFocusDescription")
             : SelectedSampleFocusOption.Description;
 
-        public string LearnPathLabelText => LocalText("Learn 경로", "Learning Path");
+        public string LearnPathLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.LearnPathLabel");
 
         public string ActiveLearnPathText => SelectedLearnPathOption == null
-            ? LocalText("모든 검증 샘플을 표시합니다.", "Showing all verification samples.")
+            ? OpenVisionLanguageService.T("Workspace.SamplePicker.AllPathDescription")
             : string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText("선택: {0} / {1} - {2}", "Selected: {0} / {1} - {2}"),
+                OpenVisionLanguageService.T("Workspace.SamplePicker.SelectedPathFormat"),
                 SelectedLearnPathOption.DisplayName,
                 SelectedLearnPathOption.SampleCountText,
                 SelectedLearnPathOption.Description);
 
-        public string SearchHintText => LocalText("샘플명, 목적, 도구, 검증 기준 검색", "Search sample, goal, tool, or criterion");
+        public string SearchHintText => OpenVisionLanguageService.T("Workspace.SamplePicker.SearchHint");
 
-        public string ListTitleText => LocalText("샘플 목록", "Samples");
+        public string ListTitleText => OpenVisionLanguageService.T("Workspace.SamplePicker.ListTitle");
 
-        public string DetailTitleText => LocalText("선택 샘플 상세", "Selected Sample");
+        public string DetailTitleText => OpenVisionLanguageService.T("Workspace.SamplePicker.DetailTitle");
 
-        public string BenchmarkLabelText => LocalText("검증 벤치마크", "Verification Benchmark");
+        public string BenchmarkLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.Benchmark");
 
-        public string PairComparisonLabelText => LocalText("쌍 비교 기준", "Pair Comparison");
+        public string PairComparisonLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.PairComparison");
 
-        public string PairDecisionLabelText => LocalText("Good/Bad 판정 가이드", "Good/Bad Decision Guide");
+        public string PairDecisionLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.PairDecision");
 
         public string SelectCounterpartSampleButtonText
         {
@@ -172,63 +170,59 @@ namespace OpenVisionLab
             {
                 if (SelectedSample != null && string.Equals(SelectedSample.PairRole?.Trim(), "Good", StringComparison.OrdinalIgnoreCase))
                 {
-                    return LocalText("NG 기준 선택", "Select NG Reference");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.SelectNg");
                 }
 
                 if (SelectedSample != null
                     && (SelectedSample.ExpectsFailure
                         || string.Equals(SelectedSample.PairRole?.Trim(), "Bad", StringComparison.OrdinalIgnoreCase)))
                 {
-                    return LocalText("OK 기준 선택", "Select OK Reference");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.SelectOk");
                 }
 
-                return LocalText("반대 기준 선택", "Select Opposite Reference");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.SelectOpposite");
             }
         }
 
-        public string LearnModeLabelText => LocalText("Learn 모드", "Learn Mode");
+        public string LearnModeLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.LearnMode");
 
-        public string RecommendedStartLabelText => LocalText("추천 시작점", "Recommended Start");
+        public string RecommendedStartLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.RecommendedStart");
 
-        public string ResultExplanationLabelText => LocalText("결과 해석", "Result Meaning");
+        public string ResultExplanationLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.ResultMeaning");
 
-        public string FailureCauseLabelText => LocalText("실패 원인", "Failure Causes");
+        public string FailureCauseLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.FailureCauses");
 
-        public string GoalLabelText => LocalText("목표", "Goal");
+        public string GoalLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.Goal");
 
-        public string FlowLabelText => LocalText("도구 흐름", "Tool Flow");
+        public string FlowLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.ToolFlow");
 
-        public string ExpectedLabelText => LocalText("기대 결과", "Expected");
+        public string ExpectedLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.Expected");
 
-        public string CheckLabelText => LocalText("검증 포인트", "Check Point");
+        public string CheckLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.CheckPoint");
 
-        public string FixLabelText => LocalText("NG 시 수정 포인트", "If NG");
+        public string FixLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.IfNg");
 
-        public string PairLabelText => LocalText("Good/Bad 쌍", "Good/Bad Pair");
+        public string PairLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.Pair");
 
-        public string PipelineLabelText => LocalText("파이프라인", "Pipeline");
+        public string PipelineLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.Pipeline");
 
-        public string ImageLabelText => LocalText("입력 이미지", "Input Image");
+        public string ImageLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.InputImage");
 
-        public string OpenButtonText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.AddImage") : LocalText("이 샘플 열기", "Open This Sample");
+        public string OpenButtonText => imageOnly ? OpenVisionLanguageService.T("Workbench.Samples.AddImage") : OpenVisionLanguageService.T("Workspace.SamplePicker.OpenSample");
 
-        public string OpenLearnAndSampleButtonText => LocalText("가이드와 샘플 열기", "Open Guide + Sample");
+        public string OpenLearnAndSampleButtonText => OpenVisionLanguageService.T("Workspace.SamplePicker.OpenLearnAndSample");
 
-        public string CancelButtonText => T("Common.Cancel", "Cancel");
+        public string CancelButtonText => OpenVisionLanguageService.T("Common.Cancel");
 
-        public string ManualPreviewNoticeText => LocalText(
-            "열기 후에는 Main 레이어와 Sample_ 파이프라인만 준비됩니다. 도구 검증은 Preview/Run을 직접 눌러 확인하십시오.",
-            "After opening, only the Main layer and Sample_ pipeline are prepared. Use Preview/Run manually to verify the tool.");
+        public string ManualPreviewNoticeText => OpenVisionLanguageService.T("Workspace.SamplePicker.OpenSampleHelp");
 
         public Visibility LearnWorkflowVisibility => imageOnly ? Visibility.Collapsed : Visibility.Visible;
 
-        public string PracticeWorkflowLabelText => LocalText("실습 다음 단계", "Practice Next Step");
+        public string PracticeWorkflowLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.PracticeWorkflow");
 
-        public string PracticeWorkflowText => LocalText(
-            "가이드와 샘플 열기 -> 관련 Tool View 또는 Pipeline Review 열기 -> Preview/Run Review를 직접 클릭 -> Good/Bad overlay와 metric 비교.",
-            "Open Guide + Sample -> open the related Tool View or Pipeline Review -> click Preview/Run Review manually -> compare Good/Bad overlay and metrics.");
+        public string PracticeWorkflowText => OpenVisionLanguageService.T("Workspace.SamplePicker.PracticeHelp");
 
-        public string LearnDocumentLabelText => LocalText("따라하기 문서", "Step-by-step Guide");
+        public string LearnDocumentLabelText => OpenVisionLanguageService.T("Workspace.SamplePicker.LearnDocument");
 
         public string LearnDocumentTitleText =>
             OpenVisionWorkspaceLearnDocumentService.ResolveDocumentTitle(SelectedSample, SelectedLearnPathOption);
@@ -236,11 +230,11 @@ namespace OpenVisionLab
         public string LearnDocumentDescriptionText => HasLearnDocument
             ? string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText("{0} 문서를 엽니다. 샘플 열기나 Preview/Run은 실행하지 않습니다.", "Open {0}. This does not open a sample or run Preview/Run."),
+                OpenVisionLanguageService.T("Workspace.SamplePicker.LearnDocumentHelpFormat"),
                 LearnDocumentTitleText)
-            : LocalText("연결된 Learn 문서를 찾을 수 없습니다.", "No linked Learn document found.");
+            : OpenVisionLanguageService.T("Workspace.SamplePicker.LearnDocumentMissing");
 
-        public string OpenLearnDocumentButtonText => LocalText("문서 열기", "Open Guide");
+        public string OpenLearnDocumentButtonText => OpenVisionLanguageService.T("Workspace.SamplePicker.OpenLearnDocument");
 
         public bool HasLearnDocument =>
             OpenVisionWorkspaceLearnDocumentService.TryResolveDocumentPath(SelectedSample, SelectedLearnPathOption, out _);
@@ -379,7 +373,7 @@ namespace OpenVisionLab
                 int sourceCount = GetFocusFilteredSamples().Count;
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("표시 {0} / 전체 {1}", "Visible {0} / Total {1}"),
+                    OpenVisionLanguageService.T("Workspace.SamplePicker.VisibleCountFormat"),
                     visibleCount,
                     sourceCount);
             }
@@ -391,7 +385,7 @@ namespace OpenVisionLab
             {
                 if (SelectedSample == null)
                 {
-                    return LocalText("선택된 샘플 없음", "No sample selected");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.NoSelection");
                 }
 
                 string category = string.IsNullOrWhiteSpace(SelectedSample.Category) ? "-" : SelectedSample.Category.Trim();
@@ -428,21 +422,21 @@ namespace OpenVisionLab
 
                 if (IsExploreSample(SelectedSample))
                 {
-                    return LocalText("Explore \uc0d8\ud50c", "Explore sample");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.Explore");
                 }
 
                 if (SelectedSample.ExpectsFailure
                     || string.Equals(SelectedSample.PairRole?.Trim(), "Bad", StringComparison.OrdinalIgnoreCase))
                 {
-                    return LocalText("NG 기준 샘플", "NG reference");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.NgReference");
                 }
 
                 if (string.Equals(SelectedSample.PairRole?.Trim(), "Good", StringComparison.OrdinalIgnoreCase))
                 {
-                    return LocalText("OK 기준 샘플", "OK reference");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.OkReference");
                 }
 
-                return LocalText("OK 기준", "OK criteria");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.OkCriteria");
             }
         }
 
@@ -462,13 +456,13 @@ namespace OpenVisionLab
                     {
                         return string.Format(
                             CultureInfo.CurrentCulture,
-                            LocalText("\ucc38\uace0 metric: {0}. \uace0\uc815 OK/NG \uae30\uc900\uc774 \uc544\ub2c8\ub77c \ub808\uc2dc\ud53c \ucd08\uc548 \ud655\uc778\uc6a9\uc785\ub2c8\ub2e4.", "Reference metric: {0}. Use it for recipe setup, not fixed OK/NG acceptance."),
+                            OpenVisionLanguageService.T("Workspace.SamplePicker.ReferenceMetricFormat"),
                             expected);
                     }
 
                     return string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText("기준: {0}", "Criteria: {0}"),
+                        OpenVisionLanguageService.T("Workspace.SamplePicker.CriteriaFormat"),
                         expected);
                 }
 
@@ -478,7 +472,7 @@ namespace OpenVisionLab
                     return reason;
                 }
 
-                return LocalText("Pipeline Review에서 실행 결과를 검증합니다.", "Verify the run result in Pipeline Review.");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.VerifyResults");
             }
         }
 
@@ -493,7 +487,7 @@ namespace OpenVisionLab
 
                 return SelectedSample.HasPair
                     ? SelectedSample.PairText
-                    : LocalText("단일 샘플", "Single sample");
+                    : OpenVisionLanguageService.T("Workspace.SamplePicker.SingleSample");
             }
         }
 
@@ -508,14 +502,14 @@ namespace OpenVisionLab
                 List<VisionPipelineSampleCatalogItem> pairSamples = ResolvePairSamples();
                 if (pairSamples.Count <= 1)
                 {
-                    return LocalText("비교 쌍 없음", "No comparison pair");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.NoPair");
                 }
 
                 int okCount = pairSamples.Count(IsOkReference);
                 int ngCount = pairSamples.Count(IsNgReference);
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("OK {0} / NG {1} / 전체 {2}", "OK {0} / NG {1} / Total {2}"),
+                    OpenVisionLanguageService.T("Workspace.SamplePicker.PairCountsFormat"),
                     okCount,
                     ngCount,
                     pairSamples.Count);
@@ -529,7 +523,7 @@ namespace OpenVisionLab
                 List<VisionPipelineSampleCatalogItem> counterparts = ResolveCounterpartSamples();
                 if (counterparts.Count == 0)
                 {
-                    return LocalText("같은 PairGroup의 반대 기준 샘플이 없습니다.", "No opposite reference in the same PairGroup.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.NoOpposite");
                 }
 
                 IEnumerable<string> summaries = counterparts.Take(3).Select(FormatPairReference);
@@ -538,7 +532,7 @@ namespace OpenVisionLab
                 {
                     detail += string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText(" 외 {0}개", " plus {0} more"),
+                        OpenVisionLanguageService.T("Workspace.SamplePicker.MoreReferencesFormat"),
                         counterparts.Count - 3);
                 }
 
@@ -570,7 +564,7 @@ namespace OpenVisionLab
                 {
                     return string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText("\ub2e4\uc74c: NG \uae30\uc900 \uc5f4\uae30 -> \uac19\uc740 Pipeline\uc73c\ub85c {0} \ube44\uad50.", "Next: open NG reference -> compare {0} with the same pipeline."),
+                        OpenVisionLanguageService.T("Workspace.SamplePicker.NextOpenNgFormat"),
                         metricText);
                 }
 
@@ -578,13 +572,13 @@ namespace OpenVisionLab
                 {
                     return string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText("\ub2e4\uc74c: OK \uae30\uc900 \ud655\uc778 -> \uc774 NG\uc640 {0} \ube44\uad50.", "Next: verify OK reference -> compare {0} with this NG."),
+                        OpenVisionLanguageService.T("Workspace.SamplePicker.NextVerifyOkFormat"),
                         metricText);
                 }
 
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("\ub2e4\uc74c: OK/NG\ub97c \uac19\uc740 Pipeline\uc73c\ub85c \uc2e4\ud589\ud574 {0} \ube44\uad50.", "Next: run OK/NG with the same pipeline and compare {0}."),
+                    OpenVisionLanguageService.T("Workspace.SamplePicker.NextCompareBothFormat"),
                     metricText);
             }
         }
@@ -600,21 +594,15 @@ namespace OpenVisionLab
 
                 if (IsOkReference(SelectedSample))
                 {
-                    return LocalText(
-                        "검증 순서: 이 OK를 먼저 Preview/Run으로 확인하고, NG 기준을 같은 Pipeline으로 비교합니다.",
-                        "Review order: verify this OK with Preview/Run, then compare the NG reference with the same pipeline.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.ReviewOk");
                 }
 
                 if (IsNgReference(SelectedSample))
                 {
-                    return LocalText(
-                        "검증 순서: OK 기준을 먼저 확인한 뒤 이 NG와 metric 분리를 비교합니다.",
-                        "Review order: check the OK reference first, then compare metric separation against this NG.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.ReviewNg");
                 }
 
-                return LocalText(
-                    "검증 순서: OK/NG를 같은 Pipeline으로 실행해 metric 분리를 확인합니다.",
-                    "Review order: run OK/NG with the same pipeline and check metric separation.");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.ReviewBoth");
             }
         }
 
@@ -623,7 +611,7 @@ namespace OpenVisionLab
         public Visibility ExploratoryGuideVisibility => IsExploreSample(SelectedSample) ? Visibility.Visible : Visibility.Collapsed;
 
         public string ExploratoryGuideText => IsExploreSample(SelectedSample)
-            ? LocalText("\ud0d0\uc0c9 \uc0d8\ud50c: Good/Bad \ud310\uc815\uc30d\uc774 \uc544\ub2d9\ub2c8\ub2e4. \ucd9c\ub825 \uc774\ubbf8\uc9c0\uc640 metric\uc744 \ubcf4\uba70 ROI, \ud30c\ub77c\ubbf8\ud130, \uae30\uc900 \ubc94\uc704\ub97c \uc7a1\uc73c\uc138\uc694.", "Explore sample: not a Good/Bad decision pair. Inspect output image and metrics, then set ROI, parameters, and target ranges.")
+            ? OpenVisionLanguageService.T("Workspace.SamplePicker.ExploreHelp")
             : string.Empty;
 
         public string LearnModeText
@@ -639,55 +627,55 @@ namespace OpenVisionLab
                 string category = SelectedSample.Category ?? string.Empty;
                 if (ContainsAny(flow, category, "EdgeBased"))
                 {
-                    return LocalText("Edge 기반 매칭 배우기", "Learn edge-based matching");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnEdgeMatching");
                 }
 
                 if (ContainsAny(flow, category, "Feature"))
                 {
-                    return LocalText("Feature 매칭 배우기", "Learn feature matching");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnFeatureMatching");
                 }
 
                 if (ContainsAny(flow, category, "Matching"))
                 {
-                    return LocalText("Matching 배우기", "Learn matching");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnMatching");
                 }
 
                 if (ContainsAny(flow, category, "Filter", "EdgeDetection"))
                 {
-                    return LocalText("Filter로 노이즈/경계 전처리 배우기", "Learn filtering for noise and edge preparation");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnFilter");
                 }
 
                 if (ContainsAny(flow, category, "Morphology"))
                 {
-                    return LocalText("Morphology로 binary 정리 배우기", "Learn morphology cleanup");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnMorphology");
                 }
 
                 if (ContainsAny(flow, category, "Threshold"))
                 {
-                    return LocalText("Threshold로 밝기 구간 나누기", "Learn threshold separation");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnThreshold");
                 }
 
                 if (ContainsAny(flow, category, "Blob"))
                 {
-                    return LocalText("Blob으로 얼룩/입자 찾기", "Find stains or particles with Blob");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnBlob");
                 }
 
                 if (ContainsAny(flow, category, "LineDistance", "LineGauge", "Distance", "Measure"))
                 {
-                    return LocalText("Line으로 거리/각도 측정하기", "Measure distance or angle with Line");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnLine");
                 }
 
                 if (ContainsAny(flow, category, "Contour"))
                 {
-                    return LocalText("Contour로 형상/개수 검출하기", "Detect shapes or counts with Contour");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnContour");
                 }
 
                 if (ContainsAny(flow, category, "Mean"))
                 {
-                    return LocalText("Mean으로 밝기 변화 측정하기", "Measure brightness drift with Mean");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnMean");
                 }
 
-                return LocalText("샘플 중심 검사 흐름 배우기", "Learn a sample-backed inspection flow");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.LearnDefault");
             }
         }
 
@@ -703,37 +691,37 @@ namespace OpenVisionLab
                 string flow = SelectedSample.ToolFlowText ?? string.Empty;
                 string category = SelectedSample.Category ?? string.Empty;
                 string startMode = SelectedSample.ExpectsFailure || string.Equals(SelectedSample.PairRole?.Trim(), "Bad", StringComparison.OrdinalIgnoreCase)
-                    ? LocalText("OK 기준 확인 후 이 NG 기준과 비교합니다.", "Check the OK reference, then compare this NG reference.")
-                    : LocalText("기본 검사로 시작하고 Preview/Run은 직접 실행합니다.", "Start basic; run Preview/Run manually.");
+                    ? OpenVisionLanguageService.T("Workspace.SamplePicker.StartNg")
+                    : OpenVisionLanguageService.T("Workspace.SamplePicker.StartBasic");
 
                 if (ContainsAny(flow, category, "EdgeBased"))
                 {
-                    return startMode + " " + LocalText("Template ROI, Canny/edge threshold, 최소 점수, 반복 edge 오검출을 봅니다.", "Start with template ROI, Canny/edge threshold, minimum score, and repeated-edge false positives.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartEdgeMatching");
                 }
 
                 if (ContainsAny(flow, category, "Feature"))
                 {
-                    return startMode + " " + LocalText("Template ROI, Ratio, RANSAC, 최소 good match 수를 봅니다.", "Start with template ROI, ratio, RANSAC, and minimum good-match count.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartFeatureMatching");
                 }
 
                 if (ContainsAny(flow, category, "Matching"))
                 {
-                    return startMode + " " + LocalText("Template ROI, 최소 점수, 개수, 각도/스케일 옵션을 봅니다.", "Start with template ROI, minimum score, count, and angle/scale options.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartMatching");
                 }
 
                 if (ContainsAny(flow, category, "Blob", "Contour"))
                 {
-                    return startMode + " " + LocalText("Threshold/ROI/면적/개수 기준부터 봅니다.", "Start with threshold, ROI, area, and count.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartBlobOrContour");
                 }
 
                 if (ContainsAny(flow, category, "Threshold", "Filter", "Morphology", "EdgeDetection"))
                 {
-                    return startMode + " " + LocalText("GV 분리, 노이즈 정리, kernel 크기, 다음 단계 metric을 봅니다.", "Start with GV separation, noise cleanup, kernel size, and downstream metrics.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartPreprocess");
                 }
 
                 if (ContainsAny(flow, category, "LineDistance", "LineGauge", "Distance", "Measure"))
                 {
-                    return startMode + " " + LocalText("ROI/극성/샘플링, DistanceAvg와 Range 기준을 같이 봅니다.", "Start with ROI, polarity, sampling, and both DistanceAvg and range gates.");
+                    return startMode + " " + OpenVisionLanguageService.T("Workspace.SamplePicker.StartLine");
                 }
 
                 return startMode;
@@ -752,7 +740,7 @@ namespace OpenVisionLab
                 IReadOnlyList<VisionPipelineSampleExpectedMetric> metrics = SelectedSample.ExpectedMetrics;
                 if (metrics.Count == 0)
                 {
-                    return LocalText("Pipeline Review에서 실제 metric을 기준과 비교합니다.", "Compare actual metrics against criteria in Pipeline Review.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.CompareActualMetrics");
                 }
 
                 return string.Join(" ", metrics.Take(4).Select(FormatMetricExplanation));
@@ -772,27 +760,27 @@ namespace OpenVisionLab
                 string category = SelectedSample.Category ?? string.Empty;
                 if (ContainsAny(flow, category, "EdgeBased"))
                 {
-                    return LocalText("Edge가 약하거나 비슷한 edge 반복 패턴이 많으면 ROI, Canny, 최소 점수를 다시 봅니다.", "If edges are weak or repeated edge patterns are present, review ROI, Canny, and minimum score.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureEdgeMatching");
                 }
 
                 if (ContainsAny(flow, category, "Feature"))
                 {
-                    return LocalText("특징점이 부족하거나 반복 무늬가 많으면 Ratio, RANSAC, template ROI를 다시 봅니다.", "If keypoints are sparse or repetitive, review ratio, RANSAC, and template ROI.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureFeatureMatching");
                 }
 
                 if (ContainsAny(flow, category, "Matching"))
                 {
-                    return LocalText("템플릿 과대/ROI 과대/점수 낮음/후보 과다를 확인합니다.", "Check oversized template/ROI, low score, or too many candidates.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureMatching");
                 }
 
                 if (ContainsAny(flow, category, "Blob", "Contour"))
                 {
-                    return LocalText("Threshold 범위, ROI, 면적 제한, Morphology 크기를 확인합니다.", "Check threshold range, ROI, area limits, and morphology size.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureBlobOrContour");
                 }
 
                 if (ContainsAny(flow, category, "LineDistance", "LineGauge", "Distance", "Measure"))
                 {
-                    return LocalText("Edge 부족, ROI/극성/샘플링 간격 불일치를 확인합니다.", "Check weak edges and ROI/polarity/sampling mismatch.");
+                    return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureLine");
                 }
 
                 string fixGuide = SelectedSample.FixGuideText;
@@ -801,7 +789,7 @@ namespace OpenVisionLab
                     return fixGuide;
                 }
 
-                return LocalText("입력 레이어, ROI, 기준 metric, 파라미터 범위를 확인합니다.", "Check input layer, ROI, target metrics, and parameter ranges.");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.FailureDefault");
             }
         }
 
@@ -1064,7 +1052,7 @@ namespace OpenVisionLab
         {
             if (SelectedSample == null)
             {
-                return LocalText("metric", "metrics");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.Metrics");
             }
 
             HashSet<string> selectedNames = new HashSet<string>(
@@ -1074,7 +1062,7 @@ namespace OpenVisionLab
                 StringComparer.OrdinalIgnoreCase);
             if (selectedNames.Count == 0)
             {
-                return LocalText("metric", "metrics");
+                return OpenVisionLanguageService.T("Workspace.SamplePicker.Metrics");
             }
 
             HashSet<string> counterpartNames = new HashSet<string>(
@@ -1098,7 +1086,7 @@ namespace OpenVisionLab
             }
 
             return commonNames.Count == 0
-                ? LocalText("metric", "metrics")
+                ? OpenVisionLanguageService.T("Workspace.SamplePicker.Metrics")
                 : string.Join(", ", commonNames);
         }
 
@@ -1148,36 +1136,36 @@ namespace OpenVisionLab
             string name = metric.Name.Trim();
             if (string.Equals(name, "ScoreMax", StringComparison.OrdinalIgnoreCase))
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("점수 {0} OK.", "Score {0} OK."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainScoreFormat"), range);
             }
 
             if (string.Equals(name, "ResultCount", StringComparison.OrdinalIgnoreCase))
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("후보 {0} OK.", "Count {0} OK."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainCountFormat"), range);
             }
 
             if (name.IndexOf("Angle", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("각도 {0}.", "Angle {0}."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainAngleFormat"), range);
             }
 
             if (name.IndexOf("Width", StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("Area", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("크기/면적 {0} 벗어나면 NG.", "Size/area outside {0} is NG."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainSizeFormat"), range);
             }
 
             if (name.IndexOf("Edge", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("Edge {0} 신뢰도.", "Edge {0} confidence."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainEdgeFormat"), range);
             }
 
             if (name.IndexOf("Mean", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return string.Format(CultureInfo.CurrentCulture, LocalText("평균 밝기 {0} 정상.", "Mean brightness {0} normal."), range);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainMeanFormat"), range);
             }
 
-            return string.Format(CultureInfo.CurrentCulture, LocalText("{0} {1} 기준을 확인합니다.", "Check {0} {1}."), name, range);
+            return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workspace.SamplePicker.ExplainOtherFormat"), name, range);
         }
 
         private static string FormatMetricRange(VisionPipelineSampleExpectedMetric metric)
@@ -1205,10 +1193,10 @@ namespace OpenVisionLab
         private string FormatPairReference(VisionPipelineSampleCatalogItem item)
         {
             string role = IsNgReference(item)
-                ? LocalText("NG", "NG")
+                ? OpenVisionLanguageService.T("Workbench.Status.Ng")
                 : IsOkReference(item)
-                    ? LocalText("OK", "OK")
-                    : LocalText("참조", "Reference");
+                    ? OpenVisionLanguageService.T("Workbench.Status.Ok")
+                    : OpenVisionLanguageService.T("Workspace.SamplePair.Reference");
             return role + ": " + item.SampleName;
         }
 
@@ -1274,20 +1262,7 @@ namespace OpenVisionLab
 
         #region Localization Helpers
 
-        private static string T(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
-                ? fallbackText ?? string.Empty
-                : value;
-        }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
-        }
 
         #endregion
     }

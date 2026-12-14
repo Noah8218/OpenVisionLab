@@ -19,11 +19,7 @@ namespace OpenVisionLab
                 return;
             }
 
-            double pixelPerMm = ResolvePixelPerMm(step);
-            AddRectangleOverlayMetrics(result.Metrics, result.Overlays, pixelPerMm);
-            AddLineOverlayMetrics(result.Metrics, result.Overlays, pixelPerMm);
-            AddExplicitMillimeterMetrics(result.Metrics, pixelPerMm);
-            AddMatchingCandidateMetrics(result.Metrics, step);
+            EnrichMetrics(result.Metrics, result.Overlays, step);
         }
 
         public static Dictionary<string, double> CreateEnrichedMetrics(
@@ -35,14 +31,42 @@ namespace OpenVisionLab
                 sourceMetrics ?? new Dictionary<string, double>(),
                 System.StringComparer.OrdinalIgnoreCase);
 
-            double pixelPerMm = ResolvePixelPerMm(step);
-            AddRectangleOverlayMetrics(metrics, overlays, pixelPerMm);
-            AddLineOverlayMetrics(metrics, overlays, pixelPerMm);
-            AddExplicitMillimeterMetrics(metrics, pixelPerMm);
-            AddMatchingCandidateMetrics(metrics, step);
+            EnrichMetrics(metrics, overlays, step);
 
             return VisionPipelineKnownMetrics.OrderMetrics(metrics)
                 .ToDictionary(metric => metric.Key, metric => metric.Value, System.StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static void EnrichMetrics(IDictionary<string, double> metrics, IEnumerable<VisionToolOverlay> overlays, VisionPipelineStep step)
+        {
+            double pixelPerMm = ResolvePixelPerMm(step);
+            // These tools publish quantitative metrics directly; their overlays are for review.
+            if (VisionPipelineNormalizer.NormalizeToolType(step?.ToolType) is not ("grayregionstatistics" or "rotatedcaliper"
+                or "caliperedgepair" or "caliperpairtrack" or "qrcode"))
+            {
+                AddRectangleOverlayMetrics(metrics, overlays, pixelPerMm);
+                if (!UsesGeometryResultMetrics(step, metrics))
+                {
+                    AddLineOverlayMetrics(metrics, overlays, pixelPerMm);
+                }
+            }
+
+            AddExplicitMillimeterMetrics(metrics, pixelPerMm);
+            AddMatchingCandidateMetrics(metrics, step);
+        }
+
+        private static bool UsesGeometryResultMetrics(VisionPipelineStep step, IDictionary<string, double> metrics)
+        {
+            if (step == null)
+            {
+                return metrics != null && (metrics.ContainsKey(VisionPipelineKnownMetrics.Intersection1X)
+                    || metrics.ContainsKey(VisionPipelineKnownMetrics.ProjectionX));
+            }
+
+            return VisionPipelineGeometryMeasureService.IsGeometryMeasure(step.ToolType)
+                && step.Parameters?.TryGetValue(VisionPipelineGeometryMeasureService.ModeParameter, out string value) == true
+                && Enum.TryParse(value, true, out GeometryMeasurementMode mode)
+                && VisionPipelineGeometryMeasureService.UsesObservedGeometry(mode);
         }
 
         private static void AddRectangleOverlayMetrics(

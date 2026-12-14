@@ -33,9 +33,7 @@ namespace OpenVisionLab
             string detail)
         {
             return operation == OpenVisionRecipePipelineExchangeOperation.ExportReviewBundle
-                ? OpenVisionRecipeText.Local(
-                    "검토 묶음 내보내기 실패: ",
-                    "Review bundle export failed: ") + detail
+                ? (OpenVisionLanguageService.T("Recipe.PipelineExchangeProjection.BuildFailureStatus.ReviewBundleExportFailed") + " ") + detail
                 : detail;
         }
 
@@ -46,11 +44,11 @@ namespace OpenVisionLab
             string format = operation switch
             {
                 OpenVisionRecipePipelineExchangeOperation.Import =>
-                    OpenVisionRecipeText.Local("XML 가져오기 완료: {0}", "Imported XML: {0}"),
+                    OpenVisionLanguageService.T("Recipe.PipelineExchangeProjection.BuildSuccessStatus.ImportedXML"),
                 OpenVisionRecipePipelineExchangeOperation.Export =>
-                    OpenVisionRecipeText.Local("XML 내보내기 완료: {0}", "Exported XML: {0}"),
+                    OpenVisionLanguageService.T("Recipe.PipelineExchangeProjection.BuildSuccessStatus.ExportedXML"),
                 OpenVisionRecipePipelineExchangeOperation.ExportReviewBundle =>
-                    OpenVisionRecipeText.Local("검토 묶음 내보내기 완료: {0}", "Exported review bundle: {0}"),
+                    OpenVisionLanguageService.T("Recipe.PipelineExchangeProjection.BuildSuccessStatus.ExportedReviewBundle"),
                 _ => string.Empty
             };
             string displayValue = operation == OpenVisionRecipePipelineExchangeOperation.Import

@@ -38,6 +38,9 @@ namespace OpenVisionLab
         public int AppliedMaximumHeight { get; set; }
         public string GenerationStage { get; set; } = string.Empty;
         public string CoordinateFrame { get; set; } = string.Empty;
+        public bool? IsHole { get; set; }
+        public string ParentCandidateId { get; set; }
+        public double? NetAreaPx2 { get; set; }
 
         public string StateText => Accepted ? "OK" : "REJECT";
     }
@@ -90,12 +93,44 @@ namespace OpenVisionLab
                 return;
             }
 
-            ObjectFilterCriteria criteria = ObjectFilterCriteria.From(step.Parameters);
             bool sdkCandidatesAvailable = TryCaptureSdkCandidates(executedTool, out List<VisionPipelineObjectResult> rows);
-            ApplyFilter(executedTool, toolResult, criteria);
+            if (toolResult.Success && executedTool is BlobTool blob && blob.property is BlobToolProperty shape
+                && (shape.FillFractionGateEnabled || shape.EccentricityGateEnabled))
+            {
+                // SDK results retain legacy area/mask filtering. Candidates include the shape decisions.
+                List<VisionPipelineObjectResult> acceptedRows = rows.Where(row => row.Accepted).ToList();
+                SynchronizeMetrics(toolResult, acceptedRows);
+                SynchronizeObjectOverlays(toolResult, rows, acceptedRows);
+            }
+            else
+            {
+                ApplyFilter(executedTool, toolResult, ObjectFilterCriteria.From(step.Parameters));
+            }
+
+            if (VisionPipelineNormalizer.IsBlobMaskOutput(step)
+                && (toolResult.Success || toolResult.ErrorCode == VisionToolErrorCode.BlobNoResult))
+            {
+                BlobPixels pixels = toolResult.BlobPixels
+                    ?? throw new InvalidOperationException("Blob output mask requires captured component pixels.");
+                Mat originalImage = toolResult.ResultImage;
+                toolResult.ResultImage = pixels.CreateMask(rows.Where(row => row.Accepted).Select(row => row.CandidateId));
+                originalImage?.Dispose();
+            }
 
             if (sdkCandidatesAvailable)
             {
+                if (toolResult.Success && executedTool is ContourTool)
+                {
+                    double? largestNetArea = rows
+                        .Where(row => row.Accepted && row.IsHole == false && row.NetAreaPx2 is double area && double.IsFinite(area) && area >= 0)
+                        .Select(row => row.NetAreaPx2)
+                        .Max();
+                    if (largestNetArea.HasValue)
+                    {
+                        toolResult.Metrics[VisionPipelineKnownMetrics.ContourNetAreaMaxPx2] = largestNetArea.Value;
+                    }
+                }
+
                 VisionPipelineObjectResultStore.Set(toolResult, Stabilize(rows));
                 return;
             }
@@ -153,7 +188,10 @@ namespace OpenVisionLab
                     AppliedMinimumHeight = candidate.AppliedLimits?.MinimumHeight ?? 0,
                     AppliedMaximumHeight = candidate.AppliedLimits?.MaximumHeight ?? 0,
                     GenerationStage = candidate.GenerationStage.ToString(),
-                    CoordinateFrame = candidate.CoordinateFrame.ToString()
+                    CoordinateFrame = candidate.CoordinateFrame.ToString(),
+                    IsHole = candidate.IsHole,
+                    ParentCandidateId = candidate.ParentCandidateId,
+                    NetAreaPx2 = candidate.NetAreaPx2
                 })
                 .ToList();
         }

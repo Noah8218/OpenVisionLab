@@ -52,7 +52,7 @@ namespace OpenVisionLab
             {
                 reason = Combine(
                     VisionToolVerificationText.LineDistanceFailureReason,
-                    T("VisionTool.LineReview.DistanceFailureCause", "Cause candidates: Line A/B ROI, scan direction, polarity, contrast, or sampling interval."));
+                    OpenVisionLanguageService.T("VisionTool.LineReview.DistanceFailureCause"));
                 return Create(false, reason);
             }
 
@@ -62,7 +62,7 @@ namespace OpenVisionLab
             string distanceText = distanceMm > 0D
                 ? string.Format(
                     CultureInfo.CurrentCulture,
-                    T("VisionTool.LineReview.DistanceSuccessWithMmFormat", "Distance {0:0.#} px / {1:0.###} mm / detected {2:0}."),
+                    OpenVisionLanguageService.T("VisionTool.LineReview.DistanceSuccessWithMmFormat"),
                     distancePx,
                     distanceMm,
                     count)
@@ -71,7 +71,7 @@ namespace OpenVisionLab
                 true,
                 Combine(
                     distanceText,
-                    T("VisionTool.LineReview.DistanceSuccessHint", "Line A/B scan directions produced a measurable edge-to-edge distance.")));
+                    OpenVisionLanguageService.T("VisionTool.LineReview.DistanceSuccessHint")));
         }
 
         public static LineToolResultExplanation CreateIntersectionResult(bool crosses)
@@ -79,10 +79,10 @@ namespace OpenVisionLab
             string reason = crosses
                 ? Combine(
                     VisionToolVerificationText.LineIntersectionSuccessReason,
-                    T("VisionTool.LineReview.IntersectionSuccessHint", "Line A/B fitted lines crossed; check the point position and edge support."))
+                    OpenVisionLanguageService.T("VisionTool.LineReview.IntersectionSuccessHint"))
                 : Combine(
                     VisionToolVerificationText.LineIntersectionFailureReason,
-                    T("VisionTool.LineReview.IntersectionFailureCause", "Cause candidates: missing Line A/B edges, parallel fitted lines, ROI mismatch, or low contrast."));
+                    OpenVisionLanguageService.T("VisionTool.LineReview.IntersectionFailureCause"));
             return Create(crosses, reason);
         }
 
@@ -108,7 +108,7 @@ namespace OpenVisionLab
             double length = best?.FitLine?.Distance() ?? 0D;
             string metricText = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.LineReview.EdgeSuccessFormat", "Lines {0} / edge points {1} / fit length {2:0.#} px."),
+                OpenVisionLanguageService.T("VisionTool.LineReview.EdgeSuccessFormat"),
                 lines.Count,
                 edgePointCount,
                 length);
@@ -118,10 +118,10 @@ namespace OpenVisionLab
         private static string CreateLineFailureReason(LineToolPurpose purpose)
         {
             string detail = purpose == LineToolPurpose.Measure
-                ? T("VisionTool.LineReview.MeasureFailureCause", "Cause candidates: Line A/B ROI, scan direction, polarity, contrast, or sampling interval.")
+                ? OpenVisionLanguageService.T("VisionTool.LineReview.MeasureFailureCause")
                 : purpose == LineToolPurpose.Intersection
-                    ? T("VisionTool.LineReview.IntersectionFailureCause", "Cause candidates: missing Line A/B edges, parallel fitted lines, ROI mismatch, or low contrast.")
-                    : T("VisionTool.LineReview.EdgeFailureCause", "Cause candidates: ROI, contrast, polarity, threshold, scan angle, or sampling interval.");
+                    ? OpenVisionLanguageService.T("VisionTool.LineReview.IntersectionFailureCause")
+                    : OpenVisionLanguageService.T("VisionTool.LineReview.EdgeFailureCause");
             return Combine(VisionToolVerificationText.LineEdgeFailureReason, detail);
         }
 
@@ -129,15 +129,15 @@ namespace OpenVisionLab
         {
             if (purpose == LineToolPurpose.Measure)
             {
-                return T("VisionTool.LineReview.MeasureSuccessHint", "Edge support was found; distance mode will compare Line A scan lines with Line B edges.");
+                return OpenVisionLanguageService.T("VisionTool.LineReview.MeasureSuccessHint");
             }
 
             if (purpose == LineToolPurpose.Intersection)
             {
-                return T("VisionTool.LineReview.IntersectionLineSuccessHint", "Line candidates were found; intersection mode checks whether the fitted Line A/B pair crosses.");
+                return OpenVisionLanguageService.T("VisionTool.LineReview.IntersectionLineSuccessHint");
             }
 
-            return T("VisionTool.LineReview.EdgeSuccessHint", "Edge points were found; check fitted line length and stability before adding to the pipeline.");
+            return OpenVisionLanguageService.T("VisionTool.LineReview.EdgeSuccessHint");
         }
 
         private static string Combine(string reason, string detail)

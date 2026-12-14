@@ -73,10 +73,9 @@ namespace OpenVisionLab
 
         private void RefreshEmptySourceImageText()
         {
-            bool english = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English;
             string status = string.IsNullOrEmpty(sourceImageDisplayError)
-                ? (english ? "No source image for the selected 2D Handoff." : "선택된 2D Handoff 원본 이미지가 없습니다.")
-                : (english ? "Could not display the source image: " : "원본 이미지 표시 실패: ") + sourceImageDisplayError;
+                ? OpenVisionLanguageService.T("TcpIntegration.Ui.MissingSourceImage")
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("TcpIntegration.Ui.SourceImageDisplayFailedFormat"), sourceImageDisplayError);
             sourceImageViewer.SetLayer(null, null, status);
         }
 

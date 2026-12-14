@@ -18,9 +18,7 @@ namespace OpenVisionLab
             if (!hasSelectedPipeline)
             {
                 return OpenVisionRecipeValidationEvidence.Failure(
-                    OpenVisionRecipeText.Local(
-                        "판정 기준을 보려면 파이프라인을 선택하십시오.",
-                        "Select a pipeline to review the acceptance gate."));
+                    OpenVisionLanguageService.T("Recipe.ValidationEvidence.Build.SelectAPipelineToReview"));
             }
 
             string path = RecipeWorkspaceService.GetVisionPipelinePath(recipeName, pipelineName);
@@ -31,9 +29,7 @@ namespace OpenVisionLab
                 || pipeline == null)
             {
                 return OpenVisionRecipeValidationEvidence.Failure(
-                    OpenVisionRecipeText.Local(
-                        "파이프라인 XML을 읽지 못했습니다: ",
-                        "Pipeline XML could not be read: ")
+                    (OpenVisionLanguageService.T("Recipe.ValidationEvidence.Build.PipelineXMLCouldNotBe") + " ")
                     + loadError);
             }
 
@@ -47,9 +43,7 @@ namespace OpenVisionLab
         {
             if (acceptanceSteps == null || acceptanceSteps.Count == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "Metric 기준 없음: 파이프라인 OK/NG 결과를 기대 OK/NG와 비교합니다.",
-                    "No metric gate: compare pipeline OK/NG against the expected OK/NG roles.");
+                return OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildAcceptanceText.NoMetricGateComparePipeline");
             }
 
             List<string> gates = acceptanceSteps
@@ -58,7 +52,7 @@ namespace OpenVisionLab
                 .ToList();
             string visible = string.Join(" | ", gates.Take(2));
             int remaining = Math.Max(0, gates.Count - 2);
-            return OpenVisionRecipeText.Local("활성 기준: ", "Active gate: ")
+            return (OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildAcceptanceText.ActiveGate") + " ")
                 + visible
                 + (remaining > 0
                     ? " +" + remaining.ToString(CultureInfo.InvariantCulture)
@@ -73,9 +67,7 @@ namespace OpenVisionLab
                 .ToList();
             if (millimeterSteps.Count == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "해당 없음: 현재 판정 기준은 mm 물리 단위를 사용하지 않습니다.",
-                    "Not required: the active acceptance gates do not use physical mm units.");
+                return OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildCalibrationText.NotRequiredTheActiveAcceptance");
             }
 
             List<double> scales = new List<double>();
@@ -97,9 +89,7 @@ namespace OpenVisionLab
 
             if (missingScale)
             {
-                return OpenVisionRecipeText.Local(
-                    "필수: mm 판정 기준에 PIXELPERMM이 없거나 0입니다. 물리 단위 판정을 실행하지 마십시오.",
-                    "Required: an mm gate has no positive PIXELPERMM. Do not use it for a physical-unit decision.");
+                return OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildCalibrationText.RequiredAnMmGateHas");
             }
 
             string scaleText = string.Join(
@@ -108,11 +98,9 @@ namespace OpenVisionLab
                     .Distinct()
                     .OrderBy(value => value)
                     .Select(value => value.ToString("0.######", CultureInfo.InvariantCulture)));
-            return OpenVisionRecipeText.Local("적용됨: PIXELPERMM ", "Applied: PIXELPERMM ")
+            return (OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildCalibrationText.AppliedPIXELPERMM") + " ")
                 + scaleText
-                + OpenVisionRecipeText.Local(
-                    " mm/px. 현재 렌즈와 이미지의 보정값인지 확인하십시오.",
-                    " mm/px. Confirm this scale matches the current lens and image.");
+                + OpenVisionLanguageService.T("Recipe.ValidationEvidence.BuildCalibrationText.MmPxConfirmThisScale");
         }
 
         private static List<VisionPipelineStep> GetEnabledAcceptanceSteps(VisionPipeline pipeline)
@@ -129,8 +117,8 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(metric))
             {
                 return step?.ExpectedSuccess == false
-                    ? OpenVisionRecipeText.Local("Step 상태 = NG", "Step status = NG")
-                    : OpenVisionRecipeText.Local("Step 상태 = OK", "Step status = OK");
+                    ? OpenVisionLanguageService.T("Recipe.ValidationEvidence.FormatValidationSetAcceptanceGate.StepStatusNG")
+                    : OpenVisionLanguageService.T("Recipe.ValidationEvidence.FormatValidationSetAcceptanceGate.StepStatusOK");
             }
 
             if (step.UseAcceptanceMetricMinimum && step.UseAcceptanceMetricMaximum)

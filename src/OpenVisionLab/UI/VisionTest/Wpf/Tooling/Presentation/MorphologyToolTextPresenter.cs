@@ -30,11 +30,11 @@ namespace OpenVisionLab
 
         public void ApplyLocalization()
         {
-            operationGroup.Header = ResolveText("Arithmetic.Operation", "Operation");
-            kernelGroup.Header = ResolveText("PropertyGrid.Category.Kernel", "Kernel");
-            kernelWidthLabel.Text = ResolveText("VisionTool.Kernel.Width", "Width");
-            kernelHeightLabel.Text = ResolveText("VisionTool.Kernel.Height", "Height");
-            shapeLabel.Text = ResolveText("PropertyGrid.Property.Shape.DisplayName", "Shape");
+            operationGroup.Header = OpenVisionLanguageService.T("Arithmetic.Operation");
+            kernelGroup.Header = OpenVisionLanguageService.T("PropertyGrid.Category.Kernel");
+            kernelWidthLabel.Text = OpenVisionLanguageService.T("VisionTool.Kernel.Width");
+            kernelHeightLabel.Text = OpenVisionLanguageService.T("VisionTool.Kernel.Height");
+            shapeLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.Shape.DisplayName");
             refreshOperationAndShapeLabels();
         }
 

@@ -18,9 +18,6 @@ namespace OpenVisionLab
 {
     internal sealed class VisionToolNImageVerificationController : INotifyPropertyChanged, IDisposable
     {
-        private const string ImageFilter =
-            "Image files (*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff)|*.bmp;*.jpg;*.jpeg;*.png;*.tif;*.tiff|All files (*.*)|*.*";
-
         private readonly string toolName;
         private readonly string recipeName;
         private readonly Func<VisionPipelineStep> createStep;
@@ -80,9 +77,7 @@ namespace OpenVisionLab
                 PromptAndPromoteLocatorValidation,
                 _ => CanPromoteLocatorValidation);
             languageChangeController = VisionToolLanguageChangeController.Attach(RefreshLocalization);
-            StatusText = LocalText(
-                "이미지 파일 또는 한 폴더를 선택한 뒤 실행하십시오.",
-                "Select image files or one folder, then run.");
+            StatusText = OpenVisionLanguageService.T("VisionTool.NImage.SelectImageFilesOrOne");
             RefreshState();
         }
 
@@ -102,7 +97,7 @@ namespace OpenVisionLab
             mainFinished = finished;
             mainStopping = stopping;
             foreach (string path in paths ?? Array.Empty<string>()) { ImagePaths.Add(path); }
-            StatusText = LocalText("Main 이미지 목록을 사용합니다. 실행 시 앞 단계와 테스트 설정을 고정합니다.", "Use the Main image list. Predecessors and test settings are frozen when you run.");
+            StatusText = OpenVisionLanguageService.T("VisionTool.NImage.UseTheMainImageList");
             PopulatePendingRows();
             if (retained != null)
             {
@@ -112,7 +107,7 @@ namespace OpenVisionLab
                 Rows.Clear();
                 foreach (var row in retained.Rows) { Rows.Add(row); }
                 SelectedRow = Rows.FirstOrDefault();
-                StatusText = LocalText("고정된 이전 테스트 결과입니다. 실행하면 새 결과로 바뀝니다.", "Retained frozen test results. Run to replace them.");
+                StatusText = OpenVisionLanguageService.T("VisionTool.NImage.RetainedFrozenTestResultsRun");
             }
             OnPropertyChanged(nameof(ScopeText));
             RefreshState();
@@ -139,46 +134,34 @@ namespace OpenVisionLab
 
         public ICommand PromoteLocatorValidationCommand => promoteLocatorValidationCommand;
 
-        public string WindowTitle => LocalText(
-            toolName + " · N장 검증",
-            toolName + " · N-image verification");
+        public string WindowTitle => string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.WindowTitle"), toolName);
 
-        public string ScopeText => captureMainPipeline != null ? LocalText(
-            "Main 이미지 목록 · 앞 단계 판정 제외 · 테스트 판정 유지 · 현재 이미지 완료 후 중지",
-            "Main images · predecessor gates excluded · test gate retained · stop after the current image") : LocalText(
-            "현재 Tool View 설정을 한 Step으로 고정해 순차 실행합니다. 레이어·라우팅·Preview/Run 상태는 바꾸지 않습니다.",
-            "Freeze the current Tool View settings as one Step and run sequentially. Layers, routing, and Preview/Run state remain unchanged.");
+        public string ScopeText => captureMainPipeline != null ? OpenVisionLanguageService.T("VisionTool.NImage.MainImagesPredecessorGatesExcluded") : OpenVisionLanguageService.T("VisionTool.NImage.FreezeTheCurrentToolView");
 
-        public string SelectedCountText => LocalText(
-            $"선택 {ImagePaths.Count:N0}장",
-            $"{ImagePaths.Count:N0} selected");
+        public string SelectedCountText => string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.SelectedCountText"), ImagePaths.Count);
 
-        public string ResultCountText => LocalText(
-            $"완료 {Rows.Count(row => row.IsCompleted):N0}장 · OK {Rows.Count(row => row.Status == "OK"):N0} · NG {Rows.Count(row => row.IsNg):N0} · 오류 {Rows.Count(row => row.IsError):N0} · 판정 없음 {Rows.Count(row => row.IsUngated):N0}",
-            $"Completed {Rows.Count(row => row.IsCompleted):N0} · OK {Rows.Count(row => row.Status == "OK"):N0} · NG {Rows.Count(row => row.IsNg):N0} · Errors {Rows.Count(row => row.IsError):N0} · Ungated {Rows.Count(row => row.IsUngated):N0}");
+        public string ResultCountText => string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.ResultCountText"), Rows.Count(row => row.IsCompleted), Rows.Count(row => row.Status == "OK"), Rows.Count(row => row.IsNg), Rows.Count(row => row.IsError), Rows.Count(row => row.IsUngated));
 
-        public string AddFilesText => LocalText("파일 추가", "Add files");
-        public string AddFilesToolTipText => LocalText("검증할 이미지 파일을 선택합니다.", "Select image files to verify.");
-        public string AddFolderText => LocalText("폴더 추가", "Add folder");
-        public string AddFolderToolTipText => LocalText("한 폴더의 이미지 파일을 추가합니다.", "Add image files from one folder.");
-        public string ClearImagesText => LocalText("목록 비우기", "Clear list");
-        public string ClearImagesToolTipText => LocalText("선택한 이미지와 이전 실행 결과를 비웁니다.", "Clear selected images and retained results.");
-        public string RunText => LocalText("순차 실행", "Run sequentially");
-        public string RunToolTipText => LocalText("현재 설정을 고정해 선택 이미지를 순차 실행합니다.", "Freeze current settings and run the selected images sequentially.");
-        public string StopText => LocalText("중지", "Stop");
-        public string StopToolTipText => LocalText("현재 이미지 완료 후 중지합니다.", "Stop after the current image finishes.");
-        public string ExportHtmlText => LocalText("HTML 내보내기", "Export HTML");
-        public string ExportHtmlToolTipText => LocalText("저장된 현재 결과를 HTML 보고서로 내보냅니다.", "Export the retained results as an HTML report.");
-        public string ImageListTitleText => LocalText("선택 이미지와 실행 결과", "Selected images and results");
-        public string FileHeaderText => LocalText("파일", "File");
-        public string StatusHeaderText => LocalText("판정", "Decision");
-        public string MetricHeaderText => LocalText("측정값", "Metric");
-        public string ReviewReasonHeaderText => LocalText("NG/오류 원인", "NG/error reason");
-        public string SourceImageHeaderText => LocalText("검증 입력 이미지", "Verified source image");
-        public string ResultImageHeaderText => LocalText("검증 결과 드로잉", "Verification result drawing");
-        public string ImageNavigationHintText => LocalText(
-            "휠 확대/축소 · 드래그 이동 · 더블클릭 맞춤",
-            "Wheel zoom · Drag pan · Double-click fit");
+        public string AddFilesText => OpenVisionLanguageService.T("VisionTool.NImage.AddFiles");
+        public string AddFilesToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.AddFilesToolTip");
+        public string AddFolderText => OpenVisionLanguageService.T("VisionTool.NImage.AddFolder");
+        public string AddFolderToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.AddFolderToolTip");
+        public string ClearImagesText => OpenVisionLanguageService.T("VisionTool.NImage.ClearImages");
+        public string ClearImagesToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.ClearImagesToolTip");
+        public string RunText => OpenVisionLanguageService.T("VisionTool.NImage.Run");
+        public string RunToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.RunToolTip");
+        public string StopText => OpenVisionLanguageService.T("VisionTool.NImage.Stop");
+        public string StopToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.StopToolTip");
+        public string ExportHtmlText => OpenVisionLanguageService.T("VisionTool.NImage.ExportHtml");
+        public string ExportHtmlToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.ExportHtmlToolTip");
+        public string ImageListTitleText => OpenVisionLanguageService.T("VisionTool.NImage.ImageListTitle");
+        public string FileHeaderText => OpenVisionLanguageService.T("VisionTool.NImage.FileHeader");
+        public string StatusHeaderText => OpenVisionLanguageService.T("VisionTool.NImage.StatusHeader");
+        public string MetricHeaderText => OpenVisionLanguageService.T("Workbench.Results.Metric");
+        public string ReviewReasonHeaderText => OpenVisionLanguageService.T("VisionTool.NImage.ReviewReasonHeader");
+        public string SourceImageHeaderText => OpenVisionLanguageService.T("VisionTool.NImage.SourceImageHeader");
+        public string ResultImageHeaderText => OpenVisionLanguageService.T("VisionTool.NImage.ResultImageHeader");
+        public string ImageNavigationHintText => OpenVisionLanguageService.T("VisionTool.NImage.ImageNavigationHint");
 
         public string StatusText
         {
@@ -224,15 +207,9 @@ namespace OpenVisionLab
             && !session.WasCancelled
             && session.Rows.Count > 0
             && session.Rows.All(row => row.Success);
-        public string PromoteLocatorValidationText => LocalText(
-            "위치검출 세트 승격",
-            "Promote locator set");
-        public string PromoteLocatorValidationToolTipText => LocalText(
-            "현재 동결 Pipeline과 모든 이미지를 Expected OK locator Validation Set으로 저장합니다. 실행은 시작하지 않습니다.",
-            "Save the frozen Pipeline and every image as an Expected OK locator Validation Set. This does not start a run.");
-        public string PromotionConfirmationText => LocalText(
-            $"Recipe '{recipeName}'에 동결 Pipeline과 {Rows.Count:N0}개 이미지를 해시 잠금 위치검출 Validation Set으로 저장합니다. 모든 이미지는 locator 기대 성공(OK)으로 등록되며 Preview/Run은 시작하지 않습니다. 계속하시겠습니까?",
-            $"Save the frozen Pipeline and {Rows.Count:N0} images into Recipe '{recipeName}' as a hash-locked locator Validation Set. Every image will be Expected OK for locator execution, and Preview/Run will not start. Continue?");
+        public string PromoteLocatorValidationText => OpenVisionLanguageService.T("VisionTool.NImage.PromoteLocatorValidation");
+        public string PromoteLocatorValidationToolTipText => OpenVisionLanguageService.T("VisionTool.NImage.PromoteLocatorValidationToolTip");
+        public string PromotionConfirmationText => string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.PromotionConfirmationText"), recipeName, Rows.Count);
         internal VisionToolNImageValidationPromotionResult LastPromotionResult => lastPromotionResult;
 
         public VisionToolNImageVerificationRow SelectedRow
@@ -263,8 +240,8 @@ namespace OpenVisionLab
         {
             OpenFileDialog dialog = new OpenFileDialog
             {
-                Title = LocalText("N장 검증 이미지 추가", "Add N-image verification files"),
-                Filter = ImageFilter,
+                Title = OpenVisionLanguageService.T("VisionTool.NImage.AddNImageVerificationFiles"),
+                Filter = OpenVisionLanguageService.T("VisionTool.AutoMPoint.ImageFilter"),
                 Multiselect = true,
                 CheckFileExists = true,
                 InitialDirectory = OpenVisionImageDirectoryResolver.ResolveOpenImageDirectory(null)
@@ -279,7 +256,7 @@ namespace OpenVisionLab
         {
             OpenFolderDialog dialog = new OpenFolderDialog
             {
-                Title = LocalText("N장 검증 폴더 추가", "Add one N-image verification folder"),
+                Title = OpenVisionLanguageService.T("VisionTool.NImage.AddOneNImageVerification"),
                 Multiselect = false,
                 InitialDirectory = OpenVisionImageDirectoryResolver.ResolveOpenImageDirectory(null)
             };
@@ -295,7 +272,7 @@ namespace OpenVisionLab
                     out IReadOnlyList<string> paths,
                     out string error))
             {
-                StatusText = LocalText("폴더를 읽지 못했습니다: ", "Could not read folder: ") + error;
+                StatusText = OpenVisionLanguageService.T("VisionTool.NImage.CouldNotReadFolder") + " " + error;
                 return;
             }
 
@@ -317,9 +294,7 @@ namespace OpenVisionLab
                 ClearRetainedResults();
                 PopulatePendingRows();
                 OpenVisionImageDirectoryResolver.RememberImagePath(ImagePaths.FirstOrDefault());
-                StatusText = LocalText(
-                    $"검증 이미지 {ImagePaths.Count:N0}장을 준비했습니다.",
-                    $"Prepared {ImagePaths.Count:N0} verification images.");
+                StatusText = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.PreparedImages"), ImagePaths.Count);
             }
             catch (Exception ex)
             {
@@ -338,7 +313,7 @@ namespace OpenVisionLab
 
             ImagePaths.Clear();
             ClearRetainedResults();
-            StatusText = LocalText("이미지 목록을 비웠습니다.", "Cleared the image list.");
+            StatusText = OpenVisionLanguageService.T("VisionTool.NImage.ClearedTheImageList");
             RefreshState();
         }
 
@@ -354,13 +329,13 @@ namespace OpenVisionLab
             catch (Exception ex) { StatusText = ex.GetBaseException().Message; return; }
             VisionPipeline frozen = null;
             try { frozen = captureMainPipeline?.Invoke(); }
-            catch (Exception ex) { StatusText = LocalText("검증 실패: ", "Verification failed: ") + ex.GetBaseException().Message; return; }
+            catch (Exception ex) { StatusText = OpenVisionLanguageService.T("VisionTool.NImage.VerificationFailed") + " " + ex.GetBaseException().Message; return; }
             ReleaseEvidence();
             if (captureMainPipeline != null) { evidenceDirectory = Path.Combine(Path.GetTempPath(), "OpenVisionLab", "NImage", Guid.NewGuid().ToString("N")); }
             string runEvidenceDirectory = evidenceDirectory;
             Dictionary<string, (string Path, string Name)> identities;
             try { identities = captureMainImages?.Invoke(runEvidenceDirectory); }
-            catch (Exception ex) { ReleaseEvidence(); StatusText = LocalText("검증 실패: ", "Verification failed: ") + ex.GetBaseException().Message; return; }
+            catch (Exception ex) { ReleaseEvidence(); StatusText = OpenVisionLanguageService.T("VisionTool.NImage.VerificationFailed") + " " + ex.GetBaseException().Message; return; }
             IReadOnlyList<string> frozenPaths = identities?.Keys.ToArray() ?? ImagePaths.ToArray();
             int epoch = ++runEpoch;
             stopNotified = false;
@@ -371,9 +346,7 @@ namespace OpenVisionLab
             session = null;
             IsRunning = true;
             mainRunning?.Invoke(true, Stop);
-            StatusText = LocalText(
-                "현재 설정을 고정하고 순차 검증을 시작합니다.",
-                "Freezing current settings and starting sequential verification.");
+            StatusText = OpenVisionLanguageService.T("VisionTool.NImage.FreezingCurrentSettingsAndStarting");
             ProgressText = $"0 / {ImagePaths.Count:N0}";
             Progress<VisionToolNImageVerificationProgress> progress =
                 new Progress<VisionToolNImageVerificationProgress>(item =>
@@ -405,7 +378,8 @@ namespace OpenVisionLab
                     normalizeInputToGray,
                     frozenPaths,
                     progress,
-                    token, frozen, runEvidenceDirectory, identities, mainInputSnapshots?.Invoke(), inputIdentity);
+                    token, frozen, runEvidenceDirectory, identities, mainInputSnapshots?.Invoke(), inputIdentity,
+                    executionPipelineIsNormalized: frozen != null);
                 if (disposed) { return; }
                 Rows.Clear();
                 foreach (VisionToolNImageVerificationRow row in session.Rows)
@@ -417,20 +391,16 @@ namespace OpenVisionLab
                     ?? Rows.FirstOrDefault(row => !string.IsNullOrWhiteSpace(row.ReviewReasonText))
                     ?? Rows.FirstOrDefault();
                 string state = session.WasCancelled
-                    ? LocalText("중지된 부분 결과", "stopped partial result")
-                    : LocalText("완료", "completed");
+                    ? OpenVisionLanguageService.T("VisionTool.NImage.StoppedPartialResult")
+                    : OpenVisionLanguageService.T("VisionTool.NImage.Completed");
                 StatusText = session.HasAcceptance
-                    ? LocalText(
-                        $"순차 검증 {state}: {Rows.Count:N0}장. 현재 Tool View의 판정 기준을 적용했습니다.",
-                        $"Sequential verification {state}: {Rows.Count:N0} images. The current Tool View acceptance gate was applied.")
-                    : LocalText(
-                        $"순차 검증 {state}: {Rows.Count:N0}장. 판정 기준은 자동으로 추정하지 않았습니다.",
-                        $"Sequential verification {state}: {Rows.Count:N0} images. No acceptance gate was inferred.");
+                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.CompletedWithGate"), state, Rows.Count)
+                    : string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.NImage.CompletedWithoutGate"), state, Rows.Count);
             }
             catch (Exception ex)
             {
                 failure = ex.GetBaseException().Message;
-                if (!disposed) { StatusText = LocalText("검증 실패: ", "Verification failed: ") + failure; }
+                if (!disposed) { StatusText = OpenVisionLanguageService.T("VisionTool.NImage.VerificationFailed") + " " + failure; }
             }
             finally
             {
@@ -454,9 +424,7 @@ namespace OpenVisionLab
             cancellationSource?.Cancel();
             if (!stopNotified) { stopNotified = true; mainStopping?.Invoke(); }
             RefreshState();
-            StatusText = LocalText(
-                "중지 요청을 받았습니다. 현재 이미지가 끝난 뒤 부분 결과를 저장합니다.",
-                "Stop requested. Partial results will be saved after the current image finishes.");
+            StatusText = OpenVisionLanguageService.T("VisionTool.NImage.StopRequestedPartialResultsWill");
         }
 
         private async void Run()
@@ -475,7 +443,7 @@ namespace OpenVisionLab
             MessageBoxResult result = MessageBox.Show(
                 owner ?? Application.Current?.MainWindow,
                 PromotionConfirmationText,
-                LocalText("위치검출 세트 승격", "Promote locator"),
+                OpenVisionLanguageService.T("VisionTool.NImage.PromoteLocator"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question,
                 MessageBoxResult.No);
@@ -496,8 +464,8 @@ namespace OpenVisionLab
 
             SaveFileDialog dialog = new SaveFileDialog
             {
-                Title = LocalText("N장 검증 HTML 보고서 저장", "Save N-image verification HTML report"),
-                Filter = "HTML report (*.html)|*.html",
+                Title = OpenVisionLanguageService.T("VisionTool.NImage.SaveNImageVerificationHTML"),
+                Filter = OpenVisionLanguageService.T("VisionTool.NImage.HtmlFileFilter"),
                 AddExtension = true,
                 DefaultExt = ".html",
                 InitialDirectory = OpenVisionImageDirectoryResolver.ResolveOpenImageDirectory(null),
@@ -510,19 +478,17 @@ namespace OpenVisionLab
             }
 
             if (VisionToolNImageVerificationHtmlReportExporter.TryExport(
-                    session.BatchSummaryPath,
-                    session.PipelineXml,
-                    session.StepDefinitionSha256,
+                    session,
                     dialog.FileName,
                     OpenVisionLanguageService.CurrentLanguage,
                     out string error))
             {
                 OpenVisionImageDirectoryResolver.RememberImagePath(dialog.FileName);
-                StatusText = LocalText("HTML 보고서를 저장했습니다: ", "Saved HTML report: ") + dialog.FileName;
+                StatusText = OpenVisionLanguageService.T("VisionTool.NImage.SavedHTMLReport") + " " + dialog.FileName;
             }
             else
             {
-                StatusText = LocalText("HTML 보고서를 저장하지 못했습니다: ", "Could not save HTML report: ") + error;
+                StatusText = OpenVisionLanguageService.T("VisionTool.NImage.CouldNotSaveHTMLReport") + " " + error;
             }
         }
 
@@ -539,18 +505,14 @@ namespace OpenVisionLab
                     out VisionToolNImageValidationPromotionResult promotion,
                     out string error))
             {
-                StatusText = LocalText(
-                    "Recipe Manager 승격 실패: ",
-                    "Recipe Manager promotion failed: ") + error;
+                StatusText = OpenVisionLanguageService.T("VisionTool.NImage.RecipeManagerPromotionFailed") + " " + error;
                 return false;
             }
 
             lastPromotionResult = promotion;
             StatusText = string.Format(
                 System.Globalization.CultureInfo.CurrentCulture,
-                LocalText(
-                    "승격 완료: Recipe={0}, Pipeline={1}, Set={2}, locator 기대 성공 {3}장. Preview/Run은 실행하지 않았습니다.",
-                    "Promotion complete: Recipe={0}, Pipeline={1}, Set={2}, {3} locator expected-success images. Preview/Run was not started."),
+                OpenVisionLanguageService.T("VisionTool.NImage.PromotionCompleteRecipe0Pipeline"),
                 promotion.RecipeName,
                 promotion.PipelineName,
                 promotion.ValidationSetName,
@@ -607,7 +569,7 @@ namespace OpenVisionLab
                     Index = ++index,
                     ImagePath = path,
                     DisplayName = mainImageNames?.ElementAtOrDefault(index - 1) ?? string.Empty,
-                    Status = LocalText("대기", "READY"),
+                    Status = OpenVisionLanguageService.T("VisionTool.NImage.READY"),
                     IsCompleted = false
                 });
             }
@@ -628,49 +590,71 @@ namespace OpenVisionLab
 
             if (!SelectedRow.IsCompleted)
             {
-                SelectedSourceImage = LoadBitmap(SelectedRow.ImagePath);
-                SelectedEvidenceText = LocalText(
-                    "실행 대기 · 순차 실행 후 판정과 드로잉이 표시됩니다.",
-                    "Ready to run. The decision and drawing appear after sequential execution.");
+                SelectedSourceImage = OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(SelectedRow.ImagePath, decodePixelWidth: 0);
+                SelectedEvidenceText = OpenVisionLanguageService.T("VisionTool.NImage.ReadyToRunTheDecision");
                 return;
             }
 
-            bool sourceVerified = VisionPipelineRunReportStorage.IsFileSha256Match(
-                SelectedRow.SourceSnapshotPath,
-                SelectedRow.SourceSha256);
-            if (sourceVerified)
+            VisionToolNImageVerificationRow row = SelectedRow;
+            using (FileStream source = VisionToolNImageVerificationService.TryOpenVerifiedImage(row.SourceSnapshotPath, row.SourceSha256))
             {
-                SelectedSourceImage = LoadBitmap(SelectedRow.SourceSnapshotPath);
+                SelectedSourceImage = OpenVisionBitmapImagePreviewFactory.TryCreateFromStream(source);
+            }
+            using (FileStream drawing = VisionToolNImageVerificationService.TryOpenVerifiedImage(row.DrawingPath, row.DrawingSha256))
+            {
+                SelectedDrawingImage = OpenVisionBitmapImagePreviewFactory.TryCreateFromStream(drawing);
             }
 
-            SelectedDrawingImage = LoadBitmap(SelectedRow.DrawingPath);
-            List<string> parts = new List<string>
+            List<string> parts = new List<string>();
+            if (SelectedSourceImage == null)
             {
-                $"#{SelectedRow.Index:0000} {SelectedRow.FileName}",
-                SelectedRow.Status + $" · {SelectedRow.TotalMilliseconds:0.###} ms",
-                SelectedRow.MetricText,
-                "Source SHA-256: " + (sourceVerified ? SelectedRow.SourceSha256 : "EVIDENCE MISMATCH")
-            };
-            if (!string.IsNullOrWhiteSpace(SelectedRow.FailedStep))
-            {
-                parts.Add(LocalText("실패 Step: ", "Failed step: ") + SelectedRow.FailedStep);
+                parts.Add(OpenVisionLanguageService.T("VisionTool.NImage.Report.SourceSnapshotHashMismatch"));
             }
-            if (!string.IsNullOrWhiteSpace(SelectedRow.ReviewReasonText))
+            if (SelectedDrawingImage == null)
             {
-                parts.Add(LocalText("검토 이유: ", "Review reason: ") + SelectedRow.ReviewReasonText);
+                parts.Add(OpenVisionLanguageService.T(string.IsNullOrWhiteSpace(row.DrawingPath)
+                    ? "VisionTool.NImage.Report.ResultDrawingMissing"
+                    : "VisionTool.NImage.Report.ResultDrawingHashMismatch"));
+            }
+            parts.Add($"#{row.Index:0000} {row.FileName}");
+            parts.Add(row.Status + $" · {row.TotalMilliseconds:0.###} ms");
+
+            if (!string.IsNullOrWhiteSpace(row.TargetStep?.Name))
+            {
+                parts.Add(string.Format(OpenVisionLanguageService.T(row.TargetStep.TargetLabelKey), row.TargetStep.Name));
+            }
+            if (SelectedDrawingImage != null && row.DrawingStep is VisionToolNImageVerificationStep drawingStep)
+            {
+                parts.Add(string.Format(OpenVisionLanguageService.T("VisionTool.NImage.Report.DrawingStep"), drawingStep.Name));
+                if (!string.IsNullOrWhiteSpace(drawingStep.InputLayer) && !string.IsNullOrWhiteSpace(drawingStep.OutputLayer))
+                {
+                    parts.Add(string.Format(OpenVisionLanguageService.T("VisionTool.NImage.DrawingLayers"), drawingStep.InputLayer, drawingStep.OutputLayer));
+                }
+                if (!string.IsNullOrWhiteSpace(drawingStep.ConfiguredRoi))
+                {
+                    parts.Add(string.Format(OpenVisionLanguageService.T("VisionTool.NImage.ConfiguredRoi"), drawingStep.ConfiguredRoi));
+                }
             }
 
-            if (!string.IsNullOrWhiteSpace(SelectedRow.Message))
+            if (!string.IsNullOrWhiteSpace(row.FailedStep) && row.FailedStep.Trim() != "-")
             {
-                parts.Add(LocalText("메시지: ", "Message: ") + SelectedRow.Message);
+                parts.Add(OpenVisionLanguageService.T("VisionTool.NImage.FailedStep") + " " + row.FailedStep);
+            }
+            parts.Add(row.MetricText);
+            if (SelectedSourceImage != null)
+            {
+                parts.Add(OpenVisionLanguageService.T("VisionTool.NImage.Report.InputSHA256") + " · " + row.SourceSha256);
+            }
+            if (!string.IsNullOrWhiteSpace(row.ReviewReasonText))
+            {
+                parts.Add(OpenVisionLanguageService.T("VisionTool.NImage.ReviewReason") + " " + row.ReviewReasonText);
+            }
+            if (!string.IsNullOrWhiteSpace(row.Message))
+            {
+                parts.Add(OpenVisionLanguageService.T("VisionTool.NImage.Message") + " " + row.Message);
             }
 
             SelectedEvidenceText = string.Join(Environment.NewLine, parts);
-        }
-
-        private static BitmapImage LoadBitmap(string path)
-        {
-            return OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(path, decodePixelWidth: 0);
         }
 
         private void RefreshState()
@@ -714,7 +698,7 @@ namespace OpenVisionLab
                 {
                     Index = row.Index,
                     ImagePath = row.ImagePath,
-                    Status = LocalText("대기", "READY"),
+                    Status = OpenVisionLanguageService.T("VisionTool.NImage.READY"),
                     IsCompleted = false
                 };
             }
@@ -756,13 +740,6 @@ namespace OpenVisionLab
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                ? korean
-                : english;
         }
 
         private static string SanitizeFileName(string value)

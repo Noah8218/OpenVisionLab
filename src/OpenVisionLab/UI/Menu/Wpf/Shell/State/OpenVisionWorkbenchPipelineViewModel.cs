@@ -103,7 +103,7 @@ namespace OpenVisionLab
             DeleteCommand = new RelayCommand(DeleteSelected, () => CanEditSelected);
             RenameCommand = new RelayCommand(BeginRename, () => CanEditSelected);
             CommitRenameCommand = new RelayCommand(CommitRename, () => CanEditSelected && renaming);
-            CancelRenameCommand = new RelayCommand(() => { renaming = false; RaiseState(); });
+            CancelRenameCommand = new RelayCommand(() => { renaming = false; statusText = string.Empty; RaiseState(); });
             UndoCommand = new RelayCommand(() => Restore(undo, redo), () => CanEdit && undo.Count > 0);
             RedoCommand = new RelayCommand(() => Restore(redo, undo), () => CanEdit && redo.Count > 0);
             CloseCommand = new RelayCommand<CancelEventArgs>(args => args.Cancel = !recipes.TryCloseWorkbench());
@@ -245,60 +245,13 @@ namespace OpenVisionLab
             RaiseState();
         }
 
-        internal VisionPipeline CaptureNImagePipeline(VisionPipelineStep testStep)
-        {
-            if (testStep == null) { throw new ArgumentNullException(nameof(testStep)); }
-            VisionPipeline frozen = CopyWorkingPipeline();
-            var needed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            void AddInputs(VisionPipelineStep step)
-            {
-                if (!string.Equals(step.InputLayer, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase)) { needed.Add(step.InputLayer ?? string.Empty); }
-                if (VisionPipelineArithmeticStep.RequiresInputLayerB(step))
-                {
-                    string second = step.Parameters.TryGetValue(VisionPipelineArithmeticStep.ParameterInputLayerB, out string value) ? value : string.Empty;
-                    if (!string.Equals(second, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase)) { needed.Add(second); }
-                }
-            }
-            AddInputs(testStep);
-            int before = selectedIndex >= 0 ? selectedIndex + 1 : frozen.Steps.Count;
-            var prefix = new List<VisionPipelineStep>();
-            for (int index = Math.Min(before, frozen.Steps.Count) - 1; index >= 0; index--)
-            {
-                VisionPipelineStep step = frozen.Steps[index];
-                if (!step.Enabled || !needed.Remove(step.OutputLayer ?? string.Empty)) { continue; }
-                step.UseAcceptance = false;
-                prefix.Insert(0, step);
-                AddInputs(step);
-            }
-            var external = new HashSet<string>(SourceLayers(), StringComparer.OrdinalIgnoreCase);
-            if (needed.Any(layer => !external.Contains(layer))) { throw new InvalidOperationException("Unavailable input route: " + string.Join(", ", needed.Where(layer => !external.Contains(layer)))); }
-            frozen.Steps.Clear();
-            frozen.Steps.AddRange(prefix);
-            VisionPipelineStep target = VisionPipelineStepEditService.CopyStep(testStep);
-            string output = "NImageResult";
-            while (prefix.Any(step => string.Equals(step.OutputLayer, output, StringComparison.OrdinalIgnoreCase))) { output += "_"; }
-            target.OutputLayer = output;
-            while (prefix.Any(step => string.Equals(step.Name, target.Name, StringComparison.OrdinalIgnoreCase))) { target.Name += "_"; }
-            frozen.Steps.Add(target);
-            return frozen;
-        }
+        internal VisionPipeline CaptureNImagePipeline(VisionPipelineStep testStep) => CaptureNImagePipeline(testStep,
+            selectedIndex >= 0 ? selectedIndex + 1 : pipeline.Steps.Count);
 
-        internal IReadOnlyList<string> NImageExternalInputLayers(VisionPipeline frozen)
-        {
-            var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { VisionRecipeRunner.DefaultInputLayer };
-            var external = new List<string>();
-            foreach (var step in frozen.Steps)
-            {
-                var inputs = new List<string> { step.InputLayer };
-                if (VisionPipelineArithmeticStep.RequiresInputLayerB(step)) { inputs.Add(step.Parameters[VisionPipelineArithmeticStep.ParameterInputLayerB]); }
-                foreach (string input in inputs)
-                {
-                    if (available.Add(input)) { external.Add(input); }
-                }
-                available.Add(step.OutputLayer);
-            }
-            return external;
-        }
+        internal VisionPipeline CaptureNImagePipeline(VisionPipelineStep testStep, int beforeIndex) =>
+            OpenVisionNImagePipelineCapture.Capture(pipeline, testStep, beforeIndex, SourceLayers());
+
+        internal IReadOnlyList<string> NImageExternalInputLayers(VisionPipeline frozen) => OpenVisionNImagePipelineCapture.ExternalInputLayers(frozen);
         internal string ContextKey => recipeName + "\n" + pipelineName;
         internal int StepCount => pipeline.Steps.Count;
         internal VisionPipelineStep GetStep(int index) => index >= 0 && index < pipeline.Steps.Count ? VisionPipelineStepEditService.CopyStep(pipeline.Steps[index]) : null;
@@ -317,37 +270,17 @@ namespace OpenVisionLab
         internal bool IsStepJudged(int index) => index >= 0 && index < pipeline.Steps.Count && IsJudged(pipeline.Steps[index]);
 
         internal bool ReplaceStep(int index, VisionPipelineStep step)
-        {
-            if (!CanEdit || step == null || index < 0 || index >= pipeline.Steps.Count) { return false; }
-            if (SerializeStep(pipeline.Steps[index]).SequenceEqual(SerializeStep(step))) { return true; }
-            Edit(VisionPipelineStepEditService.Replace(pipeline, index, step, SourceLayers()));
-            return true;
-        }
+            => ReplaceStep(index, step, out _);
 
-        // 단계의 출력 이름을 바꾸면서, 그 출력을 입력으로 쓰던 뒤 단계들도 새 이름을 따라가게 합니다.
-        // 따라가지 않으면 뒤 단계가 없어진 이름을 계속 가리켜 "입력 없음" 오류가 됩니다. 실행 취소 한 번으로 함께 되돌아갑니다.
-        internal bool ReplaceStepAndFollowOutput(int index, VisionPipelineStep step, string previousOutput)
+        internal bool ReplaceStep(int index, VisionPipelineStep step, out string error)
         {
+            error = string.Empty;
             if (!CanEdit || step == null || index < 0 || index >= pipeline.Steps.Count) { return false; }
             if (SerializeStep(pipeline.Steps[index]).SequenceEqual(SerializeStep(step))) { return true; }
             VisionPipelineStepEditResult result = VisionPipelineStepEditService.Replace(pipeline, index, step, SourceLayers());
-            string oldName = previousOutput?.Trim() ?? string.Empty;
-            string newName = step.OutputLayer?.Trim() ?? string.Empty;
-            if (oldName.Length > 0 && newName.Length > 0 && !string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
-            {
-                for (int next = index + 1; next < result.Pipeline.Steps.Count; next++)
-                {
-                    VisionPipelineStep follower = result.Pipeline.Steps[next];
-                    if (follower == null) { continue; }
-                    if (string.Equals(follower.InputLayer?.Trim(), oldName, StringComparison.OrdinalIgnoreCase)) { follower.InputLayer = newName; }
-                    if (follower.Parameters.TryGetValue(VisionPipelineArithmeticStep.ParameterInputLayerB, out string second)
-                        && string.Equals(second?.Trim(), oldName, StringComparison.OrdinalIgnoreCase)) { follower.Parameters[VisionPipelineArithmeticStep.ParameterInputLayerB] = newName; }
-                    // 뒤에서 같은 이름을 다시 만드는 단계가 있으면 그 뒤의 입력은 그 단계의 출력이므로 여기서 멈춥니다.
-                    if (string.Equals(follower.OutputLayer?.Trim(), oldName, StringComparison.OrdinalIgnoreCase)) { break; }
-                }
-            }
+            error = result.Error;
             Edit(result);
-            return true;
+            return error.Length == 0;
         }
 
         // 새 툴(초안)의 기본 입력입니다. 선택한 단계에서 거슬러 올라가며 이미지를 출력하는 가장 가까운 단계를 찾습니다.
@@ -374,7 +307,7 @@ namespace OpenVisionLab
         {
             return VisionPipelineNormalizer.IsInspectionTool(VisionPipelineNormalizer.NormalizeToolType(toolType))
                 && VisionPipelineNormalizer.TryGetPreviousEnabledStep(pipeline, Math.Min(beforeIndex, pipeline.Steps.Count), out VisionPipelineStep previous)
-                && VisionPipelineNormalizer.IsPreprocessingTool(VisionPipelineNormalizer.NormalizeToolType(previous.ToolType));
+                && VisionPipelineNormalizer.IsPreprocessingTool(previous);
         }
 
         // 단계가 실제로 실행할 입력입니다. 입력이 원본이고 분기 입력 허용이 없는 검사 단계가 전처리 단계 바로 뒤에 있으면
@@ -510,7 +443,7 @@ namespace OpenVisionLab
 
         // 입력 사본을 출력하는 툴 목록은 실행 전 전처리 정리와 같은 것을 씁니다(VisionPipelineNormalizer.PassesInputThrough).
         private static bool PassesInputThrough(VisionPipelineStep step) =>
-            step != null && VisionPipelineNormalizer.PassesInputThrough(VisionPipelineNormalizer.NormalizeToolType(step.ToolType));
+            VisionPipelineNormalizer.PassesInputThrough(step);
         internal bool IsResultPrevious(int index) => stale.Contains(index);
         internal void InvalidateToolResult(int index) { MarkStale(index); RefreshRows(); }
         internal void PublishToolResult(int index, VisionPipelineStepResultSummary summary, bool previous = false)
@@ -602,6 +535,12 @@ namespace OpenVisionLab
         private void Edit(VisionPipelineStepEditResult result, IReadOnlyList<Guid> nextIds = null)
         {
             if (!CanEdit) { return; }
+            if (result.Error.Length > 0)
+            {
+                statusText = result.Error;
+                RaiseState();
+                return;
+            }
             int previousSelection = selectedIndex;
             undo.Push((VisionPipelineStepEditService.Copy(pipeline), selectedIndex, stepIds.ToArray()));
             redo.Clear();
@@ -609,6 +548,7 @@ namespace OpenVisionLab
             if (nextIds != null) { RestoreResultIdentities(nextIds); }
             selectedIndex = result.SelectedIndex;
             renaming = false;
+            statusText = string.Empty;
             MarkStale(result.AffectedIndex);
             ClearVerdictWhenEmpty();
             RememberOutputs();
@@ -703,7 +643,7 @@ namespace OpenVisionLab
 
         private void CommitRename()
         {
-            if (string.Equals(renameText, pipeline.Steps[selectedIndex].Name, StringComparison.Ordinal)) { renaming = false; RaiseState(); return; }
+            if (string.Equals(renameText, pipeline.Steps[selectedIndex].Name, StringComparison.Ordinal)) { renaming = false; statusText = string.Empty; RaiseState(); return; }
             Edit(VisionPipelineStepEditService.Rename(pipeline, selectedIndex, renameText, SourceLayers()));
         }
 

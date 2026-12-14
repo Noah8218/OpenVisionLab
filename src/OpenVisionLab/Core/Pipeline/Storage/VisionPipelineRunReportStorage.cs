@@ -1,6 +1,7 @@
 using OpenVisionLab.Common;
 using OpenVisionLab.Core;
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
@@ -66,6 +67,30 @@ namespace OpenVisionLab
         public List<VisionPipelineObjectRunReport> Objects { get; set; } = new List<VisionPipelineObjectRunReport>();
         public List<VisionPipelineInstanceRunReport> Instances { get; set; } = new List<VisionPipelineInstanceRunReport>();
         public List<VisionPipelineGeometryFeatureResult> GeometryFeatures { get; set; } = new List<VisionPipelineGeometryFeatureResult>();
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<VisionPipelineLineGaugeSubpixelRunReport> LineGaugeSubpixel { get; set; }
+
+        public bool ShouldSerializeLineGaugeSubpixel() => LineGaugeSubpixel?.Count > 0;
+    }
+
+    public sealed class VisionPipelineLineGaugeSubpixelRunReport
+    {
+        public int Index { get; set; }
+        public bool HasFit { get; set; }
+        public bool ProjectsX { get; set; }
+        public int SampleCount { get; set; }
+        public int RejectedPointCount { get; set; }
+        public List<VisionPipelineLineGaugeSubpixelSampleRunReport> Samples { get; set; } = new List<VisionPipelineLineGaugeSubpixelSampleRunReport>();
+    }
+
+    public sealed class VisionPipelineLineGaugeSubpixelSampleRunReport
+    {
+        public string Status { get; set; } = string.Empty;
+        public int SeedX { get; set; }
+        public int SeedY { get; set; }
+        public double? PositionX { get; set; }
+        public double? PositionY { get; set; }
+        public double? SignedContrast { get; set; }
     }
 
     public sealed class VisionPipelineObjectRunReport
@@ -435,7 +460,8 @@ namespace OpenVisionLab
                     .ToList(),
                 Objects = CreateObjectReports(summary.ObjectResults),
                 Instances = CreateInstanceReports(summary.InstanceResults),
-                GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures)
+                GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures),
+                LineGaugeSubpixel = CreateLineGaugeSubpixelReports(summary.LineGaugeSubpixelObservations)
             };
         }
 
@@ -499,8 +525,32 @@ namespace OpenVisionLab
                     .ToList(),
                 Objects = CreateObjectReports(summary.ObjectResults),
                 Instances = CreateInstanceReports(summary.InstanceResults),
-                GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures)
+                GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures),
+                LineGaugeSubpixel = CreateLineGaugeSubpixelReports(summary.LineGaugeSubpixelObservations)
             };
+        }
+
+        private static List<VisionPipelineLineGaugeSubpixelRunReport> CreateLineGaugeSubpixelReports(IReadOnlyList<LineGaugeObservation> observations)
+        {
+            if (observations.Count == 0) { return null; }
+            return observations.Where(item => item.SubpixelEvidence != null)
+                .Select(item => new VisionPipelineLineGaugeSubpixelRunReport
+                {
+                    Index = item.Index,
+                    HasFit = item.SubpixelEvidence.HasFit,
+                    ProjectsX = item.SubpixelEvidence.ProjectsX,
+                    SampleCount = item.SubpixelEvidence.SampleCount,
+                    RejectedPointCount = item.SubpixelEvidence.RejectedPointCount,
+                    Samples = item.SubpixelEvidence.Samples.Select(sample => new VisionPipelineLineGaugeSubpixelSampleRunReport
+                    {
+                        Status = sample.Status.ToString(),
+                        SeedX = sample.SourceSeed.X,
+                        SeedY = sample.SourceSeed.Y,
+                        PositionX = sample.Position?.X,
+                        PositionY = sample.Position?.Y,
+                        SignedContrast = sample.SignedContrast
+                    }).ToList()
+                }).ToList();
         }
 
         private static List<VisionPipelineObjectRunReport> CreateObjectReports(
@@ -765,7 +815,7 @@ namespace OpenVisionLab
             }
         }
 
-        private static string ComputeFileSha256(string path)
+        internal static string ComputeFileSha256(string path)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             {

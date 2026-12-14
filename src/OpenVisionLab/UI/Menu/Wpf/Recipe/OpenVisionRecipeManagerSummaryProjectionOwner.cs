@@ -30,32 +30,32 @@ namespace OpenVisionLab
                 Environment.NewLine,
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("활성 파이프라인: {0}", "Active pipeline: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.ActivePipeline"),
                     request.ActivePipelineName),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("파이프라인 수: {0}", "Pipelines: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.Pipelines"),
                     request.PipelineCount),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("Step 수: {0}", "Steps: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.Steps"),
                     stepCount),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("XML: {0}", "XML: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.XML"),
                     request.XmlValid ? "OK" : "NG - " + request.XmlMessage),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("수정: {0}", "Updated: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.Updated"),
                     updatedText),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("경로: {0}", "Path: {0}"),
+                    OpenVisionLanguageService.T("PipelineSamples.SavedPath"),
                     request.PipelinePath));
 
             detail = string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("선택 파이프라인: {0}", "Selected pipeline: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.SelectedPipeline"),
                     request.PreviewPipelineName)
                 + Environment.NewLine
                 + detail;

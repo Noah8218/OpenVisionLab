@@ -12,97 +12,69 @@ namespace OpenVisionLab
         internal static string BuildReadinessText(string template)
         {
             template = template ?? string.Empty;
-            string setupLocation = OpenVisionRecipeText.Local(
-                " 위 값은 검사 설정 탭에서 입력합니다.",
-                " Enter these values in the Build inspection tab.");
+            string setupLocation = OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.EnterTheseValuesInThe");
 
             if (OpenVisionRecipeLlmIntent.IsLocatorRelativeBlobTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 검토된 locator 템플릿·검색 ROI·기준 자세·기준좌표 Blob ROI, 점수·모호성·각도·배율·유효영역 제한, Threshold와 Blob 면적. Min/Max 개수가 같을 때만 작업자 소유 ResultCount gate를 만들며, 그 외에는 측정 전용입니다. LLM은 증거 패킷의 Candidate ID만 선택합니다.",
-                    "Required inputs: reviewed locator template, search ROI, reference pose, fixed reference-coordinate Blob ROI, score/ambiguity/angle/scale/coverage limits, threshold, and Blob area. An operator-owned ResultCount gate is created only when Min and Max count match; otherwise the draft is measurement-only. The LLM selects only an evidence-packet Candidate ID.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsReviewedLocatorTemplate") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsHybridRelativeRoiGapTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 배경을 최소화한 locator 템플릿, 검색 ROI, 검토한 기준 자세, 기준좌표 검사 ROI, 점수·모호성·각도·배율·유효영역 제한. 출력은 위치검출로 정규화한 뒤 수행하는 px 전용 Gap 측정이며 Gap 합격 공차는 포함하지 않습니다.",
-                    "Required inputs: cropped locator template, search ROI, reviewed reference pose, reference-coordinate measurement ROI, and score/ambiguity/angle/scale/coverage limits. Output is a locator-normalized px-only Gap measurement without a Gap acceptance tolerance.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsCroppedLocatorTemplate") + setupLocation;
             }
 
             if (IsPinArrayGapTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 원본 이미지, 한 행씩 검토한 ROI, Dark 핀, 인접 엣지 간격, DarkThreshold, 최소 암영 비율, 핀/끊김/간격 폭. 허용 Range px를 비우면 측정 전용입니다.",
-                    "Required inputs: source image, reviewed single-row ROIs, Dark pins, adjacent edge-to-edge clearance, DarkThreshold, minimum dark coverage, and pin/break/gap widths. Leave Range px blank for measurement only.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsSourceImageReviewed") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsDarkBandGapTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 의도한 긴 검은 띠를 포함하는 작업자 검토 coarse ROI 하나. 출력은 px 측정 전용이며 공차와 mm 교정은 포함하지 않습니다.",
-                    "Required input: one operator-reviewed coarse ROI containing the intended long dark band. Output is px measurement-only; tolerance and mm calibration are not included.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputOneOperatorReviewed") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsLineDistanceTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: ROI 샘플, 최소/최대 거리, Range 판정값. mm 판정을 사용하려면 mm/px를 입력하고, 픽셀 판정만 사용하려면 비워 두세요.",
-                    "Required inputs: ROI samples, min/max distance, and range gate. Enter mm/px for calibrated mm gates, or leave it blank for px-only.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsROISamplesMin") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsBlobTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: ROI, Threshold, 예상 ResultCount, Blob 면적 범위.",
-                    "Required inputs: ROI, threshold, expected ResultCount, and blob area limits.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsROIThresholdExpected") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsContourTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: ROI, Threshold, 예상 ResultCount, Contour 면적 범위.",
-                    "Required inputs: ROI, threshold, expected ResultCount, and contour area limits.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsROIThresholdExpected2") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsFeatureMatchingTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 존재하는 Feature template 경로, Ratio 기준 0..1, RANSAC px, ScoreMax 최소 판정값. 검사 범위는 전체 이미지입니다.",
-                    "Required inputs: existing Feature template path, Ratio min 0..1, RANSAC px, and a ScoreMax minimum gate. Inspection scope is the full image.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsExistingFeatureTemplate") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsMatchingTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 존재하는 템플릿 경로, 검색 ROI, SCORE_MIN 0..1, 예상 ResultCount.",
-                    "Required inputs: existing template path, search ROI, SCORE_MIN 0..1, and expected ResultCount.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsExistingTemplatePath") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsMeanTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 선택 ROI(비우면 전체 이미지), Mean 종류, MeanValueAvg 최소/최대 GV 판정값.",
-                    "Required inputs: optional ROI (blank means full image), Mean type, and MeanValueAvg min/max GV gate.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsOptionalROIBlank") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsReferenceDifferenceTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 존재하는 Good 기준 이미지 1~4개, 차이 임계값, 최소/최대 결함 면적.",
-                    "Required inputs: 1-4 existing approved Good reference images, difference threshold, and min/max defect area.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsExistingApprovedGood") + setupLocation;
             }
 
             if (OpenVisionRecipeLlmIntent.IsEdgeBasedTemplate(template))
             {
-                return OpenVisionRecipeText.Local(
-                    "필수 입력: 존재하는 Edge template 경로, 최소 점수, 검색 개수, Canny low/high, ScoreMax 최소 판정값. 검사 범위는 전체 이미지입니다.",
-                    "Required inputs: existing Edge template path, min score, search count, Canny low/high, and a ScoreMax minimum gate. Inspection scope is the full image.") + setupLocation;
+                return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsExistingEdgeTemplate") + setupLocation;
             }
 
-            return OpenVisionRecipeText.Local(
-                "필수 입력: 기준 템플릿 경로, Score 판정값, 매칭 개수, 허용 각도 범위.",
-                "Required inputs: reference template path, score gate, match count, and allowed angle range.") + setupLocation;
+            return OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.BuildReadinessText.RequiredInputsReferenceTemplatePath") + setupLocation;
         }
 
         internal static OpenVisionRecipeGuidedSetupReadinessStatus Evaluate(OpenVisionRecipeGuidedSetupReadinessInput input)
@@ -137,9 +109,7 @@ namespace OpenVisionLab
                 bool maxCountReady = OpenVisionRecipeBlobCountIntentSkill.TryParseNonNegativeInt(input.BlobCountMaxCountText, out int maxCount);
                 if (!minCountReady || !maxCountReady || minCount > maxCount)
                 {
-                    return Status(false, OpenVisionRecipeText.Local(
-                        "MISSING: ResultCount 최소/최대 개수는 0 이상이고 최소 <= 최대여야 합니다.",
-                        "MISSING: ResultCount min/max must be non-negative and min <= max."));
+                    return Status(false, OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSINGResultCountMinMaxMust"));
                 }
 
                 return Status(
@@ -217,16 +187,16 @@ namespace OpenVisionLab
                     || OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(input.PinGapScaleText, out _);
                 string unit = input.PinGapPixelOnly ? "px" : "mm";
 
-                if (!roiReady) missing.Add(OpenVisionRecipeText.Local("ROI 샘플", "ROI samples"));
-                if (!minReady) missing.Add(OpenVisionRecipeText.Local("최소 ", "Min ") + unit);
-                if (!maxReady) missing.Add(OpenVisionRecipeText.Local("최대 ", "Max ") + unit);
+                if (!roiReady) missing.Add(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentRoiLabelText.ROISamples"));
+                if (!minReady) missing.Add((OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.Min") + " ") + unit);
+                if (!maxReady) missing.Add((OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.Max") + " ") + unit);
                 if (!rangeReady) missing.Add("Range " + unit);
-                if (!scaleReady) missing.Add(OpenVisionRecipeText.Local("유효한 mm/px 또는 PX-ONLY 사용을 위한 빈 값", "valid mm/px or blank for px-only"));
-                if (minReady && maxReady && minimum > maximum) missing.Add(OpenVisionRecipeText.Local("최소값 <= 최대값", "Min <= Max"));
+                if (!scaleReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ValidMmPxOrBlank"));
+                if (minReady && maxReady && minimum > maximum) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinMax"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 string averageMetricName = input.PinGapPixelOnly
@@ -237,15 +207,15 @@ namespace OpenVisionLab
                     : VisionPipelineKnownMetrics.DistanceMmRange;
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local("READY · 준비 완료: ", "READY: ")
+                    (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READY") + " ")
                         + (input.PinGapPixelOnly ? "PX-ONLY" : "MM-READY")
                         + " / "
                         + roiSamples.Count.ToString(CultureInfo.InvariantCulture)
-                        + OpenVisionRecipeText.Local("개 ROI 샘플 / ", " ROI samples / ")
+                        + (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ROISamples") + " ")
                         + averageMetricName
                         + " + "
                         + rangeMetricName
-                        + OpenVisionRecipeText.Local(" 판정", " gates"));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.Gates"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsBlobTemplate(template))
@@ -266,23 +236,21 @@ namespace OpenVisionLab
 
                 if (!roiReady) missing.Add("ROI");
                 if (!thresholdReady) missing.Add("Threshold 0..255");
-                if (!minCountReady) missing.Add(OpenVisionRecipeText.Local("최소 개수", "Min count"));
-                if (!maxCountReady) missing.Add(OpenVisionRecipeText.Local("최대 개수", "Max count"));
-                if (!minAreaReady) missing.Add(OpenVisionRecipeText.Local("최소 면적", "Min area"));
-                if (!maxAreaReady) missing.Add(OpenVisionRecipeText.Local("최대 면적", "Max area"));
-                if (minCountReady && maxCountReady && minCount > maxCount) missing.Add(OpenVisionRecipeText.Local("최소 개수 <= 최대 개수", "Min count <= Max count"));
-                if (minAreaReady && maxAreaReady && minArea > maxArea) missing.Add(OpenVisionRecipeText.Local("최소 면적 <= 최대 면적", "Min area <= Max area"));
+                if (!minCountReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinCount"));
+                if (!maxCountReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MaxCount"));
+                if (!minAreaReady) missing.Add(OpenVisionLanguageService.T("PropertyGrid.Property.MIN_AREA.DisplayName"));
+                if (!maxAreaReady) missing.Add(OpenVisionLanguageService.T("PropertyGrid.Property.MAX_AREA.DisplayName"));
+                if (minCountReady && maxCountReady && minCount > maxCount) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinCountMaxCount"));
+                if (minAreaReady && maxAreaReady && minArea > maxArea) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinAreaMaxArea"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local(
-                        "READY · 준비 완료: ROI + Threshold + ResultCount + 면적 판정",
-                        "READY: ROI + Threshold + ResultCount + area gates"));
+                    OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYROIThresholdResultCountArea"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsContourTemplate(template))
@@ -303,23 +271,21 @@ namespace OpenVisionLab
 
                 if (!roiReady) missing.Add("ROI");
                 if (!thresholdReady) missing.Add("Threshold 0..255");
-                if (!minCountReady) missing.Add(OpenVisionRecipeText.Local("최소 개수", "Min count"));
-                if (!maxCountReady) missing.Add(OpenVisionRecipeText.Local("최대 개수", "Max count"));
-                if (!minAreaReady) missing.Add(OpenVisionRecipeText.Local("최소 면적", "Min area"));
-                if (!maxAreaReady) missing.Add(OpenVisionRecipeText.Local("최대 면적", "Max area"));
-                if (minCountReady && maxCountReady && minCount > maxCount) missing.Add(OpenVisionRecipeText.Local("최소 개수 <= 최대 개수", "Min count <= Max count"));
-                if (minAreaReady && maxAreaReady && minArea > maxArea) missing.Add(OpenVisionRecipeText.Local("최소 면적 <= 최대 면적", "Min area <= Max area"));
+                if (!minCountReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinCount"));
+                if (!maxCountReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MaxCount"));
+                if (!minAreaReady) missing.Add(OpenVisionLanguageService.T("PropertyGrid.Property.MIN_AREA.DisplayName"));
+                if (!maxAreaReady) missing.Add(OpenVisionLanguageService.T("PropertyGrid.Property.MAX_AREA.DisplayName"));
+                if (minCountReady && maxCountReady && minCount > maxCount) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinCountMaxCount"));
+                if (minAreaReady && maxAreaReady && minArea > maxArea) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinAreaMaxArea"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local(
-                        "READY · 준비 완료: ROI + Threshold + ResultCount + AreaMax 판정",
-                        "READY: ROI + Threshold + ResultCount + AreaMax gates"));
+                    OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYROIThresholdResultCountAreaMax"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsEdgeBasedTemplate(template))
@@ -333,9 +299,9 @@ namespace OpenVisionLab
                 bool cannyHighReady = OpenVisionRecipeEdgeBasedMatchingIntentSkill.TryParseByte(input.EdgeBasedCannyHighText, out int cannyHigh);
                 bool acceptanceReady = OpenVisionRecipeEdgeBasedMatchingIntentSkill.TryParseAcceptanceScoreMinimum(input.EdgeBasedAcceptanceScoreMinText, out _);
 
-                if (!templateReady) missing.Add(OpenVisionRecipeText.Local("존재하는 Edge template 경로", "existing Edge template path"));
+                if (!templateReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ExistingEdgeTemplatePath"));
                 if (!scoreReady) missing.Add("Min score 0..1");
-                if (!countReady) missing.Add(OpenVisionRecipeText.Local("검색 개수 > 0", "Search count > 0"));
+                if (!countReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.SearchCount"));
                 if (!cannyLowReady) missing.Add("Canny low 0..255");
                 if (!cannyHighReady) missing.Add("Canny high 0..255");
                 if (cannyLowReady && cannyHighReady && cannyLow > cannyHigh) missing.Add("Canny low <= Canny high");
@@ -343,14 +309,12 @@ namespace OpenVisionLab
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local(
-                        "READY · 준비 완료: Edge template + 전체 이미지 + 점수 + Canny + ScoreMax 판정",
-                        "READY: Edge template + full image + score + Canny + ScoreMax gate"));
+                    OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYEdgeTemplateFullImage"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsFeatureMatchingTemplate(template))
@@ -362,21 +326,19 @@ namespace OpenVisionLab
                 bool ransacReady = OpenVisionRecipeFeatureMatchingIntentSkill.TryParsePositiveDouble(input.FeatureMatchingRansacReprojThresholdText, out _);
                 bool acceptanceReady = OpenVisionRecipeFeatureMatchingIntentSkill.TryParseAcceptanceScoreMinimum(input.FeatureMatchingAcceptanceScoreMinText, out _);
 
-                if (!templateReady) missing.Add(OpenVisionRecipeText.Local("존재하는 Feature template 경로", "existing Feature template path"));
+                if (!templateReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ExistingFeatureTemplatePath"));
                 if (!scoreReady) missing.Add("Ratio min 0..1");
                 if (!ransacReady) missing.Add("RANSAC px > 0");
                 if (!acceptanceReady) missing.Add("ScoreMax min > 0..100");
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local(
-                        "READY · 준비 완료: Feature template + 전체 이미지 + Ratio + RANSAC + ScoreMax 판정",
-                        "READY: Feature template + full image + Ratio + RANSAC + ScoreMax gate"));
+                    OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYFeatureTemplateFullImage"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsMatchingTemplate(template))
@@ -394,21 +356,19 @@ namespace OpenVisionLab
                 bool scoreReady = OpenVisionRecipeMatchingIntentSkill.TryParseScore(input.MatchingScoreMinText, out _);
                 bool countReady = OpenVisionRecipeMatchingIntentSkill.TryParsePositiveInt(input.MatchingExpectedCountText, out _);
 
-                if (!templateReady) missing.Add(OpenVisionRecipeText.Local("존재하는 템플릿 경로", "existing template path"));
+                if (!templateReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ExistingTemplatePath"));
                 if (!roiReady) missing.Add("Search ROI x,y,w,h");
                 if (!scoreReady) missing.Add("SCORE_MIN 0..1");
-                if (!countReady) missing.Add(OpenVisionRecipeText.Local("예상 개수 > 0", "Expected count > 0"));
+                if (!countReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ExpectedCount"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local(
-                        "READY · 준비 완료: 템플릿 + Search ROI + SCORE_MIN + ResultCount 판정",
-                        "READY: template + Search ROI + SCORE_MIN + ResultCount gate"));
+                    OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYTemplateSearchROISCORE"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsMeanTemplate(template))
@@ -426,28 +386,28 @@ namespace OpenVisionLab
                 bool minimumReady = OpenVisionRecipeMeanIntentSkill.TryParseByte(input.MeanMinimumText, out int minimum);
                 bool maximumReady = OpenVisionRecipeMeanIntentSkill.TryParseByte(input.MeanMaximumText, out int maximum);
 
-                if (!roiReady) missing.Add(OpenVisionRecipeText.Local("ROI x,y,w,h 또는 빈 값", "ROI x,y,w,h or blank"));
-                if (!typeReady) missing.Add(OpenVisionRecipeText.Local("Mean 종류", "Mean type"));
-                if (!minimumReady) missing.Add(OpenVisionRecipeText.Local("최소 GV 0..255", "Min GV 0..255"));
-                if (!maximumReady) missing.Add(OpenVisionRecipeText.Local("최대 GV 0..255", "Max GV 0..255"));
-                if (minimumReady && maximumReady && minimum > maximum) missing.Add(OpenVisionRecipeText.Local("최소 GV <= 최대 GV", "Min GV <= Max GV"));
+                if (!roiReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ROIXYWH"));
+                if (!typeReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MeanType"));
+                if (!minimumReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinGV"));
+                if (!maximumReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MaxGV"));
+                if (minimumReady && maximumReady && minimum > maximum) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinGVMaxGV"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local("READY · 준비 완료: ", "READY: ")
-                        + (useRoi ? "ROI" : OpenVisionRecipeText.Local("전체 이미지", "full image"))
+                    (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READY") + " ")
+                        + (useRoi ? "ROI" : OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.FullImage"))
                         + " + "
                         + meanType
                         + " + MeanValueAvg "
                         + minimum.ToString(CultureInfo.InvariantCulture)
                         + ".."
                         + maximum.ToString(CultureInfo.InvariantCulture)
-                        + OpenVisionRecipeText.Local(" 판정", " gate"));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.Gate"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsReferenceDifferenceTemplate(template))
@@ -469,39 +429,37 @@ namespace OpenVisionLab
                     input.ReferenceDifferenceMaximumAreaText,
                     out int maximumArea);
 
-                if (!referencesReady) missing.Add(OpenVisionRecipeText.Local("존재하는 Good 기준 이미지 1~4개", "1-4 existing Good references"));
-                if (!thresholdReady) missing.Add(OpenVisionRecipeText.Local("차이 임계값 0..255", "Difference threshold 0..255"));
-                if (!minimumAreaReady) missing.Add(OpenVisionRecipeText.Local("최소 결함 면적 > 0", "Min defect area > 0"));
-                if (!maximumAreaReady) missing.Add(OpenVisionRecipeText.Local("최대 결함 면적 > 0", "Max defect area > 0"));
-                if (minimumAreaReady && maximumAreaReady && minimumArea > maximumArea) missing.Add(OpenVisionRecipeText.Local("최소 면적 <= 최대 면적", "Min area <= Max area"));
+                if (!referencesReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.ExistingGoodReferences"));
+                if (!thresholdReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.DifferenceThreshold"));
+                if (!minimumAreaReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinDefectArea"));
+                if (!maximumAreaReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MaxDefectArea"));
+                if (minimumAreaReady && maximumAreaReady && minimumArea > maximumArea) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MinAreaMaxArea"));
 
                 if (missing.Count > 0)
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: ", "MISSING: ") + string.Join(", ", missing));
+                    return Status(false, (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSING") + " ") + string.Join(", ", missing));
                 }
 
                 return Status(
                     true,
-                    OpenVisionRecipeText.Local("READY · Good 기준 ", "READY: ")
+                    (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READY2") + " ")
                         + referencePaths.Count.ToString(CultureInfo.InvariantCulture)
-                        + OpenVisionRecipeText.Local("개 + 정합 + 차이 영역 + ResultCount=0 판정", " Good references + registration + difference regions + ResultCount=0 gate"));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.GoodReferencesRegistrationDifferenceRegions"));
             }
 
             if (OpenVisionRecipeLlmIntent.IsEdgeBasedTemplate(template) || !OpenVisionRecipeLlmIntent.IsMeanTemplate(template))
             {
                 if (string.IsNullOrWhiteSpace(input.ReferenceImagePath) || !File.Exists(input.ReferenceImagePath))
                 {
-                    return Status(false, OpenVisionRecipeText.Local("MISSING · 입력 필요: 기준 템플릿 이미지", "MISSING: reference template image"));
+                    return Status(false, OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.MISSINGReferenceTemplateImage"));
                 }
 
-                return Status(true, OpenVisionRecipeText.Local("READY · 준비 완료: 기준 템플릿 이미지", "READY: reference template image"));
+                return Status(true, OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYReferenceTemplateImage"));
             }
 
             return Status(
                 true,
-                OpenVisionRecipeText.Local(
-                    "READY · 준비 완료: 기본값 사용, 가져오기 전에 파라미터를 검토하세요.",
-                    "READY: built-in defaults; review parameters before Import"));
+                OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.Evaluate.READYBuiltInDefaultsReview"));
         }
 
         private static OpenVisionRecipeGuidedSetupReadinessStatus EvaluatePinArrayGap(
@@ -517,9 +475,7 @@ namespace OpenVisionLab
                 return Status(
                     false,
                     "WAIT - unsupported: "
-                        + OpenVisionRecipeText.Local(
-                            "v1은 Dark 핀만 검출합니다.",
-                            "v1 detects dark pins only."));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.V1DetectsDarkPinsOnly"));
             }
 
             string measurementDefinition = (input.PinArrayGapMeasurementText ?? string.Empty).Trim();
@@ -532,9 +488,7 @@ namespace OpenVisionLab
                 return Status(
                     false,
                     "WAIT - unsupported: "
-                        + OpenVisionRecipeText.Local(
-                            "v1은 인접 엣지 간 간격만 측정하며 중심 간 피치는 지원하지 않습니다.",
-                            "v1 measures adjacent edge-to-edge clearance, not center-to-center pitch."));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.V1MeasuresAdjacentEdgeTo"));
             }
 
             List<string> missing = new List<string>();
@@ -564,16 +518,16 @@ namespace OpenVisionLab
                     && IsFinite(rangeMaximum)
                     && rangeMaximum > 0D);
 
-            if (!sourceReady) missing.Add(OpenVisionRecipeText.Local("존재하는 원본 이미지", "existing source image"));
-            if (!roiReady) missing.Add(OpenVisionRecipeText.Local("한 행 이상의 ROI", "one or more single-row ROIs"));
-            if (polarity.Length == 0) missing.Add(OpenVisionRecipeText.Local("핀 극성", "pin polarity"));
-            if (measurementDefinition.Length == 0) missing.Add(OpenVisionRecipeText.Local("측정 정의", "measurement definition"));
+            if (!sourceReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.ExistingSourceImage"));
+            if (!roiReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.OneOrMoreSingleRow"));
+            if (polarity.Length == 0) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.PinPolarity"));
+            if (measurementDefinition.Length == 0) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.MeasurementDefinition"));
             if (!thresholdReady) missing.Add("DarkThreshold 0..255");
             if (!coverageReady) missing.Add("MinDarkCoverageRatio > 0..1");
             if (!minimumPinWidthReady) missing.Add("MinPinWidth > 0");
             if (!maximumBreakWidthReady) missing.Add("MaxPinBreakWidth >= 0");
             if (!minimumGapWidthReady) missing.Add("MinGapWidth > 0");
-            if (!rangeReady) missing.Add(OpenVisionRecipeText.Local("Range px는 비움 또는 양수", "Range px blank or > 0"));
+            if (!rangeReady) missing.Add(OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.RangePxBlankOr"));
 
             if (missing.Count > 0)
             {
@@ -587,18 +541,14 @@ namespace OpenVisionLab
                     true,
                     "MEASURE READY / NOT JUDGED: "
                         + rowCount
-                        + OpenVisionRecipeText.Local(
-                            "개 단일 행 ROI / PinArrayGap / DistancePxRange 측정",
-                            " single-row ROI(s) / PinArrayGap / DistancePxRange measurement"));
+                        + OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.SingleRowROISPinArrayGap"));
             }
 
             return Status(
                 true,
                 "JUDGED XML READY / VALIDATION PENDING: "
                     + rowCount
-                    + OpenVisionRecipeText.Local(
-                        "개 단일 행 ROI / PinArrayGap / DistancePxRange <= ",
-                        " single-row ROI(s) / PinArrayGap / DistancePxRange <= ")
+                    + (OpenVisionLanguageService.T("Recipe.GuidedSetupReadiness.EvaluatePinArrayGap.SingleRowROISPinArrayGap2") + " ")
                     + rangeText
                     + " px");
         }

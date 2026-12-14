@@ -84,6 +84,8 @@ namespace OpenVisionLab
             "Enabled",
             "InputLayer",
             "OutputLayer",
+            "InputDisplayOnly",
+            "OutputDisplayOnly",
             "UseAcceptance",
             "ExpectedSuccess",
             "MaxElapsedMilliseconds",

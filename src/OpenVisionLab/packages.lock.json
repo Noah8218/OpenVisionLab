@@ -141,7 +141,8 @@
         "type": "Project",
         "dependencies": {
           "Dirkster.AvalonDock": "[4.74.1, )",
-          "MahApps.Metro.IconPacks.Material": "[6.2.1, )"
+          "MahApps.Metro.IconPacks.Material": "[6.2.1, )",
+          "OpenVisionLab.Localization": "[1.0.0, )"
         }
       },
       "openvisionlab.history": {

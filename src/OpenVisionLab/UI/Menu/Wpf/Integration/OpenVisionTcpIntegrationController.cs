@@ -91,11 +91,9 @@ namespace OpenVisionLab
             OpenVisionTcpIntegrationSettings settings =
                 OpenVisionTcpIntegrationSettingsStore.Load(out string warning);
             ApplySettings(settings);
-            SetSessionStatus(() => LocalText("중지됨", "Stopped"));
+            SetSessionStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.Stopped"));
             SetOperationStatus(() => string.IsNullOrWhiteSpace(warning)
-                ? LocalText(
-                    "설정을 복원했습니다. 수신은 시작되지 않았습니다.",
-                    "Settings restored. Listening was not started.")
+                ? OpenVisionLanguageService.T("TcpIntegration.Ui.SettingsRestored")
                 : warning);
             RefreshValidation();
         }
@@ -117,39 +115,35 @@ namespace OpenVisionLab
         public ICommand PushCommand => pushCommand;
         public ICommand PullCommand => pullCommand;
 
-        public string WindowTitle => LocalText("2D TCP 연동", "2D TCP Integration");
-        public string ScopeText => LocalText(
-            "수신·전송과 ACK·검사 실행은 각각 명시적으로 수행됩니다. 설정 복원만으로 연결하거나 검사하지 않습니다.",
-            "Receive/transfer and ACK/inspection are explicit. Restoring settings never connects or runs an inspection.");
-        public string SetupTitleText => LocalText("연결 설정", "Connection setup");
-        public string LocalRootLabelText => LocalText("로컬 교환 Root", "Local exchange root");
-        public string ListenAddressLabelText => LocalText("수신 IP", "Listen IP");
-        public string ListenPortLabelText => LocalText("수신 Port", "Listen port");
-        public string PeerHostLabelText => LocalText("상대 Host", "Peer host");
-        public string PeerPortLabelText => LocalText("상대 Port", "Peer port");
-        public string SharedKeyLabelText => LocalText("공유키 Source", "Shared-key source");
-        public string SharedKeySourceText => LocalText(
-            "이 세션 입력 또는 " + SharedKeyEnvironmentVariable + " (Base64, 32+ bytes)",
-            "This-session input or " + SharedKeyEnvironmentVariable + " (Base64, 32+ bytes)");
-        public string SaveText => LocalText("설정 저장", "Save settings");
-        public string ResetText => LocalText("기본값", "Reset");
-        public string ReloadKeyText => LocalText("키 다시 확인", "Reload key");
-        public string StartText => LocalText("수신 시작", "Start listening");
-        public string StopText => LocalText("수신 중지", "Stop listening");
+        public string WindowTitle => OpenVisionLanguageService.T("TcpIntegration.Ui.WindowTitle");
+        public string ScopeText => OpenVisionLanguageService.T("TcpIntegration.Ui.Scope");
+        public string SetupTitleText => OpenVisionLanguageService.T("TcpIntegration.Ui.Setup");
+        public string LocalRootLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.LocalRoot");
+        public string ListenAddressLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.ListenIp");
+        public string ListenPortLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.ListenPort");
+        public string PeerHostLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.PeerHost");
+        public string PeerPortLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.PeerPort");
+        public string SharedKeyLabelText => OpenVisionLanguageService.T("TcpIntegration.Ui.SharedKey");
+        public string SharedKeySourceText => string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("TcpIntegration.Ui.SharedKeySourceFormat"), SharedKeyEnvironmentVariable);
+        public string SaveText => OpenVisionLanguageService.T("TcpIntegration.Ui.Save");
+        public string ResetText => OpenVisionLanguageService.T("TcpIntegration.Ui.Reset");
+        public string ReloadKeyText => OpenVisionLanguageService.T("TcpIntegration.Ui.ReloadKey");
+        public string StartText => OpenVisionLanguageService.T("TcpIntegration.Ui.Start");
+        public string StopText => OpenVisionLanguageService.T("TcpIntegration.Ui.Stop");
         public string PingText => "Ping";
-        public string InboxTitleText => LocalText("거래 Inbox", "Transaction inbox");
-        public string RefreshText => LocalText("새로 고침", "Refresh");
+        public string InboxTitleText => OpenVisionLanguageService.T("TcpIntegration.Ui.Inbox");
+        public string RefreshText => OpenVisionLanguageService.T("TcpIntegration.Ui.Refresh");
         public string AcknowledgeText => "ACK";
-        public string RunText => LocalText("검사 실행", "Run inspection");
+        public string RunText => OpenVisionLanguageService.T("TcpIntegration.Ui.Run");
         public string PushText => "Push";
         public string PullText => "Pull";
-        public string ResultTitleText => LocalText("선택 거래 결과", "Selected transaction result");
-        public string TransactionHeaderText => LocalText("거래 ID", "Transaction ID");
-        public string CreatedHeaderText => LocalText("생성 시각", "Created");
-        public string ProducerHeaderText => LocalText("생성 앱", "Producer");
-        public string TargetHeaderText => LocalText("대상", "Target");
+        public string ResultTitleText => OpenVisionLanguageService.T("TcpIntegration.Ui.SelectedResult");
+        public string TransactionHeaderText => OpenVisionLanguageService.T("TcpIntegration.Ui.TransactionId");
+        public string CreatedHeaderText => OpenVisionLanguageService.T("TcpIntegration.Ui.Created");
+        public string ProducerHeaderText => OpenVisionLanguageService.T("TcpIntegration.Ui.Producer");
+        public string TargetHeaderText => OpenVisionLanguageService.T("TcpIntegration.Ui.Target");
         public string AckHeaderText => "ACK";
-        public string ResultHeaderText => LocalText("결과", "Result");
+        public string ResultHeaderText => OpenVisionLanguageService.T("TcpIntegration.Ui.Result");
 
         public string LocalExchangeRoot
         {
@@ -237,7 +231,7 @@ namespace OpenVisionLab
             private set => SetField(ref resultErrorText, value);
         }
 
-        public string SourceImageTitleText => LocalText("원본 이미지 뷰어", "Source image viewer");
+        public string SourceImageTitleText => OpenVisionLanguageService.T("TcpIntegration.Ui.SourceImage");
 
         public string SelectedSourceImagePath
         {
@@ -372,9 +366,7 @@ namespace OpenVisionLab
 
         internal void ReportStopRequiredBeforeClose()
         {
-            SetOperationStatus(() => LocalText(
-                "수신 중에는 창을 닫을 수 없습니다. 먼저 '수신 중지'를 선택하십시오.",
-                "The window cannot close while listening. Select 'Stop listening' first."));
+            SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.StopBeforeClose"));
         }
 
         internal Task StartAsync()
@@ -382,11 +374,11 @@ namespace OpenVisionLab
             Func<string> error = null;
             if (!CanStart || !TryValidateSettings(out ValidatedSettings settings, out error))
             {
-                SetOperationStatus(error ?? (() => LocalText("연결 설정과 공유키를 확인하십시오.", "Check the connection settings and shared key.")));
+                SetOperationStatus(error ?? (() => OpenVisionLanguageService.T("TcpIntegration.Ui.CheckSettings")));
                 return Task.CompletedTask;
             }
 
-            return RunOperationAsync(() => LocalText("수신 시작", "Start listening"), async cancellationToken =>
+            return RunOperationAsync(() => OpenVisionLanguageService.T("TcpIntegration.Ui.Start"), async cancellationToken =>
             {
                 byte[] key = ReadSharedKey();
                 TwoDIntegrationTcpExchange candidate = null;
@@ -404,11 +396,9 @@ namespace OpenVisionLab
                     IsListening = true;
                     string listenEndpoint = string.Format("{0}:{1}", settings.ListenAddress, settings.ListenPort);
                     SetSessionStatus(() => string.Format(
-                        LocalText("수신 중 · {0}", "Listening · {0}"),
+                        OpenVisionLanguageService.T("TcpIntegration.Ui.ListeningFormat"),
                         listenEndpoint));
-                    SetOperationStatus(() => LocalText(
-                        "수신을 시작했습니다. 거래 수신만으로 ACK 또는 검사는 실행되지 않습니다.",
-                        "Listening started. Receiving a transaction does not create an ACK or run an inspection."));
+                    SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.ListeningStarted"));
                     RefreshTransactionsCore(null);
                 }
                 finally
@@ -457,13 +447,13 @@ namespace OpenVisionLab
                 }
 
                 IsListening = false;
-                SetSessionStatus(() => LocalText("중지됨", "Stopped"));
-                SetOperationStatus(() => LocalText("TCP 수신을 중지했습니다.", "TCP listening stopped."));
+                SetSessionStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.Stopped"));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.ListeningStopped"));
             }
             catch (Exception exception)
             {
                 IsListening = false;
-                SetSessionStatus(() => LocalText("중지 오류", "Stop error"));
+                SetSessionStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.StopError"));
                 OperationStatusText = exception.GetBaseException().Message;
             }
             finally
@@ -492,7 +482,7 @@ namespace OpenVisionLab
                     transaction.TransactionId,
                     cancellationToken);
                 ApplyReceipt(receipt);
-                SetOperationStatus(() => LocalText("거래 Push 완료", "Transaction push complete"));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.PushComplete"));
             },
             requireSelection: true);
 
@@ -506,7 +496,7 @@ namespace OpenVisionLab
                     cancellationToken);
                 ApplyReceipt(receipt);
                 RefreshTransactionsCore(transaction.TransactionId);
-                SetOperationStatus(() => LocalText("거래 Pull 완료", "Transaction pull complete"));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.PullComplete"));
             },
             requireSelection: true);
 
@@ -517,7 +507,7 @@ namespace OpenVisionLab
                 cancellationToken.ThrowIfCancellationRequested();
                 current.AcknowledgeHandoff(transaction.TransactionId);
                 RefreshTransactionsCore(transaction.TransactionId);
-                SetOperationStatus(() => LocalText("ACK Accepted를 생성했습니다.", "Created an Accepted ACK."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.AckCreated"));
                 return Task.CompletedTask;
             },
             requireSelection: true);
@@ -525,7 +515,7 @@ namespace OpenVisionLab
         internal Task RunInspectionAsync() => RunInspectionAsync(preInspectionDelayMilliseconds: 0);
 
         internal Task RunInspectionAsync(int preInspectionDelayMilliseconds) => RunSessionOperationAsync(
-            () => LocalText("검사 실행", "Run inspection"),
+            () => OpenVisionLanguageService.T("TcpIntegration.Ui.Run"),
             async (current, transaction, peer, cancellationToken) =>
             {
                 IntegrationResultV2 result = await current.RunAcceptedHandoffAsync(
@@ -535,7 +525,7 @@ namespace OpenVisionLab
                     cancellationToken);
                 ApplyResult(result);
                 RefreshTransactionsCore(transaction.TransactionId);
-                SetOperationStatus(() => LocalText("2D 검사와 결과 기록을 완료했습니다.", "2D inspection and result recording complete."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.InspectionComplete"));
             },
             requireSelection: true);
 
@@ -549,7 +539,7 @@ namespace OpenVisionLab
             try
             {
                 RefreshTransactionsCore(SelectedTransaction?.TransactionId);
-                SetOperationStatus(() => LocalText("거래 목록을 새로 고쳤습니다.", "Transaction list refreshed."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.ListRefreshed"));
             }
             catch (Exception exception)
             {
@@ -706,7 +696,7 @@ namespace OpenVisionLab
             }
             catch (OperationCanceledException)
             {
-                SetOperationStatus(() => LocalText("작업을 취소했습니다.", "Operation cancelled."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.Cancelled"));
             }
             catch (Exception exception)
             {
@@ -757,9 +747,7 @@ namespace OpenVisionLab
                 };
                 OpenVisionTcpIntegrationSettingsStore.Save(saved);
                 ApplySettings(saved);
-                SetOperationStatus(() => LocalText(
-                    "설정을 저장했습니다. 공유키와 수신 상태는 저장하지 않았습니다.",
-                    "Settings saved. The shared key and listening state were not saved."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.SettingsSaved"));
             }
             catch (Exception exception)
             {
@@ -777,9 +765,7 @@ namespace OpenVisionLab
                 Transactions.Clear();
                 SelectedTransaction = null;
                 RefreshValidation();
-                SetOperationStatus(() => LocalText(
-                    "TCP 설정을 기본값으로 되돌렸습니다. 수신은 시작되지 않았습니다.",
-                    "TCP settings reset to defaults. Listening was not started."));
+                SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.SettingsReset"));
             }
             catch (Exception exception)
             {
@@ -811,8 +797,8 @@ namespace OpenVisionLab
                 key = ReadSharedKey();
                 isKeyValid = true;
                 KeyStatusText = hasSessionSharedKeyInput
-                    ? LocalText("세션 공유키 준비됨", "Session shared key ready")
-                    : LocalText("환경변수 공유키 준비됨", "Environment shared key ready");
+                    ? OpenVisionLanguageService.T("TcpIntegration.Ui.SessionKeyReady")
+                    : OpenVisionLanguageService.T("TcpIntegration.Ui.EnvironmentKeyReady");
             }
             catch (Exception exception)
             {
@@ -842,7 +828,7 @@ namespace OpenVisionLab
                 string candidate = (LocalExchangeRoot ?? string.Empty).Trim().Trim('"');
                 if (!Path.IsPathFullyQualified(candidate) || candidate.StartsWith("\\\\", StringComparison.Ordinal))
                 {
-                    error = () => LocalText("로컬 교환 Root는 UNC가 아닌 절대 로컬 경로여야 합니다.", "Local exchange root must be an absolute local path, not UNC.");
+                    error = () => OpenVisionLanguageService.T("TcpIntegration.Ui.InvalidRoot");
                     return false;
                 }
 
@@ -857,26 +843,26 @@ namespace OpenVisionLab
 
             if (!IPAddress.TryParse((ListenAddress ?? string.Empty).Trim(), out IPAddress ipAddress))
             {
-                error = () => LocalText("수신 IP 주소가 올바르지 않습니다.", "Listen IP address is invalid.");
+                error = () => OpenVisionLanguageService.T("TcpIntegration.Ui.InvalidListenIp");
                 return false;
             }
 
             if (!TryParsePort(ListenPortText, out int listenPort))
             {
-                error = () => LocalText("수신 Port는 1~65535여야 합니다.", "Listen port must be between 1 and 65535.");
+                error = () => OpenVisionLanguageService.T("TcpIntegration.Ui.InvalidListenPort");
                 return false;
             }
 
             string host = (PeerHost ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(host))
             {
-                error = () => LocalText("상대 Host가 필요합니다.", "Peer host is required.");
+                error = () => OpenVisionLanguageService.T("TcpIntegration.Ui.PeerHostRequired");
                 return false;
             }
 
             if (!TryParsePort(PeerPortText, out int peerPort))
             {
-                error = () => LocalText("상대 Port는 1~65535여야 합니다.", "Peer port must be between 1 and 65535.");
+                error = () => OpenVisionLanguageService.T("TcpIntegration.Ui.InvalidPeerPort");
                 return false;
             }
 
@@ -1081,9 +1067,7 @@ namespace OpenVisionLab
                     try
                     {
                         RefreshTransactionsCore(receipt.TransactionId);
-                        SetOperationStatus(() => LocalText(
-                            "TCP 요청을 수신했습니다. 검토 후 ACK와 검사를 명시적으로 실행하십시오.",
-                            "TCP request received. Review it, then explicitly ACK and run inspection."));
+                        SetOperationStatus(() => OpenVisionLanguageService.T("TcpIntegration.Ui.RequestReceived"));
                     }
                     catch (Exception exception)
                     {
@@ -1152,6 +1136,8 @@ namespace OpenVisionLab
         private void RefreshLocalization()
         {
             OnPropertyChanged(string.Empty);
+            foreach (OpenVisionTcpIntegrationTransactionRow row in Transactions)
+                row.RefreshLocalization();
             RefreshValidation();
         }
 
@@ -1167,8 +1153,6 @@ namespace OpenVisionLab
             OnPropertyChanged(nameof(SessionStatusText));
         }
 
-        private static string LocalText(string korean, string english) =>
-            OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? korean : english;
 
         private async void Start() => await StartAsync();
         private async void Stop() => await StopAsync();
@@ -1196,7 +1180,7 @@ namespace OpenVisionLab
             TcpIntegrationEndpoint Peer);
     }
 
-    internal sealed class OpenVisionTcpIntegrationTransactionRow
+    internal sealed class OpenVisionTcpIntegrationTransactionRow : INotifyPropertyChanged
     {
         public OpenVisionTcpIntegrationTransactionRow(TwoDIntegrationTransactionSummary summary)
         {
@@ -1227,8 +1211,16 @@ namespace OpenVisionLab
         public bool HasAcknowledgement { get; }
         public bool HasResult { get; }
         public bool IsTwoDTarget { get; }
-        public string AcknowledgementText => HasAcknowledgement ? "Yes" : "No";
-        public string ResultText => HasResult ? "Yes" : "No";
+        public string AcknowledgementText => OpenVisionLanguageService.T(HasAcknowledgement ? "MessageBox.Yes" : "MessageBox.No");
+        public string ResultText => OpenVisionLanguageService.T(HasResult ? "MessageBox.Yes" : "MessageBox.No");
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        internal void RefreshLocalization()
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AcknowledgementText)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ResultText)));
+        }
     }
 
     internal sealed class OpenVisionTcpIntegrationSettings

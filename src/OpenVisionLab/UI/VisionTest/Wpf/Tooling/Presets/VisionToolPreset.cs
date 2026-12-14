@@ -6,6 +6,11 @@ namespace OpenVisionLab
     {
         private readonly Action<TProperty> apply;
 
+        public VisionToolPreset(string id, string displayNameKey, string descriptionKey, Action<TProperty> apply)
+            : this(id, displayNameKey, id, descriptionKey, string.Empty, apply)
+        {
+        }
+
         public VisionToolPreset(
             string id,
             string displayNameKey,

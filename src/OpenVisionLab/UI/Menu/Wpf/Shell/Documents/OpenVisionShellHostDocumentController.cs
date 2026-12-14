@@ -18,6 +18,8 @@ namespace OpenVisionLab
 
         public OpenVisionNativeToolDocument ActiveNativeDocument { get; private set; }
 
+        internal OpenVisionImportedStepEditor ImportedStepEditor { get; private set; }
+
         public OpenVisionPipelineReviewDocument ActivePipelineReviewDocument { get; private set; }
 
         public OpenVisionPendingToolViewModel ActivePendingToolViewModel { get; private set; }
@@ -27,6 +29,7 @@ namespace OpenVisionLab
         public int NativeToolDocumentCacheCount => nativeToolDocuments.Count;
 
         public int HostedDocumentCount =>
+            (ImportedStepEditor == null ? 0 : 1) +
             (ActivePendingToolViewModel == null ? 0 : 1) +
             (ActiveNativeDocument == null && ActivePipelineReviewDocument == null ? 0 : 1);
 
@@ -208,6 +211,14 @@ namespace OpenVisionLab
             return true;
         }
 
+        internal OpenVisionImportedStepEditor ActivateImportedStep(OpenVisionWorkbenchToolViewModel editor, OpenVisionRecipeContext context, int index, OpenVisionWorkbenchViewModel theme, string draftToolType = null)
+        {
+            ThrowIfDisposed();
+            DeactivateForToolSwitch();
+            ImportedStepEditor = new OpenVisionImportedStepEditor(editor, context, index, theme, draftToolType);
+            return ImportedStepEditor;
+        }
+
         public void ActivatePendingTool(OpenVisionPendingToolViewModel viewModel)
         {
             ThrowIfDisposed();
@@ -319,6 +330,9 @@ namespace OpenVisionLab
 
         private void DetachActiveNativeDocument()
         {
+            OpenVisionImportedStepEditor imported = ImportedStepEditor;
+            ImportedStepEditor = null;
+            imported?.Dispose();
             if (ActiveNativeDocument == null)
             {
                 return;

@@ -314,7 +314,7 @@ namespace OpenVisionLab
             return clone;
         }
 
-        private static bool TrySplitReference(string reference, out string step, out string feature)
+        internal static bool TrySplitReference(string reference, out string step, out string feature)
         {
             int slash = (reference ?? string.Empty).LastIndexOf('/');
             step = slash > 0 ? reference.Substring(0, slash).Trim() : string.Empty;

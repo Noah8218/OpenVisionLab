@@ -24,6 +24,12 @@ namespace OpenVisionLab
         internal static VisionToolResult NoDetection(string message, TimeSpan elapsed, Mat resultImage = null) =>
             CreateMarked(NoDetectionMetric, message, elapsed, resultImage);
 
+        internal static void MarkNg(VisionToolResult result, string message)
+        {
+            result.Message = message;
+            result.Metrics[NgMetric] = 1D;
+        }
+
         internal static bool IsNg(VisionToolResult result) => HasMarker(result, NgMetric);
 
         internal static bool IsNoDetection(VisionToolResult result) => HasMarker(result, NoDetectionMetric);

@@ -56,9 +56,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<BlobProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.Blob.Basic.Description",
-                    "Start with thresholded bright/dark regions and a medium area filter.",
                     property =>
                     {
                         property.USE_THRESHOLD = true;
@@ -73,9 +71,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<BlobProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.Blob.Fast.Description",
-                    "Ignore small noise with a larger area floor and simple thresholding.",
                     property =>
                     {
                         property.USE_THRESHOLD = true;
@@ -90,9 +86,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<BlobProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.Blob.Precise.Description",
-                    "Keep smaller regions and enable adaptive thresholding for uneven lighting.",
                     property =>
                     {
                         property.USE_THRESHOLD = false;
@@ -116,9 +110,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<ContourProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.Contour.Basic.Description",
-                    "External outlines with a medium area filter for first contour checks.",
                     property =>
                     {
                         property.USE_THRESHOLD = true;
@@ -138,9 +130,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<ContourProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.Contour.Fast.Description",
-                    "External simple contours with a larger area floor to skip noise quickly.",
                     property =>
                     {
                         property.USE_THRESHOLD = true;
@@ -160,9 +150,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<ContourProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.Contour.Precise.Description",
-                    "Smaller contours with polygon approximation for final shape tuning.",
                     property =>
                     {
                         property.USE_THRESHOLD = true;
@@ -190,9 +178,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<LineGaugeProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.Line.Basic.Description",
-                    "Balanced contrast and scan interval for the selected Line A/B.",
                     property =>
                     {
                         ApplyLineCommon(property);
@@ -206,9 +192,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<LineGaugeProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.Line.Fast.Description",
-                    "Higher contrast and wider scan interval for quick edge checks.",
                     property =>
                     {
                         ApplyLineCommon(property);
@@ -222,9 +206,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<LineGaugeProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.Line.Precise.Description",
-                    "Lower contrast, denser scan lines, and fit-line extension for final tuning.",
                     property =>
                     {
                         ApplyLineCommon(property);
@@ -269,9 +251,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<MatchingProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.Matching.Basic.Description",
-                    "One best match, no angle or scale search. Good first check for fixed parts.",
                     property =>
                     {
                         property.AUTO_PREVIEW = false;
@@ -288,9 +268,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<MatchingProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.Matching.Fast.Description",
-                    "Half-size first search and one strict match. Use for quick screening before tuning.",
                     property =>
                     {
                         property.AUTO_PREVIEW = false;
@@ -309,9 +287,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<MatchingProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.Matching.Precise.Description",
-                    "Three candidates with a narrow angle search. Use after template position is stable.",
                     property =>
                     {
                         property.AUTO_PREVIEW = false;
@@ -338,9 +314,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<EdgeBasedMatchingProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.EdgeMatching.Basic.Description",
-                    "One edge match with safe Canny and 2 px search step.",
                     property =>
                     {
                         property.SCORE_MIN = 0.75D;
@@ -361,9 +335,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<EdgeBasedMatchingProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.EdgeMatching.Fast.Description",
-                    "Fewer model points, coarse search, and strict score for quick screening.",
                     property =>
                     {
                         property.SCORE_MIN = 0.8D;
@@ -385,9 +357,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<EdgeBasedMatchingProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.EdgeMatching.Precise.Description",
-                    "More edge points, 1 px search, narrow angle scan, and hybrid verification.",
                     property =>
                     {
                         property.SCORE_MIN = 0.7D;
@@ -419,9 +389,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<FeatureMatchingProperty>(
                     "basic",
                     "VisionTool.Preset.Basic",
-                    "Basic",
                     "VisionTool.Preset.FeatureMatching.Basic.Description",
-                    "Balanced ratio and RANSAC tolerance for first verification.",
                     property =>
                     {
                         property.SCORE_MIN = 0.6D;
@@ -430,9 +398,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<FeatureMatchingProperty>(
                     "fast",
                     "VisionTool.Preset.Fast",
-                    "Fast",
                     "VisionTool.Preset.FeatureMatching.Fast.Description",
-                    "Looser feature ratio with wider geometry tolerance for quick checks.",
                     property =>
                     {
                         property.SCORE_MIN = 0.7D;
@@ -441,9 +407,7 @@ namespace OpenVisionLab
                 new VisionToolPreset<FeatureMatchingProperty>(
                     "precise",
                     "VisionTool.Preset.Precise",
-                    "Precise",
                     "VisionTool.Preset.FeatureMatching.Precise.Description",
-                    "Stricter feature ratio with tighter geometry validation for final tuning.",
                     property =>
                     {
                         property.SCORE_MIN = 0.55D;

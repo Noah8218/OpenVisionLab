@@ -119,20 +119,9 @@ namespace OpenVisionLab
             bool lineFixtureProducer = VisionPipelineLineFixtureService.IsLineFixture(producer.ToolType);
             string searchRoi = GetParameterBool(producer, "USE_ROI")
                 ? GetParameter(producer, "CvROI")
-                : T("PipelineReview.FixtureDesigner.FullImage", "full image");
+                : OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.FullImage");
 
-            string relationshipText = TF(
-                "PipelineReview.FixtureDesigner.RelationshipFormat",
-                "{0}: {1:00} {2} -> {3:00} {4} / consumers {5} / selected {6:00} {7} / ROI {8}",
-                frameName,
-                producerIndex + 1,
-                SafeText(producer.ToolType, "Matching"),
-                normalizeIndex + 1,
-                "NormalizeImage",
-                consumers.Count,
-                measurementIndex + 1,
-                SafeText(measurement.ToolType, "Tool"),
-                hasRoi ? FormatRoi(referenceRoi) : "-");
+            string relationshipText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.RelationshipFormat"), frameName, producerIndex + 1, SafeText(producer.ToolType, "Matching"), normalizeIndex + 1, "NormalizeImage", consumers.Count, measurementIndex + 1, SafeText(measurement.ToolType, "Tool"), hasRoi ? FormatRoi(referenceRoi) : "-");
             string templateText = lineFixtureProducer
                 ? string.Format(
                     CultureInfo.CurrentCulture,
@@ -141,35 +130,13 @@ namespace OpenVisionLab
                     GetParameter(producer, VisionPipelineLineFixtureService.SourceFeatureAParameter),
                     GetParameter(producer, VisionPipelineLineFixtureService.SourceStepBParameter),
                     GetParameter(producer, VisionPipelineLineFixtureService.SourceFeatureBParameter))
-                : TF(
-                    "PipelineReview.FixtureDesigner.TemplateFormat",
-                    "Template: {0} / search ROI: {1}",
-                    string.IsNullOrWhiteSpace(templateValue) ? "-" : Path.GetFileName(templateValue),
-                    string.IsNullOrWhiteSpace(searchRoi) ? "-" : searchRoi);
+                : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.TemplateFormat"), string.IsNullOrWhiteSpace(templateValue) ? "-" : Path.GetFileName(templateValue), string.IsNullOrWhiteSpace(searchRoi) ? "-" : searchRoi);
             string referenceText = hasReference
-                ? TF(
-                    "PipelineReview.FixtureDesigner.ReferenceCompactFormat",
-                    "Ref ({0},{1}) / {2} deg / {3}x / {4}x{5}",
-                    FormatPoseValue(referenceX),
-                    FormatPoseValue(referenceY),
-                    FormatPoseValue(referenceAngle),
-                    FormatPoseValue(referenceScale),
-                    referenceWidth,
-                    referenceHeight)
-                : T(
-                    "PipelineReview.FixtureDesigner.ReferenceMissing",
-                    "Reference pose or image size is incomplete.");
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.ReferenceCompactFormat"), FormatPoseValue(referenceX), FormatPoseValue(referenceY), FormatPoseValue(referenceAngle), FormatPoseValue(referenceScale), referenceWidth, referenceHeight)
+                : OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.ReferenceMissing");
             string currentText = hasPose
-                ? TF(
-                    "PipelineReview.FixtureDesigner.CurrentCompactFormat",
-                    "Now ({0},{1}) / {2} deg / {3}x",
-                    FormatPoseValue(currentX),
-                    FormatPoseValue(currentY),
-                    FormatPoseValue(currentAngle),
-                    FormatPoseValue(currentScale))
-                : T(
-                    "PipelineReview.FixtureDesigner.CurrentWaiting",
-                    "Current pose: Run Review required");
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.CurrentCompactFormat"), FormatPoseValue(currentX), FormatPoseValue(currentY), FormatPoseValue(currentAngle), FormatPoseValue(currentScale))
+                : OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.CurrentWaiting");
             string qualityText = FormatFixtureQuality(
                 steps,
                 producerIndex,
@@ -211,20 +178,12 @@ namespace OpenVisionLab
                         measurementIndex,
                         Color.Magenta,
                         Color.DeepSkyBlue);
-                    sourceText = TF(
-                        "PipelineReview.FixtureDesigner.SourceLayerFormat",
-                        "{0} / selected ROI {1} / {2} transformed consumers",
-                        SafeText(producer.InputLayer, "-"),
-                        FormatRoi(referenceRoi),
-                        consumers.Count);
+                    sourceText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.SourceLayerFormat"), SafeText(producer.InputLayer, "-"), FormatRoi(referenceRoi), consumers.Count);
                 }
                 else if (source != null)
                 {
                     sourcePreview = new Bitmap(source);
-                    sourceText = TF(
-                        "PipelineReview.FixtureDesigner.SourceWaitingFormat",
-                        "{0} / Run Review for transformed ROI",
-                        SafeText(producer.InputLayer, "-"));
+                    sourceText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.SourceWaitingFormat"), SafeText(producer.InputLayer, "-"));
                 }
 
                 if (normalized != null)
@@ -240,12 +199,7 @@ namespace OpenVisionLab
                         measurementIndex,
                         Color.LimeGreen,
                         Color.Gold);
-                    normalizedText = TF(
-                        "PipelineReview.FixtureDesigner.NormalizedLayerFormat",
-                        "{0} / selected ROI {1} / {2} consumers",
-                        SafeText(normalize.OutputLayer, "-"),
-                        FormatRoi(referenceRoi),
-                        consumers.Count);
+                    normalizedText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.NormalizedLayerFormat"), SafeText(normalize.OutputLayer, "-"), FormatRoi(referenceRoi), consumers.Count);
                 }
 
                 return new OpenVisionPipelineReviewFixtureState
@@ -503,12 +457,7 @@ namespace OpenVisionLab
                 out double validValue)
                 ? validValue.ToString("P1", CultureInfo.CurrentCulture)
                 : "-";
-            return TF(
-                "PipelineReview.FixtureDesigner.QualityCompactFormat",
-                "Score {0} / margin {1} / valid {2}",
-                score,
-                margin,
-                valid);
+            return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.QualityCompactFormat"), score, margin, valid);
         }
 
         private static bool TryGetMetric(
@@ -809,22 +758,6 @@ namespace OpenVisionLab
         private static string SafeText(string value, string fallback)
         {
             return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
-        }
-
-        private static string T(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
-                ? fallbackText ?? string.Empty
-                : value;
-        }
-
-        private static string TF(string key, string fallbackFormat, params object[] args)
-        {
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                T(key, fallbackFormat),
-                args ?? Array.Empty<object>());
         }
     }
 }

@@ -1,6 +1,7 @@
 <local:VisionToolSingleInputCustomToolViewBase x:Class="OpenVisionLab.MorphologyToolWpfView"
                                                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
                                                xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                                                xmlns:local="clr-namespace:OpenVisionLab"
                                                MinWidth="860"
@@ -105,20 +106,20 @@
                 <RowDefinition Height="12" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-                <GroupBox x:Name="gbOperation" Grid.Row="0" Header="Operation" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+                <GroupBox x:Name="gbOperation" Grid.Row="0" Header="{uiText:ViewText Key=Arithmetic.Operation}" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
                                 <UniformGrid Columns="4" Rows="2">
-                                    <Button x:Name="btnMorphOperationErode" Content="Erode" Tag="Erode" Margin="0,0,8,10" />
-                                    <Button x:Name="btnMorphOperationDilate" Content="Dilate" Tag="Dilate" Margin="0,0,8,10" />
-                                    <Button x:Name="btnMorphOperationOpen" Content="Open" Tag="Open" Margin="0,0,8,10" />
-                                    <Button x:Name="btnMorphOperationClose" Content="Close" Tag="Close" Margin="0,0,0,10" />
-                                    <Button x:Name="btnMorphOperationTopHat" Content="TopHat" Tag="TopHat" Margin="0,0,8,0" />
-                                    <Button x:Name="btnMorphOperationBlackHat" Content="BlackHat" Tag="BlackHat" Margin="0,0,8,0" />
-                                    <Button x:Name="btnMorphOperationHitMiss" Content="HitMiss" Tag="HitMiss" Margin="0,0,8,0" />
-                                    <Button x:Name="btnMorphOperationGradient" Content="Gradient" Tag="Gradient" />
+                                    <Button x:Name="btnMorphOperationErode" Content="{uiText:ViewText Key=Morphology.Operation.Erode}" Tag="Erode" Margin="0,0,8,10" />
+                                    <Button x:Name="btnMorphOperationDilate" Content="{uiText:ViewText Key=Morphology.Operation.Dilate}" Tag="Dilate" Margin="0,0,8,10" />
+                                    <Button x:Name="btnMorphOperationOpen" Content="{uiText:ViewText Key=Morphology.Operation.Open}" Tag="Open" Margin="0,0,8,10" />
+                                    <Button x:Name="btnMorphOperationClose" Content="{uiText:ViewText Key=Morphology.Operation.Close}" Tag="Close" Margin="0,0,0,10" />
+                                    <Button x:Name="btnMorphOperationTopHat" Content="{uiText:ViewText Key=Morphology.Operation.TopHat}" Tag="TopHat" Margin="0,0,8,0" />
+                                    <Button x:Name="btnMorphOperationBlackHat" Content="{uiText:ViewText Key=Morphology.Operation.BlackHat}" Tag="BlackHat" Margin="0,0,8,0" />
+                                    <Button x:Name="btnMorphOperationHitMiss" Content="{uiText:ViewText Key=Morphology.Operation.HitMiss}" Tag="HitMiss" Margin="0,0,8,0" />
+                                    <Button x:Name="btnMorphOperationGradient" Content="{uiText:ViewText Key=Morphology.Operation.Gradient}" Tag="Gradient" />
                                 </UniformGrid>
                             </GroupBox>
 
-                <GroupBox x:Name="gbKernel" Grid.Row="2" Header="Kernel" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+                <GroupBox x:Name="gbKernel" Grid.Row="2" Header="{uiText:ViewText Key=PropertyGrid.Category.Kernel}" Padding="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -130,13 +131,13 @@
 
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,-8">
                             <StackPanel x:Name="panelKernelWidth" Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock x:Name="lblKernelWidth" Text="Width" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock x:Name="lblKernelWidth" Text="{uiText:ViewText Key=VisionTool.Kernel.Width}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                 <TextBox x:Name="txtWidth" Style="{StaticResource KernelNumberStyle}" MinWidth="72" HorizontalAlignment="Left" Text="{Binding KernelWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                             </StackPanel>
 
                             <TextBlock x:Name="kernelDimensionSeparator" Text="×" Margin="6,0,6,8" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                                         <StackPanel x:Name="panelKernelHeight" Orientation="Horizontal" Margin="0,0,12,8">
-                                <TextBlock x:Name="lblKernelHeight" Text="Height" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock x:Name="lblKernelHeight" Text="{uiText:ViewText Key=VisionTool.Kernel.Height}" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" />
                                 <TextBox x:Name="txtHeight" Style="{StaticResource KernelNumberStyle}" MinWidth="72" HorizontalAlignment="Left" Text="{Binding KernelHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                             </StackPanel>
 
@@ -159,11 +160,11 @@
                                 <ColumnDefinition Width="76" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="lblShape" Grid.Column="0" Text="Shape" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="lblShape" Grid.Column="0" Text="{uiText:ViewText Key=PropertyGrid.Property.Shape.DisplayName}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource SectionTitleStyle}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <RadioButton x:Name="rdoShapeRect" Content="Rect" Tag="Rect" GroupName="MorphShape" IsChecked="True" Margin="0,0,10,0" />
-                                <RadioButton x:Name="rdoShapeEllipse" Content="Ellipse" Tag="Ellipse" GroupName="MorphShape" Margin="0,0,10,0" />
-                                <RadioButton x:Name="rdoShapeCross" Content="Cross" Tag="Cross" GroupName="MorphShape" Margin="0" />
+                                <RadioButton x:Name="rdoShapeRect" Content="{uiText:ViewText Key=Morphology.Shape.Rect}" Tag="Rect" GroupName="MorphShape" IsChecked="True" Margin="0,0,10,0" />
+                                <RadioButton x:Name="rdoShapeEllipse" Content="{uiText:ViewText Key=Morphology.Shape.Ellipse}" Tag="Ellipse" GroupName="MorphShape" Margin="0,0,10,0" />
+                                <RadioButton x:Name="rdoShapeCross" Content="{uiText:ViewText Key=Morphology.Shape.Cross}" Tag="Cross" GroupName="MorphShape" Margin="0" />
                             </StackPanel>
                         </Grid>
                     </Grid>

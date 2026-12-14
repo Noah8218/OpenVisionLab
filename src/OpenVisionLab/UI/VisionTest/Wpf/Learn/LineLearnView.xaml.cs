@@ -14,6 +14,7 @@ namespace OpenVisionLab
     public sealed partial class LineLearnView : UserControl
     {
         private readonly LineLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer edgeLineAnimationTimer;
         private readonly DispatcherTimer lineDistanceAnimationTimer;
         private readonly List<Border> edgeLineInputCells = new();
@@ -67,20 +68,32 @@ namespace OpenVisionLab
             lineDistanceAnimationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateEdgeLineGuide();
+            UpdateLineDistanceGuide();
+            btnEdgeLinePlay.Content = OpenVisionLanguageService.T(edgeLineAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+            btnLineDistancePlay.Content = OpenVisionLanguageService.T(lineDistanceAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             edgeLineAnimationTimer.Tick += EdgeLineAnimationTimer_Tick;
             lineDistanceAnimationTimer.Tick += LineDistanceAnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // Detaching retires both timers; a later host keeps the lesson state without autoplay.
             StopAnimations();
             edgeLineAnimationTimer.Tick -= EdgeLineAnimationTimer_Tick;
             lineDistanceAnimationTimer.Tick -= LineDistanceAnimationTimer_Tick;
-            btnEdgeLinePlay.Content = "Play";
-            btnLineDistancePlay.Content = "Play";
+            btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+            btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         internal bool CanOpenEdgeLineToolsForTest =>
@@ -196,7 +209,7 @@ namespace OpenVisionLab
             if (edgeLineAnimationTimer.IsEnabled)
             {
                 edgeLineAnimationTimer.Stop();
-                btnEdgeLinePlay.Content = "Play";
+                btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -206,13 +219,13 @@ namespace OpenVisionLab
             }
 
             edgeLineAnimationTimer.Start();
-            btnEdgeLinePlay.Content = "Pause";
+            btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
         }
 
         private void EdgeLineStepButton_Click(object sender, RoutedEventArgs e)
         {
             edgeLineAnimationTimer.Stop();
-            btnEdgeLinePlay.Content = "Play";
+            btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceEdgeLineAnimation();
         }
 
@@ -226,7 +239,7 @@ namespace OpenVisionLab
             if (lineDistanceAnimationTimer.IsEnabled)
             {
                 lineDistanceAnimationTimer.Stop();
-                btnLineDistancePlay.Content = "Play";
+                btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -236,13 +249,13 @@ namespace OpenVisionLab
             }
 
             lineDistanceAnimationTimer.Start();
-            btnLineDistancePlay.Content = "Pause";
+            btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
         }
 
         private void LineDistanceStepButton_Click(object sender, RoutedEventArgs e)
         {
             lineDistanceAnimationTimer.Stop();
-            btnLineDistancePlay.Content = "Play";
+            btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceLineDistanceAnimation();
         }
 
@@ -256,7 +269,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 edgeLineAnimationTimer.Stop();
-                btnEdgeLinePlay.Content = "Play";
+                btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.CompleteEdgeLineAnimation();
                 UpdateEdgeLineGuide();
             }
@@ -267,7 +280,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 lineDistanceAnimationTimer.Stop();
-                btnLineDistancePlay.Content = "Play";
+                btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.CompleteLineDistanceAnimation();
                 UpdateLineDistanceGuide();
             }
@@ -375,7 +388,7 @@ namespace OpenVisionLab
         private void ResetEdgeLineAnimation()
         {
             edgeLineAnimationTimer.Stop();
-            btnEdgeLinePlay.Content = "Play";
+            btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetEdgeLineAnimation();
             // Read the control value even when a detached test changes it before Loaded.
             presenter.UpdateEdgeThreshold(edgeThresholdSlider.Value);
@@ -390,14 +403,14 @@ namespace OpenVisionLab
             if (presenter.IsEdgeLineAnimationComplete)
             {
                 edgeLineAnimationTimer.Stop();
-                btnEdgeLinePlay.Content = "Play";
+                btnEdgeLinePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
         private void ResetLineDistanceAnimation()
         {
             lineDistanceAnimationTimer.Stop();
-            btnLineDistancePlay.Content = "Play";
+            btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetLineDistanceAnimation();
             presenter.UpdateLineDistanceRangeMaximum(lineDistanceRangeMaxSlider.Value);
             PaintLineDistanceAnimationFrame();
@@ -411,7 +424,7 @@ namespace OpenVisionLab
             if (presenter.IsLineDistanceAnimationComplete)
             {
                 lineDistanceAnimationTimer.Stop();
-                btnLineDistancePlay.Content = "Play";
+                btnLineDistancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 

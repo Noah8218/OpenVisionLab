@@ -70,21 +70,24 @@ namespace OpenVisionLab
             return string.Join("\n\n", sections);
         }
 
-        private static string Header(WorkspaceImageProblem problem, bool english) => problem switch
+        private static string Header(WorkspaceImageProblem problem, bool english)
         {
-            WorkspaceImageProblem.TooLarge => english
-                ? string.Format(CultureInfo.CurrentCulture, "The image is too large to open (limit {0:N0} megapixels):", MaxPixels / 1_000_000)
-                : string.Format(CultureInfo.CurrentCulture, "이미지가 너무 커서 열지 않았습니다(최대 {0:N0}메가픽셀):", MaxPixels / 1_000_000),
-            WorkspaceImageProblem.TruncatedJpeg => english
-                ? "The JPEG file was not saved to its end (damaged or incomplete). Copy the file again:"
-                : "JPEG 파일이 끝까지 저장되지 않았습니다(손상 또는 복사 중단). 파일을 다시 복사해 주세요:",
-            WorkspaceImageProblem.PathTooLong => english
-                ? string.Format(CultureInfo.CurrentCulture, "The path has {0} or more characters, which the Windows image libraries cannot open. Move the file to a shorter folder path:", OpenVisionImageFileCheck.WindowsPathLimit)
-                : string.Format(CultureInfo.CurrentCulture, "경로가 {0}자 이상이라 Windows 이미지 라이브러리가 열 수 없습니다. 더 짧은 폴더 경로로 옮겨 주세요:", OpenVisionImageFileCheck.WindowsPathLimit),
-            _ => english
-                ? "Image could not be loaded. The file format or image dimensions may be unsupported:"
-                : "이미지를 불러올 수 없습니다. 파일 형식 또는 이미지 크기가 지원되지 않을 수 있습니다:"
-        };
+            string key = problem switch
+            {
+                WorkspaceImageProblem.TooLarge => "Shell.WorkspaceImage.TooLargeFormat",
+                WorkspaceImageProblem.TruncatedJpeg => "Shell.WorkspaceImage.TruncatedJpeg",
+                WorkspaceImageProblem.PathTooLong => "Shell.WorkspaceImage.PathTooLongFormat",
+                _ => "Shell.WorkspaceImage.Unreadable"
+            };
+            OpenVisionLanguageService.TryGetEntry(key, out string koreanText, out string englishText);
+            string template = english ? englishText : koreanText;
+            return problem switch
+            {
+                WorkspaceImageProblem.TooLarge => string.Format(CultureInfo.CurrentCulture, template, MaxPixels / 1_000_000),
+                WorkspaceImageProblem.PathTooLong => string.Format(CultureInfo.CurrentCulture, template, OpenVisionImageFileCheck.WindowsPathLimit),
+                _ => template
+            };
+        }
 
         private static string Describe(string path, WorkspaceImageProblem problem, int width, int height) => problem switch
         {

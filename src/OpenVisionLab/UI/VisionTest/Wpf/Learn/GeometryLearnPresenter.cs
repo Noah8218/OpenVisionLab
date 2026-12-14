@@ -46,22 +46,22 @@ namespace OpenVisionLab
             + OutputWidth.ToString(CultureInfo.InvariantCulture)
             + "x"
             + OutputHeight.ToString(CultureInfo.InvariantCulture);
-        internal string MeaningText => "회전과 배율이 바뀌면 기존 ROI와 측정점의 좌표도 달라집니다. Preview 결과에서 새 위치를 확인하고 ROI를 다시 맞추세요.";
+        internal string MeaningText => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text01");
         internal string AnimationStatusText => AnimationStep switch
         {
-            0 => "0 / 3 - Reset: 원본 ROI와 좌표를 확인합니다.",
-            1 => "1 / 3 - Rotate: 중심 기준 " + Angle.ToString("0", CultureInfo.InvariantCulture) + " deg 회전으로 좌표가 이동합니다.",
-            2 => "2 / 3 - Scale: "
+            0 => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text02"),
+            1 => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text03") + " " + Angle.ToString("0", CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text04"),
+            2 => OpenVisionLanguageService.T("Learn.Geometry.Animation.Scale") + " "
                 + Scale.ToString("0", CultureInfo.InvariantCulture)
-                + "% 적용 후 OutputSize~"
+                + OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text05") + " "
                 + OutputWidth.ToString(CultureInfo.InvariantCulture)
                 + "x"
                 + OutputHeight.ToString(CultureInfo.InvariantCulture),
-            _ => "3 / 3 - ROI review: 변환 결과에서 Rect, Template, Edge 방향, Pixel/mm 기준의 새 위치를 확인한 뒤 Preview/Run 버튼을 누릅니다."
+            _ => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text06")
         };
 
-        internal string ToolLocationTitle { get; private set; } = "Rotate/Scale: Angle, Scale X/Y | Affine: Source/Destination 3점, Output, Validation Gates";
-        internal string ToolLocationDetail { get; private set; } = "Preview 버튼을 누른 뒤 OutputSize, Affine 2x3 행렬, destination triangle/frame 드로잉, AffineValidPixelRatio를 확인합니다.";
+        internal string ToolLocationTitle { get; private set; } = OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text07");
+        internal string ToolLocationDetail { get; private set; } = OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text08");
 
         internal void UpdateSettings(double angle, double scale)
         {
@@ -78,14 +78,14 @@ namespace OpenVisionLab
         {
             ToolLocationTitle = menu switch
             {
-                VISION_MENU.RotateAndScale => "열림: Rotate / Scale | 찾을 위치: Input/Output Layer, Angle, Scale X, Scale Y",
-                VISION_MENU.AffineTransform => "열림: Affine Transform | 찾을 위치: Source/Destination Points, Output, Sampling, Validation Gates",
+                VISION_MENU.RotateAndScale => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text09"),
+                VISION_MENU.AffineTransform => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text10"),
                 _ => ToolLocationTitle
             };
             ToolLocationDetail = menu switch
             {
-                VISION_MENU.RotateAndScale => "Rotate / Scale에서 Angle과 Scale X/Y를 설정하고 Preview 결과의 OutputSize와 영상 방향을 확인하세요.",
-                VISION_MENU.AffineTransform => "대응하는 세 점을 같은 순서로 입력하고 Preview에서 destination triangle, transformed frame, Affine 2x3 행렬, AffineValidPixelRatio를 확인하세요.",
+                VISION_MENU.RotateAndScale => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text11"),
+                VISION_MENU.AffineTransform => OpenVisionLanguageService.T("Learn.GeometryLearnPresenter.Text12"),
                 _ => ToolLocationDetail
             };
         }

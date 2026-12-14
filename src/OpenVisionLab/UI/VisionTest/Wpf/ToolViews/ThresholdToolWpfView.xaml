@@ -1,6 +1,7 @@
 <local:VisionToolSingleInputCustomToolViewBase x:Class="OpenVisionLab.ThresholdToolWpfView"
                                                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
                                                xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                                                xmlns:local="clr-namespace:OpenVisionLab"
                                                MinWidth="900"
@@ -85,7 +86,7 @@
                         Height="26"
                         Padding="10,0"
                         Click="OpenSignalInspector_Click"
-                        Content="Review distribution"
+                        Content="{uiText:ViewText Key=View.ThresholdToolWpfView.btnOpenSignalInspector.Content}"
                         Visibility="Hidden"
                         AutomationProperties.AutomationId="ThresholdSignalInspectorOpenButton" />
                 <Border x:Name="signalEvidenceCue"
@@ -104,12 +105,12 @@
                         AutomationProperties.AutomationId="ThresholdSignalEvidenceCue">
                     <TextBlock x:Name="txtSignalEvidenceCue"
                                Foreground="{StaticResource VisionTool.PrimaryTextBrush}"
-                               Text="Distribution updated"
+                               Text="{uiText:ViewText Key=View.ThresholdToolWpfView.txtSignalEvidenceCue.Text}"
                                TextTrimming="CharacterEllipsis" />
                 </Border>
             </Grid>
 
-                <GroupBox x:Name="gbMode" Grid.Row="2" Header="Mode" Padding="8">
+                <GroupBox x:Name="gbMode" Grid.Row="2" Header="{uiText:ViewText Key=Threshold.Mode}" Padding="8">
                                 <UniformGrid Columns="3">
                                     <RadioButton x:Name="rbBasic"
                                                  GroupName="ThresholdMode"
@@ -129,11 +130,11 @@
                                                                         Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtModeBasicTitle"
-                                                           Text="Basic"
+                                                           Text="{uiText:ViewText Key=Threshold.ModeBasic}"
                                                            FontWeight="SemiBold"
                                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                                 <TextBlock x:Name="txtModeBasicHint"
-                                                           Text="Single cutoff"
+                                                           Text="{uiText:ViewText Key=Threshold.BasicHint}"
                                                            FontSize="11"
                                                            Foreground="{StaticResource VisionTool.SecondaryTextBrush}" />
                                             </StackPanel>
@@ -158,11 +159,11 @@
                                                                         Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtModeRangeTitle"
-                                                           Text="Range"
+                                                           Text="{uiText:ViewText Key=Threshold.ModeRange}"
                                                            FontWeight="SemiBold"
                                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                                 <TextBlock x:Name="txtModeRangeHint"
-                                                           Text="Min-Max"
+                                                           Text="{uiText:ViewText Key=View.ThresholdToolWpfView.txtModeRangeHint.Text}"
                                                            FontSize="11"
                                                            Foreground="{StaticResource VisionTool.SecondaryTextBrush}" />
                                             </StackPanel>
@@ -186,11 +187,11 @@
                                                                         Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtModeAdaptiveTitle"
-                                                           Text="Adaptive"
+                                                           Text="{uiText:ViewText Key=Threshold.ModeAdaptive}"
                                                            FontWeight="SemiBold"
                                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                                 <TextBlock x:Name="txtModeAdaptiveHint"
-                                                           Text="Local"
+                                                           Text="{uiText:ViewText Key=View.ThresholdToolWpfView.txtModeAdaptiveHint.Text}"
                                                            FontSize="11"
                                                            Foreground="{StaticResource VisionTool.SecondaryTextBrush}" />
                                             </StackPanel>
@@ -199,7 +200,7 @@
                                 </UniformGrid>
                             </GroupBox>
 
-            <GroupBox x:Name="gbThresholdParameters" Grid.Row="4" Header="Parameters" Padding="8">
+            <GroupBox x:Name="gbThresholdParameters" Grid.Row="4" Header="{uiText:ViewText Key=Pipeline.ResultRow.Parameters}" Padding="8">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <Grid Margin="0,0,8,16">
                                         <Border x:Name="panelBasic"
@@ -212,7 +213,7 @@
                                                         <ColumnDefinition Width="180" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0">
-                                                        <TextBlock x:Name="lblBasicType" Text="Result type" Style="{StaticResource SectionTitleStyle}" />
+                                                        <TextBlock x:Name="lblBasicType" Text="{uiText:ViewText Key=Threshold.ResultType}" Style="{StaticResource SectionTitleStyle}" />
                                                         <UniformGrid Columns="2">
                                                             <RadioButton x:Name="rbBasicBinary"
                                                                          GroupName="BasicThresholdType"
@@ -235,7 +236,7 @@
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock x:Name="lblBasicThreshold"
-                                                                   Text="Threshold"
+                                                                   Text="{uiText:ViewText Key=Threshold.Title}"
                                                                    Style="{StaticResource SectionTitleStyle}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBox x:Name="txtThreshold" Style="{StaticResource ThresholdNumberStyle}"
@@ -244,7 +245,7 @@
                                                                  local:VisionToolTextInputBehavior.Mode="UnsignedInteger" />
                                                         <TextBlock x:Name="lblBasicMaxValue"
                                                                    Grid.Row="2"
-                                                                   Text="Max value"
+                                                                   Text="{uiText:ViewText Key=Threshold.MaxValue}"
                                                                    Style="{StaticResource SectionTitleStyle}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBox x:Name="txtMaxValue" Style="{StaticResource ThresholdNumberStyle}"
@@ -292,12 +293,12 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock x:Name="lblRangeTitle"
-                                                               Text="Range"
+                                                               Text="{uiText:ViewText Key=Threshold.ModeRange}"
                                                                Style="{StaticResource SectionTitleStyle}"
                                                                VerticalAlignment="Center" />
                                                     <CheckBox x:Name="chkRangeInvert"
                                                               Grid.Column="2"
-                                                              Content="Invert"
+                                                              Content="{uiText:ViewText Key=Threshold.Invert}"
                                                               IsChecked="{Binding RangeInvert, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                 </Grid>
 
@@ -317,7 +318,7 @@
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock x:Name="lblRangeMin" Text="Min" Style="{StaticResource SectionTitleStyle}" />
+                                                        <TextBlock x:Name="lblRangeMin" Text="{uiText:ViewText Key=Threshold.RangeMin}" Style="{StaticResource SectionTitleStyle}" />
                                                         <TextBox x:Name="txtRangeMin" Style="{StaticResource ThresholdNumberStyle}"
                                                                  Grid.Column="1"
                                                                  Text="{Binding RangeMin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -337,7 +338,7 @@
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock x:Name="lblRangeMax" Text="Max" Style="{StaticResource SectionTitleStyle}" />
+                                                        <TextBlock x:Name="lblRangeMax" Text="{uiText:ViewText Key=Threshold.RangeMax}" Style="{StaticResource SectionTitleStyle}" />
                                                         <TextBox x:Name="txtRangeMax" Style="{StaticResource ThresholdNumberStyle}"
                                                                  Grid.Column="1"
                                                                  Text="{Binding RangeMax, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -366,7 +367,7 @@
                                                         <ColumnDefinition Width="*" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0">
-                                                        <TextBlock x:Name="lblAdaptiveMethod" Text="Method" Style="{StaticResource SectionTitleStyle}" />
+                                                        <TextBlock x:Name="lblAdaptiveMethod" Text="{uiText:ViewText Key=Threshold.Method}" Style="{StaticResource SectionTitleStyle}" />
                                                         <UniformGrid Columns="2">
                                                             <RadioButton x:Name="rbAdaptiveMean"
                                                                          GroupName="AdaptiveMethod"
@@ -379,7 +380,7 @@
                                                         </UniformGrid>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
-                                                        <TextBlock x:Name="lblAdaptiveType" Text="Result type" Style="{StaticResource SectionTitleStyle}" />
+                                                        <TextBlock x:Name="lblAdaptiveType" Text="{uiText:ViewText Key=Threshold.ResultType}" Style="{StaticResource SectionTitleStyle}" />
                                                         <UniformGrid Columns="2">
                                                             <RadioButton x:Name="rbAdaptiveBinary"
                                                                          GroupName="AdaptiveThresholdType"
@@ -406,7 +407,7 @@
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock x:Name="lblAdaptiveMaxValue"
-                                                                   Text="Max value"
+                                                                   Text="{uiText:ViewText Key=Threshold.MaxValue}"
                                                                    Style="{StaticResource SectionTitleStyle}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBox x:Name="txtAdaptiveMaxValue" Style="{StaticResource ThresholdNumberStyle}"
@@ -420,7 +421,7 @@
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock x:Name="lblAdaptiveWeight"
-                                                                   Text="Weight"
+                                                                   Text="{uiText:ViewText Key=View.ThresholdToolWpfView.lblAdaptiveWeight.Text}"
                                                                    Style="{StaticResource SectionTitleStyle}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBox x:Name="txtWeight" Style="{StaticResource ThresholdNumberStyle}"
@@ -442,7 +443,7 @@
                                                             <ColumnDefinition Width="82" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock x:Name="lblBlockSize"
-                                                                   Text="Block size"
+                                                                   Text="{uiText:ViewText Key=Threshold.BlockSize}"
                                                                    Style="{StaticResource SectionTitleStyle}"
                                                                    VerticalAlignment="Center" />
                                                         <TextBox x:Name="txtBlockSize" Style="{StaticResource ThresholdNumberStyle}"
@@ -485,7 +486,7 @@
                         Padding="10,0"
                         HorizontalAlignment="Left"
                         Click="CloseSignalInspector_Click"
-                        Content="Back to parameters"
+                        Content="{uiText:ViewText Key=View.LineToolWpfView.btnCloseSignalInspector.Content}"
                         AutomationProperties.AutomationId="ThresholdSignalInspectorBackButton" />
                 <Border x:Name="thresholdSuggestionPanel"
                         Grid.Row="2"
@@ -505,12 +506,12 @@
                             <TextBlock x:Name="thresholdSuggestionTitle"
                                        FontWeight="SemiBold"
                                        Foreground="#62420A"
-                                       Text="Threshold teaching suggestion" />
+                                       Text="{uiText:ViewText Key=View.ThresholdToolWpfView.thresholdSuggestionTitle.Text}" />
                             <TextBlock x:Name="thresholdSuggestionStatus"
                                        Margin="0,3,12,0"
                                        Foreground="#62420A"
                                        TextWrapping="Wrap"
-                                       Text="Analyze the current Preview histogram. No value changes until Use." />
+                                       Text="{uiText:ViewText Key=View.ThresholdToolWpfView.thresholdSuggestionStatus.Text}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
@@ -520,7 +521,7 @@
                                     Height="30"
                                     Padding="10,0"
                                     Click="AnalyzeThresholdSuggestion_Click"
-                                    Content="Analyze suggestion"
+                                    Content="{uiText:ViewText Key=View.ThresholdToolWpfView.btnAnalyzeThresholdSuggestion.Content}"
                                     AutomationProperties.AutomationId="ThresholdSuggestionAnalyzeButton" />
                             <Button x:Name="btnUseThresholdSuggestion"
                                     MinWidth="86"
@@ -528,7 +529,7 @@
                                     Margin="6,0,0,0"
                                     Padding="10,0"
                                     Click="UseThresholdSuggestion_Click"
-                                    Content="Use T"
+                                    Content="{uiText:ViewText Key=View.ThresholdToolWpfView.btnUseThresholdSuggestion.Content}"
                                     IsEnabled="False"
                                     AutomationProperties.AutomationId="ThresholdSuggestionUseButton" />
                             <Button x:Name="btnUndoThresholdSuggestion"
@@ -537,7 +538,7 @@
                                     Margin="6,0,0,0"
                                     Padding="10,0"
                                     Click="UndoThresholdSuggestion_Click"
-                                    Content="Undo"
+                                    Content="{uiText:ViewText Key=Pipeline.Menu.Undo}"
                                     IsEnabled="False"
                                     AutomationProperties.AutomationId="ThresholdSuggestionUndoButton" />
                         </StackPanel>

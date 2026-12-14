@@ -78,29 +78,29 @@ namespace OpenVisionLab
 
         internal string MorphologyFormulaText => morphologyMode switch
         {
-            "Dilation" => "Dilation: 3x3 이웃 중 하나라도 흰색이면 결과를 흰색으로 만듭니다.",
-            "Opening" => "Opening: Erosion 후 Dilation을 적용합니다.",
-            "Closing" => "Closing: Dilation 후 Erosion을 적용합니다.",
-            _ => "Erosion: 3x3 이웃이 모두 흰색일 때만 결과를 흰색으로 만듭니다."
+            "Dilation" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text01"),
+            "Opening" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text02"),
+            "Closing" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text03"),
+            _ => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text04")
         };
 
         internal string MorphologyMeaningText => morphologyMode switch
         {
-            "Dilation" => "팽창은 흰 영역을 키웁니다. 끊어진 부분이나 작은 구멍을 메우는 데 도움이 되지만 대상이 두꺼워질 수 있습니다.",
-            "Opening" => "열기는 침식 후 팽창입니다. 작은 흰 점 노이즈를 지운 뒤 원래 크기에 가깝게 되돌릴 때 씁니다.",
-            "Closing" => "닫기는 팽창 후 침식입니다. 작은 검은 구멍이나 끊어진 틈을 메우는 데 씁니다.",
-            _ => "침식은 흰 영역을 줄입니다. 작은 흰 점 노이즈를 제거하지만 얇은 대상은 사라질 수 있습니다."
+            "Dilation" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text05"),
+            "Opening" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text06"),
+            "Closing" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text07"),
+            _ => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text08")
         };
 
         internal string MorphologyAnimationStatusText => ActiveMorphologyCellIndex >= 0
-            ? $"커널 중심 ({ActiveMorphologyCellIndex % 5 + 1}, {ActiveMorphologyCellIndex / 5 + 1}) · {MorphologyAnimationStep} / {morphologyResult.Length}"
-            : MorphologyAnimationStep == 0 ? "준비 · 외곽 밖은 검정(0)으로 계산" : "전체 결과 · Play 또는 Step으로 커널 이동 확인";
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Learn.Binary.Morphology.CursorStatus"), ActiveMorphologyCellIndex % 5 + 1, ActiveMorphologyCellIndex / 5 + 1, MorphologyAnimationStep, morphologyResult.Length)
+            : MorphologyAnimationStep == 0 ? OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text10") : OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text11");
 
         internal string BlobMinimumAreaText => blobMinimumArea.ToString(CultureInfo.InvariantCulture) + " px";
         internal string BlobFormulaText => "ResultCount = " + AcceptedBlobCount.ToString(CultureInfo.InvariantCulture)
             + " / Areas: " + string.Join(", ", blobAreas.Select((area, index) => ((char)('A' + index)).ToString() + "=" + area.ToString(CultureInfo.InvariantCulture)));
-        internal string BlobMeaningText => "MIN_AREA보다 작은 후보는 먼지나 노이즈로 보고 제외합니다. 지금 설정에서는 면적 "
-            + blobMinimumArea.ToString(CultureInfo.InvariantCulture) + " px 이상인 Blob만 통과합니다.";
+        internal string BlobMeaningText => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text12") + " "
+            + blobMinimumArea.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text13");
 
         internal string BlobAnimationStatusText
         {
@@ -108,14 +108,14 @@ namespace OpenVisionLab
             {
                 int visibleCount = VisibleBlobCount;
                 if (blobAreas.Length == 0)
-                    return "Blob 후보 없음";
+                    return OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text14");
                 if (visibleCount == 0)
-                    return "초기 상태 · 후보 " + blobAreas.Length.ToString(CultureInfo.InvariantCulture) + "개를 차례로 확인합니다.";
+                    return OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text15") + " " + blobAreas.Length.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text16");
                 if (visibleCount >= blobAreas.Length)
-                    return "완료 · 통과 " + AcceptedBlobCount.ToString(CultureInfo.InvariantCulture) + " / 전체 " + blobAreas.Length.ToString(CultureInfo.InvariantCulture);
+                    return OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text17") + " " + AcceptedBlobCount.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text18") + " " + blobAreas.Length.ToString(CultureInfo.InvariantCulture);
                 int area = blobAreas[visibleCount - 1];
-                return "후보 " + ((char)('A' + visibleCount - 1)).ToString() + " · 면적 " + area.ToString(CultureInfo.InvariantCulture)
-                    + " px · " + (area >= blobMinimumArea ? "통과" : "제외") + " · " + visibleCount.ToString(CultureInfo.InvariantCulture)
+                return OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text19") + " " + ((char)('A' + visibleCount - 1)).ToString() + OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text20") + " " + area.ToString(CultureInfo.InvariantCulture)
+                    + " px · " + (area >= blobMinimumArea ? OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text21") : OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text22")) + " · " + visibleCount.ToString(CultureInfo.InvariantCulture)
                     + " / " + blobAreas.Length.ToString(CultureInfo.InvariantCulture);
             }
         }
@@ -132,17 +132,17 @@ namespace OpenVisionLab
 
         internal string ContourMeaningText => contourMode switch
         {
-            "Bounding box" => "Bounding box는 후보의 대략 위치와 폭/높이를 빠르게 봅니다. 실제 모양 결함은 외곽선과 같이 확인해야 합니다.",
-            "Contour + box" => "외곽선과 박스를 같이 보면 모양 결함과 크기/위치 차이를 한 화면에서 비교할 수 있습니다.",
-            _ => "Contour는 통과한 후보의 경계 픽셀만 강조합니다. 끊김, 찌그러짐, 튀어나온 부분을 볼 때 유리합니다."
+            "Bounding box" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text23"),
+            "Contour + box" => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text24"),
+            _ => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text25")
         };
 
         internal string ContourAnimationStatusText => ContourAnimationStep switch
         {
-            0 => "0 / 3 - 이진 입력에서 연결 영역을 확인합니다.",
-            1 => "1 / 3 - 면적 기준으로 작은 연결 영역을 제외합니다.",
-            2 => "2 / 3 - 통과한 영역의 경계 픽셀을 표시합니다.",
-            _ => "3 / 3 - 표시 방식: " + contourMode
+            0 => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text26"),
+            1 => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text27"),
+            2 => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text28"),
+            _ => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text29") + " " + contourMode
         };
 
         // A Morphology topic/mode refresh shows the complete result; Blob and Contour refreshes retain their stage.
@@ -215,11 +215,11 @@ namespace OpenVisionLab
             _ => "1"
         };
 
-        internal static string MorphologyOpenedTitle => "열림: Morphology | 찾을 위치: Input/Output Layer, Operation, Kernel Width/Height, Shape";
-        internal static string MorphologyOpenedDetail => "Morphology에서 Kernel 프리셋과 Shape를 확인하고 Preview를 눌러 연산 전후의 형상 변화를 비교하세요.";
-        internal static string BlobOpenedTitle => "열림: Blob | PropertyGrid: Use ROI / ROI, Blob Parameter > Min area / Max area";
-        internal static string BlobOpenedDetail => "Blob에서 ROI와 면적 범위를 설정하고 Preview 또는 Run Review에서 ResultCount, AreaMin/AreaMax, BoundsWidth/BoundsHeight를 확인하세요.";
-        internal static string ContourOpenedTitle => "열림: Contour | PropertyGrid: Contour > 컨투어 표시, Retrieval mode, Min area / Max area";
-        internal static string ContourOpenedDetail => "Contour에서 검색 방식과 면적 범위를 설정하고 Preview 또는 Run Review에서 ResultCount, AreaMax, BoundsWidthMax, BoundsHeightMax를 확인하세요.";
+        internal static string MorphologyOpenedTitle => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text30");
+        internal static string MorphologyOpenedDetail => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text31");
+        internal static string BlobOpenedTitle => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text32");
+        internal static string BlobOpenedDetail => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text33");
+        internal static string ContourOpenedTitle => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text34");
+        internal static string ContourOpenedDetail => OpenVisionLanguageService.T("Learn.BinaryLearnPresenter.Text35");
     }
 }

@@ -69,7 +69,7 @@ namespace OpenVisionLab
             OpenFileDialog dialog = new OpenFileDialog
             {
                 Title = OpenVisionLanguageService.T("Shell.WorkspaceLoadImage"),
-                Filter = "Image files|*.bmp;*.png;*.jpg;*.jpeg;*.tif;*.tiff|Bitmap (*.bmp)|*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|TIFF (*.tif;*.tiff)|*.tif;*.tiff|All files|*.*",
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.WorkspaceImages"),
                 Multiselect = workspaceImages != null,
                 InitialDirectory = ResolveWorkspaceImageDirectory()
             };
@@ -357,7 +357,7 @@ namespace OpenVisionLab
             SaveFileDialog dialog = new SaveFileDialog
             {
                 Title = OpenVisionLanguageService.T("ToolView.SaveImage"),
-                Filter = "PNG (*.png)|*.png|Bitmap (*.bmp)|*.bmp|JPEG (*.jpg)|*.jpg|TIFF (*.tif)|*.tif",
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.SaveWorkspaceImage"),
                 FileName = OpenVisionPreviewImageFileService.CreateDefaultImageFileName(workspaceLayerTitleProvider()),
                 InitialDirectory = OpenVisionPreviewImageFileService.ResolveOpenImageDirectory(null),
                 AddExtension = true,
@@ -377,7 +377,7 @@ namespace OpenVisionLab
             SaveFileDialog dialog = new SaveFileDialog
             {
                 Title = OpenVisionLanguageService.T("ToolView.SaveImage"),
-                Filter = "PNG (*.png)|*.png|Bitmap (*.bmp)|*.bmp|JPEG (*.jpg)|*.jpg|TIFF (*.tif)|*.tif",
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.SaveWorkspaceImage"),
                 FileName = OpenVisionPreviewImageFileService.CreateDefaultImageFileName(name),
                 AddExtension = true, DefaultExt = ".png"
             };
@@ -661,9 +661,7 @@ namespace OpenVisionLab
         private static void ShowNoRunnableSampleMessage()
         {
             MessageBox.Show(
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                    ? "No runnable sample image and pipeline were found."
-                    : "실행 가능한 샘플 이미지와 파이프라인을 찾을 수 없습니다.",
+                OpenVisionLanguageService.T("Shell.SampleWorkflow.NoRunnableSample"),
                 "OpenVisionLab",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -674,9 +672,7 @@ namespace OpenVisionLab
             MessageBox.Show(
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                        ? "Sample pipeline could not be loaded: {0}"
-                        : "샘플 파이프라인을 불러올 수 없습니다: {0}",
+                    OpenVisionLanguageService.T("Shell.SampleWorkflow.PipelineLoadFailedFormat"),
                     path),
                 "OpenVisionLab",
                 MessageBoxButton.OK,
@@ -688,9 +684,7 @@ namespace OpenVisionLab
             MessageBox.Show(
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                        ? "Sample image could not be loaded: {0}"
-                        : "샘플 이미지를 불러올 수 없습니다: {0}",
+                    OpenVisionLanguageService.T("Shell.SampleWorkflow.ImageLoadFailedFormat"),
                     path),
                 "OpenVisionLab",
                 MessageBoxButton.OK,

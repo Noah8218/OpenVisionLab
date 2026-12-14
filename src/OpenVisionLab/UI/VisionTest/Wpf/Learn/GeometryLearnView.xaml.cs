@@ -12,6 +12,7 @@ namespace OpenVisionLab
     public sealed partial class GeometryLearnView : UserControl
     {
         private readonly GeometryLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer animationTimer;
         private readonly Brush animationNeutralBrush;
         private readonly Brush animationCandidateBrush;
@@ -53,16 +54,26 @@ namespace OpenVisionLab
             animationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateGeometryGuide();
+            btnGeometryPlay.Content = OpenVisionLanguageService.T(animationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             animationTimer.Tick += AnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             StopAnimations();
             animationTimer.Tick -= AnimationTimer_Tick;
-            btnGeometryPlay.Content = "Play";
+            btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         internal bool CanOpenGeometryToolForTest => btnGeometryOpenTool.IsEnabled;
@@ -162,7 +173,7 @@ namespace OpenVisionLab
         private void ResetAnimation()
         {
             animationTimer.Stop();
-            btnGeometryPlay.Content = "Play";
+            btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetAnimation();
             UpdateGeometryGuide();
         }
@@ -174,7 +185,7 @@ namespace OpenVisionLab
             if (presenter.IsAnimationComplete)
             {
                 animationTimer.Stop();
-                btnGeometryPlay.Content = "Play";
+                btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -188,7 +199,7 @@ namespace OpenVisionLab
             if (animationTimer.IsEnabled)
             {
                 animationTimer.Stop();
-                btnGeometryPlay.Content = "Play";
+                btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -197,14 +208,14 @@ namespace OpenVisionLab
                 ResetAnimation();
             }
 
-            btnGeometryPlay.Content = "Pause";
+            btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             animationTimer.Start();
         }
 
         private void GeometryStepButton_Click(object sender, RoutedEventArgs e)
         {
             animationTimer.Stop();
-            btnGeometryPlay.Content = "Play";
+            btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceAnimation();
         }
 
@@ -218,7 +229,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 animationTimer.Stop();
-                btnGeometryPlay.Content = "Play";
+                btnGeometryPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.UpdateSettings(geometryAngleSlider.Value, geometryScaleSlider.Value);
                 UpdateGeometryGuide();
             }

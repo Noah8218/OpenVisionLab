@@ -193,37 +193,37 @@ namespace OpenVisionLab
             string templateDataUri = CreateTemplateDataUri(source, candidate.PatternRoi);
 
             StringBuilder html = new StringBuilder();
-            html.AppendLine("<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-            html.AppendLine("<title>OpenVisionLab Auto MPoint N-image evidence report</title>");
+            html.AppendLine("<!doctype html><html lang=\"" + (OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? "ko" : "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
+            html.AppendLine("<title>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Title")) + "</title>");
             html.AppendLine("<style>body{margin:0;background:#08111f;color:#eef5ff;font-family:'Segoe UI','Malgun Gothic',sans-serif;line-height:1.5}.wrap{max-width:1400px;margin:auto;padding:30px}.panel{background:#111d2e;border:1px solid #2b3d56;border-radius:14px;padding:20px;margin:16px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#17263b;border-radius:11px;padding:15px}.value{font-size:24px;font-weight:800}.label{color:#a9bad0;font-size:13px}.ok{color:#6ce9bb}.bad{color:#ff7b83}.warn{color:#ffc36c}.template{display:flex;justify-content:center;background:#050a11;border:1px solid #31445d;border-radius:10px;padding:8px}.template img{width:auto;max-width:420px;max-height:420px}.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.shot{background:#050a11;border:1px solid #31445d;border-radius:10px;overflow:hidden}.shot img{width:100%;height:auto;display:block}.caption{padding:8px 10px;color:#d7e4f4;font-size:12px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;border-bottom:1px solid #2b3d56;text-align:left;white-space:nowrap}th{background:#1b2b42}.print{float:right;background:#24405e;color:#fff;border:1px solid #5e789b;border-radius:9px;padding:10px 14px}code{color:#c8e2ff;white-space:pre-wrap;word-break:break-all}@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.gallery{grid-template-columns:1fr}}@media print{body{background:#fff;color:#111}.panel,.card{background:#fff;border-color:#aaa}.print{display:none}}</style></head><body><main class=\"wrap\">");
-            html.AppendLine("<button class=\"print\" onclick=\"window.print()\">인쇄 / PDF 저장</button>");
-            html.Append("<h1>Auto MPoint N-image evidence report</h1><p>이미 계산된 대표 이미지 결과를 저장했습니다. 이 내보내기는 매칭을 다시 실행하거나 패턴·Preview/Run·레이어·라우팅을 변경하지 않습니다.</p>");
+            html.AppendLine("<button class=\"print\" onclick=\"window.print()\">" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Print")) + "</button>");
+            html.Append("<h1>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Title")) + "</h1><p>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Intro")) + "</p>");
             html.AppendLine("<section class=\"cards\">");
-            AppendMetric(html, rows.Count.ToString(CultureInfo.InvariantCulture), "대표 이미지");
-            AppendMetric(html, $"{successCount}/{rows.Count}", "매칭 성공");
-            AppendMetric(html, minimumScore.ToString("0.0", CultureInfo.InvariantCulture), "최저 점수");
-            AppendMetric(html, minimumUniqueness.ToString("0.000", CultureInfo.InvariantCulture), "최저 고유성");
-            AppendMetric(html, reviewRows.Count.ToString(CultureInfo.InvariantCulture), "결정적 검토 큐");
-            AppendMetric(html, maximumRuntime.ToString("0.0", CultureInfo.InvariantCulture) + " ms", "최대 실행시간");
+            AppendMetric(html, rows.Count.ToString(CultureInfo.InvariantCulture), OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Representative"));
+            AppendMetric(html, $"{successCount}/{rows.Count}", OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Matches"));
+            AppendMetric(html, minimumScore.ToString("0.0", CultureInfo.InvariantCulture), OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.MinScore"));
+            AppendMetric(html, minimumUniqueness.ToString("0.000", CultureInfo.InvariantCulture), OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.MinUniqueness"));
+            AppendMetric(html, reviewRows.Count.ToString(CultureInfo.InvariantCulture), OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Queue"));
+            AppendMetric(html, maximumRuntime.ToString("0.0", CultureInfo.InvariantCulture) + " ms", OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.MaxRuntime"));
             AppendMetric(
                 html,
                 $"{candidate.PatternRoi.X},{candidate.PatternRoi.Y},{candidate.PatternRoi.Width},{candidate.PatternRoi.Height}",
-                "선택 ROI");
-            AppendMetric(html, "#" + candidate.Rank, "선택 후보");
+                OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.SelectedRoi"));
+            AppendMetric(html, "#" + candidate.Rank, OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.SelectedCandidate"));
             html.AppendLine("</section>");
 
-            html.Append("<section class=\"panel\"><h2>정체성 및 경계</h2><p>입력 이미지 PNG SHA-256: <code>")
+            html.Append("<section class=\"panel\"><h2>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Identity")) + "</h2><p>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.SourceHash") + " ") + "<code>")
                 .Append(Encode(sourceSha256))
-                .Append("</code></p><p>분석 정의: <code>")
+                .Append("</code></p><p>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Definition") + " ") + "<code>")
                 .Append(Encode(analysisDefinition))
-                .AppendLine("</code></p><p class=\"warn\">이 보고서는 선택한 동일 제품·촬영 조건의 대표 이미지 결과입니다. 실제 생산 변동, 결함 영역과 패턴의 독립성, 현장 강건성 또는 합격 판정을 자동으로 증명하지 않습니다.</p></section>");
+                .AppendLine("</code></p><p class=\"warn\">" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Limits")) + "</p></section>");
 
-            html.AppendLine("<section class=\"panel\"><h2>선택 템플릿</h2>");
+            html.AppendLine("<section class=\"panel\"><h2>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Template")) + "</h2>");
             html.Append("<div class=\"template\"><img alt=\"Auto MPoint selected template\" src=\"")
                 .Append(templateDataUri)
                 .AppendLine("\"></div></section>");
 
-            html.AppendLine("<section class=\"panel\"><h2>결정적 검토 드로잉</h2><p>모든 실패, 최저 점수·고유성, 각도·배율·시간 극단, SHA-256 분산 표본을 중복 제거했습니다. N이 24 이하이면 전부 표시합니다.</p><div class=\"gallery\">");
+            html.AppendLine("<section class=\"panel\"><h2>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Drawings")) + "</h2><p>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Sampling")) + "</p><div class=\"gallery\">");
             foreach (ReportRow row in reviewRows)
             {
                 html.Append("<article class=\"shot\"><img alt=\"")
@@ -242,7 +242,7 @@ namespace OpenVisionLab
             }
             html.AppendLine("</div></section>");
 
-            html.AppendLine("<section class=\"panel\"><h2>전체 N-image 결과</h2><div class=\"scroll\"><table><thead><tr><th>#</th><th>파일</th><th>결과</th><th>점수</th><th>고유성</th><th>중심 X</th><th>중심 Y</th><th>각도</th><th>배율</th><th>ms</th><th>검토 이유</th><th>SHA-256</th><th>메시지</th></tr></thead><tbody>");
+            html.AppendLine("<section class=\"panel\"><h2>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.AllResults")) + "</h2><div class=\"scroll\"><table><thead><tr><th>#</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.File")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Result")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Score")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Uniqueness")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.CenterX")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.CenterY")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Angle")) + "</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Scale")) + "</th><th>ms</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.ReviewReason")) + "</th><th>SHA-256</th><th>" + Encode(OpenVisionLanguageService.T("VisionTool.AutoMPoint.Report.Message")) + "</th></tr></thead><tbody>");
             foreach (ReportRow row in rows)
             {
                 html.Append("<tr data-row=\"").Append(row.Index).Append("\"><td>")

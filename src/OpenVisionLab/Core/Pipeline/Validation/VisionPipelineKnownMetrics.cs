@@ -27,8 +27,34 @@ namespace OpenVisionLab
     internal static class VisionPipelineKnownMetrics
     {
         public const string ResultCount = "ResultCount";
+        public const string QrExpectedCount = "QrExpectedCount";
+        public const string QrDetectedCount = "QrDetectedCount";
+        public const string QrDecodedCount = "QrDecodedCount";
         public const string AreaMin = "AreaMin";
+        public const string GrayRegionPixelCount = "GrayRegion.PixelCount";
+        public const string GrayRegionP05 = "GrayRegion.P05";
+        public const string GrayRegionP95 = "GrayRegion.P95";
+        public const string GrayRegionRobustContrast = "GrayRegion.RobustContrast";
+        public const string GrayRegionLowClippedRatio = "GrayRegion.LowClippedRatio";
+        public const string GrayRegionHighClippedRatio = "GrayRegion.HighClippedRatio";
+        public const string CaliperObservedPointCount = "Caliper.ObservedPointCount";
+        public const string CaliperQualityAccepted = "Caliper.QualityAccepted";
+        public const string CaliperLineCenterXPx = "Caliper.LineCenterXPx";
+        public const string CaliperScanCenterXPx = "Caliper.ScanCenterXPx";
+        public const string CaliperScanCenterYPx = "Caliper.ScanCenterYPx";
+        public const string CaliperScanAngleDegrees = "Caliper.ScanAngleDegrees";
+        public const string CaliperEdgePairWidthPx = "WidthPx";
+        public const string PairTrackCandidateCount = "PairTrack.CandidateCount";
+        public const string PairTrackMeasuredCount = "PairTrack.MeasuredCount";
+        public const string PairTrackMissingCount = "PairTrack.MissingCount";
+        public const string PairTrackOutsideStartRangeCount = "PairTrack.OutsideStartRangeCount";
+        public const string PairTrackDisconnectedCount = "PairTrack.DisconnectedCount";
+        public const string PairTrackAmbiguousCount = "PairTrack.AmbiguousCount";
+        public const string PairTrackMeanWidthPx = "PairTrack.MeanWidthPx";
         public const string AreaMax = "AreaMax";
+        public const string ContourNetAreaMaxPx2 = "Contour.NetAreaMaxPx2";
+        public const string ContourRefinedPointCount = "Contour.RefinedPointCount";
+        public const string ContourExcludedPointCount = "Contour.ExcludedPointCount";
         public const string AreaAvg = "AreaAvg";
         public const string ScoreMin = "ScoreMin";
         public const string ScoreMax = "ScoreMax";
@@ -45,6 +71,10 @@ namespace OpenVisionLab
         public const string MeanValueAvg = "MeanValueAvg";
         public const string MaskPixelCount = "MaskPixelCount";
         public const string MaskPixelRatio = "MaskPixelRatio";
+        public const string HsvSelectedPixelCount = "SelectedPixelCount";
+        public const string HsvSelectedFraction = "SelectedFraction";
+        public const string RangeValidPixelCount = "Range.ValidPixelCount";
+        public const string RangeSelectedPixelCount = "Range.SelectedPixelCount";
         public const string EdgeCount = "EdgeCount";
         public const string EdgePointCount = "EdgePointCount";
         public const string LineLengthMin = "LineLengthMin";
@@ -58,6 +88,13 @@ namespace OpenVisionLab
         public const string LineAngleAvg = "LineAngleAvg";
         public const string IntersectionX = "IntersectionX";
         public const string IntersectionY = "IntersectionY";
+        public const string Intersection1X = "Intersection1X";
+        public const string Intersection1Y = "Intersection1Y";
+        public const string Intersection2X = "Intersection2X";
+        public const string Intersection2Y = "Intersection2Y";
+        public const string ProjectionX = "ProjectionX";
+        public const string ProjectionY = "ProjectionY";
+        public const string ArcEndpoint = "ArcEndpoint";
         public const string CornerOuterContourVerified = "CornerOuterContourVerified";
         public const string DistanceCount = "DistanceCount";
         public const string DistancePxMin = "DistancePxMin";
@@ -140,6 +177,11 @@ namespace OpenVisionLab
         public const string FixtureLineAFitResidualPx = "FixtureLineAFitResidualPx";
         public const string FixtureLineBFitResidualPx = "FixtureLineBFitResidualPx";
         public const string FixtureIncludedAngleDeg = "FixtureIncludedAngleDeg";
+        public const string PointFitRmsPx = "PointFit.RmsPx";
+        public const string PointFitMaxResidualPx = "PointFit.MaxResidualPx";
+        public const string PointFitAngleDegrees = "PointFit.AngleDegrees";
+        public const string PointFitScale = "PointFit.Scale";
+        public const string PointFitPairCount = "PointFit.PairCount";
         public const string AffineM11 = "AffineM11";
         public const string AffineM12 = "AffineM12";
         public const string AffineM13 = "AffineM13";
@@ -216,6 +258,13 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = AffineSourcePoint2Y, DisplayName = "Affine Source Point 2 Y", Description = "Runtime Y coordinate resolved from source Point feature 2." },
             new VisionPipelineMetricDefinition { Name = AffineSourcePoint3X, DisplayName = "Affine Source Point 3 X", Description = "Runtime X coordinate resolved from source Point feature 3." },
             new VisionPipelineMetricDefinition { Name = AffineSourcePoint3Y, DisplayName = "Affine Source Point 3 Y", Description = "Runtime Y coordinate resolved from source Point feature 3." },
+            new VisionPipelineMetricDefinition { Name = Intersection1X, DisplayName = "Intersection 1 X", Description = "Horizontal image coordinate of the first eligible circle intersection." },
+            new VisionPipelineMetricDefinition { Name = Intersection1Y, DisplayName = "Intersection 1 Y", Description = "Vertical image coordinate of the first eligible circle intersection." },
+            new VisionPipelineMetricDefinition { Name = Intersection2X, DisplayName = "Intersection 2 X", Description = "Horizontal image coordinate of the second eligible circle intersection, when present." },
+            new VisionPipelineMetricDefinition { Name = Intersection2Y, DisplayName = "Intersection 2 Y", Description = "Vertical image coordinate of the second eligible circle intersection, when present." },
+            new VisionPipelineMetricDefinition { Name = ProjectionX, DisplayName = "Projection X", Description = "Horizontal image coordinate of the projected point." },
+            new VisionPipelineMetricDefinition { Name = ProjectionY, DisplayName = "Projection Y", Description = "Vertical image coordinate of the projected point." },
+            new VisionPipelineMetricDefinition { Name = ArcEndpoint, DisplayName = "Arc Endpoint Code", Description = "Arc projection position. 0 means radial, 1 means start, and 2 means end." },
             new VisionPipelineMetricDefinition { Name = GeometryDistancePx, DisplayName = "Geometry Distance (px)", Description = "Pixel distance produced by the selected typed feature relationship." },
             new VisionPipelineMetricDefinition { Name = GeometryDistanceMm, DisplayName = "Geometry Distance (mm)", Description = "Typed geometry distance converted by the positive legacy PIXELPERMM value, whose runtime semantics are mm per pixel." },
             new VisionPipelineMetricDefinition { Name = GeometryAngleDeg, DisplayName = "Geometry Angle (deg)", Description = "Smaller undirected angle between two source segments." },
@@ -235,7 +284,30 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = CircleCoverageDeg, DisplayName = "Circle Coverage (deg)", Description = "Configured angular sweep multiplied by accepted radial-sample ratio." },
             new VisionPipelineMetricDefinition { Name = CircleFitResidualPx, DisplayName = "Circle Fit Residual (px)", Description = "RMS radial residual of accepted support points." },
             new VisionPipelineMetricDefinition { Name = AreaMin, DisplayName = "Area Min", Description = "Minimum detected area." },
+            new VisionPipelineMetricDefinition { Name = QrExpectedCount, DisplayName = "Expected QR codes", Description = "Configured number of QR codes." },
+            new VisionPipelineMetricDefinition { Name = QrDetectedCount, DisplayName = "Detected QR codes", Description = "Number of QR candidates located in the input." },
+            new VisionPipelineMetricDefinition { Name = QrDecodedCount, DisplayName = "Decoded QR codes", Description = "Number of candidates that produced non-empty text." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionPixelCount, DisplayName = "Gray Region Pixel Count", Description = "Number of pixels in the measured region." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionP05, DisplayName = "Gray Region P05", Description = "Fifth nearest-rank intensity percentile." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionP95, DisplayName = "Gray Region P95", Description = "Ninety-fifth nearest-rank intensity percentile." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionRobustContrast, DisplayName = "Gray Region Robust Contrast", Description = "P95 minus P05." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionLowClippedRatio, DisplayName = "Low Clipped Ratio", Description = "Pixel fraction at or below the low threshold." },
+            new VisionPipelineMetricDefinition { Name = GrayRegionHighClippedRatio, DisplayName = "High Clipped Ratio", Description = "Pixel fraction at or above the high threshold." },
+            new VisionPipelineMetricDefinition { Name = CaliperObservedPointCount, DisplayName = "Observed Caliper Points", Description = "Number of stations with an observed edge." },
+            new VisionPipelineMetricDefinition { Name = CaliperQualityAccepted, DisplayName = "Caliper Fit Quality Accepted", Description = "One for accepted and zero for rejected when the quality gate was evaluated." },
+            new VisionPipelineMetricDefinition { Name = CaliperLineCenterXPx, DisplayName = "Caliper Line Center X (px)", Description = "Image-space X coordinate of the fitted line's center." },
+            new VisionPipelineMetricDefinition { Name = CaliperEdgePairWidthPx, DisplayName = "Caliper Section Width (px)", Description = "Distance between the selected intersections on the directed image section." },
+            new VisionPipelineMetricDefinition { Name = PairTrackCandidateCount, DisplayName = "Candidate Pair Count", Description = "Total number of supported candidate pairs across all stations." },
+            new VisionPipelineMetricDefinition { Name = PairTrackMeasuredCount, DisplayName = "Measured Station Count", Description = "Stations with an unambiguously tracked pair." },
+            new VisionPipelineMetricDefinition { Name = PairTrackMissingCount, DisplayName = "Station Count Without Pairs", Description = "Stations where no supported pair was found." },
+            new VisionPipelineMetricDefinition { Name = PairTrackOutsideStartRangeCount, DisplayName = "Station Count Outside Start Range", Description = "Stations where no pair could start a track within the start distance." },
+            new VisionPipelineMetricDefinition { Name = PairTrackDisconnectedCount, DisplayName = "Disconnected Station Count", Description = "Stations where no pair could continue the track within the shift and width limits." },
+            new VisionPipelineMetricDefinition { Name = PairTrackAmbiguousCount, DisplayName = "Ambiguous Station Count", Description = "Stations in segments with competing paths within the ambiguity limit." },
+            new VisionPipelineMetricDefinition { Name = PairTrackMeanWidthPx, DisplayName = "Mean Tracked Width (px)", Description = "Average pair width in pixels when the track measures every station." },
             new VisionPipelineMetricDefinition { Name = AreaMax, DisplayName = "Area Max", Description = "Maximum detected area." },
+            new VisionPipelineMetricDefinition { Name = ContourRefinedPointCount },
+            new VisionPipelineMetricDefinition { Name = ContourExcludedPointCount },
+            new VisionPipelineMetricDefinition { Name = ContourNetAreaMaxPx2, DisplayName = "Maximum contour net area (px²)", Description = "Largest accepted outer contour after subtracting its hole polygons." },
             new VisionPipelineMetricDefinition { Name = AreaAvg, DisplayName = "Area Avg", Description = "Average detected area." },
             new VisionPipelineMetricDefinition { Name = ScoreMin, DisplayName = "Score Min", Description = "Minimum matching score." },
             new VisionPipelineMetricDefinition { Name = ScoreMax, DisplayName = "Score Max", Description = "Maximum matching score." },
@@ -271,6 +343,11 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = FixtureLineAFitResidualPx, DisplayName = "Fixture Datum A Residual", Description = "Fit residual in pixels retained by the earlier Line A result used to publish a line fixture." },
             new VisionPipelineMetricDefinition { Name = FixtureLineBFitResidualPx, DisplayName = "Fixture Datum B Residual", Description = "Fit residual in pixels retained by the earlier Line B result used to publish a line fixture." },
             new VisionPipelineMetricDefinition { Name = FixtureIncludedAngleDeg, DisplayName = "Fixture Included Angle", Description = "Undirected included angle in degrees between the two datum segments." },
+            new VisionPipelineMetricDefinition { Name = PointFitRmsPx, DisplayName = "Point Fit RMS Residual", Description = "Root mean square of the ordered point-pair residuals in pixels." },
+            new VisionPipelineMetricDefinition { Name = PointFitMaxResidualPx, DisplayName = "Point Fit Maximum Residual", Description = "Largest point-pair residual in pixels." },
+            new VisionPipelineMetricDefinition { Name = PointFitAngleDegrees, DisplayName = "Point Fit Angle", Description = "Reference-to-observed rotation in the OpenCV image-angle convention." },
+            new VisionPipelineMetricDefinition { Name = PointFitScale, DisplayName = "Point Fit Scale", Description = "Reference-to-observed uniform scale, or one for a rigid fit." },
+            new VisionPipelineMetricDefinition { Name = PointFitPairCount, DisplayName = "Point Fit Pair Count", Description = "Number of ordered reference and observed point pairs." },
             new VisionPipelineMetricDefinition { Name = DifferencePixelCount, DisplayName = "Difference Pixel Count", Description = "Pixels above the reference-difference threshold inside the valid registered region." },
             new VisionPipelineMetricDefinition { Name = DifferencePixelRatio, DisplayName = "Difference Pixel Ratio", Description = "Difference pixels divided by the valid registered comparison pixels." },
             new VisionPipelineMetricDefinition { Name = DifferenceMean, DisplayName = "Difference Mean", Description = "Mean absolute grayscale difference after registration and brightness normalization." },
@@ -294,6 +371,10 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = VisionPipelineMultiMatchMeanService.InstanceValidPixelRatioMinMetric, DisplayName = "Instance Valid Pixel Ratio Min", Description = "Minimum normalized valid-pixel ratio across measured instances." },
             new VisionPipelineMetricDefinition { Name = MaskPixelCount, DisplayName = "Mask Pixel Count", Description = "Number of pixels selected by a mask-producing tool." },
             new VisionPipelineMetricDefinition { Name = MaskPixelRatio, DisplayName = "Mask Pixel Ratio", Description = "Selected mask pixels divided by the inspected image or ROI area." },
+            new VisionPipelineMetricDefinition { Name = HsvSelectedPixelCount, DisplayName = "Selected Pixel Count", Description = "Number of pixels within the HSV range." },
+            new VisionPipelineMetricDefinition { Name = HsvSelectedFraction, DisplayName = "Selected Fraction", Description = "Fraction of image pixels within the HSV range." },
+            new VisionPipelineMetricDefinition { Name = RangeValidPixelCount, DisplayName = "Valid Pixel Count", Description = "Number of pixels with a valid range measurement." },
+            new VisionPipelineMetricDefinition { Name = RangeSelectedPixelCount, DisplayName = "Selected Pixel Count", Description = "Number of valid measurements within the inclusive range." },
             new VisionPipelineMetricDefinition { Name = EdgeCount, DisplayName = "Edge Count", Description = "Number of edge groups." },
             new VisionPipelineMetricDefinition { Name = EdgePointCount, DisplayName = "Edge Point Count", Description = "Total number of edge points." },
             new VisionPipelineMetricDefinition { Name = LineLengthMin, DisplayName = "Line Length Min", Description = "Minimum fitted line overlay length." },
@@ -462,8 +543,15 @@ namespace OpenVisionLab
         private static readonly Dictionary<string, string[]> ToolMetricNames = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["blob"] = WithImageAndRectangleMetrics(ResultCount, AreaMin, AreaMax, AreaAvg, AngleMin, AngleMax, AngleAvg),
-            ["contour"] = WithImageAndRectangleMetrics(ResultCount, AreaMin, AreaMax, AreaAvg, AngleMin, AngleMax, AngleAvg),
-            ["corner"] = WithImageAndRectangleMetrics(ResultCount, AreaMin, AreaMax, AreaAvg),
+            ["contour"] = WithImageAndRectangleMetrics(ResultCount, AreaMin, AreaMax, AreaAvg, ContourNetAreaMaxPx2,
+                ContourRefinedPointCount, ContourExcludedPointCount, AngleMin, AngleMax, AngleAvg),
+            ["grayregionstatistics"] = new[] { GrayRegionPixelCount, GrayRegionP05, GrayRegionP95, GrayRegionRobustContrast, GrayRegionLowClippedRatio, GrayRegionHighClippedRatio },
+            ["rotatedcaliper"] = new[] { CaliperObservedPointCount, CaliperQualityAccepted, CaliperLineCenterXPx },
+            ["caliperedgepair"] = new[] { CaliperEdgePairWidthPx, ResultCount },
+            ["caliperpairtrack"] = new[] { PairTrackCandidateCount, PairTrackMeasuredCount, PairTrackMissingCount,
+                PairTrackOutsideStartRangeCount, PairTrackDisconnectedCount, PairTrackAmbiguousCount, PairTrackMeanWidthPx },
+            ["corner"] = WithImageMetrics(ResultCount),
+            ["qrcode"] = WithImageMetrics(QrExpectedCount, QrDetectedCount, QrDecodedCount),
             ["matching"] = WithImageAndRectangleMetrics(ResultCount, ScoreMin, ScoreMax, ScoreAvg, ScoreMargin, AngleMin, AngleMax, AngleAvg, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight),
             ["templatematching"] = WithImageAndRectangleMetrics(ResultCount, ScoreMin, ScoreMax, ScoreAvg, ScoreMargin, AngleMin, AngleMax, AngleAvg, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight),
             ["edgebasedmatching"] = WithImageAndRectangleMetrics(ResultCount, ScoreMin, ScoreMax, ScoreAvg, AngleMin, AngleMax, AngleAvg, UniqueMatchState, UniqueMatchPlausibleAlternativeCount, UniqueMatchScoreMargin),
@@ -477,6 +565,10 @@ namespace OpenVisionLab
             ["multifixturemean"] = WithImageAndRectangleMetrics(ResultCount, VisionPipelineMultiMatchMeanService.InstanceCountMetric, VisionPipelineMultiMatchMeanService.InstancePassCountMetric, VisionPipelineMultiMatchMeanService.InstanceFailCountMetric, VisionPipelineMultiMatchMeanService.InstanceAggregatePassedMetric, VisionPipelineMultiMatchMeanService.InstanceMeanMinMetric, VisionPipelineMultiMatchMeanService.InstanceMeanMaxMetric, VisionPipelineMultiMatchMeanService.InstanceMeanAvgMetric, VisionPipelineMultiMatchMeanService.InstanceScoreMinMetric, VisionPipelineMultiMatchMeanService.InstanceScoreMaxMetric, VisionPipelineMultiMatchMeanService.InstanceValidPixelRatioMinMetric),
             ["hsv"] = WithImageMetrics(MaskPixelCount, MaskPixelRatio),
             ["hsvmask"] = WithImageMetrics(MaskPixelCount, MaskPixelRatio),
+            ["hsvrange"] = WithImageMetrics(HsvSelectedPixelCount, HsvSelectedFraction),
+            ["hsvrangetool"] = WithImageMetrics(HsvSelectedPixelCount, HsvSelectedFraction),
+            ["labcolorrange"] = new[] { RangeValidPixelCount, RangeSelectedPixelCount },
+            ["localspotrange"] = new[] { RangeValidPixelCount, RangeSelectedPixelCount },
             ["colorhsv"] = WithImageMetrics(MaskPixelCount, MaskPixelRatio),
             ["colormask"] = WithImageMetrics(MaskPixelCount, MaskPixelRatio),
             ["line"] = WithImageAndLineMetrics(ResultCount, EdgeCount, EdgePointCount),
@@ -491,10 +583,16 @@ namespace OpenVisionLab
             ["brightobjectcorner"] = WithImageAndRectangleMetrics(new[] { ResultCount, EdgeCount, EdgePointCount, IntersectionX, IntersectionY, CornerOuterContourVerified }.Concat(LineOverlayMetricNames).ToArray()),
             ["lineintersection"] = WithImageAndLineMetrics(new[] { ResultCount, EdgeCount, EdgePointCount, IntersectionX, IntersectionY }.Concat(LineOverlayMetricNames).ToArray()),
             ["lineintersectiongauge"] = WithImageAndLineMetrics(new[] { ResultCount, EdgeCount, EdgePointCount, IntersectionX, IntersectionY }.Concat(LineOverlayMetricNames).ToArray()),
-            ["geometrymeasure"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg, GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx, IntersectionX, IntersectionY),
-            ["geometricmeasurement"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg, GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx, IntersectionX, IntersectionY),
+            ["geometrymeasure"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg,
+                GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx,
+                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint),
+            ["geometricmeasurement"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg,
+                GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx,
+                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint),
             ["linefixture"] = WithImageAndLineMetrics(ResultCount, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight, FixtureLineASupportCount, FixtureLineBSupportCount, FixtureLineAFitResidualPx, FixtureLineBFitResidualPx, FixtureIncludedAngleDeg, GeometryExtensionAPx, GeometryExtensionBPx),
             ["dualedgefixture"] = WithImageAndLineMetrics(ResultCount, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight, FixtureLineASupportCount, FixtureLineBSupportCount, FixtureLineAFitResidualPx, FixtureLineBFitResidualPx, FixtureIncludedAngleDeg, GeometryExtensionAPx, GeometryExtensionBPx),
+            ["pointfixture"] = WithImageMetrics(ResultCount, PointFitRmsPx, PointFitMaxResidualPx, PointFitAngleDegrees, PointFitScale, PointFitPairCount,
+                FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight),
             ["circlegauge"] = WithImageMetrics(ResultCount, CircleCenterX, CircleCenterY, CircleRadiusPx, CircleDiameterPx, CircleRadiusMm, CircleDiameterMm, CircleSupportCount, CircleSupportRatio, CircleCoverageDeg, CircleFitResidualPx),
             ["threshold"] = ImageMetricNames,
             ["morphology"] = ImageMetricNames,
@@ -531,11 +629,11 @@ namespace OpenVisionLab
             new VisionPipelineAcceptancePreset { Name = "Detect Count = 0", MetricName = ResultCount, ToolTypes = new[] { "blob", "contour", "corner", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 0, UseMaximum = true, Maximum = 0 },
             new VisionPipelineAcceptancePreset { Name = "Reference Defect Count = 0", MetricName = ResultCount, ToolTypes = new[] { "referencedifference" }, UseMinimum = true, Minimum = 0, UseMaximum = true, Maximum = 0 },
             new VisionPipelineAcceptancePreset { Name = "Text/Symbol Count 35..80", MetricName = ResultCount, ToolTypes = new[] { "contour", "blob" }, UseMinimum = true, Minimum = 35, UseMaximum = true, Maximum = 80, MaxElapsedMilliseconds = 1000 },
-            new VisionPipelineAcceptancePreset { Name = "Area Avg 150..600", MetricName = AreaAvg, ToolTypes = new[] { "blob", "contour", "corner" }, UseMinimum = true, Minimum = 150, UseMaximum = true, Maximum = 600 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width <= 20 px", MetricName = BoundsWidthMax, ToolTypes = new[] { "blob", "contour", "corner", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMaximum = true, Maximum = 20 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width >= 20 px", MetricName = BoundsWidthMax, ToolTypes = new[] { "blob", "contour", "corner", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 20 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height <= 20 px", MetricName = BoundsHeightMax, ToolTypes = new[] { "blob", "contour", "corner", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMaximum = true, Maximum = 20 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height >= 20 px", MetricName = BoundsHeightMax, ToolTypes = new[] { "blob", "contour", "corner", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 20 },
+            new VisionPipelineAcceptancePreset { Name = "Area Avg 150..600", MetricName = AreaAvg, ToolTypes = new[] { "blob", "contour" }, UseMinimum = true, Minimum = 150, UseMaximum = true, Maximum = 600 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width <= 20 px", MetricName = BoundsWidthMax, ToolTypes = new[] { "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMaximum = true, Maximum = 20 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width >= 20 px", MetricName = BoundsWidthMax, ToolTypes = new[] { "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 20 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height <= 20 px", MetricName = BoundsHeightMax, ToolTypes = new[] { "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMaximum = true, Maximum = 20 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height >= 20 px", MetricName = BoundsHeightMax, ToolTypes = new[] { "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 20 },
             new VisionPipelineAcceptancePreset { Name = "Best Score >= 80", MetricName = ScoreMax, ToolTypes = new[] { "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching", "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 80 },
             new VisionPipelineAcceptancePreset { Name = "Best/Second Score Margin >= 10", MetricName = ScoreMargin, ToolTypes = new[] { "matching", "templatematching" }, UseMinimum = true, Minimum = 10 },
             new VisionPipelineAcceptancePreset { Name = "Best Score >= 60", MetricName = ScoreMax, ToolTypes = new[] { "feature", "featurematching", "sift" }, UseMinimum = true, Minimum = 60 },
@@ -546,10 +644,10 @@ namespace OpenVisionLab
             new VisionPipelineAcceptancePreset { Name = "Fitted Line Length >= 3 mm", MetricName = LineLengthMmMax, ToolTypes = new[] { "line", "linegauge" }, UseMinimum = true, Minimum = 3 },
             new VisionPipelineAcceptancePreset { Name = "Edge Distance 0.30..0.50 mm", MetricName = DistanceMmAvg, ToolTypes = new[] { "linedistance", "linedistancegauge" }, UseMinimum = true, Minimum = 0.30, UseMaximum = true, Maximum = 0.50 },
             new VisionPipelineAcceptancePreset { Name = "Edge Distance Spread <= 0.06 mm", MetricName = DistanceMmRange, ToolTypes = new[] { "linedistance", "linedistancegauge" }, UseMaximum = true, Maximum = 0.06 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width <= 0.12 mm", MetricName = BoundsWidthMmMax, ToolTypes = new[] { "blob", "contour", "corner" }, UseMaximum = true, Maximum = 0.12 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width >= 0.12 mm", MetricName = BoundsWidthMmMax, ToolTypes = new[] { "blob", "contour", "corner" }, UseMinimum = true, Minimum = 0.12 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height <= 0.12 mm", MetricName = BoundsHeightMmMax, ToolTypes = new[] { "blob", "contour", "corner" }, UseMaximum = true, Maximum = 0.12 },
-            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height >= 0.12 mm", MetricName = BoundsHeightMmMax, ToolTypes = new[] { "blob", "contour", "corner" }, UseMinimum = true, Minimum = 0.12 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width <= 0.12 mm", MetricName = BoundsWidthMmMax, ToolTypes = new[] { "blob", "contour" }, UseMaximum = true, Maximum = 0.12 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Width >= 0.12 mm", MetricName = BoundsWidthMmMax, ToolTypes = new[] { "blob", "contour" }, UseMinimum = true, Minimum = 0.12 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height <= 0.12 mm", MetricName = BoundsHeightMmMax, ToolTypes = new[] { "blob", "contour" }, UseMaximum = true, Maximum = 0.12 },
+            new VisionPipelineAcceptancePreset { Name = "Max Bounds Height >= 0.12 mm", MetricName = BoundsHeightMmMax, ToolTypes = new[] { "blob", "contour" }, UseMinimum = true, Minimum = 0.12 },
             new VisionPipelineAcceptancePreset { Name = "Merged Overlay Count >= 1", MetricName = MergeOverlayCount, ToolTypes = new[] { "overlaymerge", "resultmerge", "mergeresult" }, UseMinimum = true, Minimum = 1 }
         };
 
@@ -594,6 +692,30 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(metricName))
             {
                 return string.Empty;
+            }
+
+            if (string.Equals(metricName, ContourRefinedPointCount, StringComparison.OrdinalIgnoreCase))
+            {
+                return OpenVisionLanguageService.T("Workbench.ContourRefinement.RefinedPoints");
+            }
+
+            if (string.Equals(metricName, ContourExcludedPointCount, StringComparison.OrdinalIgnoreCase))
+            {
+                return OpenVisionLanguageService.T("Workbench.ContourRefinement.ExcludedPoints");
+            }
+
+            string pointFitLabel = metricName.ToUpperInvariant() switch
+            {
+                "POINTFIT.RMSPX" => "Workbench.PointFixture.Metric.Rms",
+                "POINTFIT.MAXRESIDUALPX" => "Workbench.PointFixture.Metric.MaxResidual",
+                "POINTFIT.ANGLEDEGREES" => "Workbench.PointFixture.Metric.Angle",
+                "POINTFIT.SCALE" => "Workbench.PointFixture.Metric.Scale",
+                "POINTFIT.PAIRCOUNT" => "Workbench.PointFixture.Metric.PairCount",
+                _ => null
+            };
+            if (pointFitLabel != null)
+            {
+                return OpenVisionLanguageService.T(pointFitLabel);
             }
 
             VisionPipelineMetricDefinition definition = MetricDefinitions.FirstOrDefault(metric =>

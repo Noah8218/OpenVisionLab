@@ -10,12 +10,8 @@ namespace OpenVisionLab
             if (applyResult.IsRoundTripValidationFailure)
             {
                 shellStatus = applyResult.RestoreSucceeded
-                    ? OpenVisionRecipeText.Local(
-                        "Step XML 적용 실패 — 기존 저장 상태 복원",
-                        "Step XML apply failed — previous saved state restored")
-                    : OpenVisionRecipeText.Local(
-                        "Step XML 적용 실패 — 복원 오류 확인 필요",
-                        "Step XML apply failed — review the restore error");
+                    ? OpenVisionLanguageService.T("Recipe.StepEditApplyProjection.ProjectFailure.StepXMLApplyFailedPrevious")
+                    : OpenVisionLanguageService.T("Recipe.StepEditApplyProjection.ProjectFailure.StepXMLApplyFailedReview");
             }
 
             return OpenVisionRecipeStepEditApplyProjection.Failure(
@@ -30,7 +26,7 @@ namespace OpenVisionLab
             string validationMessage,
             bool rerunValidationSet)
         {
-            string status = OpenVisionRecipeText.Local("XML 반영 완료: ", "Applied to XML: ")
+            string status = (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.AppliedToXML") + " ")
                 + pipelineName
                 + " / Step "
                 + selectedIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -45,7 +41,7 @@ namespace OpenVisionLab
                     rerunValidationSet);
             return OpenVisionRecipeStepEditApplyProjection.Success(
                 status,
-                OpenVisionRecipeText.Local("Step XML 반영 완료", "Step XML apply complete"),
+                OpenVisionLanguageService.T("Recipe.StepEditApplyProjection.ProjectSuccess.StepXMLApplyComplete"),
                 correctedOutputReview);
         }
     }

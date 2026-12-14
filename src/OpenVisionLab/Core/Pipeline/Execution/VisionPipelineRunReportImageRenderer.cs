@@ -1,4 +1,5 @@
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Property;
 using OpenVisionLab.Vision2D.Tool;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,10 @@ namespace OpenVisionLab
     internal static class VisionPipelineRunReportImageRenderer
     {
         private const int MaxPointCount = 500;
+
+        // SiftTool publishes the bounds of the projected corners, not the corners themselves.
+        internal static bool UsesProjectedMatchBounds(string toolType) =>
+            VisionPipelineNormalizer.NormalizeToolType(toolType) is "featurematching" or "feature" or "sift";
 
         public static Bitmap Render(Bitmap source, VisionPipelineStepResult stepResult, int index)
         {
@@ -45,7 +50,11 @@ namespace OpenVisionLab
                     target.Size,
                     overlayColor,
                     textBackColor);
-                DrawStepBadge(graphics, stepResult?.Step, summary, target.Size, textBackColor);
+                bool hasJudgment = stepResult?.Step?.UseAcceptance == true;
+                string caliperCaption = BuildCaliperCaption(summary.ToolType, summary.Status, hasJudgment, summary.Metrics,
+                    stepResult?.ToolResult?.CaliperMeasurement?.Stations.Count);
+                DrawStepBadge(graphics, caliperCaption ?? BuildStepBadgeText(stepResult?.Step, summary), target.Size,
+                    CaliperCaptionColor(caliperCaption, summary.Status, hasJudgment, textBackColor));
             }
         }
 
@@ -70,6 +79,19 @@ namespace OpenVisionLab
                     target.Size,
                     overlayColor,
                     textBackColor);
+                int? stationCount = summary.Parameters != null
+                    && summary.Parameters.TryGetValue(nameof(RotatedCaliperToolProperty.StationCount), out string countValue)
+                    && int.TryParse(countValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count)
+                    && count > 0 ? count : null;
+                string caliperCaption = BuildCaliperCaption(summary.ToolType, summary.Status, summary.AcceptanceEvaluated,
+                    summary.Metrics, stationCount);
+                if (caliperCaption != null)
+                {
+                    DrawStepBadge(graphics, caliperCaption, target.Size,
+                        CaliperCaptionColor(caliperCaption, summary.Status, summary.AcceptanceEvaluated, textBackColor));
+                    return;
+                }
+
                 string label = (string.IsNullOrWhiteSpace(summary.Status) ? "-" : summary.Status)
                     + " | "
                     + (string.IsNullOrWhiteSpace(step?.Name) ? summary.Name : step.Name);
@@ -128,12 +150,15 @@ namespace OpenVisionLab
             using (Pen pinArrayPinPen = new Pen(Color.FromArgb(0, 220, 90), 2F))
             using (Pen pinArrayGapPen = new Pen(Color.FromArgb(235, 60, 60), 2F))
             using (Brush pointBrush = new SolidBrush(Color.FromArgb(210, overlayColor)))
+            using (Brush caliperPointBrush = new SolidBrush(Color.FromArgb(77, 225, 255)))
             using (Brush textBrush = new SolidBrush(Color.White))
             using (Brush textBackBrush = new SolidBrush(textBackColor))
             using (Font font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Pixel))
             {
                 bool isPinArrayGap = string.Equals(toolType, "PinArrayGap", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(toolType, "AdjacentPinGap", StringComparison.OrdinalIgnoreCase);
+                bool isCaliper = VisionPipelineNormalizer.NormalizeToolType(toolType) == "rotatedcaliper";
+                bool usesProjectedMatchBounds = UsesProjectedMatchBounds(toolType);
                 foreach (VisionToolOverlay overlay in overlays ?? Enumerable.Empty<VisionToolOverlay>())
                 {
                     if (overlay == null)
@@ -154,17 +179,18 @@ namespace OpenVisionLab
                     switch (overlay.Kind)
                     {
                         case VisionToolOverlayKind.Rectangle:
-                            DrawRectangleOverlay(graphics, overlay, imageSize, geometryPen, geometryPen, orientationPen, textBrush, textBackBrush, font);
+                            DrawRectangleOverlay(graphics, overlay, imageSize, geometryPen, geometryPen, orientationPen, textBrush, textBackBrush, font,
+                                usesProjectedMatchBounds);
                             break;
                         case VisionToolOverlayKind.Point:
                             DrawCenterMarker(graphics, overlay.Center, imageSize, centerPen, pointBrush);
                             DrawOverlayLabel(graphics, overlay.Label, overlay.Center, imageSize, textBrush, textBackBrush, font);
                             break;
                         case VisionToolOverlayKind.Points:
-                            DrawPointOverlay(graphics, overlay, imageSize, pointBrush);
+                            DrawPointOverlay(graphics, overlay, imageSize, isCaliper ? caliperPointBrush : pointBrush, isCaliper ? 2F : 1.5F);
                             break;
                         case VisionToolOverlayKind.Line:
-                            DrawLineOverlay(graphics, overlay, imageSize, geometryPen, geometryPen, textBrush, textBackBrush, font);
+                            DrawLineOverlay(graphics, overlay, imageSize, geometryPen, geometryPen, textBrush, textBackBrush, font, !isCaliper);
                             break;
                     }
                 }
@@ -180,9 +206,13 @@ namespace OpenVisionLab
             Pen orientationPen,
             Brush textBrush,
             Brush textBackBrush,
-            Font font)
+            Font font,
+            bool usesProjectedMatchBounds)
         {
-            RectangleF bounds = ClampRectangle(overlay.Bounds, imageSize);
+            Size boundsLimit = usesProjectedMatchBounds
+                ? new Size(imageSize.Width - 1, imageSize.Height - 1)
+                : imageSize;
+            RectangleF bounds = ClampRectangle(overlay.Bounds, boundsLimit);
             if (bounds.Width <= 0 || bounds.Height <= 0)
             {
                 return;
@@ -191,11 +221,13 @@ namespace OpenVisionLab
             PointF center = IsFinitePoint(overlay.Center)
                 ? ClampPoint(overlay.Center, imageSize)
                 : new PointF(bounds.X + bounds.Width / 2F, bounds.Y + bounds.Height / 2F);
-            if (Math.Abs(overlay.Angle) < 0.000001)
+            bool showHeading = double.IsFinite(overlay.Angle) && Math.Abs(overlay.Angle) >= 0.000001;
+            if (usesProjectedMatchBounds || !showHeading)
             {
                 graphics.DrawRectangle(boxPen, bounds.X, bounds.Y, bounds.Width, bounds.Height);
             }
-            else
+
+            if (showHeading)
             {
                 float halfWidth = bounds.Width / 2F;
                 float halfHeight = bounds.Height / 2F;
@@ -204,14 +236,17 @@ namespace OpenVisionLab
                 double radians = -overlay.Angle * Math.PI / 180d;
                 float cos = (float)Math.Cos(radians);
                 float sin = (float)Math.Sin(radians);
-                PointF[] corners =
+                if (!usesProjectedMatchBounds)
                 {
-                    RotateAroundCenter(-halfWidth, -halfHeight, center, cos, sin),
-                    RotateAroundCenter(halfWidth, -halfHeight, center, cos, sin),
-                    RotateAroundCenter(halfWidth, halfHeight, center, cos, sin),
-                    RotateAroundCenter(-halfWidth, halfHeight, center, cos, sin)
-                };
-                graphics.DrawPolygon(boxPen, corners);
+                    PointF[] corners =
+                    {
+                        RotateAroundCenter(-halfWidth, -halfHeight, center, cos, sin),
+                        RotateAroundCenter(halfWidth, -halfHeight, center, cos, sin),
+                        RotateAroundCenter(halfWidth, halfHeight, center, cos, sin),
+                        RotateAroundCenter(-halfWidth, halfHeight, center, cos, sin)
+                    };
+                    graphics.DrawPolygon(boxPen, corners);
+                }
 
                 float axisLength = Math.Min(Math.Max(halfWidth * 0.4F, 18F), 52F);
                 PointF axisEnd = RotateAroundCenter(axisLength, 0F, center, cos, sin);
@@ -246,7 +281,8 @@ namespace OpenVisionLab
             Pen centerPen,
             Brush textBrush,
             Brush textBackBrush,
-            Font font)
+            Font font,
+            bool drawCenter)
         {
             PointF start = ClampPoint(overlay.Start, imageSize);
             PointF end = ClampPoint(overlay.End, imageSize);
@@ -257,11 +293,14 @@ namespace OpenVisionLab
 
             graphics.DrawLine(linePen, start, end);
             PointF center = new PointF((start.X + end.X) / 2F, (start.Y + end.Y) / 2F);
-            DrawCenterMarker(graphics, center, imageSize, centerPen, null);
+            if (drawCenter)
+            {
+                DrawCenterMarker(graphics, center, imageSize, centerPen, null);
+            }
             DrawOverlayLabel(graphics, overlay.Label, center, imageSize, textBrush, textBackBrush, font);
         }
 
-        private static void DrawPointOverlay(Graphics graphics, VisionToolOverlay overlay, Size imageSize, Brush pointBrush)
+        private static void DrawPointOverlay(Graphics graphics, VisionToolOverlay overlay, Size imageSize, Brush pointBrush, float radius)
         {
             int count = 0;
             foreach (PointF point in overlay.Points)
@@ -272,13 +311,12 @@ namespace OpenVisionLab
                 }
 
                 PointF clamped = ClampPoint(point, imageSize);
-                graphics.FillEllipse(pointBrush, clamped.X - 1.5F, clamped.Y - 1.5F, 3F, 3F);
+                graphics.FillEllipse(pointBrush, clamped.X - radius, clamped.Y - radius, 2F * radius, 2F * radius);
             }
         }
 
-        private static void DrawStepBadge(Graphics graphics, VisionPipelineStep step, VisionPipelineStepResultSummary summary, Size imageSize, Color backColor)
+        private static void DrawStepBadge(Graphics graphics, string text, Size imageSize, Color backColor)
         {
-            string text = BuildStepBadgeText(step, summary);
             if (string.IsNullOrWhiteSpace(text) || imageSize.Width <= 12 || imageSize.Height <= 12)
             {
                 return;
@@ -304,6 +342,64 @@ namespace OpenVisionLab
                 graphics.DrawRectangle(Pens.White, bounds.X, bounds.Y, bounds.Width, bounds.Height);
                 graphics.DrawString(text, font, textBrush, new RectangleF(bounds.X + 8F, bounds.Y + 2F, bounds.Width - 12F, bounds.Height - 4F), format);
             }
+        }
+
+        private static Color CaliperCaptionColor(string caption, string status, bool hasJudgment, Color defaultColor) =>
+            caption != null && status == "OK" && !hasJudgment ? Color.FromArgb(225, 40, 50, 64) : defaultColor;
+
+        private static string BuildCaliperCaption(string toolType, string status, bool hasJudgment,
+            IReadOnlyDictionary<string, double> metrics, int? stationCount)
+        {
+            if (VisionPipelineNormalizer.NormalizeToolType(toolType) != "rotatedcaliper" || metrics == null
+                || !metrics.TryGetValue("Caliper.MeasurementEstablished", out double established))
+            {
+                return null;
+            }
+
+            bool hasQualityDecision = metrics.TryGetValue("Caliper.QualityAccepted", out double qualityAccepted);
+            if (status == "NG" && hasQualityDecision && qualityAccepted == 0d)
+            {
+                return Join(status, OpenVisionLanguageService.T("Workbench.Caliper.ReportFitRejected"),
+                    Count("Caliper.UsedPointCount", "Workbench.Caliper.ReportUsedFormat"));
+            }
+
+            if (status != "OK")
+            {
+                return null;
+            }
+
+            string judgment = hasJudgment ? status : null;
+            if (established == 0d)
+            {
+                return Join(judgment, OpenVisionLanguageService.T("Workbench.Caliper.ReportNotMeasured"),
+                    Count("Caliper.ObservedPointCount", "Workbench.Caliper.ReportObservedFormat"));
+            }
+
+            if (!hasQualityDecision || qualityAccepted != 1d)
+            {
+                return Join(judgment, OpenVisionLanguageService.T("Workbench.Caliper.ReportNotMeasured"),
+                    OpenVisionLanguageService.T("Workbench.Caliper.ReportDiagnosticOnly"));
+            }
+
+            return Join(judgment, OpenVisionLanguageService.T("Workbench.Caliper.ReportMeasured"),
+                Count("Caliper.UsedPointCount", "Workbench.Caliper.ReportUsedFormat"));
+
+            string Count(string metric, string key)
+            {
+                if (!metrics.TryGetValue(metric, out double points) || !double.IsFinite(points) || points < 0d)
+                {
+                    return null;
+                }
+
+                string value = points.ToString("0", CultureInfo.CurrentCulture);
+                if (stationCount is int total && total >= points)
+                {
+                    value += "/" + total.ToString(CultureInfo.CurrentCulture);
+                }
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(key), value);
+            }
+
+            static string Join(params string[] parts) => string.Join(" | ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
         }
 
         private static string BuildStepBadgeText(VisionPipelineStep step, VisionPipelineStepResultSummary summary)

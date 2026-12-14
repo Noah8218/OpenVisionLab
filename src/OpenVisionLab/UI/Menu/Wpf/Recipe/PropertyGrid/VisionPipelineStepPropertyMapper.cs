@@ -1,4 +1,4 @@
-using OpenVisionLab.Core;
+﻿using OpenVisionLab.Core;
 using OpenVisionLab.Vision2D;
 using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Vision2D.Property;
@@ -18,25 +18,20 @@ using static OpenVisionLab.PropertyGridEditorFactory;
 
 namespace OpenVisionLab
 {
+    internal interface IVisionPipelineEditValidation
+    {
+        string GetValidationProblem();
+    }
+
     internal static class VisionPipelineStepPropertyMapper
     {
         public static IEnumerable<string> GetCompatibleGeometryFeatureReferences(
-            VisionPipeline pipeline,
-            int currentStepIndex,
+            IEnumerable<VisionPipelineStep> sources,
             GeometryMeasurementMode mode,
             bool sourceA)
         {
-            VisionPipelineGeometryKind required = mode == GeometryMeasurementMode.PointPointDistance
-                ? VisionPipelineGeometryKind.Point
-                : mode == GeometryMeasurementMode.PointLineDistance
-                    ? (sourceA ? VisionPipelineGeometryKind.Point : VisionPipelineGeometryKind.Segment)
-                    : mode == GeometryMeasurementMode.CircleSegmentClearance
-                        ? (sourceA ? VisionPipelineGeometryKind.Circle : VisionPipelineGeometryKind.Segment)
-                        : VisionPipelineGeometryKind.Segment;
-            return (pipeline?.Steps ?? new List<VisionPipelineStep>())
-                .Take(Math.Max(0, currentStepIndex))
-                .Where(candidate => candidate?.Enabled == true)
-                .SelectMany(GetDeclaredGeometryFeatures)
+            VisionPipelineGeometryKind required = VisionPipelineGeometryMeasureService.GetRequiredSourceKind(mode, sourceA);
+            return sources.SelectMany(GetDeclaredGeometryFeatures)
                 .Where(item => item.Kind == required)
                 .Select(item => item.Reference)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -212,6 +207,23 @@ namespace OpenVisionLab
 
             string name = GetStepName(step);
             string toolType = NormalizeToolType(step.ToolType);
+            if (VisionPipelineCaliperPropertyAdapter.Supports(toolType))
+            {
+                return VisionPipelineCaliperPropertyAdapter.Create(step);
+            }
+
+            if (toolType == "corner") { return new VisionPipelineCornerProperty(step); }
+            if (toolType == "qrcode") { return new VisionPipelineQrCodeProperty(step); }
+            if (toolType == "caliperpairtrack") { return new CaliperPairTrackProperty(step); }
+            if (VisionPipelinePointFixtureService.IsPointFixture(toolType)) { return new VisionPipelinePointFixtureProperty(step, context); }
+
+            if (VisionPipelineColorStatisticsAdapter.TryCreate(step, context, out object stepEditor)
+                || VisionPipelineArithmeticAdapter.TryCreate(step, out stepEditor)
+                || VisionPipelineProfileCornerAdapter.TryCreate(step, out stepEditor))
+            {
+                return stepEditor;
+            }
+
             if (VisionPipelineOverlayMergePropertyAdapter.TryCreateProperty(
                 step,
                 name,
@@ -361,7 +373,29 @@ namespace OpenVisionLab
             }
 
             VisionPipelineStep mapped = null;
-            if (VisionPipelineOverlayMergePropertyAdapter.TryCreateStep(
+            if (property is VisionPipelineCaliperPropertyAdapter caliper)
+            {
+                mapped = caliper.Capture();
+                if (!string.Equals(target.ToolType, mapped.ToolType, StringComparison.Ordinal)) { return false; }
+            }
+            else if (property is VisionPipelineImportedRoiProperty inspection)
+            {
+                if (inspection.GetValidationProblem() != null) { return false; }
+                mapped = inspection.Capture();
+                if (!string.Equals(target.ToolType, mapped.ToolType, StringComparison.Ordinal)) { return false; }
+            }
+            else if (property is VisionPipelineImportedStepProperty imported)
+            {
+                if (imported.GetValidationProblem() != null) { return false; }
+                mapped = imported.Capture();
+                if (!string.Equals(target.ToolType, mapped.ToolType, StringComparison.Ordinal)) { return false; }
+            }
+            else if (VisionPipelineArithmeticAdapter.TrySave(property, out mapped)
+                || VisionPipelineProfileCornerAdapter.TrySave(property, out mapped))
+            {
+                if (!string.Equals(target.ToolType, mapped.ToolType, StringComparison.Ordinal)) { return false; }
+            }
+            else if (VisionPipelineOverlayMergePropertyAdapter.TryCreateStep(
                 property,
                 inputLayer,
                 outputLayer,
@@ -400,6 +434,18 @@ namespace OpenVisionLab
                 out VisionPipelineStep linePairStep))
             {
                 mapped = linePairStep;
+                if (property is LineGaugeProperty)
+                {
+                    foreach (KeyValuePair<string, string> parameter in target.Parameters)
+                    {
+                        if (string.Equals(parameter.Key, nameof(LineGaugeToolProperty.UseSubpixelMeasurement), StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(parameter.Key, nameof(LineGaugeToolProperty.UseSubpixelPeakMeasurement), StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(parameter.Key, nameof(LineGaugeToolProperty.SubpixelProfileRadius), StringComparison.OrdinalIgnoreCase))
+                        {
+                            mapped.Parameters[parameter.Key] = parameter.Value;
+                        }
+                    }
+                }
             }
             else if (VisionPipelineGeometryPropertyAdapter.TryCreateStep(
                 property,
@@ -419,6 +465,7 @@ namespace OpenVisionLab
             }
             else if (VisionPipelineEdgeBasedMatchingPropertyAdapter.TryCreateStep(
                 property,
+                target,
                 inputLayer,
                 outputLayer,
                 out VisionPipelineStep edgeBasedMatchingStep))
@@ -432,6 +479,11 @@ namespace OpenVisionLab
                 out VisionPipelineStep featureMatchingStep))
             {
                 mapped = featureMatchingStep;
+            }
+            else if (property is VisionPipelineObjectInspectionPropertyAdapter.PipelineContourProperty contour)
+            {
+                mapped = contour.Capture(target, inputLayer, outputLayer);
+                if (VisionPipelineContourRefinement.GetSettingsError(mapped) != null) { return false; }
             }
             else if (VisionPipelineObjectInspectionPropertyAdapter.TryCreateStep(
                 property,

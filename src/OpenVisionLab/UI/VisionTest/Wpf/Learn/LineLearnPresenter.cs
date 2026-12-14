@@ -24,14 +24,14 @@ namespace OpenVisionLab
             + edge.Threshold.ToString(CultureInfo.InvariantCulture) + ", LineRun = "
             + edge.BestRun.ToString(CultureInfo.InvariantCulture) + " px";
         internal string EdgeLineMeaningText => edge.BestRun >= 3
-            ? "같은 X 위치에서 Edge 후보가 3 px 이상 이어져 Line 후보로 볼 수 있습니다. 실제 검사는 ROI, 방향, 길이 조건을 같이 둡니다."
-            : "Edge 기준이 너무 높으면 후보가 끊겨 Line으로 보기 어렵습니다. 기준값, ROI, 전처리 상태를 순서대로 확인합니다.";
+            ? OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text01")
+            : OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text02");
         internal string EdgeLineAnimationStatusText => EdgeLineAnimationStep switch
         {
-            0 => "0 / 3 - GV 샘플에서 밝기 변화를 확인합니다.",
-            1 => "1 / 3 - Gradient: abs(오른쪽 GV - 왼쪽 GV)",
-            2 => "2 / 3 - Edge: strength >= " + edge.Threshold.ToString(CultureInfo.InvariantCulture),
-            _ => "3 / 3 - LineRun: best vertical chain = " + edge.BestRun.ToString(CultureInfo.InvariantCulture) + " px"
+            0 => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text03"),
+            1 => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text04"),
+            2 => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Line.Animation.EdgeThreshold"), edge.Threshold),
+            _ => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Line.Animation.LongestChain"), edge.BestRun)
         };
         internal string LineDistanceRangeMaximumText => LineDistanceRangeMaximum.ToString("0.00", CultureInfo.InvariantCulture) + " px";
         internal string LineDistanceFormulaText => "DistancePxAvg=" + distance.Average.ToString("0.0", CultureInfo.InvariantCulture)
@@ -40,14 +40,14 @@ namespace OpenVisionLab
             + ", DistanceMmRange=" + distance.RangeMillimeters.ToString("0.000", CultureInfo.InvariantCulture)
             + ", DistanceMmMax=" + distance.MaximumMillimeters.ToString("0.000", CultureInfo.InvariantCulture);
         internal string LineDistanceMeaningText => distance.RangePass
-            ? "평균과 줄별 흔들림이 모두 기준 안입니다. 실제 레시피도 DistanceAvg와 DistanceRange를 함께 판정합니다."
-            : "평균값만 보면 지나칠 수 있지만 줄별 거리 차이가 큽니다. Range/Max 게이트로 긴 측정선을 NG 처리해야 합니다.";
+            ? OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text05")
+            : OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text06");
         internal string LineDistanceAnimationStatusText => LineDistanceAnimationStep switch
         {
-            0 => "0 / 3 - 각 스캔선의 왼쪽/오른쪽 edge 쌍을 확인합니다.",
-            1 => "1 / 3 - 각 스캔선에서 Gap/Pitch를 측정합니다.",
-            2 => "2 / 3 - Average: DistancePxAvg = " + distance.Average.ToString("0.0", CultureInfo.InvariantCulture),
-            _ => "3 / 3 - Range 판정: " + (distance.RangePass ? "OK" : "NG") + ", DistancePxRange = "
+            0 => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text07"),
+            1 => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text08"),
+            2 => string.Format(CultureInfo.InvariantCulture, OpenVisionLanguageService.T("Learn.Line.Animation.AverageDistance"), distance.Average),
+            _ => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text09") + " " + (distance.RangePass ? "OK" : "NG") + ", DistancePxRange = "
                 + distance.Range.ToString(CultureInfo.InvariantCulture) + (distance.RangePass ? " <= " : " > ")
                 + LineDistanceRangeMaximum.ToString("0.00", CultureInfo.InvariantCulture)
         };
@@ -125,12 +125,12 @@ namespace OpenVisionLab
 
         private bool IsDistanceOutlier(int index) => !distance.RangePass && distance.Distances[index] == distance.Maximum;
 
-        internal static string EdgeDetectionToolTitle => "열림: Edge Detection | 찾을 위치: Edge Type, Canny Low/High, Canny Aperture, Use L2 Gradient";
-        internal static string EdgeDetectionToolDetail => "Edge Detection에서 Canny/Sobel/Scharr/Laplacian을 선택하고 방향과 Kernel 값을 확인한 뒤 Preview에서 에지 영상을 비교하세요.";
-        internal static string EdgeLineToolTitle => "열림: Line | 찾을 위치: Purpose, Line A/B, ROI, Edge > Polarity/Direction/Contrast/Thickness";
-        internal static string EdgeLineToolDetail => "Line에서 Scan direction/interval과 표시 옵션을 설정하고 Preview에서 검출선의 위치와 방향을 확인하세요.";
-        internal static string LineDistanceToolTitle => "열림: Line | 찾을 위치: Purpose > Measure, Line A/B, ROI";
-        internal static string LineDistanceToolDetail => "Line의 Purpose를 Measure로 선택하고 Pixel/mm와 edge/scan 값을 설정한 뒤 Preview 또는 Run Review에서 DistanceMmAvg와 DistanceMmRange/Max를 함께 확인하세요.";
+        internal static string EdgeDetectionToolTitle => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text10");
+        internal static string EdgeDetectionToolDetail => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text11");
+        internal static string EdgeLineToolTitle => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text12");
+        internal static string EdgeLineToolDetail => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text13");
+        internal static string LineDistanceToolTitle => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text14");
+        internal static string LineDistanceToolDetail => OpenVisionLanguageService.T("Learn.LineLearnPresenter.Text15");
     }
 
     internal enum LineLearnCellRole { Gray, Neutral, Candidate, Pass, Gap, Outlier }

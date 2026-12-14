@@ -196,6 +196,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
         private readonly Border searchEmptyOverlay;
         private readonly TextBlock searchEmptyMessage;
         private readonly HashSet<string> registeredPropertyEditors = new HashSet<string>();
+        private readonly HashSet<(Type OwnerType, string Name)> inlineTemplates = new HashSet<(Type, string)>();
         private readonly ConditionalWeakTable<DependencyObject, Dictionary<DependencyProperty, object>> darkThemeOriginalValues = new ConditionalWeakTable<DependencyObject, Dictionary<DependencyProperty, object>>();
         private readonly ConditionalWeakTable<Control, Style> appliedDarkStyles = new ConditionalWeakTable<Control, Style>();
         private bool suppressSelectedObjectsChanged;
@@ -209,6 +210,12 @@ namespace System.Windows.Controls.WpfPropertyGrid
         private static readonly ConditionalWeakTable<object, ProgressivePropertyViewportState> progressivePropertyViewports = new ConditionalWeakTable<object, ProgressivePropertyViewportState>();
         private static readonly ConditionalWeakTable<object, PropertyGridNavigationState> navigationStates = new ConditionalWeakTable<object, PropertyGridNavigationState>();
         private Func<object, string, bool> childParameterPredicate;
+        private string fullWidthEditorPropertyName;
+        private DataTemplate fullWidthEditorTemplate;
+        private Grid fullWidthEditorRow;
+        private ContentPresenter fullWidthEditorPresenter;
+        private double replacedEditorColumnMinimum;
+        private readonly List<(UIElement Element, Visibility Visibility)> replacedEditorElements = new List<(UIElement, Visibility)>();
         private static readonly DependencyProperty DialogPropertyValueProperty =
             DependencyProperty.RegisterAttached(
                 "DialogPropertyValue",
@@ -336,6 +343,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 normalizeScheduled = false;
                 if (horizontalViewport != null) horizontalViewport.SizeChanged -= HorizontalViewport_SizeChanged;
                 horizontalViewport = null;
+                RestoreFullWidthEditor();
                 RestoreToolFormLayout();
             };
             SizeChanged += (sender, e) => { if (IsLoaded && childParameterPredicate != null && horizontalViewport == null && e.WidthChanged) ScheduleNormalizeInnerEditorControls(); };
@@ -676,14 +684,20 @@ namespace System.Windows.Controls.WpfPropertyGrid
             return darkTheme ? SharedDarkComboBoxTemplate.Value : SharedComboBoxTemplate.Value;
         }
 
-        private static ControlTemplate CreateComboBoxTemplateCore(bool darkTheme)
+        private static ControlTemplate CreateComboBoxTemplateCore(bool darkTheme, PropertyGrid toolForm = null)
         {
-            SolidColorBrush backgroundBrush = darkTheme ? BrushFromRgb(20, 23, 29) : BrushFromRgb(250, 252, 253);
-            SolidColorBrush hoverBrush = darkTheme ? BrushFromRgb(42, 48, 59) : BrushFromRgb(242, 248, 252);
-            SolidColorBrush borderBrush = darkTheme ? BrushFromRgb(102, 113, 127) : BrushFromRgb(175, 197, 221);
-            SolidColorBrush focusBrush = darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(47, 111, 171);
-            SolidColorBrush textBrush = darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(22, 64, 103);
-            SolidColorBrush popupBrush = darkTheme ? BrushFromRgb(27, 31, 39) : BrushFromRgb(255, 255, 255);
+            Brush backgroundBrush = toolForm?.ToolFormBrush("ChromeBrush", darkTheme ? BrushFromRgb(17, 19, 24) : Brushes.White)
+                ?? (darkTheme ? BrushFromRgb(20, 23, 29) : BrushFromRgb(250, 252, 253));
+            Brush hoverBrush = toolForm?.ToolFormBrush("HoverBrush", darkTheme ? BrushFromRgb(42, 48, 59) : BrushFromRgb(242, 248, 252))
+                ?? (darkTheme ? BrushFromRgb(42, 48, 59) : BrushFromRgb(242, 248, 252));
+            Brush borderBrush = toolForm?.ToolFormBrush("LineAltBrush", darkTheme ? BrushFromRgb(48, 55, 68) : BrushFromRgb(214, 220, 229))
+                ?? (darkTheme ? BrushFromRgb(102, 113, 127) : BrushFromRgb(175, 197, 221));
+            Brush focusBrush = toolForm?.ToolFormAccent(darkTheme) ?? (darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(47, 111, 171));
+            Brush textBrush = toolForm?.ToolFormBrush("TextBrush", darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(24, 32, 43))
+                ?? (darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(22, 64, 103));
+            Brush popupBrush = toolForm?.ToolFormBrush("PanelAltBrush", darkTheme ? BrushFromRgb(27, 31, 39) : Brushes.White)
+                ?? (darkTheme ? BrushFromRgb(27, 31, 39) : Brushes.White);
+            var cornerRadius = new CornerRadius(toolForm == null ? 3D : 4D);
 
             FrameworkElementFactory root = new FrameworkElementFactory(typeof(Grid));
             root.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
@@ -693,7 +707,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
             chrome.SetValue(Border.BackgroundProperty, backgroundBrush);
             chrome.SetValue(Border.BorderBrushProperty, borderBrush);
             chrome.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            chrome.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+            chrome.SetValue(Border.CornerRadiusProperty, cornerRadius);
             chrome.SetValue(UIElement.ClipToBoundsProperty, true);
 
             FrameworkElementFactory contentGrid = new FrameworkElementFactory(typeof(Grid));
@@ -753,7 +767,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
             popupBorder.SetValue(Border.BackgroundProperty, popupBrush);
             popupBorder.SetValue(Border.BorderBrushProperty, focusBrush);
             popupBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            popupBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+            popupBorder.SetValue(Border.CornerRadiusProperty, cornerRadius);
             popupBorder.SetValue(FrameworkElement.MaxHeightProperty, 260D);
 
             FrameworkElementFactory scrollViewer = new FrameworkElementFactory(typeof(ScrollViewer));
@@ -1052,6 +1066,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
             get { return innerPropertyGrid.SelectedObject; }
             set
             {
+                RestoreFullWidthEditor();
                 SaveNavigationState();
                 suppressSelectedObjectsChanged = true;
                 bool previousSuppressPropertyValueChanged = suppressPropertyValueChanged;
@@ -1085,12 +1100,86 @@ namespace System.Windows.Controls.WpfPropertyGrid
 
         IPropertyGridPropertyCollection IPropertyGridView.Properties => Properties;
 
+        /// <summary>Hosts a template in the specified descriptor row. The template receives the native property value.</summary>
+        public void SetFullWidthEditor(string propertyName, DataTemplate template)
+        {
+            if (template != null && string.IsNullOrWhiteSpace(propertyName))
+            {
+                throw new ArgumentException("A descriptor name is required for the full-width editor.", nameof(propertyName));
+            }
+
+            RestoreFullWidthEditor();
+            fullWidthEditorPropertyName = propertyName;
+            fullWidthEditorTemplate = template;
+            ScheduleNormalizeInnerEditorControls();
+        }
+
+        public void SetInlineEditor(Type ownerType, string propertyName, DataTemplate template)
+        {
+            if (inlineTemplates.Add((ownerType, propertyName)))
+            {
+                innerPropertyGrid.Editors.Add(new OriginalPropertyEditorAdapter(
+                    ownerType, propertyName, new Editor { InlineTemplate = template }));
+            }
+        }
+
+        private bool TryShowFullWidthEditor(Border border, string propertyName)
+        {
+            if (fullWidthEditorTemplate == null
+                || !string.Equals(fullWidthEditorPropertyName, propertyName, StringComparison.Ordinal)
+                || GetPropertyRowGrid(border) is not Grid row
+                || ResolvePropertyItemValue(border.DataContext) is not object propertyValue)
+            {
+                return false;
+            }
+
+            if (ReferenceEquals(row, fullWidthEditorRow) && ReferenceEquals(fullWidthEditorPresenter.Content, propertyValue))
+            {
+                return true;
+            }
+
+            RestoreFullWidthEditor();
+            fullWidthEditorRow = row;
+            replacedEditorColumnMinimum = row.ColumnDefinitions[1].MinWidth;
+            row.ColumnDefinitions[1].SetCurrentValue(ColumnDefinition.MinWidthProperty, 0D);
+            foreach (UIElement child in row.Children)
+            {
+                replacedEditorElements.Add((child, child.Visibility));
+                child.SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
+            }
+
+            fullWidthEditorPresenter = new ContentPresenter
+            {
+                Content = propertyValue,
+                ContentTemplate = fullWidthEditorTemplate,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(8, 2, 8, 4)
+            };
+            Grid.SetColumnSpan(fullWidthEditorPresenter, row.ColumnDefinitions.Count);
+            row.Children.Add(fullWidthEditorPresenter);
+            return true;
+        }
+
+        private void RestoreFullWidthEditor()
+        {
+            if (fullWidthEditorRow == null) return;
+            fullWidthEditorRow.Children.Remove(fullWidthEditorPresenter);
+            fullWidthEditorRow.ColumnDefinitions[1].SetCurrentValue(ColumnDefinition.MinWidthProperty, replacedEditorColumnMinimum);
+            foreach (var (element, visibility) in replacedEditorElements)
+            {
+                element.SetCurrentValue(VisibilityProperty, visibility);
+            }
+
+            replacedEditorElements.Clear();
+            fullWidthEditorPresenter = null;
+            fullWidthEditorRow = null;
+        }
+
         public void ApplyDisplayOptions(PropertyGridDisplayOptions options)
         {
             options = options ?? new PropertyGridDisplayOptions();
             if (childParameterPredicate != null && options.ChildParameterPredicate == null) RestoreToolFormLayout();
             childParameterPredicate = options.ChildParameterPredicate;
-
             TrySetInnerProperty("PropertyNameColumnWidth", new GridLength(Math.Max(80, options.PropertyNameColumnWidth)));
             editorColumnMinimum = Math.Max(80, options.EditorColumnMinWidth);
             TrySetInnerProperty("EditorColumnMinWidth", editorColumnMinimum);
@@ -1498,6 +1587,14 @@ namespace System.Windows.Controls.WpfPropertyGrid
             bool compactDensity = IsCompactDensity;
             bool darkTheme = ThemeVariant == PropertyGridThemeVariant.Dark;
             Style comboItemStyle = CreateComboBoxItemStyle(compactDensity, darkTheme);
+            bool toolForm = childParameterPredicate != null;
+            ControlTemplate toolFormTextBox = toolForm ? CreateToolFormTextBoxTemplate(darkTheme) : null;
+            ControlTemplate comboTemplate = toolForm ? CreateComboBoxTemplateCore(darkTheme, this) : CreateComboBoxTemplate(darkTheme);
+            if (toolForm)
+            {
+                innerPropertyGrid.ItemsBackground = ToolFormBrush("PanelBrush", darkTheme ? BrushFromRgb(22, 25, 32) : Brushes.White);
+                innerPropertyGrid.ItemsForeground = ToolFormBrush("TextBrush", darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(24, 32, 43));
+            }
             double requiredRangeWidth = 0D;
             List<FrameworkElement> editorElements = new List<FrameworkElement>();
             foreach (FrameworkElement element in FindVisualChildren<FrameworkElement>(innerPropertyGrid))
@@ -1507,6 +1604,13 @@ namespace System.Windows.Controls.WpfPropertyGrid
 
             foreach (FrameworkElement element in editorElements)
             {
+                if (fullWidthEditorPresenter?.IsAncestorOf(element) == true) continue;
+                if (element is TextBox { Name: "PART_EditableTextBox" } editorText
+                    && FindVisualParent<ComboBox>(editorText) is ComboBox inlineCombo
+                    && HasInlineTemplate(inlineCombo))
+                {
+                    continue;
+                }
                 if (!darkTheme) RestoreDefaultThemeValues(element);
                 if (element is TextBox textBox && IsPropertyGridSearchTextBox(textBox))
                 {
@@ -1517,6 +1621,14 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 if (darkTheme && element is TextBox editorTextBox)
                 {
                     ApplyDarkEditorStyle(editorTextBox);
+                }
+
+                if (toolForm && element is TextBox field)
+                {
+                    SetDarkThemeValue(field, Control.TemplateProperty, toolFormTextBox);
+                    SetDarkThemeValue(field, Control.ForegroundProperty, innerPropertyGrid.ItemsForeground);
+                    SetDarkThemeValue(field, Control.FontSizeProperty, 13D);
+                    SetDarkThemeValue(field, Control.MinHeightProperty, Math.Max(field.MinHeight, compactDensity ? 25D : 28D));
                 }
 
                 if (element is Expander complexEditor && complexEditor.Header is TextBlock complexHeader
@@ -1548,14 +1660,14 @@ namespace System.Windows.Controls.WpfPropertyGrid
                     SetDarkThemeValue(checkBox, Control.TemplateProperty, DarkCheckBoxTemplate);
                 }
 
-                if (element is ComboBox comboBox)
+                if (element is ComboBox comboBox && !HasInlineTemplate(comboBox))
                 {
                     if (darkTheme) SetDarkThemeValue(comboBox, Control.ForegroundProperty, BrushFromRgb(232, 235, 241));
                     // The WPG enum editor can retain editable chrome from the legacy bridge;
                     // keep it as a pure selector so the selected text is rendered once.
                     comboBox.IsEditable = false;
                     comboBox.StaysOpenOnEdit = false;
-                    comboBox.Template = CreateComboBoxTemplate(darkTheme);
+                    comboBox.Template = comboTemplate;
                     comboBox.MinHeight = Math.Max(comboBox.MinHeight, compactDensity ? 28D : 30D);
                     comboBox.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                     comboBox.VerticalContentAlignment = VerticalAlignment.Center;
@@ -1625,6 +1737,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 }
 
                 NormalizeThemeSurface(element, darkTheme);
+                if (toolForm) NormalizeToolFormChrome(element, darkTheme);
                 requiredRangeWidth = Math.Max(requiredRangeWidth, NormalizeRangeEditorLayout(element));
                 NormalizeChildParameterRow(element);
 
@@ -1697,12 +1810,123 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 }
             }
 
+            if (toolForm) NormalizeToolFormGroupHeaders(editorElements, darkTheme);
             innerPropertyGrid.MinWidth = requiredRangeWidth;
             ScheduleSearchFeedbackUpdate();
         }
 
 
         private void ComplexEditor_Expanded(object sender, RoutedEventArgs e) => ScheduleNormalizeInnerEditorControls();
+
+        private Brush ToolFormBrush(string role, Brush fallback) =>
+            TryFindResource("OpenVision.Workbench." + role) as Brush ?? fallback;
+
+        private Brush ToolFormAccent(bool darkTheme) =>
+            ToolFormBrush("AccentBrush", darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(12, 127, 119));
+
+        private ControlTemplate CreateToolFormTextBoxTemplate(bool darkTheme)
+        {
+            Brush background = ToolFormBrush("ChromeBrush", darkTheme ? BrushFromRgb(17, 19, 24) : Brushes.White);
+            Brush border = ToolFormBrush("LineAltBrush", darkTheme ? BrushFromRgb(48, 55, 68) : BrushFromRgb(214, 220, 229));
+            Brush inactive = ToolFormBrush("PanelAltBrush", darkTheme ? BrushFromRgb(27, 31, 39) : BrushFromRgb(246, 248, 251));
+            Brush error = ToolFormBrush("NgBrush", darkTheme ? BrushFromRgb(255, 157, 157) : BrushFromRgb(170, 42, 42));
+            var chrome = new FrameworkElementFactory(typeof(Border), "ToolFormField");
+            chrome.SetValue(Border.BackgroundProperty, background);
+            chrome.SetValue(Border.BorderBrushProperty, border);
+            chrome.SetValue(Border.BorderThicknessProperty, new Thickness(1D));
+            chrome.SetValue(Border.CornerRadiusProperty, new CornerRadius(4D));
+            chrome.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+            chrome.SetBinding(Border.PaddingProperty, new Binding(nameof(Control.Padding)) { RelativeSource = RelativeSource.TemplatedParent });
+            var editor = new FrameworkElementFactory(typeof(ScrollViewer), "PART_ContentHost");
+            editor.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            editor.SetValue(ScrollViewer.FocusableProperty, false);
+            chrome.AppendChild(editor);
+            var template = new ControlTemplate(typeof(TextBox)) { VisualTree = chrome };
+            AddFieldState(TextBox.IsReadOnlyProperty, true, Border.BackgroundProperty, inactive);
+            AddFieldState(UIElement.IsEnabledProperty, false, Border.BackgroundProperty, inactive);
+            AddFieldState(UIElement.IsKeyboardFocusWithinProperty, true, Border.BorderBrushProperty, ToolFormAccent(darkTheme));
+            AddFieldState(Validation.HasErrorProperty, true, Border.BorderBrushProperty, error);
+            return template;
+
+            void AddFieldState(DependencyProperty state, bool value, DependencyProperty property, Brush brush)
+            {
+                var trigger = new Trigger { Property = state, Value = value };
+                trigger.Setters.Add(new Setter(property, brush, "ToolFormField"));
+                template.Triggers.Add(trigger);
+            }
+        }
+
+        private void NormalizeToolFormChrome(FrameworkElement element, bool darkTheme)
+        {
+            if (element is Border row && row.Name == "RowBorder")
+            {
+                SetDarkThemeValue(row, Border.BackgroundProperty, innerPropertyGrid.ItemsBackground);
+                SetDarkThemeValue(row, Border.BorderThicknessProperty, new Thickness(0D));
+            }
+            else if (element is Border nameCell && nameCell.Name == "NameCell")
+            {
+                SetDarkThemeValue(nameCell, Border.BackgroundProperty, Brushes.Transparent);
+                SetDarkThemeValue(nameCell, Border.BorderThicknessProperty, new Thickness(0D));
+            }
+            else if (element is WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.Design.PropertyNameTextBlock name)
+            {
+                SetDarkThemeValue(name, TextBlock.ForegroundProperty,
+                    ToolFormBrush("SecondaryTextBrush", darkTheme ? BrushFromRgb(174, 182, 195) : BrushFromRgb(74, 85, 102)));
+                SetDarkThemeValue(name, TextBlock.FontSizeProperty, 13D);
+            }
+        }
+
+        private void NormalizeToolFormGroupHeaders(IEnumerable<FrameworkElement> elements, bool darkTheme)
+        {
+            string previousCategory = null;
+            Brush accent = ToolFormAccent(darkTheme);
+            bool addedHeader = false;
+            foreach (Border row in elements.OfType<Border>().Where(item => item.Name == "RowBorder" && item.IsVisible))
+            {
+                string category = (row.DataContext as WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.PropertyItem)?.CategoryName;
+                bool startOfGroup = !string.IsNullOrWhiteSpace(category) && category != previousCategory;
+                previousCategory = category;
+                var group = row.Child as DockPanel;
+                var label = group?.Name == "ToolFormGroup" ? group.Children.OfType<TextBlock>().FirstOrDefault() : null;
+                if (startOfGroup && label == null && row.Child is Grid editor)
+                {
+                    label = new TextBlock
+                    {
+                        FontWeight = FontWeights.SemiBold,
+                        FontSize = 13D,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(10, 9, 8, 4)
+                    };
+                    DockPanel.SetDock(label, Dock.Top);
+                    group = new DockPanel { Name = "ToolFormGroup" };
+                    group.Children.Add(label);
+                    row.Child = null;
+                    group.Children.Add(editor);
+                    row.Child = group;
+                    addedHeader = true;
+                }
+
+                if (label != null)
+                {
+                    label.Text = string.IsNullOrEmpty(category) ? string.Empty : PropertyGridLocalization.TranslateCategory(category);
+                    label.Foreground = accent;
+                    label.Visibility = startOfGroup ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
+
+            if (addedHeader) ScheduleNormalizeInnerEditorControls();
+        }
+
+        private static Grid GetPropertyRowGrid(Border row)
+        {
+            Grid grid = row.Child as Grid;
+            if (grid == null && row.Child is DockPanel { Name: "ToolFormGroup" } group)
+            {
+                grid = group.Children.OfType<Grid>().FirstOrDefault();
+            }
+
+            return grid?.ColumnDefinitions.Count == 2 ? grid : null;
+        }
 
         private void SetDarkThemeValue(DependencyObject element, DependencyProperty property, object value)
         {
@@ -2088,13 +2312,21 @@ namespace System.Windows.Controls.WpfPropertyGrid
         private void RestoreToolFormLayout()
         {
             if (childParameterPredicate == null) return;
-            foreach (Border row in FindVisualChildren<Border>(innerPropertyGrid).Where(item => item.Name == "RowBorder")) NormalizePropertyRowLayout(row, restore: true);
+            foreach (Border row in FindVisualChildren<Border>(innerPropertyGrid).Where(item => item.Name == "RowBorder").ToArray())
+            {
+                NormalizePropertyRowLayout(row, restore: true);
+                if (row.Child is DockPanel { Name: "ToolFormGroup" } group && GetPropertyRowGrid(row) is Grid editor)
+                {
+                    group.Children.Remove(editor);
+                    row.Child = editor;
+                }
+            }
             innerPropertyGrid.ClearValue(MinWidthProperty);
         }
 
         private void NormalizePropertyRowLayout(Border rowBorder, bool restore = false)
         {
-            if (childParameterPredicate == null || rowBorder.Child is not Grid row || row.ColumnDefinitions.Count != 2) return;
+            if (childParameterPredicate == null || GetPropertyRowGrid(rowBorder) is not Grid row) return;
             TextBlock name = row.Children.OfType<TextBlock>().FirstOrDefault(item => (item.GetType().FullName ?? string.Empty).EndsWith(".Design.PropertyNameTextBlock", StringComparison.Ordinal));
             Border editor = row.Children.OfType<Border>().FirstOrDefault(item => item.Name != "NameCell" && item.Name != "RowAccent");
             if (name == null || editor == null) return;
@@ -2147,8 +2379,9 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 return;
             }
 
-            NormalizePropertyRowLayout(rowBorder);
             string propertyName = ResolvePropertyName(rowBorder.DataContext);
+            if (TryShowFullWidthEditor(rowBorder, propertyName)) return;
+            NormalizePropertyRowLayout(rowBorder);
             ApplyCompatibilityReadOnlyPresentation(rowBorder, propertyName);
             if (IsRangeCompanionPropertyName(propertyName))
             {
@@ -2168,19 +2401,14 @@ namespace System.Windows.Controls.WpfPropertyGrid
             // Conditional rows are children of a switch/selector above them. Give them a quiet inset treatment
             // so operators can read the generated PropertyGrid hierarchy without changing the model-driven flow.
             bool darkTheme = ThemeVariant == PropertyGridThemeVariant.Dark;
-            rowBorder.Background = darkTheme ? BrushFromRgb(27, 31, 39) : BrushFromRgb(250, 253, 255);
-            rowBorder.BorderBrush = darkTheme ? BrushFromRgb(38, 43, 52) : BrushFromRgb(210, 226, 239);
+            rowBorder.Background = ToolFormBrush("PanelAltBrush", darkTheme ? BrushFromRgb(27, 31, 39) : BrushFromRgb(246, 248, 251));
 
             foreach (Border border in FindVisualChildren<Border>(rowBorder))
             {
                 if (string.Equals(border.Name, "RowAccent", StringComparison.Ordinal))
                 {
-                    border.Width = 4D;
-                    border.Background = darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(93, 154, 205);
-                }
-                else if (string.Equals(border.Name, "NameCell", StringComparison.Ordinal))
-                {
-                    if (!darkTheme) border.Background = BrushFromRgb(229, 239, 247);
+                    border.Width = 3D;
+                    border.Background = ToolFormAccent(darkTheme);
                 }
             }
 
@@ -2197,7 +2425,6 @@ namespace System.Windows.Controls.WpfPropertyGrid
                     textBlock.Margin.Top,
                     textBlock.Margin.Right,
                     textBlock.Margin.Bottom);
-                if (!darkTheme) textBlock.Foreground = BrushFromRgb(66, 91, 112);
             }
         }
 
@@ -2292,11 +2519,10 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 return 0D;
             }
 
-            // Range editors carry label, lower bound, slider, upper bound, and value columns.
-            // Keep those columns explicit so long values such as 1000000 do not clip into the slider.
-            grid.MinWidth = Math.Max(grid.MinWidth, 390D);
             grid.IsVisibleChanged -= RangeEditor_IsVisibleChanged;
             grid.IsVisibleChanged += RangeEditor_IsVisibleChanged;
+            grid.SizeChanged -= RangeEditor_SizeChanged;
+            grid.SizeChanged += RangeEditor_SizeChanged;
             grid.MinHeight = Math.Max(grid.MinHeight, 72D);
             bool darkTheme = ThemeVariant == PropertyGridThemeVariant.Dark;
             if (darkTheme)
@@ -2309,11 +2535,6 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 Math.Max(grid.Margin.Top, 1D),
                 grid.Margin.Right,
                 Math.Max(grid.Margin.Bottom, 4D));
-            grid.ColumnDefinitions[0].Width = new GridLength(38D);
-            grid.ColumnDefinitions[1].Width = new GridLength(52D);
-            grid.ColumnDefinitions[2].MinWidth = 130D;
-            grid.ColumnDefinitions[3].Width = new GridLength(86D);
-            grid.ColumnDefinitions[4].Width = new GridLength(84D);
             grid.RemoveHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(RangeEditorTextBox_TextChanged));
             grid.RemoveHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(RangeEditorTextBox_LostKeyboardFocus));
             grid.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(RangeEditorTextBox_LostKeyboardFocus), true);
@@ -2357,13 +2578,8 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 textBox.TextChanged -= RangeEditorTextBox_TextChanged;
             }
 
-            // The value column must include the existing endpoint margins as well as its numeric minimum.
-            double valueColumnWidth = FindRangeEditorValueTextBoxes(grid).Select(textBox => textBox.MinWidth + textBox.Margin.Left + textBox.Margin.Right).DefaultIfEmpty(84D).Max();
-            grid.ColumnDefinitions[4].Width = new GridLength(Math.Max(84D, valueColumnWidth));
-            grid.MinWidth = Math.Max(grid.MinWidth, grid.ColumnDefinitions.Take(5).Sum(column => column.Width.IsAbsolute ? column.Width.Value : column.MinWidth));
             FrameworkElement presenter = FindVisualParent<WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.Design.PropertyEditorContentPresenter>(grid);
-            // Carry the current row's width through the vendor presenter, name column and chrome.
-            // Visibility changes also schedule normalization, including a collapsed host's reveal.
+            ReflowRangeEditorEndpoints(grid, presenter, darkTheme);
 
             foreach (Slider slider in FindVisualChildren<Slider>(grid))
             {
@@ -2378,15 +2594,6 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 slider.ValueChanged += RangeEditorSlider_ValueChanged;
             }
 
-            foreach (CheckBox checkBox in FindVisualChildren<CheckBox>(grid))
-            {
-                // OpenVision range properties use Min/Max pairs only; threshold inversion is handled by WpgThresholdEditor.
-                if (ExtractElementText(checkBox).IndexOf("Invert", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    checkBox.Visibility = Visibility.Collapsed;
-                    checkBox.IsHitTestVisible = false;
-                }
-            }
             Border rowBorder = presenter == null ? null : FindVisualParent<Border>(presenter);
             while (rowBorder != null && rowBorder.Name != "RowBorder") rowBorder = FindVisualParent<Border>(rowBorder);
             if (rowBorder != null) NormalizePropertyRowLayout(rowBorder);
@@ -2395,7 +2602,100 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 : 0D;
         }
 
+        private void ReflowRangeEditorEndpoints(Grid grid, FrameworkElement presenter, bool darkTheme)
+        {
+            List<TextBox> endpoints = FindRangeEditorValueTextBoxes(grid);
+            double fieldWidth = Math.Max(84D, endpoints.Select(box => box.MinWidth + box.Margin.Left + box.Margin.Right).DefaultIfEmpty(84D).Max());
+            double available = Math.Min(horizontalViewport?.ViewportWidth ?? ActualWidth, presenter?.ActualWidth ?? grid.ActualWidth);
+            bool paired = grid.ColumnDefinitions.Count >= 6 && endpoints.Count == 2
+                && endpoints.All(box => ReferenceEquals(VisualTreeHelper.GetParent(box), grid))
+                && available >= 38D + 34D + 108D + 76D + (2D * fieldWidth);
+
+            // Preserve the vendor endpoint controls, focus order and bindings in both arrangements.
+            grid.ColumnDefinitions[0].Width = new GridLength(38D);
+            grid.ColumnDefinitions[1].Width = new GridLength(paired ? 34D : 52D);
+            grid.ColumnDefinitions[2].MinWidth = paired ? 108D : 130D;
+            grid.ColumnDefinitions[3].Width = new GridLength(paired ? 76D : 86D);
+            grid.ColumnDefinitions[4].Width = new GridLength(fieldWidth);
+            if (grid.ColumnDefinitions.Count >= 6)
+                grid.ColumnDefinitions[5].Width = paired ? new GridLength(fieldWidth) : GridLength.Auto;
+
+            string[] labels = { OpenVisionLanguageService.T("PropertyGrid.Range.Lower"), OpenVisionLanguageService.T("PropertyGrid.Range.Upper") };
+            for (int index = 0; index < Math.Min(2, endpoints.Count); index++)
+            {
+                TextBox endpoint = endpoints[index];
+                if (!ReferenceEquals(VisualTreeHelper.GetParent(endpoint), grid)) continue;
+                int column = 4 + (paired ? index : 0);
+                Grid.SetColumn(endpoint, column);
+                Grid.SetRow(endpoint, paired ? 1 : index);
+                endpoint.HorizontalContentAlignment = paired ? HorizontalAlignment.Right : HorizontalAlignment.Center;
+                System.Windows.Automation.AutomationProperties.SetName(endpoint, labels[index]);
+
+                string name = index == 0 ? "OpenVisionRangeLowerHeading" : "OpenVisionRangeUpperHeading";
+                TextBlock heading = grid.Children.OfType<TextBlock>().FirstOrDefault(item => item.Name == name);
+                if (heading == null && paired)
+                {
+                    heading = new TextBlock
+                    {
+                        Name = name,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        IsHitTestVisible = false
+                    };
+                    grid.Children.Add(heading);
+                }
+                if (heading == null) continue;
+                heading.Text = labels[index];
+                heading.Visibility = paired ? Visibility.Visible : Visibility.Collapsed;
+                Grid.SetColumn(heading, column);
+                if (darkTheme) SetDarkThemeValue(heading, TextBlock.ForegroundProperty, BrushFromRgb(174, 182, 195));
+            }
+
+            CheckBox invert = grid.Children.OfType<CheckBox>().FirstOrDefault();
+            if (invert != null)
+            {
+                bool hasInvert = GetRangeEditorInversionProperty(grid) != null;
+                invert.Visibility = hasInvert ? Visibility.Visible : Visibility.Collapsed;
+                invert.IsHitTestVisible = hasInvert;
+                if (hasInvert)
+                {
+                    if (grid.RowDefinitions.Count == 2) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    Grid.SetRow(invert, 2);
+                    Grid.SetColumn(invert, 0);
+                    Grid.SetColumnSpan(invert, grid.ColumnDefinitions.Count);
+                    invert.Content = OpenVisionLanguageService.T("PropertyGrid.Property.Invert.DisplayName");
+                    if (darkTheme) SetDarkThemeValue(invert, Control.ForegroundProperty, BrushFromRgb(174, 182, 195));
+                }
+                else if (grid.RowDefinitions.Count == 3 && Grid.GetRow(invert) == 2)
+                {
+                    Grid.SetRow(invert, 0);
+                    Grid.SetColumn(invert, Math.Min(5, grid.ColumnDefinitions.Count - 1));
+                    Grid.SetColumnSpan(invert, 1);
+                    grid.RowDefinitions.RemoveAt(2);
+                }
+            }
+
+            int requiredColumns = paired ? 6 : 5;
+            grid.MinWidth = Math.Max(390D, grid.ColumnDefinitions.Take(requiredColumns)
+                .Sum(column => column.Width.IsAbsolute ? column.Width.Value : column.MinWidth));
+        }
+
+        private PropertyInfo GetRangeEditorInversionProperty(FrameworkElement rangeEditor)
+        {
+            object propertyValue = ReadObjectProperty(rangeEditor, "PropertyValue");
+            var parent = ReadObjectProperty(propertyValue, "ParentProperty") as WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.PropertyItem;
+            var range = GetPropertyDescriptor(parent)?.Attributes[typeof(RangeEditorAttribute)] as RangeEditorAttribute;
+            if (range == null || SelectedObject == null) return null;
+            PropertyInfo invert = SelectedObject.GetType().GetProperty(range.InvertPropertyName, BindingFlags.Instance | BindingFlags.Public);
+            return invert?.PropertyType == typeof(bool) ? invert : null;
+        }
+
         private void RangeEditor_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => ScheduleNormalizeInnerEditorControls();
+
+        private void RangeEditor_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.WidthChanged) ScheduleNormalizeInnerEditorControls();
+        }
 
         private void RangeEditorTextBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
@@ -2459,6 +2759,8 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 BindRangeEditorEndpoint(ReadPrivateField<Slider>(rangeEditor, "_maxSlider"), RangeBase.ValueProperty, selectedObject, rangeEditorAttribute.MaxPropertyName);
                 BindRangeEditorEndpoint(ReadPrivateField<TextBox>(rangeEditor, "_minBox"), TextBox.TextProperty, selectedObject, rangeEditorAttribute.MinPropertyName);
                 BindRangeEditorEndpoint(ReadPrivateField<TextBox>(rangeEditor, "_maxBox"), TextBox.TextProperty, selectedObject, rangeEditorAttribute.MaxPropertyName);
+                if (rangeEditor is Grid grid && GetRangeEditorInversionProperty(grid) is { CanWrite: true } invert)
+                    BindRangeEditorEndpoint(grid.Children.OfType<CheckBox>().FirstOrDefault(), ToggleButton.IsCheckedProperty, selectedObject, invert.Name);
             }
             finally
             {
@@ -3049,6 +3351,14 @@ namespace System.Windows.Controls.WpfPropertyGrid
             PropertyDescriptor descriptor = ReadObjectProperty(parentProperty, "PropertyDescriptor") as PropertyDescriptor;
             PropertyEditorAttribute attribute = descriptor?.Attributes[typeof(PropertyEditorAttribute)] as PropertyEditorAttribute;
             return attribute?.EditorType;
+        }
+
+        private bool HasInlineTemplate(ComboBox comboBox)
+        {
+            if (inlineTemplates.Count == 0 || SelectedObject == null) { return false; }
+            var parent = ReadObjectProperty(comboBox.DataContext, "ParentProperty");
+            return GetPropertyDescriptor(parent) is PropertyDescriptor descriptor
+                && inlineTemplates.Contains((SelectedObject.GetType(), descriptor.Name));
         }
 
         private static bool IsReadOnlyPropertyValue(object propertyValue)

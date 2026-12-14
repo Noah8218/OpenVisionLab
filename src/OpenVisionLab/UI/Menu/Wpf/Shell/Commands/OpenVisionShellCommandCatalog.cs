@@ -68,7 +68,7 @@ namespace OpenVisionLab
         public BitmapSource WorkspaceInputThumbnail => workspaceInputThumbnail;
         public string WorkspaceInputName => workspaceInputName;
         public string WorkspaceInputSourcePath => workspaceInputSourcePath;
-        public string WorkspaceInputStatusName => HasWorkspaceInputImage ? workspaceInputName : T("Workbench.Viewer.NoImage", "No image");
+        public string WorkspaceInputStatusName => HasWorkspaceInputImage ? workspaceInputName : OpenVisionLanguageService.T("Workbench.Viewer.NoImage");
         public string WorkspaceInputSizeText => HasWorkspaceInputImage ? $"{workspaceInputWidth}×{workspaceInputHeight}" : string.Empty;
         public bool HasWorkspaceInputImage => workspaceInputPreview != null;
         internal void UpdateWorkspaceInputImage(System.Drawing.Bitmap image, string sourcePath = null)
@@ -112,17 +112,17 @@ namespace OpenVisionLab
             }
         }
         public bool IsToolSearchActive => !string.IsNullOrWhiteSpace(toolSearchText);
-        public string ToolSearchHintText => T("Workbench.Tools.Search", "Search tools (e.g. threshold, blob, count)");
-        public string ToolSearchClearToolTipText => T("Shell.ToolSearch.ClearToolTip", "Clear tool search");
-        public string ToolSearchLearnToolTipText => T("Shell.ToolSearch.OpenLearnToolTip", "Open this tool's Learn topic");
-        public string ToolSearchSamplesToolTipText => T("Shell.ToolSearch.OpenSamplesToolTip", "Open samples for this tool");
-        public string ToolSearchGuidedSetupToolTipText => T("Shell.ToolSearch.OpenGuidedSetupToolTip", "Open Guided Setup for this tool");
+        public string ToolSearchHintText => OpenVisionLanguageService.T("Workbench.Tools.Search");
+        public string ToolSearchClearToolTipText => OpenVisionLanguageService.T("Shell.ToolSearch.ClearToolTip");
+        public string ToolSearchLearnToolTipText => OpenVisionLanguageService.T("Shell.ToolSearch.OpenLearnToolTip");
+        public string ToolSearchSamplesToolTipText => OpenVisionLanguageService.T("Shell.ToolSearch.OpenSamplesToolTip");
+        public string ToolSearchGuidedSetupToolTipText => OpenVisionLanguageService.T("Shell.ToolSearch.OpenGuidedSetupToolTip");
         public int VisibleToolCount => NavigationGroups.SelectMany(group => group.Items).Count(item => item.RequiresWorkspaceImage && item.IsVisible);
         public string VisibleToolCommandIds => string.Join(",", NavigationGroups
             .SelectMany(group => group.Items)
             .Where(item => item.RequiresWorkspaceImage && item.IsVisible)
             .Select(item => item.CommandId));
-        public string ToolSearchSummaryText => VisibleToolCount == 0 ? T("Workbench.Tools.NoMatch", "No results") : string.Empty;
+        public string ToolSearchSummaryText => VisibleToolCount == 0 ? OpenVisionLanguageService.T("Workbench.Tools.NoMatch") : string.Empty;
         public string SelectedLayerOption
         {
             get => selectedLayerResultName;
@@ -295,65 +295,65 @@ namespace OpenVisionLab
         }
 
         public string SelectedToolPreviewTitle => SelectedItem == null
-            ? T("Shell.ToolPreview", "Tool Preview")
-            : TF("Shell.ToolPreviewFormat", "{0} Preview", SelectedItem.Title);
+            ? OpenVisionLanguageService.T("Shell.ToolPreview")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.ToolPreviewFormat"), SelectedItem.Title);
         public string SelectedInputPreviewText => SelectedItem == null
-            ? T("Pipeline.PreviewMode.Input", "Input")
-            : TF("Shell.InputPreviewFormat", "{0} Input", SelectedItem.Title);
+            ? OpenVisionLanguageService.T("Pipeline.PreviewMode.Input")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.InputPreviewFormat"), SelectedItem.Title);
         public string SelectedOutputPreviewText => SelectedItem == null
-            ? T("Pipeline.PreviewMode.Output", "Output")
-            : TF("Shell.OutputPreviewFormat", "{0} Output", SelectedItem.Title);
+            ? OpenVisionLanguageService.T("Pipeline.PreviewMode.Output")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.OutputPreviewFormat"), SelectedItem.Title);
         public string SelectedDirectRunText => SelectedItem == null
-            ? T("Shell.NoToolSelected", LocalText("도구를 선택하세요", "Select a tool"))
-            : TF("Shell.SelectedToolFormat", "{0} (selected)", SelectedItem.Title);
+            ? OpenVisionLanguageService.T("Shell.NoToolSelected")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.SelectedToolFormat"), SelectedItem.Title);
         public string SelectedRouteText => SelectedItem == null
-            ? T("Shell.RouteNoTool", LocalText("도구를 선택하면 예상 경로가 표시됩니다.", "Select a tool to preview a route."))
-            : TF("Shell.RouteFormat", "Expected: Main -> {0}", SelectedItem.CommandId + "_Preview");
-        public string SubtitleText => T("App.Subtitle", "Rule-based Vision Workbench");
-        public string ImageProcessingText => T("Menu.ImageProcessing", "Image Processing");
-        public string AlgorithmText => T("Menu.Algorithm", "Algorithm");
-        public string LearnText => T("Menu.Learn", "Learn");
-        public string LearnToolTipText => T("Menu.Learn.ToolTip", "Open OpenVisionLab Learn.");
-        public string GuideText => T("Menu.Guide", "Guide");
-        public string GuideToolTipText => T("Workbench.Menu.Guide", "User manual") + " (F1)";
-        public string WorkbenchText => T("Shell.Workbench", "Workbench");
-        public string CameraText => T("Shell.Camera", "Camera");
-        public string LayerText => T("Main.Layer", "Layer");
-        public string LayerInputText => T("Main.LayerInput", "Layer Input");
-        public string SelectText => T("Shell.Select", "Select");
-        public string AllText => T("Shell.All", "All");
-        public string StopText => T("Main.Stop", "Stop");
-        public string SettingsToolTipText => T("Menu.Settings.ToolTip", "Change language and edit translation text.");
-        public string ExportToolTipText => T("Common.Export", "Export");
-        public string MinimizeToolTipText => T("Common.Minimize", "Minimize");
-        public string MaximizeToolTipText => T("Common.Maximize", "Maximize");
-        public string CloseToolTipText => T("Common.Close", "Close");
-        public string MainLayerText => T("Shell.MainLayer", "Main Layer");
-        public string SelectedCanvasLayerText => TF("Shell.SelectedLayerCanvasFormat", "{0} Layer", selectedLayerResultName);
-        public string SelectedCanvasLayerStatusText => TF("Shell.CanvasLayerStatusFormat", "Layer {0} | {1}", selectedLayerResultName, ResolveLayerResultSize(selectedLayerResultName));
-        public string ResultPreviewText => T("Shell.ResultPreview", "Result Preview");
-        public string DirectResultText => T("Shell.DirectResult", "Direct Result");
-        public string DirectBadgeReadyText => T("Shell.DirectBadgeReady", "Ready");
-        public string DirectStatusReadyDetailText => T("Shell.DirectStatusReadyDetail", "Run the tool to show a result.");
-        public string DirectStatusNoToolText => T("Shell.DirectStatusSelectTool", LocalText("왼쪽 목록에서 검사 도구를 선택하세요.", "Select an inspection tool from the left list."));
-        public string DirectStatusPassedText => T("Shell.StatusPassed", "Status: Passed");
-        public string DirectElapsedSampleText => T("Shell.ElapsedSample", "Elapsed: 14.2 ms");
-        public string LayersResultsText => T("Shell.LayersResults", "Layers / Results");
-        public string SelectedLayerDetailText => T("Shell.SelectedLayerDetail", "Selected Layer");
-        public string LayerResultMainText => TF("Shell.LayerResultMainFormat", "02  Main  {0}", T("PipelineBatch.Filter.Passed", "Passed"));
-        public string LayerResultNoneText => TF("Shell.LayerResultNoneFormat", "03  NewPanel_LPV  {0}", T("Shell.LayerStateNone", "none"));
-        public string LayerResultDisplayText => TF("Shell.LayerResultDisplayFormat", "04  NewPanel_sbA  {0}", T("Shell.LayerStateDisplay", "display"));
+            ? OpenVisionLanguageService.T("Shell.RouteNoTool")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.RouteFormat"), SelectedItem.CommandId + "_Preview");
+        public string SubtitleText => OpenVisionLanguageService.T("App.Subtitle");
+        public string ImageProcessingText => OpenVisionLanguageService.T("Menu.ImageProcessing");
+        public string AlgorithmText => OpenVisionLanguageService.T("Menu.Algorithm");
+        public string LearnText => OpenVisionLanguageService.T("Menu.Learn");
+        public string LearnToolTipText => OpenVisionLanguageService.T("Menu.Learn.ToolTip");
+        public string GuideText => OpenVisionLanguageService.T("Menu.Guide");
+        public string GuideToolTipText => OpenVisionLanguageService.T("Workbench.Menu.Guide") + " (F1)";
+        public string WorkbenchText => OpenVisionLanguageService.T("Shell.Workbench");
+        public string CameraText => OpenVisionLanguageService.T("Shell.Camera");
+        public string LayerText => OpenVisionLanguageService.T("Main.Layer");
+        public string LayerInputText => OpenVisionLanguageService.T("Main.LayerInput");
+        public string SelectText => OpenVisionLanguageService.T("Shell.Select");
+        public string AllText => OpenVisionLanguageService.T("Shell.All");
+        public string StopText => OpenVisionLanguageService.T("Main.Stop");
+        public string SettingsToolTipText => OpenVisionLanguageService.T("Menu.Settings.ToolTip");
+        public string ExportToolTipText => OpenVisionLanguageService.T("Common.Export");
+        public string MinimizeToolTipText => OpenVisionLanguageService.T("Common.Minimize");
+        public string MaximizeToolTipText => OpenVisionLanguageService.T("Common.Maximize");
+        public string CloseToolTipText => OpenVisionLanguageService.T("Common.Close");
+        public string MainLayerText => OpenVisionLanguageService.T("Shell.MainLayer");
+        public string SelectedCanvasLayerText => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.SelectedLayerCanvasFormat"), selectedLayerResultName);
+        public string SelectedCanvasLayerStatusText => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.CanvasLayerStatusFormat"), selectedLayerResultName, ResolveLayerResultSize(selectedLayerResultName));
+        public string ResultPreviewText => OpenVisionLanguageService.T("Shell.ResultPreview");
+        public string DirectResultText => OpenVisionLanguageService.T("Shell.DirectResult");
+        public string DirectBadgeReadyText => OpenVisionLanguageService.T("Shell.DirectBadgeReady");
+        public string DirectStatusReadyDetailText => OpenVisionLanguageService.T("Shell.DirectStatusReadyDetail");
+        public string DirectStatusNoToolText => OpenVisionLanguageService.T("Shell.DirectStatusSelectTool");
+        public string DirectStatusPassedText => OpenVisionLanguageService.T("Shell.StatusPassed");
+        public string DirectElapsedSampleText => OpenVisionLanguageService.T("Shell.ElapsedSample");
+        public string LayersResultsText => OpenVisionLanguageService.T("Shell.LayersResults");
+        public string SelectedLayerDetailText => OpenVisionLanguageService.T("Shell.SelectedLayerDetail");
+        public string LayerResultMainText => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.LayerResultMainFormat"), OpenVisionLanguageService.T("PipelineBatch.Filter.Passed"));
+        public string LayerResultNoneText => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.LayerResultNoneFormat"), OpenVisionLanguageService.T("Shell.LayerStateNone"));
+        public string LayerResultDisplayText => string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.LayerResultDisplayFormat"), OpenVisionLanguageService.T("Shell.LayerStateDisplay"));
         public bool IsMainLayerResultSelected => string.Equals(selectedLayerResultName, "Main", StringComparison.OrdinalIgnoreCase);
         public bool IsLpvLayerResultSelected => string.Equals(selectedLayerResultName, "NewPanel_LPV", StringComparison.OrdinalIgnoreCase);
         public bool IsSbALayerResultSelected => string.Equals(selectedLayerResultName, "NewPanel_sbA", StringComparison.OrdinalIgnoreCase);
-        public string PipelineText => T("VisionMenu.Pipeline", "Pipeline");
-        public string PipelineFilterPassedText => FormatPipelineStep("01", "VisionMenu.Filter", "Filter", T("PipelineBatch.Filter.Passed", "Passed"));
-        public string PipelineMorphologyPassedText => FormatPipelineStep("02", "VisionMenu.Morphology", "Morphology", T("PipelineBatch.Filter.Passed", "Passed"));
-        public string PipelineContourNeedsPreviewText => FormatPipelineStep("03", "VisionMenu.Contour", "Contour", T("Pipeline.State.NeedsPreview", "Needs Preview"));
-        public string RunLogText => T("Pipeline.RunLog", "Run Log");
+        public string PipelineText => OpenVisionLanguageService.T("VisionMenu.Pipeline");
+        public string PipelineFilterPassedText => FormatPipelineStep("01", "VisionMenu.Filter", "Filter", OpenVisionLanguageService.T("PipelineBatch.Filter.Passed"));
+        public string PipelineMorphologyPassedText => FormatPipelineStep("02", "VisionMenu.Morphology", "Morphology", OpenVisionLanguageService.T("PipelineBatch.Filter.Passed"));
+        public string PipelineContourNeedsPreviewText => FormatPipelineStep("03", "VisionMenu.Contour", "Contour", OpenVisionLanguageService.T("Pipeline.State.NeedsPreview"));
+        public string RunLogText => OpenVisionLanguageService.T("Pipeline.RunLog");
         public string StatusText => SelectedItem == null
-            ? T("Shell.ReadyFoundation", "Ready")
-            : TF("Shell.ReadySelectedFormat", "Ready | Selected: {0}", SelectedItem.Title);
+            ? OpenVisionLanguageService.T("Shell.ReadyFoundation")
+            : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.ReadySelectedFormat"), SelectedItem.Title);
 
         public static OpenVisionShellPreviewViewModel CreatePreview()
         {
@@ -471,18 +471,18 @@ namespace OpenVisionLab
                 if (!hasWorkspaceImage)
                 {
                     item.SetReadiness(
-                        T("Shell.ToolReadiness.InputMissingBadge", "No input"),
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.InputMissingBadge"),
                         ToolInputMissingBrush,
-                        T("Shell.ToolReadiness.InputMissingDescription", "Load a Main image before configuring this tool. Preview/Run will not start automatically."));
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.InputMissingDescription"));
                     continue;
                 }
 
                 if (item.RequiresTemplate && !templateReadyTools.Contains(item.Menu))
                 {
                     item.SetReadiness(
-                        T("Shell.ToolReadiness.TemplateMissingBadge", "Template needed"),
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.TemplateMissingBadge"),
                         ToolInputMissingBrush,
-                        T("Shell.ToolReadiness.TemplateMissingDescription", "The Main image is ready, but this matching tool has no registered template. Open the tool, register a template, then run Preview explicitly."));
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.TemplateMissingDescription"));
                     continue;
                 }
 
@@ -491,9 +491,9 @@ namespace OpenVisionLab
                     && !hasArithmeticInputLayerB)
                 {
                     item.SetReadiness(
-                        T("Shell.ToolReadiness.InputBMissingBadge", "B needed"),
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.InputBMissingBadge"),
                         ToolInputMissingBrush,
-                        T("Shell.ToolReadiness.InputBMissingDescription", "This Arithmetic setting needs another image layer for Input B. Load or create that layer, then run Preview explicitly."));
+                        OpenVisionLanguageService.T("Shell.ToolReadiness.InputBMissingDescription"));
                     continue;
                 }
 
@@ -502,33 +502,33 @@ namespace OpenVisionLab
                     if (lineScaleNeedsReview)
                     {
                         item.SetReadiness(
-                            T("Shell.ToolReadiness.LineScaleReviewBadge", "Check scale"),
+                            OpenVisionLanguageService.T("Shell.ToolReadiness.LineScaleReviewBadge"),
                             ToolInputMissingBrush,
-                            T("Shell.ToolReadiness.LineScaleReviewDescription", "Line A/B Pixel / mm values are missing, invalid, or inconsistent. Review both values before using mm results, then run Preview explicitly."));
+                            OpenVisionLanguageService.T("Shell.ToolReadiness.LineScaleReviewDescription"));
                         continue;
                     }
 
                     if (lineScaleMmPerPixel <= 0D)
                     {
                         item.SetReadiness(
-                            T("Shell.ToolReadiness.LineScalePixelOnlyBadge", "PX only"),
+                            OpenVisionLanguageService.T("Shell.ToolReadiness.LineScalePixelOnlyBadge"),
                             ToolConfigurableBrush,
-                            T("Shell.ToolReadiness.LineScalePixelOnlyDescription", "Line A/B Pixel / mm is 0. Pixel results can be configured, but mm results must not be used. Run Preview explicitly."));
+                            OpenVisionLanguageService.T("Shell.ToolReadiness.LineScalePixelOnlyDescription"));
                         continue;
                     }
 
                     string scaleText = lineScaleMmPerPixel.ToString("0.######", CultureInfo.InvariantCulture);
                     item.SetReadiness(
-                        TF("Shell.ToolReadiness.LineScaleConfiguredBadgeFormat", "mm {0}", scaleText),
+                        string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.ToolReadiness.LineScaleConfiguredBadgeFormat"), scaleText),
                         ToolConfigurableBrush,
-                        TF("Shell.ToolReadiness.LineScaleConfiguredDescriptionFormat", "Line A/B Pixel / mm values match at {0} mm/px. Verify the real calibration evidence before trusting mm results, then run Preview explicitly.", scaleText));
+                        string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Shell.ToolReadiness.LineScaleConfiguredDescriptionFormat"), scaleText));
                     continue;
                 }
 
                 item.SetReadiness(
-                    T("Shell.ToolReadiness.ConfigureBadge", "Configure"),
+                    OpenVisionLanguageService.T("Shell.ToolReadiness.ConfigureBadge"),
                     ToolConfigurableBrush,
-                    T("Shell.ToolReadiness.ConfigureDescription", "Main image is ready. Open the tool, configure parameters, then run Preview explicitly."));
+                    OpenVisionLanguageService.T("Shell.ToolReadiness.ConfigureDescription"));
             }
         }
 
@@ -676,17 +676,7 @@ namespace OpenVisionLab
                 : value;
         }
 
-        private static string TF(string key, string fallback, params object[] args)
-        {
-            return string.Format(CultureInfo.CurrentCulture, T(key, fallback), args);
-        }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                ? korean
-                : english;
-        }
 
         private static string FormatPipelineStep(string index, string toolKey, string fallbackToolName, string status)
         {
@@ -722,7 +712,7 @@ namespace OpenVisionLab
             return new[]
             {
                 new OpenVisionShellNavGroup(
-                    T("Menu.ImageProcessing", "IMAGE PROCESSING"),
+                    OpenVisionLanguageService.T("Menu.ImageProcessing"),
                     new[]
                     {
                         WpfTool(VISION_MENU.Threshold, PackIconMaterialKind.ImageFilterBlackWhite),
@@ -734,10 +724,14 @@ namespace OpenVisionLab
                         WpfTool(VISION_MENU.AffineTransform, PackIconMaterialKind.AxisArrow),
                         WpfTool(VISION_MENU.Histogram, PackIconMaterialKind.ChartHistogram),
                         WpfTool(VISION_MENU.HSV, PackIconMaterialKind.Palette),
-                        WpfTool(VISION_MENU.Mean, PackIconMaterialKind.Brightness6)
+                        WpfTool(VISION_MENU.HsvRange, PackIconMaterialKind.Palette),
+                        WpfTool(VISION_MENU.LabColorRange, PackIconMaterialKind.PaletteSwatch),
+                        WpfTool(VISION_MENU.LocalSpotRange, PackIconMaterialKind.ContrastCircle),
+                        WpfTool(VISION_MENU.Mean, PackIconMaterialKind.Brightness6),
+                        WpfTool(VISION_MENU.GrayRegionStatistics, PackIconMaterialKind.ChartHistogram)
                     }),
                 new OpenVisionShellNavGroup(
-                    T("Menu.Algorithm", "ALGORITHM"),
+                    OpenVisionLanguageService.T("Menu.Algorithm"),
                     new[]
                     {
                         WpfTool(VISION_MENU.Blob, PackIconMaterialKind.VectorCircle),
@@ -764,10 +758,11 @@ namespace OpenVisionLab
             return new[]
             {
                 Group("Workbench.Tools.GroupPre", VISION_MENU.Threshold, VISION_MENU.Filter, VISION_MENU.Morphology, VISION_MENU.Arithmetic,
-                    VISION_MENU.EdgeDetection, VISION_MENU.HSV, VISION_MENU.Histogram),
+                    VISION_MENU.EdgeDetection, VISION_MENU.HSV, VISION_MENU.HsvRange, VISION_MENU.LabColorRange,
+                    VISION_MENU.LocalSpotRange, VISION_MENU.Histogram),
                 Group("Workbench.Tools.GroupLocate", VISION_MENU.Matching, VISION_MENU.EdgeBasedMatching, VISION_MENU.FeatureMatching,
                     VISION_MENU.RotateAndScale, VISION_MENU.AffineTransform),
-                Group("Workbench.Tools.GroupInspect", VISION_MENU.Blob, VISION_MENU.Contour, VISION_MENU.Line, VISION_MENU.Mean)
+                Group("Workbench.Tools.GroupInspect", VISION_MENU.Blob, VISION_MENU.Contour, VISION_MENU.Line, VISION_MENU.Mean, VISION_MENU.GrayRegionStatistics)
             };
         }
 
@@ -780,9 +775,9 @@ namespace OpenVisionLab
                 menu,
                 DisplayName(menu),
                 iconKind,
-                LocalText("도구", "Tool"),
+                OpenVisionLanguageService.T("Shell.Navigation.DirectBadge"),
                 StatusBrushes.Tool,
-                LocalText("도구 화면 사용 중", "Tool view active"),
+                OpenVisionLanguageService.T("Shell.Navigation.DirectDescription"),
                 isActive,
                 requiresWorkspaceImage: true,
                 requiresTemplate: menu == VISION_MENU.Matching
@@ -799,9 +794,9 @@ namespace OpenVisionLab
                 menu,
                 DisplayName(menu),
                 iconKind,
-                T("Shell.PendingTool.NavStatus", "Pending"),
+                OpenVisionLanguageService.T("Shell.PendingTool.NavStatus"),
                 StatusBrushes.Pending,
-                T("Shell.PendingTool.NavDescription", "Tool view is being prepared"),
+                OpenVisionLanguageService.T("Shell.PendingTool.NavDescription"),
                 isActive: false,
                 searchTerms: SearchTerms(menu));
         }
@@ -814,9 +809,9 @@ namespace OpenVisionLab
                 menu,
                 DisplayName(menu),
                 iconKind,
-                LocalText("속성", "PG"),
+                OpenVisionLanguageService.T("Shell.Navigation.PropertyBadge"),
                 StatusBrushes.Pending,
-                LocalText("속성 편집기는 유지됨", "PropertyGrid editor is intentionally preserved"),
+                OpenVisionLanguageService.T("Shell.Navigation.PropertyDescription"),
                 isActive: false,
                 searchTerms: SearchTerms(menu));
         }
@@ -829,9 +824,9 @@ namespace OpenVisionLab
                 menu,
                 DisplayName(menu),
                 iconKind,
-                LocalText("흐름", "Flow"),
+                OpenVisionLanguageService.T("Shell.Navigation.PipelineBadge"),
                 StatusBrushes.Pipeline,
-                LocalText("파이프라인 작업 화면", "Pipeline workbench surface"),
+                OpenVisionLanguageService.T("Shell.Navigation.PipelineDescription"),
                 isActive: false,
                 searchTerms: SearchTerms(menu));
         }
@@ -856,6 +851,14 @@ namespace OpenVisionLab
                     return "어파인 행렬 3점 좌표 보정 기하 변환 affine matrix three point transform shear translation warp";
                 case VISION_MENU.Histogram:
                     return "히스토그램 명암비 밝기 평활화 histogram contrast brightness equalize clahe normalize";
+                case VISION_MENU.HsvRange:
+                    return OpenVisionLanguageService.T("Workbench.Search.HsvRange");
+                case VISION_MENU.LabColorRange:
+                    return OpenVisionLanguageService.T("Workbench.Search.LabColorRange");
+                case VISION_MENU.LocalSpotRange:
+                    return OpenVisionLanguageService.T("Workbench.Search.LocalSpotRange");
+                case VISION_MENU.GrayRegionStatistics:
+                    return OpenVisionLanguageService.T("Workbench.Search.GrayRegionStatistics");
                 case VISION_MENU.HSV:
                     return "색상 컬러 범위 마스크 hsv color mask hue saturation value huemin huemax";
                 case VISION_MENU.Mean:
@@ -911,12 +914,6 @@ namespace OpenVisionLab
                 : value;
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                ? korean
-                : english;
-        }
 
         private static class StatusBrushes
         {

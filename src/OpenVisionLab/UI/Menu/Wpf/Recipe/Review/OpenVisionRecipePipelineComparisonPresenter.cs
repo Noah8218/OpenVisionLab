@@ -13,17 +13,17 @@ namespace OpenVisionLab
         {
             if (draftPipeline == null)
             {
-                return OpenVisionRecipeText.Local("초안 가져오기 검토: NG - 파이프라인이 없습니다.", "Draft import review: NG - pipeline is null.");
+                return OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.DraftImportReviewNGPipeline");
             }
 
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("초안 가져오기 검토: 준비됨", "Draft import review: READY"),
-                OpenVisionRecipeText.Local("가져오기 동작: 새 고유 파이프라인으로 저장하고 활성화하며 Preview는 실행하지 않습니다.", "Import action: save as a new/unique pipeline, activate it, do not run Preview."),
-                OpenVisionRecipeText.Local("현재 활성: ", "Current active: ") + FormatPipelineHeader(activePipeline),
-                OpenVisionRecipeText.Local("초안: ", "Draft: ") + FormatPipelineHeader(draftPipeline),
-                OpenVisionRecipeText.Local("단계 수 변화: ", "Step count delta: ") + FormatSignedNumber((draftPipeline.Steps?.Count ?? 0) - (activePipeline.Steps?.Count ?? 0)),
-                OpenVisionRecipeText.Local("초안 의존 경로 수: ", "Draft dependency paths: ") + CountDependencyParameters(draftPipeline).ToString(CultureInfo.InvariantCulture)
+                OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.DraftImportReviewREADY"),
+                OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.ImportActionSaveAsA"),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.CurrentActive") + " ") + FormatPipelineHeader(activePipeline),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.Draft") + " ") + FormatPipelineHeader(draftPipeline),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.StepCountDelta") + " ") + FormatSignedNumber((draftPipeline.Steps?.Count ?? 0) - (activePipeline.Steps?.Count ?? 0)),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.DraftDependencyPaths") + " ") + CountDependencyParameters(draftPipeline).ToString(CultureInfo.InvariantCulture)
             };
 
             int activeCount = activePipeline?.Steps?.Count ?? 0;
@@ -33,12 +33,12 @@ namespace OpenVisionLab
             {
                 VisionPipelineStep activeStep = index < activeCount ? activePipeline.Steps[index] : null;
                 VisionPipelineStep draftStep = index < draftCount ? draftPipeline.Steps[index] : null;
-                lines.Add(OpenVisionRecipeText.Local("단계 ", "Step ") + (index + 1).ToString(CultureInfo.InvariantCulture) + ": " + FormatStepDiff(activeStep, draftStep));
+                lines.Add((OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.Step") + " ") + (index + 1).ToString(CultureInfo.InvariantCulture) + ": " + FormatStepDiff(activeStep, draftStep));
             }
 
             if (Math.Max(activeCount, draftCount) > compareCount)
             {
-                lines.Add(OpenVisionRecipeText.Local("검토에서 생략된 추가 단계: ", "More steps omitted from review: ")
+                lines.Add((OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.MoreStepsOmittedFromReview") + " ")
                     + (Math.Max(activeCount, draftCount) - compareCount).ToString(CultureInfo.InvariantCulture));
             }
 
@@ -49,15 +49,15 @@ namespace OpenVisionLab
         {
             if (draftPipeline == null)
             {
-                return OpenVisionRecipeText.Local("LLM XML 변경점: NG - 파이프라인이 없습니다.", "LLM XML diff review: NG - pipeline is null.");
+                return OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftDiffReview.LLMXMLDiffReviewNG");
             }
 
             return BuildPipelineDiffReport(
                 activePipeline,
                 draftPipeline,
-                OpenVisionRecipeText.Local("LLM XML 변경점: 준비됨", "LLM XML diff review: READY"),
-                OpenVisionRecipeText.Local("비교 기준: ", "Baseline: "),
-                OpenVisionRecipeText.Local("초안: ", "Draft: "));
+                OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftDiffReview.LLMXMLDiffReviewREADY"),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftDiffReview.Baseline") + " "),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.Draft") + " "));
         }
 
         internal static string BuildVariantComparison(
@@ -68,28 +68,26 @@ namespace OpenVisionLab
         {
             if (!hasSelectedPipeline)
             {
-                return OpenVisionRecipeText.Local(
-                    "비교할 파이프라인 변형을 선택하세요.",
-                    "Select a pipeline variant to compare.");
+                return OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.SelectAPipelineVariantTo");
             }
 
             if (selectedIsActive)
             {
                 return string.Join(
                     Environment.NewLine,
-                    OpenVisionRecipeText.Local("변형 비교: 활성 파이프라인이 선택되어 있습니다.", "Variant comparison: the active pipeline is selected."),
-                    OpenVisionRecipeText.Local("활성/선택: ", "Active/selected: ") + FormatPipelineHeader(activePipeline),
-                    OpenVisionRecipeText.Local("선택만으로 Preview/Run은 실행되지 않습니다.", "Selection alone does not run Preview/Run."));
+                    OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.VariantComparisonTheActivePipeline"),
+                    (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.ActiveSelected") + " ") + FormatPipelineHeader(activePipeline),
+                    OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.SelectionAloneDoesNotRun"));
             }
 
             return BuildPipelineDiffReport(
                     activePipeline,
                     selectedPipeline,
-                    OpenVisionRecipeText.Local("변형 비교: 준비됨", "Variant comparison: READY"),
-                    OpenVisionRecipeText.Local("활성 기준: ", "Active baseline: "),
-                    OpenVisionRecipeText.Local("선택 변형: ", "Selected variant: "))
+                    OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.VariantComparisonREADY"),
+                    (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.ActiveBaseline") + " "),
+                    (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.SelectedVariant") + " "))
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("이 비교는 읽기 전용이며 활성화 또는 Preview/Run을 실행하지 않습니다.", "This review is read-only and does not activate or run Preview/Run.");
+                + OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildVariantComparison.ThisReviewIsReadOnly");
         }
 
         private static string BuildPipelineDiffReport(
@@ -139,22 +137,22 @@ namespace OpenVisionLab
                 title,
                 baselineLabel + FormatPipelineHeader(baselinePipeline),
                 candidateLabel + FormatPipelineHeader(candidatePipeline),
-                OpenVisionRecipeText.Local("단계 수 변화: ", "Step count delta: ") + FormatSignedNumber(candidateSteps.Count - baselineSteps.Count),
-                OpenVisionRecipeText.Local("의존 경로 수 변화: ", "Dependency path delta: ") + FormatSignedNumber(CountDependencyParameters(candidatePipeline) - CountDependencyParameters(baselinePipeline)),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildDraftImportReview.StepCountDelta") + " ") + FormatSignedNumber(candidateSteps.Count - baselineSteps.Count),
+                (OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.DependencyPathDelta") + " ") + FormatSignedNumber(CountDependencyParameters(candidatePipeline) - CountDependencyParameters(baselinePipeline)),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("변경 요약: 추가 {0}, 삭제 {1}, 수정 {2}", "Change summary: added {0}, removed {1}, changed {2}"),
+                    OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.ChangeSummaryAddedRemovedChanged"),
                     added.Count,
                     removed.Count,
                     changed.Count)
             };
 
-            AddLimitedDiffLines(lines, OpenVisionRecipeText.Local("추가 단계", "Added steps"), added);
-            AddLimitedDiffLines(lines, OpenVisionRecipeText.Local("삭제 예정 단계", "Removed steps"), removed);
-            AddLimitedDiffLines(lines, OpenVisionRecipeText.Local("수정 단계", "Changed steps"), changed);
+            AddLimitedDiffLines(lines, OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.AddedSteps"), added);
+            AddLimitedDiffLines(lines, OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.RemovedSteps"), removed);
+            AddLimitedDiffLines(lines, OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.ChangedSteps"), changed);
             if (added.Count == 0 && removed.Count == 0 && changed.Count == 0)
             {
-                lines.Add(OpenVisionRecipeText.Local("구조/파라미터 변경 없음.", "No step structure or parameter changes detected."));
+                lines.Add(OpenVisionLanguageService.T("Recipe.PipelineComparison.BuildPipelineDiffReport.NoStepStructureOrParameter"));
             }
 
             return string.Join(Environment.NewLine, lines);
@@ -188,7 +186,7 @@ namespace OpenVisionLab
 
             List<string> parts = new List<string>();
             string structureDiff = FormatStepDiff(activeStep, draftStep);
-            if (!structureDiff.StartsWith(OpenVisionRecipeText.Local("구조 변경 없음", "No structural change"), StringComparison.Ordinal))
+            if (!structureDiff.StartsWith(OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatDetailedStepDiff.NoStructuralChange"), StringComparison.Ordinal))
             {
                 parts.Add(structureDiff);
             }
@@ -236,21 +234,21 @@ namespace OpenVisionLab
                 details.Add("... +" + (changedKeys.Count - details.Count).ToString(CultureInfo.InvariantCulture));
             }
 
-            return OpenVisionRecipeText.Local("파라미터 변경: ", "Parameter changes: ") + string.Join(", ", details);
+            return (OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatParameterDiff.ParameterChanges") + " ") + string.Join(", ", details);
         }
 
         private static string FormatPipelineHeader(VisionPipeline pipeline)
         {
             if (pipeline == null)
             {
-                return "- / 0 step(s)";
+                return "- / 0 " + OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatPipelineHeader.StepS");
             }
 
             return (string.IsNullOrWhiteSpace(pipeline.Name) ? "-" : pipeline.Name)
                 + " / "
                 + (pipeline.Steps?.Count ?? 0).ToString(CultureInfo.InvariantCulture)
                 + " "
-                + OpenVisionRecipeText.Local("단계", "step(s)");
+                + OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatPipelineHeader.StepS");
         }
 
         private static string FormatSignedNumber(int value)
@@ -269,34 +267,34 @@ namespace OpenVisionLab
 
             if (activeStep == null)
             {
-                return OpenVisionRecipeText.Local("새 단계", "New") + " -> " + FormatStepBrief(draftStep);
+                return OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatStepDiff.New") + " -> " + FormatStepBrief(draftStep);
             }
 
             if (draftStep == null)
             {
-                return OpenVisionRecipeText.Local("초안에서 제거됨", "Removed from draft") + " -> " + FormatStepBrief(activeStep);
+                return OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatStepDiff.RemovedFromDraft") + " -> " + FormatStepBrief(activeStep);
             }
 
             List<string> changes = new List<string>();
             if (!string.Equals(activeStep.ToolType, draftStep.ToolType, StringComparison.OrdinalIgnoreCase))
             {
-                changes.Add(OpenVisionRecipeText.Local("도구 ", "tool ") + FormatValue(activeStep.ToolType) + " -> " + FormatValue(draftStep.ToolType));
+                changes.Add((OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatStepDiff.Tool") + " ") + FormatValue(activeStep.ToolType) + " -> " + FormatValue(draftStep.ToolType));
             }
 
             string activeRoute = FormatRoute(activeStep);
             string draftRoute = FormatRoute(draftStep);
             if (!string.Equals(activeRoute, draftRoute, StringComparison.OrdinalIgnoreCase))
             {
-                changes.Add(OpenVisionRecipeText.Local("경로 ", "route ") + activeRoute + " -> " + draftRoute);
+                changes.Add((OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatStepDiff.Route") + " ") + activeRoute + " -> " + draftRoute);
             }
 
             if (!string.Equals(activeStep.Name, draftStep.Name, StringComparison.OrdinalIgnoreCase))
             {
-                changes.Add(OpenVisionRecipeText.Local("이름 ", "name ") + FormatValue(activeStep.Name) + " -> " + FormatValue(draftStep.Name));
+                changes.Add((OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatStepDiff.Name") + " ") + FormatValue(activeStep.Name) + " -> " + FormatValue(draftStep.Name));
             }
 
             return changes.Count == 0
-                ? OpenVisionRecipeText.Local("구조 변경 없음", "No structural change") + " -> " + FormatStepBrief(draftStep)
+                ? OpenVisionLanguageService.T("Recipe.PipelineComparison.FormatDetailedStepDiff.NoStructuralChange") + " -> " + FormatStepBrief(draftStep)
                 : string.Join("; ", changes);
         }
 

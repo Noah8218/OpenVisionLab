@@ -13,6 +13,7 @@ namespace OpenVisionLab
     public sealed partial class LayerRecipeLearnView : UserControl
     {
         private readonly LayerRecipeLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer layerRecipeAnimationTimer;
         private readonly List<Border> layerRecipeLayerCells = new();
         private readonly List<TextBlock> layerRecipeLayerTexts = new();
@@ -59,17 +60,27 @@ namespace OpenVisionLab
             layerRecipeAnimationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateLayerRecipeGuide();
+            btnLayerRecipePlay.Content = OpenVisionLanguageService.T(layerRecipeAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             layerRecipeAnimationTimer.Tick += LayerRecipeAnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // A detached View retires its timer; rehosting preserves selection without restarting playback.
             StopAnimation();
             layerRecipeAnimationTimer.Tick -= LayerRecipeAnimationTimer_Tick;
-            btnLayerRecipePlay.Content = "Play";
+            btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         internal void ResetLayerRecipeAnimationForTest()
@@ -151,7 +162,7 @@ namespace OpenVisionLab
         private void ResetLayerRecipeAnimation()
         {
             layerRecipeAnimationTimer.Stop();
-            btnLayerRecipePlay.Content = "Play";
+            btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetAnimation();
             txtLayerRecipeSelectedStep.Text = presenter.SelectedStepText;
             txtLayerRecipeAnimationStatus.Text = presenter.AnimationStatusText;
@@ -186,7 +197,7 @@ namespace OpenVisionLab
             if (presenter.IsAnimationComplete)
             {
                 layerRecipeAnimationTimer.Stop();
-                btnLayerRecipePlay.Content = "Play";
+                btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -202,7 +213,7 @@ namespace OpenVisionLab
                 if (!isLayerRecipeAnimationAdvancing)
                 {
                     layerRecipeAnimationTimer.Stop();
-                    btnLayerRecipePlay.Content = "Play";
+                    btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 }
                 UpdateLayerRecipeGuide();
             }
@@ -213,7 +224,7 @@ namespace OpenVisionLab
             if (layerRecipeAnimationTimer.IsEnabled)
             {
                 layerRecipeAnimationTimer.Stop();
-                btnLayerRecipePlay.Content = "Play";
+                btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -222,14 +233,14 @@ namespace OpenVisionLab
                 ResetLayerRecipeAnimation();
             }
 
-            btnLayerRecipePlay.Content = "Pause";
+            btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             layerRecipeAnimationTimer.Start();
         }
 
         private void LayerRecipeStepButton_Click(object sender, RoutedEventArgs e)
         {
             layerRecipeAnimationTimer.Stop();
-            btnLayerRecipePlay.Content = "Play";
+            btnLayerRecipePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceLayerRecipeAnimation();
         }
 

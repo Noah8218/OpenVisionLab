@@ -109,10 +109,7 @@ namespace OpenVisionLab
                     "Input",
                     "PipelineReview.Readiness.Input",
                     "Input image",
-                    TF(
-                        "PipelineReview.Readiness.MissingInputFormat",
-                        "Missing: {0}",
-                        string.Join(", ", missingInputs.Take(2))),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.MissingInputFormat"), string.Join(", ", missingInputs.Take(2))),
                     OpenVisionPipelineReviewReadinessLevel.Check);
             }
 
@@ -120,10 +117,7 @@ namespace OpenVisionLab
                 "Input",
                 "PipelineReview.Readiness.Input",
                 "Input image",
-                TF(
-                    "PipelineReview.Readiness.InputReadyFormat",
-                    "{0} source input(s) ready",
-                    externalInputCount),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.InputReadyFormat"), externalInputCount),
                 OpenVisionPipelineReviewReadinessLevel.Ready);
         }
 
@@ -138,7 +132,7 @@ namespace OpenVisionLab
                     "Route",
                     "PipelineReview.Readiness.Route",
                     "Steps / routes",
-                    TF("PipelineReview.Readiness.ErrorsFormat", "{0} error(s)", errorCount),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.ErrorsFormat"), errorCount),
                     OpenVisionPipelineReviewReadinessLevel.Check);
             }
 
@@ -149,7 +143,7 @@ namespace OpenVisionLab
                     "Route",
                     "PipelineReview.Readiness.Route",
                     "Steps / routes",
-                    TF("PipelineReview.Readiness.WarningsFormat", "Review {0} warning(s)", warningCount),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.WarningsFormat"), warningCount),
                     OpenVisionPipelineReviewReadinessLevel.Advisory);
             }
 
@@ -157,7 +151,7 @@ namespace OpenVisionLab
                 "Route",
                 "PipelineReview.Readiness.Route",
                 "Steps / routes",
-                TF("PipelineReview.Readiness.StepsReadyFormat", "{0} step(s) connected", enabledStepCount),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.StepsReadyFormat"), enabledStepCount),
                 OpenVisionPipelineReviewReadinessLevel.Ready);
         }
 
@@ -170,7 +164,7 @@ namespace OpenVisionLab
                     "Acceptance",
                     "PipelineReview.Readiness.Acceptance",
                     "Acceptance",
-                    TF("PipelineReview.Readiness.AcceptanceReadyFormat", "{0} judgment step(s)", acceptanceCount),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.AcceptanceReadyFormat"), acceptanceCount),
                     OpenVisionPipelineReviewReadinessLevel.Ready)
                 : Item(
                     "Acceptance",
@@ -239,7 +233,7 @@ namespace OpenVisionLab
                     "Calibration",
                     "PipelineReview.Readiness.Calibration",
                     "Unit calibration",
-                    TF("PipelineReview.Readiness.CalibrationMissingFormat", "Check {0} step(s)", missingCount),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.CalibrationMissingFormat"), missingCount),
                     OpenVisionPipelineReviewReadinessLevel.Check);
             }
 
@@ -253,7 +247,7 @@ namespace OpenVisionLab
                     "Calibration",
                     "PipelineReview.Readiness.Calibration",
                     "Unit calibration",
-                    TF("PipelineReview.Readiness.CalibrationMultipleFormat", "Review {0} values", distinctCount),
+                    string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.CalibrationMultipleFormat"), distinctCount),
                     OpenVisionPipelineReviewReadinessLevel.Advisory);
             }
 
@@ -261,10 +255,7 @@ namespace OpenVisionLab
                 "Calibration",
                 "PipelineReview.Readiness.Calibration",
                 "Unit calibration",
-                TF(
-                    "PipelineReview.Readiness.CalibrationReferenceCheckFormat",
-                    "Verify ref {0} mm/px",
-                    values[0].ToString("0.######", CultureInfo.CurrentCulture)),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.CalibrationReferenceCheckFormat"), values[0].ToString("0.######", CultureInfo.CurrentCulture)),
                 OpenVisionPipelineReviewReadinessLevel.Advisory);
         }
 
@@ -321,13 +312,13 @@ namespace OpenVisionLab
             if (checkCount > 0)
             {
                 return advisoryCount > 0
-                    ? TF("PipelineReview.Readiness.SummaryChecksAndAdviceFormat", "Check {0} / recommended {1}", checkCount, advisoryCount)
-                    : TF("PipelineReview.Readiness.SummaryChecksFormat", "Check {0} before review", checkCount);
+                    ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.SummaryChecksAndAdviceFormat"), checkCount, advisoryCount)
+                    : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.SummaryChecksFormat"), checkCount);
             }
 
             return advisoryCount > 0
-                ? TF("PipelineReview.Readiness.SummaryAdviceFormat", "Runnable / recommended {0}", advisoryCount)
-                : T("PipelineReview.Readiness.SummaryReady", "Ready to run review");
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Readiness.SummaryAdviceFormat"), advisoryCount)
+                : OpenVisionLanguageService.T("PipelineReview.Readiness.SummaryReady");
         }
 
         private static OpenVisionPipelineReviewReadinessItem Item(
@@ -365,11 +356,6 @@ namespace OpenVisionLab
             return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
                 ? fallbackText ?? string.Empty
                 : value;
-        }
-
-        private static string TF(string key, string fallbackFormat, params object[] args)
-        {
-            return string.Format(CultureInfo.CurrentCulture, T(key, fallbackFormat), args);
         }
     }
 }

@@ -70,7 +70,8 @@ namespace OpenVisionLab
         public static VisionPipelineExecutionPlan Create(
             VisionPipeline originalPipeline,
             string originalXmlText = null,
-            byte[] originalXmlBytes = null)
+            byte[] originalXmlBytes = null,
+            bool pipelineIsNormalized = false)
         {
             if (originalPipeline == null)
             {
@@ -117,7 +118,7 @@ namespace OpenVisionLab
             }
 
             IReadOnlyList<VisionPipelineNormalizationChange> changes =
-                VisionPipelineNormalizer.NormalizeForRun(effectivePipeline);
+                pipelineIsNormalized ? Array.Empty<VisionPipelineNormalizationChange>() : VisionPipelineNormalizer.NormalizeForRun(effectivePipeline);
             byte[] effectiveBytes = SerializePipeline(effectivePipeline);
             VisionPipelineExecutionProvenance provenance = CreateProvenance(
                 originalBytes,

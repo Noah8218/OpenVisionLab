@@ -21,40 +21,34 @@ namespace OpenVisionLab
             double validRatio = Metric(metrics, VisionPipelineKnownMetrics.AffineValidPixelRatio);
             string summary = string.Format(
                 CultureInfo.CurrentCulture,
-                T(
-                    "VisionTool.Affine.ResultSummaryFormat",
-                    "Affine 2x3 / {0} / valid pixels {1:0.0}%"),
+                OpenVisionLanguageService.T("VisionTool.Affine.ResultSummaryFormat"),
                 isSuccess ? VisionToolVerificationText.PreviewOk : VisionToolVerificationText.PreviewNg,
                 validRatio * 100D);
 
             List<VisionToolResultReviewItem> items = new List<VisionToolResultReviewItem>
             {
                 VisionToolResultReviewPresenter.Item(
-                    T("VisionTool.Affine.MatrixLabel", "Matrix"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.MatrixLabel"),
                     FormatMatrix(metrics)),
                 VisionToolResultReviewPresenter.Item(
-                    T("VisionTool.Affine.ValidPixelLabel", "Valid pixels"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.ValidPixelLabel"),
                     string.Format(CultureInfo.CurrentCulture, "{0:0.0}%", validRatio * 100D)),
                 VisionToolResultReviewPresenter.Item(
-                    T("VisionTool.Affine.DeterminantLabel", "Determinant"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.DeterminantLabel"),
                     Metric(metrics, VisionPipelineKnownMetrics.AffineDeterminant).ToString("0.####", CultureInfo.CurrentCulture)),
                 VisionToolResultReviewPresenter.Item(
-                    T("VisionTool.Affine.SourceAreaLabel", "Source triangle"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.SourceAreaLabel"),
                     Metric(metrics, VisionPipelineKnownMetrics.AffineSourceTriangleArea).ToString("0.### px²", CultureInfo.CurrentCulture)),
                 VisionToolResultReviewPresenter.Item(
-                    T("VisionTool.Affine.DestinationAreaLabel", "Destination triangle"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.DestinationAreaLabel"),
                     Metric(metrics, VisionPipelineKnownMetrics.AffineDestinationTriangleArea).ToString("0.### px²", CultureInfo.CurrentCulture))
             };
 
             string guidance = isSuccess
-                ? T(
-                    "VisionTool.Affine.SuccessGuidance",
-                    "Review the destination triangle, transformed source frame, matrix, and valid-pixel coverage before adding the Step.")
+                ? OpenVisionLanguageService.T("VisionTool.Affine.SuccessGuidance")
                 : string.Format(
                     CultureInfo.CurrentCulture,
-                    T(
-                        "VisionTool.Affine.FailureGuidanceFormat",
-                        "Adjust the three corresponding points, output size, or validation gates, then Preview again. {0}"),
+                    OpenVisionLanguageService.T("VisionTool.Affine.FailureGuidanceFormat"),
                     result == null
                         ? string.Empty
                         : string.Format(

@@ -23,6 +23,7 @@ namespace OpenVisionLab
         private VisionPipelineStep baseline;
         private string contextKey = string.Empty;
         private string statusText = string.Empty;
+        private string parameterEditError = string.Empty;
         private string appliedPresetNameKey = string.Empty;
         private string nImageActionKey = string.Empty;
         private string nImageActionKind = string.Empty;
@@ -52,7 +53,7 @@ namespace OpenVisionLab
         internal OpenVisionWorkbenchToolViewModel(OpenVisionWorkbenchPipelineViewModel pipeline)
         {
             this.pipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
-            pipeline.CanCommitToolEdits = () => !IsStepEditing || !HasAcceptanceError;
+            pipeline.CanCommitToolEdits = () => !IsStepEditing || (!HasAcceptanceError && ToolParameterError.Length == 0);
             pipeline.CommitToolEdits = CommitPendingEdits;
             pipeline.CanStopToolRun = () => !disposed && editor?.CanCancelRun?.Invoke() == true;
             pipeline.StopToolRun = () => { if (!disposed) { editor?.CancelRun?.Invoke(); } };
@@ -61,7 +62,7 @@ namespace OpenVisionLab
             pipeline.NewTestRequested += OnNewTestRequested;
             OpenVisionLanguageService.LanguageChanged += OnLanguageChanged;
             RestoreDefaultsCommand = new RelayCommand(RestoreDefaults, () => IsNewTest && CanEditParameters && editor.CreateDefaults != null);
-            NewTestCommand = new RelayCommand(NewTestFromCurrent, () => IsStepEditing && CanEditParameters && OpenTestRequested != null);
+            NewTestCommand = new RelayCommand(NewTestFromCurrent, () => IsStepEditing && CanEditParameters && editor.CaptureParameters != null && OpenTestRequested != null);
             RenameCommand = new RelayCommand(() => ExecuteStepCommand(pipeline.RenameCommand), () => IsStepEditing && CanEditParameters && pipeline.RenameCommand.CanExecute(null));
             DuplicateCommand = new RelayCommand(() => ExecuteStepCommand(pipeline.DuplicateCommand), () => IsStepEditing && CanEditParameters && pipeline.DuplicateCommand.CanExecute(null));
             DeleteCommand = new RelayCommand(() => ExecuteStepCommand(pipeline.DeleteCommand), () => IsStepEditing && CanEditParameters && pipeline.DeleteCommand.CanExecute(null));
@@ -83,6 +84,7 @@ namespace OpenVisionLab
         public bool IsOpen => editor != null;
         public bool IsStepEditing => IsOpen && stepIndex >= 0;
         public bool IsNewTest => IsOpen && stepIndex < 0;
+        internal bool RequiresAddBeforeRun => IsNewTest && editor.ApplyDraftRoute != null;
         public bool IsMainDraftVisible => IsNewTest && editor.SupportsPipeline;
         public string MainDraftRouteText => IsMainDraftVisible ? (string.Equals(InputLayer, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase) ? this["Workbench.Pane.Original"] : InputLayer) + " → " + OutputLayer : string.Empty;
         public string ToolName => editor?.ToolName ?? string.Empty;
@@ -104,7 +106,7 @@ namespace OpenVisionLab
         public PackIconMaterialKind BadgeIcon => IsStepEditing ? IsChanged ? PackIconMaterialKind.Circle : PackIconMaterialKind.CheckCircleOutline : PackIconMaterialKind.TestTube;
         public string RunText => this[IsStepEditing ? "Workbench.Tool.RunStep" : "Workbench.Tool.RunTool"];
         public bool CanUseToolActions => CanEditParameters && !HasAcceptanceError;
-        public bool CanAddToPipeline => IsNewTest && CanUseToolActions && editor.SupportsPipeline;
+        public bool CanAddToPipeline => IsNewTest && CanUseToolActions && editor.SupportsPipeline && test?.Added != true;
         public string AddAfterText => this[pipeline.SelectedStepIndex >= 0 ? "Workbench.Tool.AddAfter" : "Workbench.Tool.AddEnd"];
         // 선택한 단계가 없으면 첫 항목이 이미 "맨 끝에 추가"로 표시됩니다. 같은 문구가 두 번 보이지 않도록
         // 그때는 별도 "맨 끝에 추가" 항목을 숨깁니다. 항목과 Command 바인딩은 그대로 둡니다.
@@ -113,6 +115,7 @@ namespace OpenVisionLab
         public string BadgeText => this[IsStepEditing ? IsChanged
             ? "Workbench.Tool.BadgeChanged" : "Workbench.Tool.BadgeSaved" : "Workbench.Tool.BadgeTesting"];
         public string StatusText => statusText;
+        public string ToolParameterError => parameterEditError.Length > 0 ? parameterEditError : editor?.GetParameterProblem?.Invoke() ?? string.Empty;
         public bool HasStatus => !string.IsNullOrWhiteSpace(statusText);
         internal int NImageIndex { get; private set; }
         internal int NImagePlanned { get; private set; }
@@ -129,7 +132,7 @@ namespace OpenVisionLab
                 string text = string.Format(CultureInfo.CurrentCulture, this["Workbench.Tool.NImageCountFormat"], count);
                 try
                 {
-                    var snapshot = pipeline.CaptureNImagePipeline(CurrentStep);
+                    var snapshot = CaptureNImagePipeline(CurrentStep);
                     if (snapshot.Steps.Count > 1) { text += string.Format(CultureInfo.CurrentCulture, this["Workbench.Tool.NImagePrefixFormat"], string.Join(" → ", snapshot.Steps.Take(snapshot.Steps.Count - 1).Select(step => step.Name))); }
                 }
                 catch (InvalidOperationException) { text += " · " + this["Workbench.Tool.Unavailable"]; }
@@ -139,7 +142,7 @@ namespace OpenVisionLab
         }
         internal IReadOnlyList<string> NImageExternalInputLayers(VisionPipeline frozen) => pipeline.NImageExternalInputLayers(frozen);
         internal string NImageContextKey => pipeline.ContextKey;
-        internal VisionPipeline CaptureNImagePipeline(VisionPipelineStep step) => pipeline.CaptureNImagePipeline(step);
+        internal VisionPipeline CaptureNImagePipeline(VisionPipelineStep step) => pipeline.CaptureNImagePipeline(step, IsStepEditing ? stepIndex : DraftPosition);
         internal void SetNImageRunning(long token, bool value, Action stop)
         {
             if (!value || IsActive(token)) { pipeline.SetNImageRunning(value, stop); }
@@ -216,7 +219,7 @@ namespace OpenVisionLab
         public string ResultStatusText => this[ResultKind == "NotRun" && !HasResult ? "PipelineReview.Execution.NotRun" : "Workbench.Status." + ResultKind];
         public string ResultElapsedText => CurrentResult?.Executed == true && !CurrentResult.Skipped
             ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(CurrentResult.ElapsedMilliseconds) : string.Empty;
-        public string ResultHint => IsResultPrevious ? this["Workbench.Result.Previous"] : !HasResult ? this[IsStepEditing ? "Workbench.Result.NotRunStep" : "Workbench.Result.NotRunTool"]
+        public string ResultHint => IsResultPrevious ? this["Workbench.Result.Previous"] : RequiresAddBeforeRun ? this["Workbench.Pane.AddBeforeRun"] : !HasResult ? this[IsStepEditing ? "Workbench.Result.NotRunStep" : "Workbench.Result.NotRunTool"]
             : OpenVisionPipelineReviewResultPresenter.FormatWorkbenchNextAction(CurrentResult);
         public bool HasResultHint => !string.IsNullOrEmpty(ResultHint);
         public string ResultSummaryText => OpenVisionPipelineReviewResultPresenter.FormatWorkbenchSummary(CurrentResult);
@@ -374,6 +377,9 @@ namespace OpenVisionLab
         internal string OutputLayer => TryGetCurrentRoute(out _, out string output) && output != null ? output : string.Empty;
         internal VisionPipelineStep CurrentStep => IsStepEditing ? pipeline.GetStep(stepIndex) : test?.Step;
         internal string GetStepToolType(int index) => pipeline.GetStep(index)?.ToolType;
+        internal VisionPipelinePropertyContext GetPropertyContext(int index) =>
+            new VisionPipelinePropertyContext(pipeline.CopyWorkingPipeline(), index < 0 ? DraftPosition : index);
+        internal string ValidateImportedOutput(string output, int index) => pipeline.ValidateOutput(output, index);
         internal bool IsActive(long token) => !disposed && token == generation && editor != null;
         internal bool IsEditingSession(long token, int index) => IsActive(token) && !changing && stepIndex == index
             && string.Equals(contextKey, pipeline.ContextKey, StringComparison.Ordinal)
@@ -496,7 +502,9 @@ namespace OpenVisionLab
                 contextKey = pipeline.ContextKey;
                 stepIndex = selectedStep;
                 generation++;
+                RefreshRoute = null;
                 statusText = string.Empty;
+                parameterEditError = string.Empty;
                 appliedPresetNameKey = string.Empty;
                 templateFailed = false;
                 acceptanceInputs.Clear();
@@ -517,9 +525,10 @@ namespace OpenVisionLab
                         editor.RestoreParameters(parameters);
                         test = new TestDraft { Parameters = editor.CaptureParameters(), Step = editor.CreateStep() ?? new VisionPipelineStep { ToolType = binding.ToolName } };
                         test.Step.Name = editor.DisplayName();
-                        test.Step.InputLayer = pipeline.ResolveNewStepInput();
+                        test.Step.InputLayer = ResolveDraftDefaultInput();
                         test.Step.OutputLayer = CreateTestOutput(binding.ToolName);
                         editor.InitializeTestRoute?.Invoke(test.Step);
+                        editor.ApplyDraftRoute?.Invoke(test.Step);
                         tests.Add(key, test);
                     }
                     else
@@ -533,12 +542,18 @@ namespace OpenVisionLab
                             // 파라미터는 직전에 쓰던 값을 유지합니다.
                             test.Added = false;
                             test.InputChosen = false;
-                            test.Step.InputLayer = pipeline.ResolveNewStepInput();
+                            test.Step.InputLayer = ResolveDraftDefaultInput();
                             test.Step.OutputLayer = CreateTestOutput(binding.ToolName);
                             editor.InitializeTestRoute?.Invoke(test.Step);
+                            editor.ApplyDraftRoute?.Invoke(test.Step);
+                            if (test.ParameterBaseline != null)
+                            {
+                                test.ParameterBaseline.InputLayer = test.Step.InputLayer;
+                                test.ParameterBaseline.OutputLayer = test.Step.OutputLayer;
+                            }
                             if (test.Result != null) { test.ResultPrevious = true; }
                         }
-                        else
+                        else if (editor.ApplyDraftRoute == null)
                         {
                             if (!string.IsNullOrEmpty(pipeline.ValidateOutput(test.Step.OutputLayer)))
                             {
@@ -556,20 +571,26 @@ namespace OpenVisionLab
                             }
                         }
                     }
-                    baseline = editor.CreateStep();
+                    baseline = test.ParameterBaseline ?? editor.CreateStep();
+                    if (editor.ApplyDraftRoute != null) { test.ParameterBaseline = baseline; }
                 }
             }
             finally { changing = false; }
             RaiseState();
             if (selectedStep < 0)
             {
-                newTestActionKey = editor.SupportsPipeline ? "Workbench.Action.ToolTestOpenedFormat" : "Workbench.Action.ToolTestOpenedRunOnlyFormat";
+                newTestActionKey = RequiresAddBeforeRun ? "Workbench.Action.AddDraftFormat"
+                    : editor.SupportsPipeline ? "Workbench.Action.ToolTestOpenedFormat" : "Workbench.Action.ToolTestOpenedRunOnlyFormat";
                 newTestToolNameKey = "VisionMenu." + (binding.ToolName == "RotateScale" ? "RotateAndScale" : binding.ToolName);
                 OnPropertyChanged(nameof(NewTestActionKey));
             }
             if (!string.IsNullOrEmpty(discardedAcceptance)) { NotifyBlocked("Workbench.Action.AcceptanceDiscardedFormat", discardedAcceptance); }
             return generation;
         }
+
+        private string ResolveDraftDefaultInput(int? lastIndex = null) => editor.ApplyDraftRoute != null
+            ? VisionRecipeRunner.DefaultInputLayer
+            : lastIndex.HasValue ? pipeline.ResolveNewStepInput(lastIndex.Value) : pipeline.ResolveNewStepInput();
 
         internal void Deactivate(long token)
         {
@@ -578,6 +599,7 @@ namespace OpenVisionLab
             editor = null;
             test = null;
             baseline = null;
+            parameterEditError = string.Empty;
             stepIndex = -1;
             generation++;
             RefreshRoute = null;
@@ -599,27 +621,47 @@ namespace OpenVisionLab
             try
             {
                 VisionPipelineStep captured = editor.CreateStep();
+                bool valid = editor.MergeCapturedStep == null || string.IsNullOrEmpty(editor.GetParameterProblem?.Invoke());
+                string editError = string.Empty;
                 if (IsNewTest)
                 {
                     byte[] previous = SerializeStep(test.Step);
                     test.Parameters = editor.CaptureParameters();
-                    if (captured != null) { MergeParameters(test.Step, baseline, captured); }
+                    if (captured != null && valid)
+                    {
+                        string previousInput = test.Step.InputLayer;
+                        MergeDraftStep(captured);
+                        if (!string.Equals(test.Step.InputLayer, previousInput, StringComparison.OrdinalIgnoreCase)) { test.InputChosen = true; }
+                    }
                     if (!previous.SequenceEqual(SerializeStep(test.Step)) && test.Result != null) { test.ResultPrevious = true; }
                 }
-                else if (captured != null)
+                else if (captured != null && valid)
                 {
                     VisionPipelineStep next = pipeline.GetStep(stepIndex);
                     if (next != null)
                     {
-                        MergeParameters(next, baseline, captured);
-                        pipeline.ReplaceStep(stepIndex, next);
-                        observedStep = SerializeStep(pipeline.GetStep(stepIndex));
+                        if (editor.MergeCapturedStep == null) { MergeParameters(next, baseline, captured); }
+                        else { editor.MergeCapturedStep(next, baseline ?? next, captured); }
+                        valid = pipeline.ReplaceStep(stepIndex, next, out editError);
+                        if (valid) { observedStep = SerializeStep(pipeline.GetStep(stepIndex)); }
                     }
                 }
-                baseline = captured;
+                if (valid && (captured != null || editor.MergeCapturedStep == null)) { baseline = captured; }
+                if (editError.Length > 0 && editError != parameterEditError) { NotifyOutputRejected(editError); }
+                parameterEditError = editError;
             }
             finally { changing = false; }
             RaiseState();
+        }
+
+        private void MergeDraftStep(VisionPipelineStep captured)
+        {
+            if (editor.ApplyDraftRoute == null) { MergeParameters(test.Step, baseline, captured); }
+            else
+            {
+                editor.MergeCapturedStep(test.Step, baseline ?? test.Step, captured);
+                test.ParameterBaseline = captured;
+            }
         }
 
         internal bool CommitPendingEdits()
@@ -627,20 +669,14 @@ namespace OpenVisionLab
             if (!IsOpen) { return true; }
             if (editor.CommitPendingEdits?.Invoke() == false) { return false; }
             ParametersChanged(generation);
-            return !IsStepEditing || !HasAcceptanceError;
+            return !IsStepEditing || (!HasAcceptanceError && ToolParameterError.Length == 0);
         }
 
         internal bool SetRoute(long token, string input, string inputB, string output)
         {
             if (!IsActive(token) || changing || !pipeline.CanEdit) { return false; }
             string error = pipeline.ValidateOutput(output, stepIndex, checkNaming: !string.Equals(OutputLayer, output?.Trim(), StringComparison.Ordinal));
-            if (!string.IsNullOrEmpty(error))
-            {
-                statusText = error;
-                RaiseState();
-                NotifyOutputRejected(error);
-                return false;
-            }
+            if (error.Length > 0) { return RejectRoute(error); }
 
             string actionKey = string.Empty, actionName = string.Empty;
             changing = true;
@@ -670,9 +706,15 @@ namespace OpenVisionLab
                     else if (!toSource) { next.Parameters.Remove(VisionPipelineNormalizer.AllowBranchInputParameter); }
                     if (!IsStepEditing) { test.InputChosen = true; }
                 }
-                if (IsStepEditing && !string.Equals(previousOutput, next.OutputLayer, StringComparison.Ordinal)) { pipeline.ReplaceStepAndFollowOutput(stepIndex, next, previousOutput); }
-                else if (IsStepEditing) { pipeline.ReplaceStep(stepIndex, next); }
-                else if (!previous.SequenceEqual(SerializeStep(next)) && test.Result != null) { test.ResultPrevious = true; }
+                if (IsStepEditing)
+                {
+                    if (!pipeline.ReplaceStep(stepIndex, next, out error)) { return RejectRoute(error); }
+                }
+                else if (!previous.SequenceEqual(SerializeStep(next)))
+                {
+                    editor.ApplyDraftRoute?.Invoke(next);
+                    if (test.Result != null) { test.ResultPrevious = true; }
+                }
                 if (!string.Equals(previousOutput, next.OutputLayer, StringComparison.Ordinal))
                 {
                     actionKey = "Workbench.Action.OutputChangedFormat";
@@ -701,13 +743,30 @@ namespace OpenVisionLab
             return true;
         }
 
+        private bool RejectRoute(string error)
+        {
+            statusText = error;
+            RaiseState();
+            if (error.Length > 0) { NotifyOutputRejected(error); }
+            return false;
+        }
+
         internal VisionPipelineStep AddCurrent(long token, int position = 0)
         {
-            if (!IsActive(token) || !IsNewTest || !CanUseToolActions) { return null; }
+            if (!IsActive(token) || !CanAddToPipeline) { return null; }
             if (position == 1 && pipeline.SelectedStepIndex < 0) { return null; }
             if (!CommitPendingEdits()) { return null; }
             // 보정은 아래 ParametersChanged가 단계에 병합하기 전에 끝나야 합니다.
             editor.PrepareForPipelineAdd?.Invoke();
+            if (editor.ApplyDraftRoute != null)
+            {
+                string parameterProblem = ToolParameterError;
+                if (parameterProblem.Length > 0)
+                {
+                    NotifyOutputRejected(parameterProblem);
+                    return null;
+                }
+            }
             if (editor.CreateStep() == null) { statusText = this["Workbench.Tools.NotAddable"]; RaiseState(); NotifyBlocked("Workbench.Action.AddBlockedNoStep"); return null; }
             if (!editor.TemplateReady()) { statusText = this["Workbench.Tool.TemplateMissing"]; RaiseState(); NotifyBlocked("Workbench.Action.AddBlockedTemplateMissing"); return null; }
             ParametersChanged(token);
@@ -724,7 +783,7 @@ namespace OpenVisionLab
             try
             {
                 VisionPipelineStep step = VisionPipelineStepEditService.CopyStep(test.Step);
-                step.Name = editor.DisplayName();
+                if (editor.ApplyDraftRoute == null) { step.Name = editor.DisplayName(); }
                 int selection = pipeline.SelectedStepIndex;
                 int insertion = selection < 0 || position == 2 ? pipeline.StepCount : position == 1 ? selection : selection + 1;
                 // 초안의 기본 입력은 선택 단계의 출력이라, 선택 단계 앞에 넣으면 아직 만들어지지 않은 레이어가 되어 "입력 없음"이 됩니다.
@@ -732,10 +791,11 @@ namespace OpenVisionLab
                 bool rerouted = false;
                 if (position == 1 && !test.InputChosen)
                 {
-                    string beforeInput = pipeline.ResolveNewStepInput(insertion - 1);
+                    string beforeInput = ResolveDraftDefaultInput(insertion - 1);
                     rerouted = !string.Equals(step.InputLayer, beforeInput, StringComparison.OrdinalIgnoreCase);
                     step.InputLayer = beforeInput;
                 }
+                if (editor.ApplyDraftRoute != null && !ValidateMappedDraftInput(step, insertion)) { return null; }
                 added = pipeline.InsertStep(insertion, step);
                 // 입력을 다시 정했으면 초안의 툴 실행 결과는 다른 입력으로 얻은 것이므로 이전 결과로 표시합니다.
                 if (added != null && test.Result != null) { pipeline.PublishToolResult(insertion, test.Result, IsResultPrevious || rerouted); }
@@ -746,6 +806,21 @@ namespace OpenVisionLab
             RaiseState();
             if (added != null) { editActionKey = "Workbench.Action.StepAdded"; OnPropertyChanged(nameof(EditActionKey)); }
             return added;
+        }
+
+        private bool ValidateMappedDraftInput(VisionPipelineStep step, int insertion)
+        {
+            try
+            {
+                // The existing capture resolves earlier image and mask producers without running the pipeline.
+                pipeline.CaptureNImagePipeline(step, insertion);
+                return true;
+            }
+            catch (InvalidOperationException error)
+            {
+                NotifyOutputRejected(error.Message);
+                return false;
+            }
         }
 
         internal bool RevertCurrent(long token)
@@ -859,9 +934,10 @@ namespace OpenVisionLab
             {
                 byte[] previous = SerializeStep(test.Step);
                 editor.RestoreParameters(editor.CreateDefaults());
+                editor.ApplyDraftRoute?.Invoke(test.Step);
                 VisionPipelineStep captured = editor.CreateStep();
                 test.Parameters = editor.CaptureParameters();
-                if (captured != null) { MergeParameters(test.Step, baseline, captured); }
+                if (captured != null) { MergeDraftStep(captured); }
                 if (!previous.SequenceEqual(SerializeStep(test.Step)) && test.Result != null) { test.ResultPrevious = true; }
                 baseline = captured;
                 editor.ClearResult?.Invoke();
@@ -878,7 +954,7 @@ namespace OpenVisionLab
 
         private void NewTestFromCurrent()
         {
-            if (!IsStepEditing || !CanEditParameters || OpenTestRequested == null) { return; }
+            if (!IsStepEditing || !CanEditParameters || editor.CaptureParameters == null || OpenTestRequested == null) { return; }
             ParametersChanged(generation);
             VisionPipelineStep draft = VisionPipelineStepEditService.CopyStep(CurrentStep);
             if (draft == null) { return; }
@@ -900,6 +976,14 @@ namespace OpenVisionLab
 
         private static void MergeParameters(VisionPipelineStep target, VisionPipelineStep previous, VisionPipelineStep captured)
         {
+            // A single candidate can become a list. Never leave both Selection and Selections in the step.
+            if (previous != null && VisionPipelineCaliperPropertyAdapter.Supports(captured.ToolType))
+            {
+                foreach (string key in previous.Parameters.Keys.Where(key => !captured.Parameters.ContainsKey(key)))
+                {
+                    target.Parameters.Remove(key);
+                }
+            }
             if (previous != null && !string.Equals(previous.ToolType, captured.ToolType, StringComparison.Ordinal))
             {
                 target.ToolType = captured.ToolType;
@@ -938,8 +1022,10 @@ namespace OpenVisionLab
                 editor = null;
                 test = null;
                 baseline = null;
+                parameterEditError = string.Empty;
                 stepIndex = -1;
                 generation++;
+                RefreshRoute = null;
                 RaiseState();
                 return;
             }
@@ -968,7 +1054,7 @@ namespace OpenVisionLab
                     return;
                 }
                 changing = true;
-                try { editor.ApplyStep(current); baseline = editor.CreateStep(); observedStep = nextSnapshot; acceptanceInputs.Clear(); RefreshRoute?.Invoke(); }
+                try { editor.ApplyStep(current); baseline = editor.CreateStep(); observedStep = nextSnapshot; parameterEditError = string.Empty; acceptanceInputs.Clear(); RefreshRoute?.Invoke(); }
                 finally { changing = false; }
             }
             else if (IsNewTest)
@@ -1035,11 +1121,15 @@ namespace OpenVisionLab
             internal Func<object> CaptureParameters { get; set; }
             internal Action<object> RestoreParameters { get; set; }
             internal Func<VisionPipelineStep> CreateStep { get; set; }
+            internal Func<string> GetParameterProblem { get; set; }
+            internal Action<VisionPipelineStep, VisionPipelineStep, VisionPipelineStep> MergeCapturedStep { get; set; }
             internal Func<bool> CommitPendingEdits { get; set; }
             // 파이프라인에 추가하기 직전에 툴이 설정값을 보정할 때 씁니다(예: Line의 미지정 ROI). 없으면 아무 일도 하지 않습니다.
             internal Action PrepareForPipelineAdd { get; set; }
             internal bool SupportsPipeline { get; set; }
             internal Action<VisionPipelineStep> InitializeTestRoute { get; set; }
+            // Mapped drafts show and edit route fields in the same property grid as their tool parameters.
+            internal Action<VisionPipelineStep> ApplyDraftRoute { get; set; }
             internal Action<VisionPipelineStep> ApplyStep { get; set; }
             internal Func<bool> TemplateReady { get; set; }
             internal Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> GetTemplateStatus { get; set; }
@@ -1060,6 +1150,7 @@ namespace OpenVisionLab
         {
             internal object Parameters { get; set; }
             internal VisionPipelineStep Step { get; set; }
+            internal VisionPipelineStep ParameterBaseline { get; set; }
             internal VisionPipelineStepResultSummary Result { get; set; }
             internal bool ResultPrevious { get; set; }
             internal long InputRevision { get; set; }

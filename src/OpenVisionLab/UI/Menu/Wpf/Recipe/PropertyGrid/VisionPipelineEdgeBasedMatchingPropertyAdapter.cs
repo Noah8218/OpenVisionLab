@@ -2,7 +2,9 @@ using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Vision2D.Property;
 using OpenCvSharp;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Controls.WpfPropertyGrid;
 using static OpenVisionLab.PropertyGridEditorFactory;
 using static OpenVisionLab.VisionPipelineStepPropertyMapper;
@@ -69,6 +71,7 @@ namespace OpenVisionLab
 
         public static bool TryCreateStep(
             object property,
+            VisionPipelineStep original,
             string inputLayer,
             string outputLayer,
             out VisionPipelineStep step)
@@ -79,16 +82,50 @@ namespace OpenVisionLab
                 return false;
             }
 
-            step = VisionPipelineStepBuilder.FromProperty(
-                edgeBasedMatching,
-                inputLayer,
-                outputLayer);
+            step = VisionPipelineStepBuilder.FromProperty(edgeBasedMatching, inputLayer, outputLayer);
+            string originalName = GetString(original.Parameters, "Name", original.Name);
+            if (TryCreateProperty(original, originalName, out object originalProperty))
+            {
+                VisionPipelineStep baseline = VisionPipelineStepBuilder.FromProperty(
+                    (PipelineEdgeBasedMatchingProperty)originalProperty, original.InputLayer, original.OutputLayer);
+                PreserveUneditedFields(original, baseline, step);
+            }
             return true;
         }
 
         public static bool IsProperty(object property)
         {
             return property is PipelineEdgeBasedMatchingProperty;
+        }
+
+        private static void PreserveUneditedFields(VisionPipelineStep original, VisionPipelineStep baseline, VisionPipelineStep edited)
+        {
+            edited.ToolType = original.ToolType;
+            if (string.Equals(edited.Name, baseline.Name, StringComparison.Ordinal)) { edited.Name = original.Name; }
+
+            // Compare serialized editor values so untouched XML keeps its original format and omitted defaults.
+            KeyValuePair<string, string>[] changes = edited.Parameters.Where(parameter =>
+                !baseline.Parameters.TryGetValue(parameter.Key, out string value)
+                || !string.Equals(value, parameter.Value, StringComparison.Ordinal)).ToArray();
+            edited.Parameters.Clear();
+            foreach (KeyValuePair<string, string> parameter in original.Parameters)
+            {
+                edited.Parameters[parameter.Key] = parameter.Value;
+            }
+
+            const string patternPath = nameof(EdgeBasedMatchingProperty.PATTERN_PATH);
+            const string templatePath = "TemplatePath";
+            foreach (KeyValuePair<string, string> change in changes)
+            {
+                string originalKey = original.Parameters.Keys.FirstOrDefault(key =>
+                    string.Equals(key, change.Key, StringComparison.OrdinalIgnoreCase));
+                if (originalKey == null && change.Key is patternPath or templatePath)
+                {
+                    string otherAlias = change.Key == patternPath ? templatePath : patternPath;
+                    if (original.Parameters.Keys.Any(key => string.Equals(key, otherAlias, StringComparison.OrdinalIgnoreCase))) { continue; }
+                }
+                edited.Parameters[originalKey ?? change.Key] = change.Value;
+            }
         }
 
         private static T AttachStepMetadata<T>(

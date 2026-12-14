@@ -70,6 +70,26 @@ namespace OpenVisionLab
             }
         }
 
+        public static BitmapImage TryCreateFromStream(Stream stream)
+        {
+            if (stream == null) { return null; }
+
+            try
+            {
+                BitmapImage image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = stream;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static Bitmap LoadBitmap(string path, string role)
         {
             try

@@ -19,21 +19,21 @@ namespace OpenVisionLab
             string xmlMessage = request.XmlMessage ?? string.Empty;
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("LLM XML 검증: ", "LLM XML validation: ") + (xmlOk ? "OK" : "NG"),
-                OpenVisionRecipeText.Local("XML 로드: ", "XML load: ") + (xmlOk ? "OK" : xmlMessage),
-                OpenVisionRecipeText.Local("가정한 소스 레이어: Main", "Assumed source layer: Main")
+                (OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.LLMXMLValidation") + " ") + (xmlOk ? "OK" : "NG"),
+                (OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.XMLLoad") + " ") + (xmlOk ? "OK" : xmlMessage),
+                OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.AssumedSourceLayerMain")
             };
 
             if (!xmlOk || activePipeline == null)
             {
-                lines.Add(OpenVisionRecipeText.Local("조치: LLM에 지원되는 ToolType, InputLayer, OutputLayer, Parameters를 포함한 OpenVisionLab VisionPipeline XML을 다시 출력하게 하세요.", "Action: ask the LLM to output OpenVisionLab VisionPipeline XML with supported ToolType, InputLayer, OutputLayer, and Parameters."));
+                lines.Add(OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.ActionAskTheLLMTo"));
                 return string.Join(Environment.NewLine, lines);
             }
 
             string filePipelineName = Path.GetFileNameWithoutExtension(pipelinePath) ?? string.Empty;
             lines.Add(string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local("파이프라인: {0} / 단계: {1}", "Pipeline: {0} / Steps: {1}"),
+                OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.PipelineSteps"),
                 string.IsNullOrWhiteSpace(activePipeline.Name) ? "-" : activePipeline.Name,
                 activePipeline.Steps.Count));
 
@@ -41,7 +41,7 @@ namespace OpenVisionLab
             {
                 lines.Add(string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("경고: XML 이름 '{0}'이 파일 '{1}'과 다릅니다.", "Warning: XML Name '{0}' differs from file '{1}'."),
+                    OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.WarningXMLNameDiffersFrom"),
                     activePipeline.Name ?? string.Empty,
                     filePipelineName));
             }
@@ -49,29 +49,29 @@ namespace OpenVisionLab
             VisionPipelineValidationResult validation = VisionPipelineValidator.Validate(activePipeline, new[] { "Main" });
             lines.Add(string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local("스키마/경로: {0} / 오류: {1} / 경고: {2}", "Schema/routing: {0} / Errors: {1} / Warnings: {2}"),
+                OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.SchemaRoutingErrorsWarnings"),
                 validation.Success ? "OK" : "NG",
                 validation.Errors.Count,
                 validation.Warnings.Count));
 
             foreach (string error in validation.Errors.Take(4))
             {
-                lines.Add(OpenVisionRecipeText.Local("오류: ", "Error: ") + error);
+                lines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.Error") + " ") + error);
             }
 
             if (validation.Errors.Count > 4)
             {
-                lines.Add(OpenVisionRecipeText.Local("오류: +", "Error: +") + (validation.Errors.Count - 4).ToString(CultureInfo.InvariantCulture) + OpenVisionRecipeText.Local("개 더 있음", " more"));
+                lines.Add(OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.Error") + (validation.Errors.Count - 4).ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.More"));
             }
 
             foreach (string warning in validation.Warnings.Take(4))
             {
-                lines.Add(OpenVisionRecipeText.Local("경고: ", "Warning: ") + warning);
+                lines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.Warning") + " ") + warning);
             }
 
             if (validation.Warnings.Count > 4)
             {
-                lines.Add(OpenVisionRecipeText.Local("경고: +", "Warning: +") + (validation.Warnings.Count - 4).ToString(CultureInfo.InvariantCulture) + OpenVisionRecipeText.Local("개 더 있음", " more"));
+                lines.Add(OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.Warning") + (validation.Warnings.Count - 4).ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Recipe.StoredPipelineValidationReportBuilder.Build.More"));
             }
 
             return string.Join(Environment.NewLine, lines);

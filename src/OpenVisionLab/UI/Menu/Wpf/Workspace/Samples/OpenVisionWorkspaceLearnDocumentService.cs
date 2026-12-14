@@ -52,22 +52,22 @@ namespace OpenVisionLab
             string fileName = ResolveDocumentFileName(sample, learnPath);
             return fileName switch
             {
-                "LEARN_PRODUCT_SAMPLES.md" => LocalText("제품군 샘플 가이드", "Product Sample Guide"),
-                "LEARN_MATCHING.md" => LocalText("Matching 배우기", "Learn Matching"),
-                "LEARN_BLOB.md" => LocalText("Blob으로 얼룩/입자 찾기", "Learn Blob"),
-                "LEARN_CONTOUR.md" => LocalText("Contour로 형상/개수 검증", "Learn Contour"),
-                "LEARN_THRESHOLD.md" => LocalText("Threshold로 밝기 구간 검증", "Learn Threshold"),
-                "LEARN_ARITHMETIC.md" => LocalText("Arithmetic로 산술/논리 연산 배우기", "Learn Arithmetic"),
-                "LEARN_GEOMETRY_TRANSFORM.md" => LocalText("RotateScale로 기하 변환 배우기", "Learn Geometry Transform"),
-                "LEARN_FILTER.md" => LocalText("Filter로 노이즈/경계 준비", "Learn Filter"),
-                "LEARN_MORPHOLOGY.md" => LocalText("Morphology로 binary 정리", "Learn Morphology"),
-                "LEARN_COLOR_HSV.md" => LocalText("Color/HSV로 색상 처리 배우기", "Learn Color / HSV"),
-                "LEARN_MEAN.md" => LocalText("Mean으로 밝기 변화 검증", "Learn Mean"),
-                "LEARN_EDGE_DETECTION.md" => LocalText("EdgeDetection으로 경계 검출 배우기", "Learn Edge Detection"),
-                "LEARN_FEATURE_MATCHING.md" => LocalText("Feature Matching 배우기", "Learn Feature Matching"),
-                "LEARN_EDGE_BASED_MATCHING.md" => LocalText("Edge Based Matching 배우기", "Learn Edge Based Matching"),
-                "LEARN_LINE.md" => LocalText("Line으로 거리/각도 측정", "Learn Line"),
-                _ => LocalText("Learn 문서 모음", "Learn Guide Index")
+                "LEARN_PRODUCT_SAMPLES.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.ProductSamples"),
+                "LEARN_MATCHING.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Matching"),
+                "LEARN_BLOB.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Blob"),
+                "LEARN_CONTOUR.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Contour"),
+                "LEARN_THRESHOLD.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Threshold"),
+                "LEARN_ARITHMETIC.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Arithmetic"),
+                "LEARN_GEOMETRY_TRANSFORM.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Geometry"),
+                "LEARN_FILTER.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Filter"),
+                "LEARN_MORPHOLOGY.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Morphology"),
+                "LEARN_COLOR_HSV.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Hsv"),
+                "LEARN_MEAN.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Mean"),
+                "LEARN_EDGE_DETECTION.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.EdgeDetection"),
+                "LEARN_FEATURE_MATCHING.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.FeatureMatching"),
+                "LEARN_EDGE_BASED_MATCHING.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.EdgeMatching"),
+                "LEARN_LINE.md" => OpenVisionLanguageService.T("Workspace.LearnDocument.Line"),
+                _ => OpenVisionLanguageService.T("Workspace.LearnDocument.Index")
             };
         }
 
@@ -435,11 +435,5 @@ namespace OpenVisionLab
                 && text.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
-        }
     }
 }

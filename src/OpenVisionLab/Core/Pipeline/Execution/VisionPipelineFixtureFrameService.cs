@@ -1,4 +1,6 @@
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Property;
+using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
@@ -15,10 +17,17 @@ namespace OpenVisionLab
         NormalizeImage
     }
 
+    internal readonly record struct VisionPipelineSourceFrameId(Guid RunId, string Layer, int WriteStep)
+    {
+        internal bool Matches(VisionPipelineSourceFrameId other) =>
+            RunId == other.RunId && WriteStep == other.WriteStep && string.Equals(Layer, other.Layer, StringComparison.OrdinalIgnoreCase);
+    }
+
     internal sealed class VisionPipelineFixtureFrame
     {
         public string Name { get; set; } = string.Empty;
         public string SourceLayer { get; set; } = string.Empty;
+        internal VisionPipelineSourceFrameId? MeasurementSource { get; set; }
         public double ReferenceX { get; set; }
         public double ReferenceY { get; set; }
         public double ReferenceAngle { get; set; }
@@ -48,6 +57,8 @@ namespace OpenVisionLab
         public VisionPipelineFixtureFrame Frame { get; set; }
         public Rect EffectiveRoi { get; set; }
         public bool HasEffectiveRoi { get; set; }
+        internal Point2d? MeasurementScanCenter { get; set; }
+        internal double MeasurementScanAngle { get; set; }
     }
 
     internal static class VisionPipelineFixtureFrameService
@@ -86,6 +97,17 @@ namespace OpenVisionLab
             return GetBool(step?.Parameters, ConsumeParameter, false);
         }
 
+        internal static bool IsMeasurementConsumer(VisionPipelineStep step) =>
+            IsConsumer(step) && VisionPipelineNormalizer.NormalizeToolType(step.ToolType) is "rotatedcaliper" or "caliperedgepair";
+
+        internal static bool PublishesTypedEdgeFrame(VisionPipelineStep step) =>
+            IsProducer(step) && IsEdgeMatchingProducer(VisionPipelineNormalizer.NormalizeToolType(step.ToolType));
+
+        private static bool IsEdgeMatchingProducer(string toolType) =>
+            toolType is "edgebasedmatching" or "edgebasedtemplatematching" or "edgetemplatematching";
+
+        internal static string GetFrameName(VisionPipelineStep step) => GetString(step?.Parameters, FrameNameParameter);
+
         public static bool IsNormalizeImageConsumer(VisionPipelineStep step)
         {
             return IsConsumer(step) && IsNormalizeImageParameters(step?.Parameters);
@@ -102,7 +124,8 @@ namespace OpenVisionLab
 
         public static VisionPipelineFixtureApplication PrepareRuntimeStep(
             VisionPipelineStep step,
-            IReadOnlyDictionary<string, VisionPipelineFixtureFrame> frames)
+            IReadOnlyDictionary<string, VisionPipelineFixtureFrame> frames,
+            VisionPipelineSourceFrameId? inputFrame = null)
         {
             if (!IsConsumer(step))
             {
@@ -128,6 +151,19 @@ namespace OpenVisionLab
                 return Failure(
                     VisionToolErrorCode.InvalidParameter,
                     $"Step '{step.Name}' reads layer '{step.InputLayer}', but fixture frame '{frame.Name}' was located on '{frame.SourceLayer}'. Fixture consumers must branch from the same unannotated source layer.");
+            }
+
+            if (IsMeasurementConsumer(step))
+            {
+                return PrepareMeasurementRuntimeStep(step, frame, inputFrame);
+            }
+
+            if (frame.MeasurementSource is VisionPipelineSourceFrameId typedSource
+                && (inputFrame is not VisionPipelineSourceFrameId current || !typedSource.Matches(current)))
+            {
+                return Failure(
+                    VisionToolErrorCode.InvalidParameter,
+                    $"Fixture frame '{frame.Name}' no longer matches the same-run source layer '{step.InputLayer}'.");
             }
 
             if (IsNormalizeImageConsumer(step))
@@ -190,6 +226,66 @@ namespace OpenVisionLab
                 HasEffectiveRoi = true,
                 Message = $"Fixture '{frame.Name}' moved ROI by ({offsetX},{offsetY}) px."
             };
+        }
+
+        private static VisionPipelineFixtureApplication PrepareMeasurementRuntimeStep(
+            VisionPipelineStep step,
+            VisionPipelineFixtureFrame frame,
+            VisionPipelineSourceFrameId? inputFrame)
+        {
+            if (frame.MeasurementSource is not VisionPipelineSourceFrameId source
+                || inputFrame is not VisionPipelineSourceFrameId current
+                || !source.Matches(current))
+            {
+                return Failure(VisionToolErrorCode.InvalidParameter,
+                    $"Fixture frame '{frame.Name}' no longer matches the same-run source layer '{step.InputLayer}'.");
+            }
+
+            try
+            {
+                MatchingCoordinateTransform transform = new MatchingCoordinateTransform(
+                    new Point2d(frame.ReferenceX, frame.ReferenceY),
+                    new Point2d(frame.CurrentX, frame.CurrentY), frame.AngleDelta, 1d);
+                VisionPipelineStep runtimeStep = CloneStep(step);
+                runtimeStep.Artifacts.AddRange(step.Artifacts);
+                if (VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "caliperedgepair")
+                {
+                    var pair = new VisionPipelineCaliperEdgePairTool(step);
+                    pair.ApplyFixture(runtimeStep, transform);
+                    return new VisionPipelineFixtureApplication { Success = true, Applied = true, Frame = frame, RuntimeStep = runtimeStep };
+                }
+
+                using RotatedCaliperTool caliper = (RotatedCaliperTool)VisionPipelineGrayMeasurement.CreateTool(step);
+                RotatedCaliperToolProperty settings = caliper.property;
+                Point2d center = transform.TransformPoint(new Point2d(settings.CenterX, settings.CenterY));
+                double angle = TransformMeasurementAngle(settings.AngleDegrees, transform);
+                SetMeasurementCoordinate(runtimeStep.Parameters, nameof(settings.CenterX), center.X);
+                SetMeasurementCoordinate(runtimeStep.Parameters, nameof(settings.CenterY), center.Y);
+                SetMeasurementCoordinate(runtimeStep.Parameters, nameof(settings.AngleDegrees), angle);
+                return new VisionPipelineFixtureApplication
+                {
+                    Success = true,
+                    Applied = true,
+                    Frame = frame,
+                    RuntimeStep = runtimeStep,
+                    MeasurementScanCenter = center,
+                    MeasurementScanAngle = angle
+                };
+            }
+            catch (Exception ex) when (ex is ArgumentException or OverflowException)
+            {
+                return Failure(VisionToolErrorCode.InvalidParameter, ex.Message);
+            }
+        }
+
+        // The SDK's image-coordinate transform rotates (cos(t), sin(t)) to (cos(t-a), sin(t-a)).
+        internal static double TransformMeasurementAngle(double angle, MatchingCoordinateTransform transform) =>
+            NormalizeAngle(Math.IEEERemainder(angle, 360d) - transform.AngleDegrees);
+
+        private static void SetMeasurementCoordinate(IDictionary<string, string> parameters, string key, double value)
+        {
+            string existing = parameters.Keys.FirstOrDefault(name => string.Equals(name, key, StringComparison.OrdinalIgnoreCase));
+            SetDouble(parameters, existing ?? key, value);
         }
 
         private static VisionPipelineFixtureApplication PrepareNormalizeImageRuntimeStep(
@@ -279,7 +375,9 @@ namespace OpenVisionLab
             VisionPipelineStep step,
             VisionToolResult result,
             out VisionPipelineFixtureFrame frame,
-            out string message)
+            out string message,
+            VisionPipelineSourceFrameId? measurementSource = null,
+            bool publishMetrics = true)
         {
             frame = null;
             message = string.Empty;
@@ -289,11 +387,13 @@ namespace OpenVisionLab
             }
 
             string toolType = VisionPipelineNormalizer.NormalizeToolType(step.ToolType);
-            bool matchingProducer = toolType == "matching" || toolType == "templatematching";
+            bool edgeMatchingProducer = IsEdgeMatchingProducer(toolType);
+            bool matchingProducer = toolType is "matching" or "templatematching" || edgeMatchingProducer;
             bool lineFixtureProducer = VisionPipelineLineFixtureService.IsLineFixture(toolType);
-            if (!matchingProducer && !lineFixtureProducer)
+            bool pointFixtureProducer = VisionPipelinePointFixtureService.IsPointFixture(toolType);
+            if (!matchingProducer && !lineFixtureProducer && !pointFixtureProducer)
             {
-                message = $"Fixture producer '{step.Name}' must use Matching or LineFixture.";
+                message = $"Fixture producer '{step.Name}' must use Matching, EdgeBasedMatching, LineFixture or PointFixture.";
                 return false;
             }
 
@@ -303,18 +403,42 @@ namespace OpenVisionLab
                 return false;
             }
 
-            if (!TryGetRequiredDouble(step, ReferenceXParameter, out double referenceX, out message)
-                || !TryGetRequiredDouble(step, ReferenceYParameter, out double referenceY, out message)
-                || !TryGetRequiredDouble(step, ReferenceAngleParameter, out double referenceAngle, out message))
+            if (edgeMatchingProducer && !TryValidateEdgeProducer(step, out message))
             {
                 return false;
             }
 
-            double referenceScale = GetDouble(step.Parameters, ReferenceScaleParameter, 1d);
-            if (!IsFinite(referenceScale) || referenceScale <= 0d)
+            MatchingCoordinateTransform pointTransform = (result as VisionPipelinePointFixtureService.Result)?.Fit?.Transform;
+            double referenceX;
+            double referenceY;
+            double referenceAngle;
+            double referenceScale = 1d;
+            if (pointFixtureProducer)
             {
-                message = $"Fixture producer '{step.Name}' requires {ReferenceScaleParameter} > 0.";
+                if (pointTransform == null || result.Metrics[VisionPipelineKnownMetrics.ResultCount] != 1d)
+                {
+                    message = OpenVisionLanguageService.T("Workbench.PointFixture.NoPublishPose");
+                    return false;
+                }
+
+                referenceX = pointTransform.ReferenceCenter.X;
+                referenceY = pointTransform.ReferenceCenter.Y;
+                referenceAngle = 0d;
+            }
+            else if (!TryGetRequiredDouble(step, ReferenceXParameter, out referenceX, out message)
+                || !TryGetRequiredDouble(step, ReferenceYParameter, out referenceY, out message)
+                || !TryGetRequiredDouble(step, ReferenceAngleParameter, out referenceAngle, out message))
+            {
                 return false;
+            }
+            else
+            {
+                referenceScale = GetDouble(step.Parameters, ReferenceScaleParameter, 1d);
+                if (!IsFinite(referenceScale) || referenceScale <= 0d)
+                {
+                    message = $"Fixture producer '{step.Name}' requires {ReferenceScaleParameter} > 0.";
+                    return false;
+                }
             }
 
             int referenceImageWidth = GetInt(step.Parameters, ReferenceImageWidthParameter, 0);
@@ -349,7 +473,46 @@ namespace OpenVisionLab
             double currentY;
             double currentAngle;
             double currentScale;
-            if (lineFixtureProducer)
+            if (edgeMatchingProducer && measurementSource == null)
+            {
+                message = $"Fixture producer '{step.Name}' requires typed edge match evidence on the same-run source layer.";
+                return false;
+            }
+
+            if (measurementSource is VisionPipelineSourceFrameId source)
+            {
+                if (!matchingProducer || source.WriteStep != 0 || SameLayer(step.InputLayer, step.OutputLayer)
+                    || (edgeMatchingProducer && !SameLayer(step.InputLayer, source.Layer))
+                    || referenceScale != 1d || GetBool(step.Parameters, "USE_FIND_SCALE", false))
+                {
+                    message = $"Measurement fixture producer '{step.Name}' requires a unit-scale Matching pose on an unmodified source layer and a separate output.";
+                    return false;
+                }
+
+                IReadOnlyList<VisionPipelineMatchResultEvidence> matches = VisionPipelineMatchResultStore.Get(result);
+                if (matches.Count != 1 || matches[0].Scale != 1d
+                    || !SameLayer(matches[0].CoordinateLayer, source.Layer)
+                    || !string.Equals(matches[0].SourceStep, step.Name, StringComparison.Ordinal))
+                {
+                    message = $"Fixture producer '{step.Name}' returned no single unit-scale match on its source layer.";
+                    return false;
+                }
+
+                VisionPipelineMatchResultEvidence match = matches[0];
+                currentX = match.CenterX;
+                currentY = match.CenterY;
+                currentAngle = match.Angle;
+                currentScale = match.Scale;
+                referenceAngle = Math.IEEERemainder(referenceAngle, 360d);
+            }
+            else if (pointFixtureProducer)
+            {
+                currentX = pointTransform.MatchedCenter.X;
+                currentY = pointTransform.MatchedCenter.Y;
+                currentAngle = pointTransform.AngleDegrees;
+                currentScale = pointTransform.Scale;
+            }
+            else if (lineFixtureProducer)
             {
                 if (!TryGetMetric(result, VisionPipelineKnownMetrics.FixtureCenterX, out currentX)
                     || !TryGetMetric(result, VisionPipelineKnownMetrics.FixtureCenterY, out currentY)
@@ -410,6 +573,7 @@ namespace OpenVisionLab
             {
                 Name = GetString(step.Parameters, FrameNameParameter),
                 SourceLayer = step.InputLayer ?? string.Empty,
+                MeasurementSource = measurementSource,
                 ReferenceX = referenceX,
                 ReferenceY = referenceY,
                 ReferenceAngle = referenceAngle,
@@ -447,7 +611,10 @@ namespace OpenVisionLab
                 return false;
             }
 
-            AddFrameMetrics(result.Metrics, frame);
+            if (publishMetrics)
+            {
+                AddFrameMetrics(result.Metrics, frame);
+            }
             return true;
         }
 
@@ -459,6 +626,12 @@ namespace OpenVisionLab
             }
 
             AddFrameMetrics(result.Metrics, application.Frame);
+            if (application.MeasurementScanCenter is Point2d center)
+            {
+                result.Metrics[VisionPipelineKnownMetrics.CaliperScanCenterXPx] = center.X;
+                result.Metrics[VisionPipelineKnownMetrics.CaliperScanCenterYPx] = center.Y;
+                result.Metrics[VisionPipelineKnownMetrics.CaliperScanAngleDegrees] = application.MeasurementScanAngle;
+            }
             if (application.HasEffectiveRoi)
             {
                 result.Metrics[VisionPipelineKnownMetrics.FixtureEffectiveRoiX] = application.EffectiveRoi.X;
@@ -493,11 +666,13 @@ namespace OpenVisionLab
                 if (producer)
                 {
                     string toolType = VisionPipelineNormalizer.NormalizeToolType(step.ToolType);
-                    bool matchingProducer = toolType == "matching" || toolType == "templatematching";
+                    bool edgeMatchingProducer = IsEdgeMatchingProducer(toolType);
+                    bool matchingProducer = toolType is "matching" or "templatematching" || edgeMatchingProducer;
                     bool lineFixtureProducer = VisionPipelineLineFixtureService.IsLineFixture(toolType);
-                    if (!matchingProducer && !lineFixtureProducer)
+                    bool pointFixtureProducer = VisionPipelinePointFixtureService.IsPointFixture(toolType);
+                    if (!matchingProducer && !lineFixtureProducer && !pointFixtureProducer)
                     {
-                        errors?.Add($"{label}: {PublishParameter} supports Matching or LineFixture.");
+                        errors?.Add($"{label}: {PublishParameter} supports Matching, EdgeBasedMatching, LineFixture or PointFixture.");
                     }
 
                     if (string.IsNullOrWhiteSpace(frameName))
@@ -518,13 +693,21 @@ namespace OpenVisionLab
                         errors?.Add($"{label}: fixture producers require NUM_MATCH=1.");
                     }
 
-                    ValidateRequiredDouble(step, label, ReferenceXParameter, errors);
-                    ValidateRequiredDouble(step, label, ReferenceYParameter, errors);
-                    ValidateRequiredDouble(step, label, ReferenceAngleParameter, errors);
-                    double referenceScale = GetDouble(step.Parameters, ReferenceScaleParameter, 1d);
-                    if (!IsFinite(referenceScale) || referenceScale <= 0d)
+                    if (edgeMatchingProducer && !TryValidateEdgeProducer(step, out string edgeMessage))
                     {
-                        errors?.Add($"{label}: {ReferenceScaleParameter} must be greater than zero.");
+                        errors?.Add($"{label}: {edgeMessage}");
+                    }
+
+                    if (!pointFixtureProducer)
+                    {
+                        ValidateRequiredDouble(step, label, ReferenceXParameter, errors);
+                        ValidateRequiredDouble(step, label, ReferenceYParameter, errors);
+                        ValidateRequiredDouble(step, label, ReferenceAngleParameter, errors);
+                        double referenceScale = GetDouble(step.Parameters, ReferenceScaleParameter, 1d);
+                        if (!IsFinite(referenceScale) || referenceScale <= 0d)
+                        {
+                            errors?.Add($"{label}: {ReferenceScaleParameter} must be greater than zero.");
+                        }
                     }
                     double maximumAngle = GetDouble(step.Parameters, MaximumAngleDeltaParameter, DefaultMaximumAngleDelta);
                     if (!IsFinite(maximumAngle) || maximumAngle < 0d)
@@ -559,6 +742,12 @@ namespace OpenVisionLab
                 if (string.IsNullOrWhiteSpace(frameName) || !producers.TryGetValue(frameName, out VisionPipelineStep fixtureStep))
                 {
                     errors?.Add($"{label}: fixture frame '{frameName}' must be published by an earlier enabled fixture producer.");
+                    continue;
+                }
+
+                if (IsMeasurementConsumer(step))
+                {
+                    ValidateMeasurementFixture(step, fixtureStep, label, errors);
                     continue;
                 }
 
@@ -616,12 +805,72 @@ namespace OpenVisionLab
                     errors?.Add($"{label}: input layer '{step.InputLayer}' must match fixture source layer '{fixtureStep.InputLayer}'.");
                 }
 
-                if (!GetBool(step.Parameters, VisionPipelineNormalizer.AllowBranchInputParameter, false))
+                if (!VisionPipelineNormalizer.IsBranchInputAllowed(step))
                 {
                     warnings?.Add($"{label}: set {VisionPipelineNormalizer.AllowBranchInputParameter}=true to make the intentional fixture branch explicit.");
                 }
             }
         }
+
+        private static bool TryValidateEdgeProducer(VisionPipelineStep step, out string message)
+        {
+            if (!GetBool(step.Parameters, "USE_UNIQUE_MATCH_VALIDATION", false)
+                || GetBool(step.Parameters, "USE_FIND_SCALE", false)
+                || GetDouble(step.Parameters, ReferenceScaleParameter, 1d) != 1d
+                || SameLayer(step.InputLayer, step.OutputLayer)
+                || string.IsNullOrWhiteSpace(step.OutputLayer))
+            {
+                message = $"EdgeBasedMatching fixture '{step.Name}' requires USE_UNIQUE_MATCH_VALIDATION=true, USE_FIND_SCALE=false, "
+                    + $"{ReferenceScaleParameter}=1 and a separate output layer.";
+                return false;
+            }
+
+            message = string.Empty;
+            return true;
+        }
+
+        private static void ValidateMeasurementFixture(VisionPipelineStep step, VisionPipelineStep producer, string label, ICollection<string> errors)
+        {
+            string toolType = VisionPipelineNormalizer.NormalizeToolType(producer.ToolType);
+            if ((toolType is not ("matching" or "templatematching") && !IsEdgeMatchingProducer(toolType))
+                || GetInt(producer.Parameters, "NUM_MATCH", 0) != 1)
+            {
+                errors?.Add($"{label}: a measurement fixture requires one earlier Matching or EdgeBasedMatching producer with NUM_MATCH=1.");
+            }
+
+            if (!SameLayer(step.InputLayer, producer.InputLayer)
+                || SameLayer(producer.InputLayer, producer.OutputLayer)
+                || SameLayer(step.InputLayer, step.OutputLayer)
+                || SameLayer(producer.OutputLayer, step.OutputLayer))
+            {
+                errors?.Add($"{label}: matching and measurement must read the same source and write different non-source output layers.");
+            }
+
+            if (!VisionPipelineNormalizer.IsBranchInputAllowed(step))
+            {
+                errors?.Add($"{label}: a measurement fixture requires {VisionPipelineNormalizer.AllowBranchInputParameter}=true.");
+            }
+
+            if (GetDouble(producer.Parameters, ReferenceScaleParameter, 1d) != 1d
+                || GetBool(producer.Parameters, "USE_FIND_SCALE", false))
+            {
+                errors?.Add($"{label}: a measurement fixture requires {ReferenceScaleParameter}=1 and USE_FIND_SCALE=false.");
+            }
+
+            if (step.Parameters.Keys.Any(key => string.Equals(key, ApplyModeParameter, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors?.Add($"{label}: {ApplyModeParameter} is not supported for a measurement fixture.");
+            }
+
+            if (step.Parameters.Keys.Concat(producer.Parameters.Keys)
+                .Any(key => key.StartsWith("FIXTURE_RUNTIME_", StringComparison.OrdinalIgnoreCase)))
+            {
+                errors?.Add($"{label}: FIXTURE_RUNTIME_* values are generated during execution and cannot be supplied in XML.");
+            }
+        }
+
+        private static bool SameLayer(string left, string right) =>
+            string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
         internal static double NormalizeAngle(double angle)
         {

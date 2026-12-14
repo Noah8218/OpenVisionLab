@@ -5,6 +5,26 @@ User-facing changes to OpenVisionLab. Product and dependency versioning follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-14
+
+### Added
+
+- Add HSV Range, Lab Color Range, Local Spot Range, and Gray Region Statistics from the tool list. Use the range masks to find blobs or measure brightness in selected pixels of the source image.
+- Add corner detection and QR reading to pipelines. Review caliper edge pairs and tracking, blob shape details, and optional subpixel contour refinement.
+- Reuse line and circle intersections and point projections onto segments, circles, and arcs in downstream measurements. Align from point correspondences with optional scaling and edit measured and reference points together in Point Fixture.
+- Report no detections separately from inspection judgments in the recipe runner and CLI. Circle Gauge reports the detection count and measured radius when available.
+
+### Changed
+
+- Integrate Vision SDK 3.6.0 and expand editing for imported XML pipeline steps in Korean and English. Suggest tool-compatible inputs and masks derived from the same source image.
+- Show the selected batch row's source image and result overlay separately. HTML reports identify fixed additional inputs, the failed step, and dependent steps that were skipped.
+
+### Fixed
+
+- Preserve imported Edge Matching settings, HSV ranges, and branch routing during editing. Update references when steps or outputs are renamed.
+- Restore display layers when reopening a recipe and exclude them from measurements. Reject measurement regions that extend into alignment padding and show Feature Matching bounds and orientation separately.
+- Carry required mask, geometry, and alignment steps into batch tests. Exclude runs without a judgment from the HTML report's OK count and preserve the existing report if a fixed input has changed.
+
 ## [2.2.1] - 2026-11-29
 
 ### Fixed

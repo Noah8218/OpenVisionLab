@@ -1,6 +1,7 @@
 <Window x:Class="OpenVisionLab.ImageCompareWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Width="1280"
@@ -116,13 +117,13 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="Minimize" Click="Minimize_Click">
+                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="{uiText:ViewText Key=Common.Minimize}" Click="Minimize_Click">
                         <iconPacks:PackIconMaterial Kind="WindowMinimize" Width="15" Height="15" />
                     </Button>
-                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="Maximize" Click="MaximizeRestore_Click">
+                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="{uiText:ViewText Key=Common.Maximize}" Click="MaximizeRestore_Click">
                         <iconPacks:PackIconMaterial x:Name="maximizeIcon" Kind="WindowMaximize" Width="14" Height="14" />
                     </Button>
-                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="Close" Click="Close_Click">
+                    <Button Style="{StaticResource CompareChromeButtonStyle}" ToolTip="{uiText:ViewText Key=Common.Close}" Click="Close_Click">
                         <iconPacks:PackIconMaterial Kind="Close" Width="16" Height="16" />
                     </Button>
                 </StackPanel>

@@ -118,21 +118,21 @@ namespace OpenVisionLab
 
         public void ApplyLocalization()
         {
-            operationGroup.Header = ResolveText("Arithmetic.Operation", "Operation");
-            arithmeticModeLabel.Text = ResolveText("Arithmetic.Mode", "Mode");
-            operationModeRadioButton.Content = ResolveText("Arithmetic.OperationMode", "Operation");
-            offsetModeRadioButton.Content = ResolveText("Arithmetic.OffsetMode", "Offset");
-            arithmeticTypeLabel.Text = ResolveText("Arithmetic.Type", "Arithmetic Type");
-            inputBSourceGroup.Header = ResolveText("Arithmetic.InputBSource", "Input B Source");
-            sourceImageRadioButton.Content = ResolveText("Arithmetic.InputB", "Input B");
-            constantInputRadioButton.Content = ResolveText("Arithmetic.Constant", "Constant");
-            grayRadioButton.Content = ResolveText("Arithmetic.Gray", "Gray");
-            colorRadioButton.Content = ResolveText("Arithmetic.Color", "Color");
-            constantGrayLabel.Text = ResolveText("Arithmetic.Gray", "Gray");
-            constantGroup.Header = ResolveText("Arithmetic.ConstantValue", "Constant Value");
-            offsetGroup.Header = ResolveText("Arithmetic.Offset", "Offset");
-            copyOffsetTextBlock.Text = ResolveText("Arithmetic.CopyAByOffset", "Copy A by offset");
-            setRunOffsetText(ResolveText("Arithmetic.RunOffset", "Run Offset"));
+            operationGroup.Header = OpenVisionLanguageService.T("Arithmetic.Operation");
+            arithmeticModeLabel.Text = OpenVisionLanguageService.T("Arithmetic.Mode");
+            operationModeRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.OperationMode");
+            offsetModeRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.OffsetMode");
+            arithmeticTypeLabel.Text = OpenVisionLanguageService.T("Arithmetic.Type");
+            inputBSourceGroup.Header = OpenVisionLanguageService.T("Arithmetic.InputBSource");
+            sourceImageRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.InputB");
+            constantInputRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.Constant");
+            grayRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.Gray");
+            colorRadioButton.Content = OpenVisionLanguageService.T("Arithmetic.Color");
+            constantGrayLabel.Text = OpenVisionLanguageService.T("Arithmetic.Gray");
+            constantGroup.Header = OpenVisionLanguageService.T("Arithmetic.ConstantValue");
+            offsetGroup.Header = OpenVisionLanguageService.T("Arithmetic.Offset");
+            copyOffsetTextBlock.Text = OpenVisionLanguageService.T("Arithmetic.CopyAByOffset");
+            setRunOffsetText(OpenVisionLanguageService.T("Arithmetic.RunOffset"));
             RefreshSummary();
         }
 
@@ -145,33 +145,21 @@ namespace OpenVisionLab
                 setSummaryText(string.Format(
                     CultureInfo.CurrentCulture,
                     "{0} / X {1} / Y {2}",
-                    ResolveText("Arithmetic.OffsetMode", "Offset"),
+                    OpenVisionLanguageService.T("Arithmetic.OffsetMode"),
                     state.OffsetX,
                     state.OffsetY));
                 return;
             }
 
             string sourceText = !state.RequiresInputB
-                ? ResolveText("Arithmetic.InputAOnly", "Input A only")
+                ? OpenVisionLanguageService.T("Arithmetic.InputAOnly")
                 : state.UseConstantInput
                     ? state.UseColorConstant
-                        ? ResolveFormat("Arithmetic.ColorBgrFormat", "Color BGR({0},{1},{2})", state.BlueValue, state.GreenValue, state.RedValue)
-                        : ResolveFormat("Arithmetic.GrayFormat", "Gray {0}", state.GrayValue)
-                    : ResolveText("Arithmetic.InputB", "Input B");
+                        ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Arithmetic.ColorBgrFormat"), state.BlueValue, state.GreenValue, state.RedValue)
+                        : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Arithmetic.GrayFormat"), state.GrayValue)
+                    : OpenVisionLanguageService.T("Arithmetic.InputB");
             setSummaryText(string.Format(CultureInfo.CurrentCulture, "{0} / {1}", state.SelectedArithmeticType, sourceText));
         }
 
-        private static string ResolveFormat(string localizationKey, string fallbackText, params object[] args)
-        {
-            return string.Format(CultureInfo.CurrentCulture, ResolveText(localizationKey, fallbackText), args);
-        }
-
-        private static string ResolveText(string localizationKey, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(localizationKey);
-            return string.IsNullOrWhiteSpace(value) || string.Equals(value, localizationKey, StringComparison.Ordinal)
-                ? fallbackText ?? string.Empty
-                : value;
-        }
     }
 }

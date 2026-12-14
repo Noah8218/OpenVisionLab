@@ -124,10 +124,16 @@ namespace OpenVisionLab
                 descriptor.NormalizeSingleChannelInput,
                 descriptor.CapturePreview);
             view.ParameterChanged += (sender, e) => document.RecordParameterChange(() => OpenVisionNativeToolSettingsStore.Save(settingsConfigName, view.Parameters.CaptureSettings()));
+            bool editLegacyHsv = forWorkbench && descriptor.ToolName == "HSV";
             document.ConfigureParameterState(forWorkbench, () => view.Parameters.CaptureSettings(),
                 snapshot => view.Parameters.ApplySettings((SimplePreprocessToolSettings)snapshot),
                 context => OpenVisionNativeToolSettingsStore.LoadExisting(settingsConfigName, defaults, context.Name),
-                step => view.Parameters.ApplySettings(VisionPipelineStepPropertyMapper.CreateSimplePreprocessSettings(step, defaults)), createDefaults: () => defaults);
+                step => view.Parameters.ApplySettings(editLegacyHsv
+                    ? VisionPipelineColorStatisticsAdapter.CreateLegacyHsvSettings(step)
+                    : VisionPipelineStepPropertyMapper.CreateSimplePreprocessSettings(step, defaults)),
+                captureStep: editLegacyHsv ? (_, _) => VisionPipelineColorStatisticsAdapter.CaptureLegacyHsvSettings(
+                    document.WorkbenchStepForParameterCapture, view.Parameters.GetInt) : null,
+                createDefaults: () => defaults);
             return document;
         }
 

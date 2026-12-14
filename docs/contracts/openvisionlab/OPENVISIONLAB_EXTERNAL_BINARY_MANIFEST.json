@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-28",
+  "updated": "2026-12-14",
   "scope": "Tracked DLL files under dll. This is a repository inventory and release-admission record; it is not a legal opinion.",
   "rules": {
     "required": "The file is part of the current application/runtime contract and must remain hash-verified.",
@@ -287,7 +287,7 @@
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Compute.dll",
       "repositoryState": "present",
       "length": 40960,
-      "sha256": "4EA786EFADB89027A9D65FA1331029F64F44958E5F4E3FB67C84E511AF7D7E49",
+      "sha256": "93F1C1F89652C58D42CB6FF61CBB1DD7C30CAA2E33D136E62372EF2B475D91F7",
       "assembly": "OpenVisionLab.Compute, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [
@@ -311,7 +311,7 @@
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Core.dll",
       "repositoryState": "present",
       "length": 38912,
-      "sha256": "9AE21499B6F52D117858154E1A9A3ECED8B01BA07D228DDA901BDB643B08A992",
+      "sha256": "BAFC77A23FADF2B7DB65F501CF17730010A19535C28889CC399CADCB036D96D6",
       "assembly": "OpenVisionLab.Core, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [
@@ -334,8 +334,8 @@
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.Blob.dll",
       "repositoryState": "present",
-      "length": 28672,
-      "sha256": "7FE890B34DF65B4EDE2F9657459FA7DA1FB3D501CE129B056AF8807FF6BFB996",
+      "length": 34304,
+      "sha256": "BBA1BA1760C55B152AA6585E473081392DF9AD1BC67D9D2A2754812C91766FB0",
       "assembly": "OpenVisionLab.Vision2D.Blob, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [
@@ -357,8 +357,8 @@
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Vision2D.dll",
       "repositoryState": "present",
-      "length": 505344,
-      "sha256": "D3E31FDF61B4927F32FD6EB9BA16779B7E15A11EBC2F9DFDDA558DB2B3BFC77B",
+      "length": 809472,
+      "sha256": "351CF7F0BDAE6A47C33DCB39D488AF4C6EA6E4C2CF1F1F60897A7732201A6151",
       "assembly": "OpenVisionLab.Vision2D, Version=3.0.0.0",
       "classification": "runtime-required",
       "directReferences": [

@@ -22,6 +22,9 @@ namespace OpenVisionLab
             property = null;
             switch (NormalizeToolType(step?.ToolType))
             {
+                case "hsvrange":
+                    property = new VisionPipelineHsvRangeProperty(step);
+                    return true;
                 case "threshold":
                     property = AttachStepMetadata(new PipelineThresholdToolProperty
                     {
@@ -103,6 +106,10 @@ namespace OpenVisionLab
             {
                 mapped = VisionPipelineStepBuilder.FromFilterProperty(filter, GetPropertyName(property, fallbackName), inputLayer, outputLayer);
             }
+            else if (property is VisionPipelineHsvRangeProperty hsvRange)
+            {
+                mapped = hsvRange.Capture(inputLayer, outputLayer);
+            }
             else if (property is EdgeDetectionToolProperty edgeDetection)
             {
                 mapped = VisionPipelineStepBuilder.FromEdgeDetectionProperty(edgeDetection, GetPropertyName(property, fallbackName), inputLayer, outputLayer);
@@ -126,6 +133,11 @@ namespace OpenVisionLab
             if (property is PipelineFilterToolProperty)
             {
                 return "Filter";
+            }
+
+            if (property is VisionPipelineHsvRangeProperty)
+            {
+                return "HsvRange";
             }
 
             return property is PipelineEdgeDetectionToolProperty

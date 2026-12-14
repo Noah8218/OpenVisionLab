@@ -370,6 +370,15 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 }
 
                 yield return "PropertyGrid.Type." + objectType.Name + "." + descriptor.Name + "." + field;
+                if (field == "DisplayName" && descriptor.Attributes[typeof(RangeEditorAttribute)] is RangeEditorAttribute)
+                {
+                    for (Type baseType = objectType.BaseType; baseType != null && baseType != typeof(object); baseType = baseType.BaseType)
+                    {
+                        if (!string.IsNullOrWhiteSpace(baseType.FullName))
+                            yield return "PropertyGrid.Type." + baseType.FullName + "." + descriptor.Name + "." + field;
+                        yield return "PropertyGrid.Type." + baseType.Name + "." + descriptor.Name + "." + field;
+                    }
+                }
             }
 
             yield return "PropertyGrid.Property." + descriptor.Name + "." + field;

@@ -119,13 +119,13 @@ namespace OpenVisionLab
             inspection = new OpenVisionRecipeReviewBundleInspection(
                 packagePath,
                 string.Empty,
-                Local("검토 번들 dry-run: NG", "Review bundle dry-run: NG"),
-                Local("경로 검토를 실행하지 못했습니다.", "Path review was not executed."),
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ReviewBundleDryRunNG"),
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.PathReviewWasNotExecuted"),
                 Array.Empty<OpenVisionRecipeReviewBundlePathReview>());
 
             if (string.IsNullOrWhiteSpace(packagePath) || !File.Exists(packagePath))
             {
-                inspection = Failure(packagePath, Local("검토 번들 파일을 찾을 수 없습니다.", "Review bundle file was not found."));
+                inspection = Failure(packagePath, OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ReviewBundleFileWasNot"));
                 return false;
             }
 
@@ -137,9 +137,7 @@ namespace OpenVisionLab
                 if (archive.Entries.Count != 2
                     || archive.Entries.GroupBy(entry => entry.FullName, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() != 1))
                 {
-                    inspection = Failure(fullPath, Local(
-                        "schema v1 번들은 pipeline.xml과 review-manifest.json 두 엔트리만 포함해야 합니다.",
-                        "A schema v1 bundle must contain only pipeline.xml and review-manifest.json."));
+                    inspection = Failure(fullPath, OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ASchemaV1BundleMust"));
                     return false;
                 }
 
@@ -149,7 +147,7 @@ namespace OpenVisionLab
                     string.Equals(entry.FullName, OpenVisionRecipeReviewBundleExporter.ManifestEntryName, StringComparison.Ordinal));
                 if (pipelineEntry == null || manifestEntry == null)
                 {
-                    inspection = Failure(fullPath, Local("필수 번들 엔트리가 없습니다.", "Required bundle entries are missing."));
+                    inspection = Failure(fullPath, OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.RequiredBundleEntriesAreMissing"));
                     return false;
                 }
 
@@ -165,17 +163,13 @@ namespace OpenVisionLab
                 string pipelineXml = new UTF8Encoding(false, true).GetString(pipelineBytes);
                 if (!SerializeHelper.TryLoadFromXmlText(pipelineXml, out VisionPipeline pipeline, out string loadError) || pipeline == null)
                 {
-                    inspection = Failure(fullPath, Local(
-                        "pipeline.xml을 VisionPipeline으로 읽을 수 없습니다: ",
-                        "pipeline.xml could not be read as VisionPipeline: ") + loadError);
+                    inspection = Failure(fullPath, (OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.PipelineXmlCouldNotBe") + " ") + loadError);
                     return false;
                 }
 
                 if (!DependencyManifestMatchesPipeline(manifest.Dependencies, pipeline))
                 {
-                    inspection = Failure(fullPath, Local(
-                        "manifest 의존성 목록이 pipeline.xml의 Step 파라미터와 일치하지 않습니다.",
-                        "Manifest dependencies do not match pipeline.xml step parameters."));
+                    inspection = Failure(fullPath, OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ManifestDependenciesDoNotMatch"));
                     return false;
                 }
 
@@ -184,9 +178,7 @@ namespace OpenVisionLab
                     || manifest.Summary.StepCount != stepCount
                     || manifest.Summary.DependencyCount != (manifest.Dependencies?.Count ?? 0))
                 {
-                    inspection = Failure(fullPath, Local(
-                        "manifest 요약 수치가 pipeline.xml 또는 의존성 목록과 일치하지 않습니다.",
-                        "Manifest summary counts do not match pipeline.xml or its dependency list."));
+                    inspection = Failure(fullPath, OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ManifestSummaryCountsDoNot"));
                     return false;
                 }
 
@@ -199,22 +191,20 @@ namespace OpenVisionLab
 
                 string integrityReport = string.Join(Environment.NewLine, new[]
                 {
-                    Local("검토 번들 dry-run: OK", "Review bundle dry-run: OK"),
-                    Local("파일: ", "File: ") + fullPath,
+                    OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ReviewBundleDryRunOK"),
+                    (OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.File") + " ") + fullPath,
                     string.Format(
                         CultureInfo.CurrentCulture,
-                        Local("형식/스키마: {0} / v{1}", "Format/schema: {0} / v{1}"),
+                        OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.FormatSchemaV"),
                         manifest.Format,
                         manifest.SchemaVersion),
                     string.Format(
                         CultureInfo.CurrentCulture,
-                        Local("엔트리/무결성: 2개 / pipeline.xml {0:N0} bytes / SHA-256 OK", "Entries/integrity: 2 / pipeline.xml {0:N0} bytes / SHA-256 OK"),
+                        OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.EntriesIntegrityPipelineXmlN0"),
                         pipelineBytes.LongLength),
-                    Local("내보낸 앱 버전: ", "Exporting app version: ") + FormatValue(manifest.ApplicationVersion),
-                    Local("내보낼 때 XML 검증: ", "XML validation at export: ") + FormatValue(manifest.Validation?.Status),
-                    Local(
-                        "정책: 참조 파일 미포함 / 가져오기 미실행 / Preview·Run 미실행",
-                        "Policy: references not embedded / import not executed / Preview and Run not executed")
+                    (OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ExportingAppVersion") + " ") + FormatValue(manifest.ApplicationVersion),
+                    (OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.XMLValidationAtExport") + " ") + FormatValue(manifest.Validation?.Status),
+                    OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.PolicyReferencesNotEmbeddedImport")
                 });
 
                 inspection = new OpenVisionRecipeReviewBundleInspection(
@@ -236,7 +226,7 @@ namespace OpenVisionLab
         {
             if (manifest == null)
             {
-                error = Local("review-manifest.json을 읽을 수 없습니다.", "review-manifest.json could not be read.");
+                error = OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryValidateManifest.ReviewManifestJsonCouldNot");
                 return false;
             }
 
@@ -246,7 +236,7 @@ namespace OpenVisionLab
                 || manifest.PipelineXml == null
                 || !string.Equals(manifest.PipelineXml.Entry, OpenVisionRecipeReviewBundleExporter.PipelineEntryName, StringComparison.Ordinal))
             {
-                error = Local("지원하지 않는 검토 번들 형식 또는 스키마입니다.", "The review bundle format or schema is not supported.");
+                error = OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryValidateManifest.TheReviewBundleFormatOr");
                 return false;
             }
 
@@ -256,7 +246,7 @@ namespace OpenVisionLab
                 || manifest.PackagePolicy.ImportExecuted
                 || manifest.PackagePolicy.PreviewOrRunExecuted)
             {
-                error = Local("schema v1 참조 전용 패키지 정책과 일치하지 않습니다.", "The bundle does not match the schema v1 reference-only package policy.");
+                error = OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryValidateManifest.TheBundleDoesNotMatch");
                 return false;
             }
 
@@ -264,7 +254,7 @@ namespace OpenVisionLab
             if (manifest.PipelineXml.SizeBytes != pipelineBytes.LongLength
                 || !string.Equals(manifest.PipelineXml.Sha256, actualHash, StringComparison.OrdinalIgnoreCase))
             {
-                error = Local("pipeline.xml 크기 또는 SHA-256 무결성 검사가 실패했습니다.", "pipeline.xml size or SHA-256 integrity check failed.");
+                error = OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryValidateManifest.PipelineXmlSizeOrSHA");
                 return false;
             }
 
@@ -333,7 +323,7 @@ namespace OpenVisionLab
                 sourcePath,
                 sourcePath,
                 OpenVisionRecipeReviewBundlePathState.Missing,
-                Local("원본 경로와 번들 인접 후보 모두 없음", "Neither the source path nor an adjacent bundle candidate exists"));
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReview.NeitherTheSourcePathNor"));
         }
 
         private static OpenVisionRecipeReviewBundlePathReview EvaluateExistingPath(
@@ -358,7 +348,7 @@ namespace OpenVisionLab
                         NormalizePath(record.SourcePath),
                         path,
                         OpenVisionRecipeReviewBundlePathState.ContentMismatch,
-                        Local("내보낼 때 기록한 크기/SHA-256과 다름", "Size/SHA-256 differs from the export record"));
+                        OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.EvaluateExistingPath.SizeSHADiffersFromThe"));
                 }
 
                 return new OpenVisionRecipeReviewBundlePathReview(
@@ -372,8 +362,8 @@ namespace OpenVisionLab
                         ? OpenVisionRecipeReviewBundlePathState.RelocationCandidate
                         : OpenVisionRecipeReviewBundlePathState.Found,
                     isRelocationCandidate
-                        ? Local("SHA-256이 일치하는 번들 인접 후보", "Adjacent bundle candidate with matching SHA-256")
-                        : Local("현재 경로와 내보내기 증거가 일치", "Current path matches the export evidence"));
+                        ? OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.EvaluateExistingPath.AdjacentBundleCandidateWithMatching")
+                        : OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.EvaluateExistingPath.CurrentPathMatchesTheExport"));
             }
             catch (Exception ex)
             {
@@ -385,7 +375,7 @@ namespace OpenVisionLab
                     NormalizePath(record.SourcePath),
                     path,
                     OpenVisionRecipeReviewBundlePathState.ContentMismatch,
-                    Local("파일 증거를 읽을 수 없음: ", "File evidence could not be read: ") + ex.GetBaseException().Message);
+                    (OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.EvaluateExistingPath.FileEvidenceCouldNotBe") + " ") + ex.GetBaseException().Message);
             }
         }
 
@@ -441,25 +431,23 @@ namespace OpenVisionLab
             int changed = reviews.Count(item => item.State == OpenVisionRecipeReviewBundlePathState.ContentMismatch);
             return string.Join(Environment.NewLine, new[]
             {
-                Local("검토 번들 경로 dry-run", "Review bundle path dry-run"),
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.ReviewBundlePathDryRun"),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    Local("대상: 파이프라인 의존성={0}, 검토 참조={1}", "Targets: pipeline dependencies={0}, review references={1}"),
+                    OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.TargetsPipelineDependenciesReviewReferences"),
                     dependencyCount,
                     referenceCount),
                 string.Format(
                     CultureInfo.CurrentCulture,
-                    Local("결과: 현재 경로={0}, 재배치 후보={1}, 누락={2}, 내용 변경={3}", "Result: current path={0}, relocation candidate={1}, missing={2}, content changed={3}"),
+                    OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.ResultCurrentPathRelocationCandidate"),
                     found,
                     relocation,
                     missing,
                     changed),
-                Local(
-                    "정책: 후보를 표시할 뿐 XML 경로 변경, 파일 복사, 가져오기, Preview/Run은 실행하지 않습니다.",
-                    "Policy: candidates are reported only; XML paths, file copies, import, Preview, and Run are not changed or executed."),
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.PolicyCandidatesAreReportedOnly"),
                 relocation > 0
-                    ? Local("다음: 후보 증거를 확인한 뒤 XML 경로를 명시적으로 수정하고 다시 검증하세요.", "Next: verify candidate evidence, explicitly update the XML path, then validate again.")
-                    : Local("다음: 누락/변경 항목을 해결한 뒤 명시적으로 검증·가져오기를 실행하세요.", "Next: resolve missing/changed items, then explicitly validate and import.")
+                    ? OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.NextVerifyCandidateEvidenceExplicitly")
+                    : OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.BuildPathReport.NextResolveMissingChangedItems")
             });
         }
 
@@ -498,8 +486,8 @@ namespace OpenVisionLab
             return new OpenVisionRecipeReviewBundleInspection(
                 packagePath,
                 string.Empty,
-                Local("검토 번들 dry-run: NG", "Review bundle dry-run: NG") + Environment.NewLine + detail,
-                Local("무결성 오류를 해결한 뒤 번들을 다시 선택하세요.", "Fix the integrity issue, then select the bundle again."),
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.TryInspect.ReviewBundleDryRunNG") + Environment.NewLine + detail,
+                OpenVisionLanguageService.T("Recipe.ReviewBundleInspector.Failure.FixTheIntegrityIssueThen"),
                 Array.Empty<OpenVisionRecipeReviewBundlePathReview>());
         }
 
@@ -523,11 +511,6 @@ namespace OpenVisionLab
         private static string FormatValue(string value)
         {
             return string.IsNullOrWhiteSpace(value) ? "-" : value.Trim();
-        }
-
-        private static string Local(string korean, string english)
-        {
-            return OpenVisionRecipeText.Local(korean, english);
         }
 
         private sealed class ReviewManifest

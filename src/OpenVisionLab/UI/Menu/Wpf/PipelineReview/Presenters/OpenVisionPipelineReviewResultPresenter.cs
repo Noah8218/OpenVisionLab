@@ -24,13 +24,13 @@ namespace OpenVisionLab
             }
 
             string role = IsOkSampleReference(counterpartSample)
-                ? LocalText("OK \uae30\uc900", "OK reference")
+                ? OpenVisionLanguageService.T("PipelineReview.Result.ResolvePairActionText.OKReference")
                 : IsNgSampleReference(counterpartSample)
-                    ? LocalText("NG \uae30\uc900", "NG reference")
-                    : LocalText("\ubc18\ub300 \uae30\uc900", "opposite reference");
+                    ? OpenVisionLanguageService.T("PipelineReview.Result.ResolvePairActionText.NGReference")
+                    : OpenVisionLanguageService.T("PipelineReview.Result.ResolvePairActionText.OppositeReference");
             return string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText("{0} \uc5f4\uae30", "Open {0}"),
+                OpenVisionLanguageService.T("PipelineReview.Result.ResolvePairActionText.Open"),
                 role);
         }
 
@@ -45,12 +45,12 @@ namespace OpenVisionLab
         {
             List<string> lines = new List<string>
             {
-                TF("PipelineReview.RunLog.ReviewStateFormat", "Review state: {0}", SafeText(statusText, "WAIT")),
-                TF("PipelineReview.RunLog.ValidationFormat", "Validation: {0}", SafeText(validationStatus, "NOT RUN")),
-                TF("PipelineReview.RunLog.ResultFormat", "Result: {0}", FormatResultSummary(step, summary)),
-                TF("PipelineReview.RunLog.PreviewModeFormat", "Preview mode: {0}", mode),
-                TF("PipelineReview.RunLog.InputImageFormat", "Input image: {0}", FormatImageState(step?.InputLayer, inputImage)),
-                TF("PipelineReview.RunLog.OutputImageFormat", "Output image: {0}", FormatImageState(step?.OutputLayer, outputImage))
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.ReviewStateFormat"), SafeText(statusText, "WAIT")),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.ValidationFormat"), SafeText(validationStatus, "NOT RUN")),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.ResultFormat"), FormatResultSummary(step, summary)),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.PreviewModeFormat"), mode),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.InputImageFormat"), FormatImageState(step?.InputLayer, inputImage)),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.RunLog.OutputImageFormat"), FormatImageState(step?.OutputLayer, outputImage))
             };
 
             return string.Join(Environment.NewLine, lines);
@@ -60,7 +60,7 @@ namespace OpenVisionLab
         {
             if (summary == null)
             {
-                return T("PipelineReview.RunRequired", "Run review required");
+                return OpenVisionLanguageService.T("PipelineReview.RunRequired");
             }
 
             string status = SafeText(summary.Status, summary.Success ? "OK" : "NG");
@@ -98,7 +98,7 @@ namespace OpenVisionLab
                     VisionPipelineResultSummaryService.DisabledState,
                     StringComparison.Ordinal))
             {
-                return LocalText("건너뜀 / 판정 미평가", "Skipped / Judgement not evaluated");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.SkippedJudgementNotEvaluated");
             }
 
             if (string.Equals(
@@ -106,7 +106,7 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.NotRunAfterFailureState,
                 StringComparison.Ordinal))
             {
-                return LocalText("이전 Step 실패로 미실행", "Not run after an earlier step failed");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.NotRunAfterAnEarlier");
             }
 
             if (string.Equals(
@@ -114,30 +114,30 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.CancelledState,
                 StringComparison.Ordinal))
             {
-                return LocalText("취소됨 / 판정 미평가", "Cancelled / Judgement not evaluated");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.CancelledJudgementNotEvaluated");
             }
 
             bool toolSucceeded = summary.IsAcceptanceNg || (summary.Success && !summary.IsToolError);
             if (!toolSucceeded)
             {
-                return LocalText("처리 NG / 판정 미평가", "Tool NG / Judgement not evaluated");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.ToolNGJudgementNotEvaluated");
             }
 
             if (summary.IsAcceptanceNg)
             {
-                return LocalText("처리 OK / 판정 NG", "Tool OK / Judgement NG");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.ToolOKJudgementNG");
             }
 
             return step.UseAcceptance
-                ? LocalText("처리 OK / 판정 PASS", "Tool OK / Judgement PASS")
-                : LocalText("처리 OK / 판정 미평가", "Tool OK / Judgement not evaluated");
+                ? OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.ToolOKJudgementPASS")
+                : OpenVisionLanguageService.T("PipelineReview.Result.FormatProcessingAndAcceptance.ToolOKJudgementNotEvaluated");
         }
 
         public static string FormatResultDetails(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
         {
             if (summary == null)
             {
-                return T("PipelineReview.NoRunResultForStep", "No run result for selected step.");
+                return OpenVisionLanguageService.T("PipelineReview.NoRunResultForStep");
             }
 
             if (!summary.Executed)
@@ -156,7 +156,7 @@ namespace OpenVisionLab
             {
                 if (summary.HasResultImage)
                 {
-                    parts.Add(T("PipelineReview.Result.ImageLabel", "Image") + " " + summary.ResultImageSizeText.Replace(" ", string.Empty));
+                    parts.Add(OpenVisionLanguageService.T("PipelineReview.Result.ImageLabel") + " " + summary.ResultImageSizeText.Replace(" ", string.Empty));
                 }
 
                 string metricText = FormatPrimaryMetricText(step, summary);
@@ -167,7 +167,7 @@ namespace OpenVisionLab
 
                 if (summary.OverlayCount > 0)
                 {
-                    parts.Add(TF("PipelineReview.Result.OverlaysFormat", "Overlays {0}", summary.OverlayCount));
+                    parts.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Result.OverlaysFormat"), summary.OverlayCount));
                 }
             }
 
@@ -251,9 +251,7 @@ namespace OpenVisionLab
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText(
-                    "\uce21\uc815: {0} {1} / Pipeline \ud310\uc815 \uae30\uc900 {2} / {3} \uc0d8\ud50c \ubc94\uc704 {4} ({5}) / \ubc18\ub300 {6} \uc0d8\ud50c \ubc94\uc704 {7} ({8})",
-                    "Measured: {0} {1} / Pipeline gate {2} / {3} sample band {4} ({5}) / opposite {6} sample band {7} ({8})"),
+                OpenVisionLanguageService.T("PipelineReview.Result.ResolvePairMetricComparisonText.MeasuredPipelineGateSampleBand"),
                 FormatMetricName(metricName),
                 FormatMetricValue(actualValue),
                 acceptanceRange,
@@ -434,15 +432,15 @@ namespace OpenVisionLab
             bool? isInside = IsInsideExpectedMetricRange(actualValue, metric);
             if (!isInside.HasValue)
             {
-                return LocalText("\uae30\ub85d \uc5c6\uc74c", "not recorded");
+                return OpenVisionLanguageService.T("PipelineReview.Result.FormatExpectedMetricJudgment.NotRecorded");
             }
 
             string role = string.IsNullOrWhiteSpace(roleText)
-                ? LocalText("\ud604\uc7ac", "current")
+                ? OpenVisionLanguageService.T("PipelineReview.Result.FormatExpectedMetricJudgment.Current")
                 : roleText.Trim();
             return isInside.Value
-                ? string.Format(CultureInfo.CurrentCulture, LocalText("{0} \uc0d8\ud50c \ubc94\uc704 \uc77c\uce58", "matches {0} sample band"), role)
-                : string.Format(CultureInfo.CurrentCulture, LocalText("{0} \uc0d8\ud50c \ubc94\uc704 \ubd88\uc77c\uce58", "outside {0} sample band"), role);
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Result.FormatExpectedMetricJudgment.MatchesSampleBand"), role)
+                : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Result.FormatExpectedMetricJudgment.OutsideSampleBand"), role);
         }
 
         private static bool? IsInsideExpectedMetricRange(double actualValue, VisionPipelineSampleExpectedMetric metric)
@@ -497,7 +495,7 @@ namespace OpenVisionLab
                 return "NG";
             }
 
-            return LocalText("\uae30\uc900", "Reference");
+            return OpenVisionLanguageService.T("PropertyGrid.Category.Reference");
         }
 
         private static string FormatPrimaryMetricText(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
@@ -505,6 +503,13 @@ namespace OpenVisionLab
             if (summary?.Metrics == null || summary.Metrics.Count == 0)
             {
                 return string.Empty;
+            }
+
+            if (summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.QrExpectedCount, out double expected)
+                && summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.QrDetectedCount, out double detected)
+                && summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.QrDecodedCount, out double decoded))
+            {
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.QrCode.Counts"), expected, detected, decoded);
             }
 
             KeyValuePair<string, double> metric = OrderResultMetrics(step, summary.Metrics).FirstOrDefault();
@@ -578,23 +583,23 @@ namespace OpenVisionLab
         {
             string detail = StripWorkbenchValidationPrefix(error, step, index);
             if ((detail.StartsWith("input layer B '", StringComparison.Ordinal) && detail.EndsWith("does not exist before this step.", StringComparison.Ordinal))
-                || detail.StartsWith("InputLayerB is required", StringComparison.Ordinal)) { return T("Workbench.Validate.InputBMissing", "No earlier step creates input B."); }
+                || detail.StartsWith("InputLayerB is required", StringComparison.Ordinal)) { return OpenVisionLanguageService.T("Workbench.Validate.InputBMissing"); }
             if (IsMissingInputDetail(detail))
             {
                 // 입력이 원본(Main)인데 없다는 것은 앞 단계 문제가 아니라 이미지를 아직 열지 않았다는 뜻입니다.
                 // "‘Main’을 만드는 앞 단계가 없습니다"는 내부 이름을 보여 주고 원인도 다르게 읽히므로 따로 안내합니다.
                 if (IsMainInputStep(step))
                 {
-                    return T("Workbench.Validate.SourceImageMissing", "There is no source image. Open an image first.");
+                    return OpenVisionLanguageService.T("Workbench.Validate.SourceImageMissing");
                 }
-                return TF("Workbench.Validate.InputMissingFormat", "No earlier step creates input ‘{0}’.", step?.InputLayer ?? string.Empty);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Validate.InputMissingFormat"), step?.InputLayer ?? string.Empty);
             }
-            if (detail == "OutputLayer is required." || detail == "output layer must not be Main.") { return T("Workbench.Validate.OutputInvalid", "The output name is empty or Main."); }
+            if (detail == "OutputLayer is required." || detail == "output layer must not be Main.") { return OpenVisionLanguageService.T("Workbench.Validate.OutputInvalid"); }
             if (detail.StartsWith("output layer '", StringComparison.Ordinal) && detail.EndsWith("duplicates an earlier step.", StringComparison.Ordinal))
             {
-                return TF("Workbench.Validate.OutputDuplicateFormat", "Output name ‘{0}’ is used by an earlier step.", step?.OutputLayer ?? string.Empty);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Validate.OutputDuplicateFormat"), step?.OutputLayer ?? string.Empty);
             }
-            if (detail == "ToolType is required." || detail.StartsWith("unsupported ToolType '", StringComparison.Ordinal)) { return T("Workbench.Validate.ToolNotInPipeline", "This tool cannot run in a pipeline."); }
+            if (detail == "ToolType is required." || detail.StartsWith("unsupported ToolType '", StringComparison.Ordinal)) { return OpenVisionLanguageService.T("Workbench.Validate.ToolNotInPipeline"); }
             return FormatByEnglishTemplate(workbenchValidationTemplates, detail) ?? detail;
         }
 
@@ -607,6 +612,20 @@ namespace OpenVisionLab
                 string pattern = Regex.Replace(Regex.Escape(template.English), @"\\\{(\d+)\}", match => "(?<p" + match.Groups[1].Value + ">.+?)");
                 Match matched = Regex.Match(detail, "\\A" + pattern + "\\z", RegexOptions.CultureInvariant | RegexOptions.Singleline, TimeSpan.FromMilliseconds(100));
                 if (!matched.Success) { continue; }
+                if (template.Key == "Workbench.Validate.Detail.33FeatureKind")
+                {
+                    string requiredKind = matched.Groups["p1"].Value;
+                    string actualKind = matched.Groups["p5"].Value;
+                    if ((requiredKind is "Point" or "Segment" or "Circle")
+                        && (actualKind is "Point" or "Segment" or "Circle"))
+                    {
+                        string source = matched.Groups["p3"].Value + "/" + matched.Groups["p4"].Value;
+                        return string.Format(CultureInfo.CurrentCulture,
+                            OpenVisionLanguageService.T("Workbench.Validate.GeometrySource.Requires." + requiredKind),
+                            matched.Groups["p0"].Value, source,
+                            OpenVisionLanguageService.T("Workbench.Validate.GeometrySource.Kind." + actualKind));
+                    }
+                }
                 int count = Regex.Matches(template.English, @"\{\d+\}").Count;
                 // 자리 표시자에 다른 원문이 통째로 들어가는 경우(예: "LineDistance left edge failed. {0}")도 같은 표로 한 번 더 번역합니다.
                 object[] args = Enumerable.Range(0, count).Select(number => matched.Groups["p" + number].Value)
@@ -619,9 +638,30 @@ namespace OpenVisionLab
         internal static string FormatWorkbenchSummary(VisionPipelineStepResultSummary summary)
         {
             if (summary == null || !summary.Executed || summary.Skipped || (!summary.Success && !summary.IsAcceptanceNg)) { return string.Empty; }
+            bool hasCount = summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.ResultCount, out double detected);
+            if (VisionPipelineNormalizer.NormalizeToolType(summary.ToolType) == "circlegauge")
+            {
+                if (!hasCount || summary.IsToolError) { return string.Empty; }
+                if (detected == 0D && summary.IsNoDetection && !summary.IsAcceptanceNg)
+                {
+                    return OpenVisionLanguageService.T("Workbench.Result.NoDetection.CircleGauge");
+                }
+
+                string count = WorkbenchMetricName(VisionPipelineKnownMetrics.ResultCount) + " "
+                    + WorkbenchMetricValue(VisionPipelineKnownMetrics.ResultCount, detected);
+                if (detected == 1D && !summary.IsAcceptanceNg
+                    && summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.CircleRadiusPx, out double radius))
+                {
+                    return count + " · " + string.Format(CultureInfo.CurrentCulture,
+                        OpenVisionLanguageService.T("Workbench.Result.CircleRadiusFormat"), radius);
+                }
+
+                return count;
+            }
+
             // 검출 툴이 대상을 0개 찾은 결과는 무엇을 찾지 못했는지 문장으로 보여 줍니다(안정 계약 "검출 결과와 판정 기준").
             // 예: 패턴 매칭 "템플릿과 일치하는 위치를 찾지 못했습니다.", Blob "조건에 맞는 Blob이 없습니다. Area …"
-            if (summary.Metrics.TryGetValue(VisionPipelineKnownMetrics.ResultCount, out double detected) && detected == 0D)
+            if (hasCount && detected == 0D)
             {
                 string noDetection = FormatNoDetection(summary);
                 if (!string.IsNullOrEmpty(noDetection)) { return noDetection; }
@@ -632,20 +672,20 @@ namespace OpenVisionLab
                 string mode = Parameter("Mode");
                 if (mode == "Range")
                 {
-                    return T("Threshold.ModeRange", "Range") + " · " + Parameter("RangeMin") + "–" + Parameter("RangeMax")
-                        + (Parameter("Invert") == "True" ? " · " + T("Threshold.Invert", "Invert") : string.Empty);
+                    return OpenVisionLanguageService.T("Threshold.ModeRange") + " · " + Parameter("RangeMin") + "–" + Parameter("RangeMax")
+                        + (Parameter("Invert") == "True" ? " · " + OpenVisionLanguageService.T("Threshold.Invert") : string.Empty);
                 }
                 if (mode == "Adaptive")
                 {
-                    return T("Threshold.ModeAdaptive", "Adaptive") + " · " + T("Threshold.BlockSize", "Block size") + " " + Parameter("BlockSize")
-                        + " · " + T("Threshold.Weight", "Correction (C)") + " " + Parameter("Weight");
+                    return OpenVisionLanguageService.T("Threshold.ModeAdaptive") + " · " + OpenVisionLanguageService.T("Threshold.BlockSize") + " " + Parameter("BlockSize")
+                        + " · " + OpenVisionLanguageService.T("Threshold.Weight") + " " + Parameter("Weight");
                 }
-                return Parameter("ThresholdType") + " · " + T("PropertyGrid.Property.THRESHOLD.DisplayName", "Threshold") + " " + Parameter("Threshold");
+                return Parameter("ThresholdType") + " · " + OpenVisionLanguageService.T("PropertyGrid.Property.THRESHOLD.DisplayName") + " " + Parameter("Threshold");
             }
             if (string.Equals(summary.ToolType, VisionPipelineArithmeticStep.ToolType, StringComparison.OrdinalIgnoreCase)
                 && Parameter(VisionPipelineArithmeticStep.ParameterMode) == VisionPipelineArithmeticStep.ModeOffset)
             {
-                return T("Arithmetic.OffsetMode", "Offset") + " · X " + Parameter(VisionPipelineArithmeticStep.ParameterOffsetX)
+                return OpenVisionLanguageService.T("Arithmetic.OffsetMode") + " · X " + Parameter(VisionPipelineArithmeticStep.ParameterOffsetX)
                     + " · Y " + Parameter(VisionPipelineArithmeticStep.ParameterOffsetY);
             }
             string metrics = string.Join(" · ", OrderResultMetrics(new VisionPipelineStep { ToolType = summary.ToolType }, summary.Metrics)
@@ -660,10 +700,10 @@ namespace OpenVisionLab
             if (!string.IsNullOrEmpty(translated)) { return translated; }
             return VisionPipelineNormalizer.NormalizeToolType(summary.ToolType) switch
             {
-                "blob" => T("Workbench.Result.NoDetection.Blob", "No blobs matched the conditions."),
-                "contour" => T("Workbench.Result.NoDetection.Contour", "No contours matched the conditions."),
-                "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching" => T("Workbench.Failure.Detail.02MatchingNoResult", "Matching found no result."),
-                "featurematching" or "feature" => T("Workbench.Failure.Detail.03FeatureNoResult", "Feature matching found no result."),
+                "blob" => OpenVisionLanguageService.T("Workbench.Result.NoDetection.Blob"),
+                "contour" => OpenVisionLanguageService.T("Workbench.Result.NoDetection.Contour"),
+                "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching" => OpenVisionLanguageService.T("Workbench.Failure.Detail.02MatchingNoResult"),
+                "featurematching" or "feature" => OpenVisionLanguageService.T("Workbench.Failure.Detail.03FeatureNoResult"),
                 _ => string.Empty
             };
         }
@@ -694,8 +734,8 @@ namespace OpenVisionLab
             string maximum = WorkbenchMetricValue(step.AcceptanceMetricName, step.AcceptanceMetricMaximum);
             return metric + " " + (step.UseAcceptanceMetricMinimum && step.UseAcceptanceMetricMaximum
                 ? WorkbenchMetricValue(step.AcceptanceMetricName, step.AcceptanceMetricMinimum, false) + "~" + maximum
-                : step.UseAcceptanceMetricMinimum ? TF("Workbench.Acc.MinimumFormat", "{0} or more", minimum)
-                : step.UseAcceptanceMetricMaximum ? TF("Workbench.Acc.MaximumFormat", "{0} or less", maximum) : string.Empty);
+                : step.UseAcceptanceMetricMinimum ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.MinimumFormat"), minimum)
+                : step.UseAcceptanceMetricMaximum ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.MaximumFormat"), maximum) : string.Empty);
         }
 
         internal static string FormatWorkbenchFailure(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
@@ -705,7 +745,7 @@ namespace OpenVisionLab
                 // 툴이 돌려주는 실패 문구는 영어 고정입니다. 자주 나오는 문구(검출 없음, 에지 없음, 입력 없음 등)는
                 // catalog의 Workbench.Failure.Detail.* 행으로 현재 언어 문구를 냅니다. 목록에 없는 문구는 원문 그대로입니다.
                 return summary.ErrorName == "MatchingTemplateMissing" || summary.ErrorName == "FeatureTemplateMissing" || summary.ErrorName == "TemplateImageMissing"
-                    ? T("Workbench.Tool.TemplateMissing", "No template")
+                    ? OpenVisionLanguageService.T("Workbench.Tool.TemplateMissing")
                     : FormatByEnglishTemplate(workbenchFailureTemplates, summary.Message?.Trim()) ?? summary.Message;
             }
             bool intrinsicMean = !step.UseAcceptance && string.Equals(step.ToolType, "Mean", StringComparison.OrdinalIgnoreCase);
@@ -722,8 +762,7 @@ namespace OpenVisionLab
             List<string> reasons = new List<string>();
             if (!intrinsicMean && step.MaxElapsedMilliseconds > 0 && summary.ElapsedMilliseconds > step.MaxElapsedMilliseconds)
             {
-                reasons.Add(TF("Workbench.Acc.TimeOverFormat", "Time {0} · over {1} ms", FormatWorkbenchElapsed(summary.ElapsedMilliseconds),
-                    step.MaxElapsedMilliseconds.ToString(step.MaxElapsedMilliseconds < 10 ? "N1" : "N0", CultureInfo.CurrentCulture)));
+                reasons.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.TimeOverFormat"), FormatWorkbenchElapsed(summary.ElapsedMilliseconds), step.MaxElapsedMilliseconds.ToString(step.MaxElapsedMilliseconds < 10 ? "N1" : "N0", CultureInfo.CurrentCulture)));
             }
             if (summary.Metrics.TryGetValue(metricName, out double value))
             {
@@ -731,13 +770,11 @@ namespace OpenVisionLab
                 bool equal = useMinimum && useMaximum && minimum == maximum;
                 if (useMinimum && value < minimum)
                 {
-                    reasons.Add(TF("Workbench.Acc.BelowFormat", "{0} · below {1} {2}", actual, T(equal ? "Workbench.Acc.Target" : "Workbench.Acc.Lower", "Lower"),
-                        WorkbenchMetricValue(metricName, minimum)));
+                    reasons.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.BelowFormat"), actual, OpenVisionLanguageService.T(equal ? "Workbench.Acc.Target" : "Workbench.Acc.Lower"), WorkbenchMetricValue(metricName, minimum)));
                 }
                 if (useMaximum && value > maximum)
                 {
-                    reasons.Add(TF("Workbench.Acc.AboveFormat", "{0} · above {1} {2}", actual, T(equal ? "Workbench.Acc.Target" : "Workbench.Acc.Upper", "Upper"),
-                        WorkbenchMetricValue(metricName, maximum)));
+                    reasons.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.AboveFormat"), actual, OpenVisionLanguageService.T(equal ? "Workbench.Acc.Target" : "Workbench.Acc.Upper"), WorkbenchMetricValue(metricName, maximum)));
                 }
             }
             // 판정 조건 문구가 없는 NG(앞 단계 검출 0개로 계산할 수 없는 단계 등)는 기록된 사유를 현재 언어 문구로 바꿔 보여 줍니다.
@@ -749,7 +786,7 @@ namespace OpenVisionLab
 
         internal static (string Unit, int Digits) WorkbenchMetricFormat(string name) => name switch
         {
-                "ResultCount" or "EdgeCount" or "DistanceCount" => ("count", 0),
+                "ResultCount" or "EdgeCount" or "DistanceCount" or "QrExpectedCount" or "QrDetectedCount" or "QrDecodedCount" => ("count", 0),
                 "AreaMax" or "AreaMin" or "AreaAvg" => ("px²", 0),
                 "BoundsWidthMax" or "BoundsHeightMax" or "MaskPixelCount" or "ResultImageWidth" => ("px", 0),
                 "ScoreMax" or "MaskPixelRatio" => (string.Empty, 3),
@@ -767,7 +804,7 @@ namespace OpenVisionLab
             (string unit, int digits) = WorkbenchMetricFormat(name);
             string number = value.ToString("N" + digits.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
             return !includeUnit || string.IsNullOrEmpty(unit) ? number : unit == "count"
-                ? TF("Workbench.Unit.CountFormat", "{0} items", number) : number + " " + unit;
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Unit.CountFormat"), number) : number + " " + unit;
         }
 
         private static string FormatMetricName(string metricName)
@@ -784,7 +821,7 @@ namespace OpenVisionLab
             if (string.Equals(name, VisionPipelineKnownMetrics.ResultCount, StringComparison.OrdinalIgnoreCase)
                 && !displayName.Contains("Result", StringComparison.OrdinalIgnoreCase))
             {
-                return "Result (" + displayName + ")";
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Display.Result"), displayName);
             }
 
             return displayName;
@@ -807,7 +844,7 @@ namespace OpenVisionLab
         {
             string title = SafeText(layerName, "-");
             return image == null
-                ? title + " / " + T("PipelineReview.ImageMissing", "missing")
+                ? title + " / " + OpenVisionLanguageService.T("PipelineReview.ImageMissing")
                 : string.Format(CultureInfo.CurrentCulture, "{0} / {1}x{2}", title, image.Width, image.Height);
         }
 
@@ -836,18 +873,6 @@ namespace OpenVisionLab
             return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
                 ? fallbackText ?? string.Empty
                 : value;
-        }
-
-        private static string TF(string key, string fallbackFormat, params object[] args)
-        {
-            return string.Format(CultureInfo.CurrentCulture, T(key, fallbackFormat), args);
-        }
-
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
         }
     }
 }

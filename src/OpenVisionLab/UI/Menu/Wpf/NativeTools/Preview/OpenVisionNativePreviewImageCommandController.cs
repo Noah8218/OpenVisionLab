@@ -52,7 +52,7 @@ namespace OpenVisionLab
             OpenFileDialog dialog = new OpenFileDialog
             {
                 Title = OpenVisionLanguageService.T("ToolView.LoadImage"),
-                Filter = "Image files|*.bmp;*.png;*.jpg;*.jpeg;*.tif;*.tiff|Bitmap (*.bmp)|*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|TIFF (*.tif;*.tiff)|*.tif;*.tiff|All files|*.*",
+                Filter = OpenVisionLanguageService.T("VisionTool.Dialog.Filter.OpenImage"),
                 Multiselect = false,
                 InitialDirectory = OpenVisionPreviewImageFileService.ResolveOpenImageDirectory(lastImageDirectory)
             };
@@ -78,7 +78,7 @@ namespace OpenVisionLab
             SaveFileDialog dialog = new SaveFileDialog
             {
                 Title = OpenVisionLanguageService.T("ToolView.SaveImage"),
-                Filter = "PNG (*.png)|*.png|Bitmap (*.bmp)|*.bmp|JPEG (*.jpg)|*.jpg|TIFF (*.tif)|*.tif",
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.SaveWorkspaceImage"),
                 FileName = OpenVisionPreviewImageFileService.CreateDefaultImageFileName(layerName),
                 InitialDirectory = OpenVisionPreviewImageFileService.ResolveOpenImageDirectory(lastImageDirectory),
                 AddExtension = true,

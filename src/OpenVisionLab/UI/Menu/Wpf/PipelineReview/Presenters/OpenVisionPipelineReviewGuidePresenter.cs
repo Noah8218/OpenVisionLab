@@ -61,13 +61,13 @@ namespace OpenVisionLab
     {
         public static OpenVisionPipelineReviewGuideState CreateEmpty(string pipelineName)
         {
-            string name = SafeText(pipelineName, T("Pipeline.Title", "Pipeline"));
+            string name = SafeText(pipelineName, OpenVisionLanguageService.T("Pipeline.Title"));
             return new OpenVisionPipelineReviewGuideState(
-                T("PipelineReview.Guide.EmptyStage", "No steps"),
-                TF("PipelineReview.Guide.EmptyCurrentFormat", "{0} has no review steps", name),
-                T("PipelineReview.Guide.EmptyNext", "Add a tool result to the pipeline"),
-                T("PipelineReview.Guide.EmptyDecision", "No result to judge"),
-                T("PipelineReview.Guide.EmptyDetail", "Add a tool result from a Tool View, then run review."),
+                OpenVisionLanguageService.T("PipelineReview.Guide.EmptyStage"),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.EmptyCurrentFormat"), name),
+                OpenVisionLanguageService.T("PipelineReview.Guide.EmptyNext"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.EmptyDecision"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.EmptyDetail"),
                 string.Empty,
                 ResolveChecklistText());
         }
@@ -80,9 +80,9 @@ namespace OpenVisionLab
             return new OpenVisionPipelineReviewGuideState(
                 FormatStage(displayIndex, stepCount),
                 FormatCurrentStep(displayIndex, step),
-                T("PipelineReview.Guide.RunningNext", "Review is running"),
-                T("PipelineReview.Guide.RunningDecision", "Waiting for step result"),
-                T("PipelineReview.Guide.RunningDetail", "The selected step is waiting for the review result."),
+                OpenVisionLanguageService.T("PipelineReview.Guide.RunningNext"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.RunningDecision"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.RunningDetail"),
                 string.Empty,
                 ResolveChecklistText());
         }
@@ -123,9 +123,9 @@ namespace OpenVisionLab
             return new OpenVisionPipelineReviewGuideState(
                 FormatStage(displayIndex, stepCount),
                 FormatCurrentStep(displayIndex, step),
-                T("PipelineReview.Guide.ValidationNext", "Fix validation errors before review"),
-                T("PipelineReview.Guide.ValidationDecision", "Pipeline cannot be judged yet"),
-                T("PipelineReview.Guide.ValidationDetail", "Open the validation detail and fix the route or parameters first."),
+                OpenVisionLanguageService.T("PipelineReview.Guide.ValidationNext"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.ValidationDecision"),
+                OpenVisionLanguageService.T("PipelineReview.Guide.ValidationDetail"),
                 string.Empty,
                 ResolveChecklistText());
         }
@@ -153,9 +153,7 @@ namespace OpenVisionLab
                 }
             }
 
-            return T(
-                "PipelineReview.Guide.ChecklistText",
-                "Review habit: run Good first -> run Bad in the same PairGroup with the same pipeline -> compare output image, overlay, metrics, and log.");
+            return OpenVisionLanguageService.T("PipelineReview.Guide.ChecklistText");
         }
 
         private static string ResolvePairReviewText(OpenVisionWorkspaceSamplePairDecisionGuide samplePairGuide)
@@ -170,8 +168,8 @@ namespace OpenVisionLab
             int normalizedIndex = Math.Max(0, displayIndex);
             int normalizedCount = Math.Max(0, stepCount);
             return normalizedCount <= 0
-                ? T("PipelineReview.Guide.EmptyStage", "No steps")
-                : TF("PipelineReview.Guide.StageFormat", "Step {0}/{1}", normalizedIndex, normalizedCount);
+                ? OpenVisionLanguageService.T("PipelineReview.Guide.EmptyStage")
+                : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.StageFormat"), normalizedIndex, normalizedCount);
         }
 
         private static string FormatCurrentStep(int displayIndex, VisionPipelineStep step)
@@ -188,11 +186,7 @@ namespace OpenVisionLab
                 name = name.Substring(ordinal.Length).TrimStart();
             }
 
-            string route = TF(
-                "PipelineReview.Guide.RouteFormat",
-                "{0} -> {1}",
-                SafeText(step.InputLayer, "-"),
-                SafeText(step.OutputLayer, "-"));
+            string route = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.RouteFormat"), SafeText(step.InputLayer, "-"), SafeText(step.OutputLayer, "-"));
             return string.Format(CultureInfo.CurrentCulture, "{0:00} {1} / {2}", Math.Max(0, displayIndex), name, route);
         }
 
@@ -208,29 +202,29 @@ namespace OpenVisionLab
         {
             if (validationResult?.Errors.Count > 0)
             {
-                return T("PipelineReview.Guide.ValidationNext", "Fix validation errors before review");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ValidationNext");
             }
 
             if (step?.Enabled == false)
             {
-                return T("PipelineReview.Guide.DisabledNext", "Enable this step before judging it");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.DisabledNext");
             }
 
             if (!hasInputImage && !inputWillBeProduced)
             {
-                return T("PipelineReview.Guide.InputMissingNext", "Connect or load the input layer");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.InputMissingNext");
             }
 
             if (summary == null)
             {
                 if (!hasInputImage && inputWillBeProduced)
                 {
-                    return T("PipelineReview.Guide.InputPendingNext", "Run Review to create this input from the earlier step");
+                    return OpenVisionLanguageService.T("PipelineReview.Guide.InputPendingNext");
                 }
 
                 return hasOutputImage
-                    ? T("PipelineReview.Guide.ReadyNext", "Run Review to refresh the measured result")
-                    : T("PipelineReview.Guide.BeforeRunNext", "Run Review to create the step output");
+                    ? OpenVisionLanguageService.T("PipelineReview.Guide.ReadyNext")
+                    : OpenVisionLanguageService.T("PipelineReview.Guide.BeforeRunNext");
             }
 
             if (string.Equals(
@@ -238,9 +232,7 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.NotRunAfterFailureState,
                 StringComparison.Ordinal))
             {
-                return T(
-                    "PipelineReview.Guide.NotRunAfterFailureNext",
-                    "Fix the earlier failed step, then rerun review");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.NotRunAfterFailureNext");
             }
 
             if (string.Equals(
@@ -248,9 +240,7 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.CancelledState,
                 StringComparison.Ordinal))
             {
-                return T(
-                    "PipelineReview.Guide.CancelledNext",
-                    "Rerun review to evaluate this step");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.CancelledNext");
             }
 
             if (!summary.Success || summary.IsAcceptanceNg)
@@ -259,8 +249,8 @@ namespace OpenVisionLab
             }
 
             return displayIndex >= stepCount
-                ? T("PipelineReview.Guide.OkFinalNext", "Compare output/metrics/pair, then accept")
-                : T("PipelineReview.Guide.OkNext", "Check output, then next step");
+                ? OpenVisionLanguageService.T("PipelineReview.Guide.OkFinalNext")
+                : OpenVisionLanguageService.T("PipelineReview.Guide.OkNext");
         }
 
         private static string ResolveResultDecisionText(
@@ -270,12 +260,12 @@ namespace OpenVisionLab
         {
             if (validationResult?.Errors.Count > 0)
             {
-                return T("PipelineReview.Guide.ValidationDecision", "Pipeline cannot be judged yet");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ValidationDecision");
             }
 
             if (summary == null)
             {
-                return T("PipelineReview.Guide.NoRunDecision", "Not judged");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.NoRunDecision");
             }
 
             if (string.Equals(
@@ -283,7 +273,7 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.NotRunAfterFailureState,
                 StringComparison.Ordinal))
             {
-                return T("PipelineReview.Guide.NotRunAfterFailureDecision", "Not run after an earlier failure");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.NotRunAfterFailureDecision");
             }
 
             if (string.Equals(
@@ -291,16 +281,16 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.CancelledState,
                 StringComparison.Ordinal))
             {
-                return T("PipelineReview.Guide.CancelledDecision", "Cancelled / not judged");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.CancelledDecision");
             }
 
             string status = SafeText(statusText, summary.Success ? "OK" : "NG");
             if (summary.Success && !summary.IsAcceptanceNg)
             {
-                return TF("PipelineReview.Guide.OkDecisionFormat", "{0}: output accepted", status);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.OkDecisionFormat"), status);
             }
 
-            return TF("PipelineReview.Guide.NgDecisionFormat", "{0}: review required", status);
+            return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.NgDecisionFormat"), status);
         }
 
         private static string ResolveDetailText(
@@ -318,41 +308,35 @@ namespace OpenVisionLab
             List<string> parts = new List<string>();
             if (validationResult?.Errors.Count > 0)
             {
-                return T("PipelineReview.Guide.ValidationDetail", "Open the validation detail and fix the route or parameters first.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ValidationDetail");
             }
 
             if (step?.Enabled == false)
             {
-                return T("PipelineReview.Guide.DisabledDetail", "This step is skipped during review because it is disabled.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.DisabledDetail");
             }
 
             if (isBranch)
             {
-                parts.Add(TF(
-                    "PipelineReview.Guide.BranchDetailFormat",
-                    "Branch: this step reads {0} instead of previous output {1}.",
-                    SafeText(step?.InputLayer, "-"),
-                    SafeText(expectedInputLayer, "-")));
+                parts.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.BranchDetailFormat"), SafeText(step?.InputLayer, "-"), SafeText(expectedInputLayer, "-")));
             }
 
             if (!hasInputImage && !inputWillBeProduced)
             {
-                parts.Add(T("PipelineReview.Guide.InputMissingDetail", "The selected input layer has no image, so this step cannot be judged yet."));
+                parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.InputMissingDetail"));
                 return string.Join(" / ", parts);
             }
 
             if (!hasInputImage && inputWillBeProduced)
             {
-                parts.Add(T(
-                    "PipelineReview.Guide.InputPendingDetail",
-                    "An earlier enabled step will create this input when Review runs."));
+                parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.InputPendingDetail"));
             }
 
             if (summary == null)
             {
                 parts.Add(hasOutputImage
-                    ? T("PipelineReview.Guide.ReadyDetail", "An output image exists, but Run Review refreshes the measured result.")
-                    : T("PipelineReview.Guide.BeforeRunDetail", "Run Review creates the output image and measured result for this step."));
+                    ? OpenVisionLanguageService.T("PipelineReview.Guide.ReadyDetail")
+                    : OpenVisionLanguageService.T("PipelineReview.Guide.BeforeRunDetail"));
                 return string.Join(" / ", parts);
             }
 
@@ -361,9 +345,7 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.NotRunAfterFailureState,
                 StringComparison.Ordinal))
             {
-                parts.Add(T(
-                    "PipelineReview.Guide.NotRunAfterFailureDetail",
-                    "This step was not run because an earlier step failed; its tail is not an additional NG result."));
+                parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.NotRunAfterFailureDetail"));
                 return string.Join(" / ", parts);
             }
 
@@ -372,27 +354,25 @@ namespace OpenVisionLab
                 VisionPipelineResultSummaryService.CancelledState,
                 StringComparison.Ordinal))
             {
-                parts.Add(T(
-                    "PipelineReview.Guide.CancelledDetail",
-                    "This step was not evaluated because the review run was cancelled."));
+                parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.CancelledDetail"));
                 return string.Join(" / ", parts);
             }
 
             if (!summary.Success || summary.IsAcceptanceNg)
             {
                 string reason = ResolveNgReasonText(step, summary);
-                parts.Add(TF("PipelineReview.Guide.FailedDetailFormat", "NG reason: {0}", Truncate(reason, 120)));
+                parts.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.FailedDetailFormat"), Truncate(reason, 120)));
                 string fix = ResolveNgFixText(step, summary);
                 if (!string.IsNullOrWhiteSpace(fix)
                     && !string.Equals(reason, fix, StringComparison.Ordinal))
                 {
-                    parts.Add(T("PipelineReview.Guide.FixDetailPrefix", "Check first") + ": " + Truncate(fix, 160));
+                    parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.FixDetailPrefix") + ": " + Truncate(fix, 160));
                 }
 
                 string location = ResolveNgParameterLocationText(step);
                 if (!string.IsNullOrWhiteSpace(location))
                 {
-                    parts.Add(T("PipelineReview.Guide.ParameterLocationPrefix", "Adjust here") + ": " + Truncate(location, 140));
+                    parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.ParameterLocationPrefix") + ": " + Truncate(location, 140));
                 }
 
                 return string.Join(" / ", parts);
@@ -400,11 +380,11 @@ namespace OpenVisionLab
 
             if (displayIndex < stepCount)
             {
-                parts.Add(TF("PipelineReview.Guide.OkContinueDetailFormat", "This step passed. Move to Step {0}/{1} and confirm the next output.", displayIndex + 1, stepCount));
+                parts.Add(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.OkContinueDetailFormat"), displayIndex + 1, stepCount));
             }
             else
             {
-                parts.Add(T("PipelineReview.Guide.OkFinalDetail", "Final step passed. Compare the output image, metrics, and matching Good/Bad pair before accepting the pipeline."));
+                parts.Add(OpenVisionLanguageService.T("PipelineReview.Guide.OkFinalDetail"));
             }
 
             return string.Join(" / ", parts);
@@ -423,7 +403,7 @@ namespace OpenVisionLab
                 summary?.DiagnosticHint,
                 summary?.AcceptanceMessage,
                 summary?.Message,
-                T("PipelineReview.Guide.NgDetail", "Review the selected step's result and adjust the route or parameters."));
+                OpenVisionLanguageService.T("PipelineReview.Guide.NgDetail"));
         }
 
         private static string ResolveNgFixText(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
@@ -431,41 +411,41 @@ namespace OpenVisionLab
             string toolType = SafeText(step?.ToolType, SafeText(step?.Name, string.Empty));
             if (toolType.IndexOf("Threshold", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.ThresholdFix", "Check input layer, ROI, threshold mode, value/range, adaptive block size, and weight.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ThresholdFix");
             }
 
             if (toolType.IndexOf("Blob", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.BlobFix", "Check input layer chaining, threshold polarity, morphology cleanup, ROI, area limits, and connectivity.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.BlobFix");
             }
 
             if (toolType.IndexOf("Contour", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.ContourFix", "Check input layer chaining, threshold polarity, morphology cleanup, ROI, and area limits.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ContourFix");
             }
 
             if (toolType.IndexOf("Line", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.LineFix", "Check ROI placement, edge layer selection, polarity/contrast, sampling interval, projection direction, and Pixel/mm.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.LineFix");
             }
 
             if (toolType.IndexOf("Mean", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.MeanFix", "Check input layer, ROI, mean type, lighting or brightness drift, and target range.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.MeanFix");
             }
 
             if (toolType.IndexOf("Matching", StringComparison.OrdinalIgnoreCase) >= 0
                 || toolType.IndexOf("Feature", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.MatchingFix", "Check template image, input layer, ROI, score threshold, angle search, and scale search.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.MatchingFix");
             }
 
-            return T("PipelineReview.Guide.GenericFix", "Check the input layer, route, ROI, and parameters before changing acceptance limits.");
+            return OpenVisionLanguageService.T("PipelineReview.Guide.GenericFix");
         }
 
         private static string ResolveNgNextActionText(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
         {
-            string baseText = T("PipelineReview.Guide.NgNext", "Tune parameters/route, then rerun review");
+            string baseText = OpenVisionLanguageService.T("PipelineReview.Guide.NgNext");
             string focusText = ResolveNgNextActionFocusText(step, summary);
             return string.IsNullOrWhiteSpace(focusText)
                 ? baseText
@@ -478,40 +458,40 @@ namespace OpenVisionLab
             {
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("{0} \uae30\uc900 \ud655\uc778", "Check {0} limit"),
+                    OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckLimit"),
                     ResolveMetricDisplayName(step.AcceptanceMetricName));
             }
 
             string toolType = SafeText(step?.ToolType, SafeText(step?.Name, string.Empty));
             if (toolType.IndexOf("Threshold", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("\uc784\uacc4\uac12/ROI \ud655\uc778", "Check threshold/ROI");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckThresholdROI");
             }
 
             if (toolType.IndexOf("Blob", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("Blob \uadf9\uc131/\uba74\uc801/ROI \ud655\uc778", "Check blob polarity/area/ROI");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckBlobPolarityAreaROI");
             }
 
             if (toolType.IndexOf("Contour", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("Contour \uadf9\uc131/\uba74\uc801/ROI \ud655\uc778", "Check contour polarity/area/ROI");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckContourPolarityAreaROI");
             }
 
             if (toolType.IndexOf("Line", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("Line ROI/\uadf9\uc131/\ubc29\ud5a5 \ud655\uc778", "Check line ROI/polarity/direction");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckLineROIPolarityDirection");
             }
 
             if (toolType.IndexOf("Mean", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("\ud3c9\uade0/ROI/\ubc1d\uae30 \uae30\uc900 \ud655\uc778", "Check mean/ROI/brightness limit");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckMeanROIBrightnessLimit");
             }
 
             if (toolType.IndexOf("Matching", StringComparison.OrdinalIgnoreCase) >= 0
                 || toolType.IndexOf("Feature", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return LocalText("\ud15c\ud50c\ub9bf/\uc810\uc218/\ud0d0\uc0c9 \ubc94\uc704 \ud655\uc778", "Check template/score/search range");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ResolveNgNextActionFocusText.CheckTemplateScoreSearchRange");
             }
 
             return string.Empty;
@@ -527,7 +507,7 @@ namespace OpenVisionLab
             string location = ResolveNgParameterLocationText(step);
             return string.IsNullOrWhiteSpace(location)
                 ? string.Empty
-                : T("PipelineReview.Guide.ParameterLocationPrefix", "Adjust here") + ": " + Truncate(location, 140);
+                : OpenVisionLanguageService.T("PipelineReview.Guide.ParameterLocationPrefix") + ": " + Truncate(location, 140);
         }
 
         private static string ResolveTriageFailureText(
@@ -540,10 +520,7 @@ namespace OpenVisionLab
                 return string.Empty;
             }
 
-            return TF(
-                "PipelineReview.Guide.FailedDetailFormat",
-                "NG reason: {0}",
-                Truncate(ResolveNgReasonText(step, summary), 120));
+            return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.FailedDetailFormat"), Truncate(ResolveNgReasonText(step, summary), 120));
         }
 
         private static string ResolveTriageAdjustmentText(
@@ -559,7 +536,7 @@ namespace OpenVisionLab
             string fix = ResolveNgFixText(step, summary);
             return string.IsNullOrWhiteSpace(fix)
                 ? ResolveParameterFocusText(step, summary)
-                : T("PipelineReview.Guide.FixDetailPrefix", "Check first") + ": " + Truncate(fix, 150);
+                : OpenVisionLanguageService.T("PipelineReview.Guide.FixDetailPrefix") + ": " + Truncate(fix, 150);
         }
 
         private static string ResolveTriageRerunText(
@@ -574,10 +551,8 @@ namespace OpenVisionLab
             }
 
             return samplePairGuide?.HasGuide == true
-                ? T(
-                    "PipelineReview.Guide.TriageRerunPair",
-                    "Run the opposite sample with the same Pipeline and confirm the metric splits inside/outside target.")
-                : T("PipelineReview.Guide.NgNext", "Tune parameters/route, then rerun review");
+                ? OpenVisionLanguageService.T("PipelineReview.Guide.TriageRerunPair")
+                : OpenVisionLanguageService.T("PipelineReview.Guide.NgNext");
         }
 
         private static bool ShouldShowOperatorTriage(
@@ -596,36 +571,36 @@ namespace OpenVisionLab
             string toolType = SafeText(step?.ToolType, SafeText(step?.Name, string.Empty));
             if (toolType.IndexOf("Threshold", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.ThresholdParameterLocation", "Parameter panel > Mode, Threshold/Range, Adaptive, ROI.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ThresholdParameterLocation");
             }
 
             if (toolType.IndexOf("Blob", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.BlobParameterLocation", "Parameter panel > input layer, threshold polarity, morphology, area limits, ROI.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.BlobParameterLocation");
             }
 
             if (toolType.IndexOf("Contour", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.ContourParameterLocation", "Parameter panel > input layer, threshold polarity, morphology, area limits, ROI.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.ContourParameterLocation");
             }
 
             if (toolType.IndexOf("Line", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.LineParameterLocation", "Parameter panel > ROI/CvROI, polarity/contrast, sampling, Pixel/mm.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.LineParameterLocation");
             }
 
             if (toolType.IndexOf("Mean", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.MeanParameterLocation", "Parameter panel > MEAN_TYPES, ROI/CvROI, brightness target range.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.MeanParameterLocation");
             }
 
             if (toolType.IndexOf("Matching", StringComparison.OrdinalIgnoreCase) >= 0
                 || toolType.IndexOf("Feature", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return T("PipelineReview.Guide.MatchingParameterLocation", "Parameter panel > template path, score threshold, angle/scale search.");
+                return OpenVisionLanguageService.T("PipelineReview.Guide.MatchingParameterLocation");
             }
 
-            return T("PipelineReview.Guide.GenericParameterLocation", "Parameter panel > input layer, ROI, route, acceptance limits.");
+            return OpenVisionLanguageService.T("PipelineReview.Guide.GenericParameterLocation");
         }
 
         internal static string FormatAcceptanceMetricNgReason(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
@@ -645,12 +620,7 @@ namespace OpenVisionLab
                 return string.Empty;
             }
 
-            string baseText = TF(
-                "PipelineReview.Guide.AcceptanceMetricNgDetailFormat",
-                "{0}: measured {1}, target {2}.",
-                ResolveMetricDisplayName(step.AcceptanceMetricName),
-                FormatMetricValue(value),
-                target);
+            string baseText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Guide.AcceptanceMetricNgDetailFormat"), ResolveMetricDisplayName(step.AcceptanceMetricName), FormatMetricValue(value), target);
 
             string gapText = FormatAcceptanceMetricGapText(step, value);
             return string.IsNullOrWhiteSpace(gapText)
@@ -698,7 +668,7 @@ namespace OpenVisionLab
             {
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("\uae30\uc900\ubcf4\ub2e4 {0} \ubd80\uc871", "below target by {0}"),
+                    OpenVisionLanguageService.T("PipelineReview.Guide.FormatAcceptanceMetricGapText.BelowTargetBy"),
                     FormatMetricValue(step.AcceptanceMetricMinimum - value));
             }
 
@@ -706,7 +676,7 @@ namespace OpenVisionLab
             {
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("\uae30\uc900\ubcf4\ub2e4 {0} \ucd08\uacfc", "above target by {0}"),
+                    OpenVisionLanguageService.T("PipelineReview.Guide.FormatAcceptanceMetricGapText.AboveTargetBy"),
                     FormatMetricValue(value - step.AcceptanceMetricMaximum));
             }
 
@@ -756,18 +726,6 @@ namespace OpenVisionLab
             return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
                 ? fallbackText ?? string.Empty
                 : value;
-        }
-
-        private static string LocalText(string koreanText, string englishText)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? englishText ?? string.Empty
-                : koreanText ?? string.Empty;
-        }
-
-        private static string TF(string key, string fallbackFormat, params object[] args)
-        {
-            return string.Format(CultureInfo.CurrentCulture, T(key, fallbackFormat), args);
         }
     }
 }

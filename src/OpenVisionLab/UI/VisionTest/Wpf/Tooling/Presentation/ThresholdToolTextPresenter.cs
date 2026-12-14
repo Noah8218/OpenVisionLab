@@ -90,34 +90,34 @@ namespace OpenVisionLab
 
         public void ApplyLocalization()
         {
-            parameterGroup.Header = ResolveText("Pipeline.ResultRow.Parameters", "Parameters");
-            modeGroup.Header = ResolveText("Threshold.Mode", "Mode");
+            parameterGroup.Header = OpenVisionLanguageService.T("Pipeline.ResultRow.Parameters");
+            modeGroup.Header = OpenVisionLanguageService.T("Threshold.Mode");
 
-            basicTitleTextBlock.Text = ResolveText("Threshold.ModeBasic", "Basic");
-            basicHintTextBlock.Text = ResolveText("Threshold.BasicHint", "Single threshold value.");
-            rangeTitleTextBlock.Text = ResolveText("Threshold.ModeRange", "Range");
-            rangeHintTextBlock.Text = ResolveText("Threshold.RangeHint", "Threshold between min and max.");
-            adaptiveTitleTextBlock.Text = ResolveText("Threshold.ModeAdaptive", "Adaptive");
-            adaptiveHintTextBlock.Text = ResolveText("Threshold.AdaptiveHint", "Adaptive local threshold.");
+            basicTitleTextBlock.Text = OpenVisionLanguageService.T("Threshold.ModeBasic");
+            basicHintTextBlock.Text = OpenVisionLanguageService.T("Threshold.BasicHint");
+            rangeTitleTextBlock.Text = OpenVisionLanguageService.T("Threshold.ModeRange");
+            rangeHintTextBlock.Text = OpenVisionLanguageService.T("Threshold.RangeHint");
+            adaptiveTitleTextBlock.Text = OpenVisionLanguageService.T("Threshold.ModeAdaptive");
+            adaptiveHintTextBlock.Text = OpenVisionLanguageService.T("Threshold.AdaptiveHint");
 
-            basicTypeLabel.Text = ResolveText("Threshold.ResultType", "Result type");
-            basicBinaryRadioButton.Content = ResolveText("Threshold.Binary", "Binary");
-            basicInvertRadioButton.Content = ResolveText("Threshold.BinaryInv", "Binary Inv");
-            basicMaxValueLabel.Text = ResolveText("Threshold.MaxValue", "Max value");
-            basicThresholdLabel.Text = ResolveText("PropertyGrid.Property.Threshold.DisplayName", "Threshold");
-            rangeTitleLabel.Text = ResolveText("Threshold.RangeTitle", "Range");
-            rangeMinLabel.Text = ResolveText("Threshold.RangeMin", "Min");
-            rangeMaxLabel.Text = ResolveText("Threshold.RangeMax", "Max");
-            rangeInvertCheckBox.Content = ResolveText("Threshold.Invert", "Invert");
-            adaptiveMethodLabel.Text = ResolveText("Threshold.Method", "Method");
-            adaptiveMeanRadioButton.Content = ResolveText("Threshold.MeanC", "Mean C");
-            adaptiveGaussianRadioButton.Content = ResolveText("Threshold.GaussianC", "Gaussian C");
-            adaptiveTypeLabel.Text = ResolveText("Threshold.ResultType", "Result type");
-            adaptiveBinaryRadioButton.Content = ResolveText("Threshold.Binary", "Binary");
-            adaptiveInvertRadioButton.Content = ResolveText("Threshold.BinaryInv", "Binary Inv");
-            adaptiveMaxValueLabel.Text = ResolveText("Threshold.MaxValue", "Max value");
-            adaptiveWeightLabel.Text = ResolveText("Threshold.Weight", "Weight");
-            blockSizeLabel.Text = ResolveText("Threshold.BlockSize", "Block size");
+            basicTypeLabel.Text = OpenVisionLanguageService.T("Threshold.ResultType");
+            basicBinaryRadioButton.Content = OpenVisionLanguageService.T("Threshold.Binary");
+            basicInvertRadioButton.Content = OpenVisionLanguageService.T("Threshold.BinaryInv");
+            basicMaxValueLabel.Text = OpenVisionLanguageService.T("Threshold.MaxValue");
+            basicThresholdLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.THRESHOLD.DisplayName");
+            rangeTitleLabel.Text = OpenVisionLanguageService.T("Threshold.RangeTitle");
+            rangeMinLabel.Text = OpenVisionLanguageService.T("Threshold.RangeMin");
+            rangeMaxLabel.Text = OpenVisionLanguageService.T("Threshold.RangeMax");
+            rangeInvertCheckBox.Content = OpenVisionLanguageService.T("Threshold.Invert");
+            adaptiveMethodLabel.Text = OpenVisionLanguageService.T("Threshold.Method");
+            adaptiveMeanRadioButton.Content = OpenVisionLanguageService.T("Threshold.MeanC");
+            adaptiveGaussianRadioButton.Content = OpenVisionLanguageService.T("Threshold.GaussianC");
+            adaptiveTypeLabel.Text = OpenVisionLanguageService.T("Threshold.ResultType");
+            adaptiveBinaryRadioButton.Content = OpenVisionLanguageService.T("Threshold.Binary");
+            adaptiveInvertRadioButton.Content = OpenVisionLanguageService.T("Threshold.BinaryInv");
+            adaptiveMaxValueLabel.Text = OpenVisionLanguageService.T("Threshold.MaxValue");
+            adaptiveWeightLabel.Text = OpenVisionLanguageService.T("Threshold.Weight");
+            blockSizeLabel.Text = OpenVisionLanguageService.T("Threshold.BlockSize");
         }
 
         private static string ResolveText(string localizationKey, string fallbackText)

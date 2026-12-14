@@ -542,7 +542,10 @@ namespace OpenVisionLab
                 step,
                 domainEvidenceProjection.ObjectResults,
                 inputImage,
-                outputImage);
+                outputImage,
+                summary != null && VisionPipelineNormalizer.IsBlobMaskOutput(step)
+                    ? row => executionController.AcquireBlobSelectionMask(index, summary, row)
+                    : null);
             view.SetInstanceResults(
                 domainEvidenceProjection.SupportsInstanceResults,
                 domainEvidenceProjection.InstanceResults);
@@ -558,7 +561,8 @@ namespace OpenVisionLab
                 domainEvidenceProjection.SupportsMatcherDiagnostics,
                 domainEvidenceProjection.MatcherDiagnostics,
                 domainEvidenceProjection.Metrics,
-                inputImage);
+                inputImage,
+                domainEvidenceProjection.MatcherPoses);
             view.SetReviewGuide(guideResultProjection.GuideState);
             view.SetReviewGuidePairAction(
                 guideResultProjection.PairActionText,
@@ -950,9 +954,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            status = OpenVisionRecipeText.Local(
-                "차단: 저장 복구를 먼저 완료하세요.",
-                "Blocked: complete persistence recovery before running.")
+            status = OpenVisionLanguageService.T("Recipe.PipelineReview.PersistenceRecoveryRequired")
                 + Environment.NewLine
                 + string.Join(Environment.NewLine, compactStatuses);
             details = string.Join(

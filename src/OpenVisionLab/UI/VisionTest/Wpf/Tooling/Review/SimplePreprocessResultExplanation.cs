@@ -48,7 +48,7 @@ namespace OpenVisionLab
             string decision = inRange ? VisionToolVerificationText.PreviewOk : VisionToolVerificationText.PreviewNg;
             string summary = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.MeanSummaryFormat", "Mean / Avg {0:0.0} / Range {1} / Count {2}"),
+                OpenVisionLanguageService.T("VisionTool.Review.MeanSummaryFormat"),
                 avgMean,
                 rangeText,
                 meanResults.Count);
@@ -65,16 +65,16 @@ namespace OpenVisionLab
             string reason = inRange
                 ? string.Format(
                     CultureInfo.CurrentCulture,
-                    T("VisionTool.SimplePreprocess.MeanPassReasonFormat", "Mean {0:0.0} is inside the configured range {1}."),
+                    OpenVisionLanguageService.T("VisionTool.SimplePreprocess.MeanPassReasonFormat"),
                     avgMean,
                     rangeText)
                 : string.Format(
                     CultureInfo.CurrentCulture,
-                    T("VisionTool.SimplePreprocess.MeanFailReasonFormat", "Mean result is missing or outside the configured range {0}. Cause candidates: ROI, brightness drift, or range limits."),
+                    OpenVisionLanguageService.T("VisionTool.SimplePreprocess.MeanFailReasonFormat"),
                     rangeText);
             string nextAction = inRange
-                ? T("VisionTool.SimplePreprocess.MeanPassNext", "Compare the value on Good/Bad samples, then add to pipeline")
-                : T("VisionTool.SimplePreprocess.MeanFailNext", "Adjust ROI or mean range, then run preview again");
+                ? OpenVisionLanguageService.T("VisionTool.SimplePreprocess.MeanPassNext")
+                : OpenVisionLanguageService.T("VisionTool.SimplePreprocess.MeanFailNext");
 
             return new SimplePreprocessResultReview(
                 summary,
@@ -107,7 +107,7 @@ namespace OpenVisionLab
             string decision = VisionToolVerificationText.PreviewOk;
             string summary = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.HsvSummaryFormat", "HSV / Selected {0:0.0}% / {1}"),
+                OpenVisionLanguageService.T("VisionTool.Review.HsvSummaryFormat"),
                 selectedPercent,
                 criteria);
 
@@ -119,11 +119,9 @@ namespace OpenVisionLab
             };
             string reason = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.SimplePreprocess.HsvReasonFormat", "The current HSV range selected {0:0.0}% of pixels."),
+                OpenVisionLanguageService.T("VisionTool.SimplePreprocess.HsvReasonFormat"),
                 selectedPercent);
-            string nextAction = T(
-                "VisionTool.SimplePreprocess.HsvNext",
-                "If background remains, narrow H/S/V ranges and compare the mask on Good/Bad samples");
+            string nextAction = OpenVisionLanguageService.T("VisionTool.SimplePreprocess.HsvNext");
 
             return new SimplePreprocessResultReview(
                 summary,
@@ -143,7 +141,7 @@ namespace OpenVisionLab
             string decision = VisionToolVerificationText.PreviewOk;
             string summary = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.Review.HistogramSummaryFormat", "Histogram / {0} / Mean {1:0.0}->{2:0.0} / Contrast {3:0.0}->{4:0.0}"),
+                OpenVisionLanguageService.T("VisionTool.Review.HistogramSummaryFormat"),
                 histogramType,
                 inputStats.InputMean,
                 outputStats.OutputMean,
@@ -159,15 +157,13 @@ namespace OpenVisionLab
             };
             string reason = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.SimplePreprocess.HistogramReasonFormat", "{0} changed mean/contrast from {1:0.0}/{2:0.0} to {3:0.0}/{4:0.0}."),
+                OpenVisionLanguageService.T("VisionTool.SimplePreprocess.HistogramReasonFormat"),
                 histogramType,
                 inputStats.InputMean,
                 inputStats.InputContrast,
                 outputStats.OutputMean,
                 outputStats.OutputContrast);
-            string nextAction = T(
-                "VisionTool.SimplePreprocess.HistogramNext",
-                "Compare output brightness and noise on Good/Bad samples before connecting the next tool");
+            string nextAction = OpenVisionLanguageService.T("VisionTool.SimplePreprocess.HistogramNext");
 
             return new SimplePreprocessResultReview(
                 summary,

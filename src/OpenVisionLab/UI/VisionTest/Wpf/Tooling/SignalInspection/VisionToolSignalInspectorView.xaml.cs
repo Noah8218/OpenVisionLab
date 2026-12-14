@@ -85,15 +85,12 @@ namespace OpenVisionLab
 
         internal void ApplyLocalization()
         {
-            bool korean = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean;
-            titleText.Text = korean ? "신호 검사기" : "Signal Inspector";
-            evidenceBadgeText.Text = korean ? "현재 미리보기 근거" : "Current Preview evidence";
-            ((TextBlock)resetButton.Content).Text = korean ? "초기화" : "Reset";
-            resetButton.ToolTip = korean ? "신호 확대/이동 상태 초기화" : "Reset signal zoom and pan";
-            exportButton.ToolTip = korean ? "신호 근거를 TSV로 내보내기" : "Export signal evidence as TSV";
-            cursorText.Text = korean
-                ? "플롯에서 포인터를 움직여 값을 확인하십시오."
-                : "Move pointer over plot to inspect values.";
+            titleText.Text = OpenVisionLanguageService.T("VisionTool.SignalInspector.SignalInspector");
+            evidenceBadgeText.Text = OpenVisionLanguageService.T("VisionTool.SignalInspector.CurrentPreviewEvidence");
+            ((TextBlock)resetButton.Content).Text = OpenVisionLanguageService.T("VisionTool.SignalInspector.Reset");
+            resetButton.ToolTip = OpenVisionLanguageService.T("VisionTool.SignalInspector.ResetSignalZoomAndPan");
+            exportButton.ToolTip = OpenVisionLanguageService.T("VisionTool.SignalInspector.ExportSignalEvidenceAsTSV");
+            cursorText.Text = OpenVisionLanguageService.T("VisionTool.SignalInspector.MovePointerOverPlotTo");
             UpdateProvenance();
         }
 
@@ -129,11 +126,10 @@ namespace OpenVisionLab
                 return;
             }
 
-            bool korean = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean;
             SaveFileDialog dialog = new SaveFileDialog
             {
-                Title = korean ? "신호 근거 내보내기" : "Export signal evidence",
-                Filter = "Tab-separated values (*.tsv)|*.tsv|All files (*.*)|*.*",
+                Title = OpenVisionLanguageService.T("VisionTool.SignalInspector.ExportSignalEvidence"),
+                Filter = OpenVisionLanguageService.T("VisionTool.SignalInspector.TsvFileFilter"),
                 DefaultExt = ".tsv",
                 AddExtension = true,
                 FileName = "signal_evidence_" + evidence.EvidenceId.Substring(0, 12) + ".tsv"
@@ -167,9 +163,7 @@ namespace OpenVisionLab
                 return;
             }
 
-            cursorText.Text = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                ? "플롯에서 포인터를 움직여 값을 확인하십시오."
-                : "Move pointer over plot to inspect values.";
+            cursorText.Text = OpenVisionLanguageService.T("VisionTool.SignalInspector.MovePointerOverPlotTo");
         }
 
         private void PlotSurface_MarkerValueChangeRequested(
@@ -216,13 +210,10 @@ namespace OpenVisionLab
                 return;
             }
 
-            bool korean = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean;
             string shortSourceHash = evidence.SourceSha256.Length > 12
                 ? evidence.SourceSha256.Substring(0, 12)
                 : evidence.SourceSha256;
-            provenanceText.Text = korean
-                ? $"도구 {evidence.ToolIdentity}  |  입력 {evidence.InputLayer}  |  영역 {evidence.RegionDescription}  |  원본 SHA-256 {shortSourceHash}…\n매개변수 {evidence.ParameterSummary}"
-                : $"Tool {evidence.ToolIdentity}  |  Input {evidence.InputLayer}  |  Region {evidence.RegionDescription}  |  Source SHA-256 {shortSourceHash}…\nParameters {evidence.ParameterSummary}";
+            provenanceText.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.SignalInspector.Provenance"), evidence.ToolIdentity, evidence.InputLayer, evidence.RegionDescription, shortSourceHash, evidence.ParameterSummary);
             if (!string.IsNullOrWhiteSpace(evidence.Guidance))
             {
                 provenanceText.Text += Environment.NewLine + evidence.Guidance;

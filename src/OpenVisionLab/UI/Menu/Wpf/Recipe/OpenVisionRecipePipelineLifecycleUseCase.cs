@@ -14,16 +14,16 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(requestedName) || requestedName.Trim().Length > 60
                 || !RecipeWorkspaceService.TryNormalizeStoragePathSegment(requestedName, VisionPipelineAppendService.DefaultPipelineName, "Pipeline name", out string name, out string error))
             {
-                return OpenVisionRecipePipelineLifecycleResult.Failure("Invalid pipeline name.");
+                return OpenVisionRecipePipelineLifecycleResult.Failure(OpenVisionLanguageService.T("Recipe.Pipeline.InvalidName"));
             }
             if (RecipeWorkspaceService.GetVisionPipelineNames(recipeName).Contains(name, StringComparer.OrdinalIgnoreCase))
             {
-                return OpenVisionRecipePipelineLifecycleResult.Failure("A pipeline with that name already exists.");
+                return OpenVisionRecipePipelineLifecycleResult.Failure(OpenVisionLanguageService.T("Workbench.Pipeline.NameExists"));
             }
             string target = RecipeWorkspaceService.GetVisionPipelinePath(recipeName, name);
             if (File.Exists(target) || Directory.Exists(target))
             {
-                return OpenVisionRecipePipelineLifecycleResult.Failure("A pipeline with that name already exists.");
+                return OpenVisionRecipePipelineLifecycleResult.Failure(OpenVisionLanguageService.T("Workbench.Pipeline.NameExists"));
             }
             try
             {

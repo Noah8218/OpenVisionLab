@@ -417,7 +417,12 @@ Console.WriteLine($"Message={result.Message}");
 
 Console.WriteLine($"Summary={result.SummaryText}");
 
-Console.WriteLine($"ActionSummary={result.ActionSummaryText}");
+bool finalIsNoDetection = result.FinalStepSummary?.IsNoDetection == true;
+string actionSummary = result.Success && finalIsNoDetection
+    && OpenVisionLanguageService.TryGetEntry(VisionRecipeRunResult.NoDetectionActionSummaryKey, out _, out string noDetectionEnglish)
+    ? noDetectionEnglish
+    : result.ActionSummaryText;
+Console.WriteLine($"ActionSummary={actionSummary}");
 
 Console.WriteLine($"StepSummary={result.StepSummaryText}");
 
@@ -428,6 +433,8 @@ Console.WriteLine($"FinalLayer={result.FinalLayer}");
 Console.WriteLine($"FinalStep={result.FinalStepName}");
 
 Console.WriteLine($"FinalTool={result.FinalToolType}");
+
+Console.WriteLine($"FinalIsNoDetection={finalIsNoDetection}");
 
 Console.WriteLine($"ResultImage={result.ResultImageSizeText}");
 
@@ -448,6 +455,8 @@ Console.WriteLine($"PassedStepCount={result.PassedStepCount}");
 Console.WriteLine($"FailedStepCount={result.FailedStepCount}");
 
 Console.WriteLine($"SkippedStepCount={result.SkippedStepCount}");
+
+Console.WriteLine($"NoDetectionStepCount={result.Steps.Count(step => step.IsNoDetection)}");
 
 Console.WriteLine(result.HasFailedStep
     ? $"FirstFailedStep={result.FirstFailedStepIndex}|{result.FirstFailedStepName}|{result.FirstFailedErrorCode}:{result.FirstFailedErrorName}|{result.FirstFailedResultStatus}"

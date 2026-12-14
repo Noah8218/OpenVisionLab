@@ -168,6 +168,8 @@ namespace OpenVisionLab
             }
         }
 
+        internal bool RequiresAddBeforeRun => workbench.Tool?.RequiresAddBeforeRun == true;
+
         internal bool IsTrialOutput(OpenVisionWorkbenchViewerPane pane) => !disposed && workbench.Tool.IsNewTest
             && pane.Source != "final" && !pane.Source.StartsWith("snap:", StringComparison.Ordinal)
             && !string.Equals(ResolveLayer(pane.Source), "Main", StringComparison.OrdinalIgnoreCase)
@@ -218,7 +220,14 @@ namespace OpenVisionLab
             {
                 VisionPipelineStepResultSummary result = workbench.Pipeline.GetResult(row.Index);
                 if (result == null || !result.Executed || result.Skipped || (isFinal ? !workbench.Pipeline.IsStepJudged(row.Index) : !string.Equals(row.OutputLayer, paneLayer, StringComparison.OrdinalIgnoreCase))) { continue; }
-                foreach (var overlay in result.Overlays) { overlays.Add(new(VisionPipelineOverlayMergeService.CloneOverlay(overlay), false, !result.Success)); }
+                foreach (VisionToolOverlay overlay in result.Overlays)
+                {
+                    bool acceptedObject = overlay.Kind == VisionToolOverlayKind.Rectangle
+                        && string.Equals(overlay.Label, "Accepted object", StringComparison.Ordinal)
+                        && result.ObjectResults.Any(item => item.Accepted && overlay.Bounds == new RectangleF(
+                            (float)item.BoundsX, (float)item.BoundsY, (float)item.BoundsWidth, (float)item.BoundsHeight));
+                    overlays.Add(new OpenVisionMainPaneOverlay(VisionPipelineOverlayMergeService.CloneOverlay(overlay), false, !result.Success, IsAcceptedObject: acceptedObject));
+                }
             }
             VisionPipelineStep holder = workbench.Tool.IsOpen ? workbench.Tool.CurrentStep : workbench.Pipeline.GetStep(workbench.Pipeline.SelectedStepIndex);
             if (pane.Source != "final" && holder != null && string.Equals(holder.InputLayer, ResolveLayer(pane.Source), StringComparison.OrdinalIgnoreCase)
@@ -348,7 +357,8 @@ namespace OpenVisionLab
         }
     }
 
-    internal sealed record OpenVisionMainPaneOverlay(OpenVisionLab.Vision2D.Tool.VisionToolOverlay Shape, bool IsRoi, bool Failed, bool IsSelected = false, bool IsRejected = false);
+    internal sealed record OpenVisionMainPaneOverlay(OpenVisionLab.Vision2D.Tool.VisionToolOverlay Shape, bool IsRoi, bool Failed,
+        bool IsSelected = false, bool IsRejected = false, bool IsAcceptedObject = false);
 
     public sealed class OpenVisionWorkbenchViewerPane : ObservableObject
     {
@@ -426,9 +436,11 @@ namespace OpenVisionLab
         public string EmptyDetail => source == "follow:out" && string.IsNullOrWhiteSpace(owner.ResolveLayer(source)) ? owner["Workbench.Pane.SelectStep"]
             : source.StartsWith("snap:", StringComparison.Ordinal) ? owner["Workbench.Pane.SelectImage"] : string.IsNullOrWhiteSpace(owner.ResolveLayer(source)) ? string.Empty
             : !owner.HasInputImage || owner.ResolveLayer(source) == "Main" ? owner["Workbench.Pane.EmptyImageDetail"] : IsTrialEmpty ? owner["ToolView.NoOutputImageDetail"] : string.Format(CultureInfo.CurrentCulture, owner["Workbench.Pane.NotMade"], Title);
-        public string EmptyDetailPrefix => IsTrialEmpty ? OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English ? owner["Workbench.Pane.RunPrompt"] + " " : string.Empty : EmptyDetail;
-        public string EmptyDetailAction => IsTrialEmpty ? owner["Workbench.Tool.RunTool"] + (OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? "(F8)" : " (F8)") : string.Empty;
-        public string EmptyDetailSuffix => IsTrialEmpty ? (OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? owner["Workbench.Pane.RunPrompt"] : string.Empty) + "." : string.Empty;
+        private bool CanPromptRun => IsTrialEmpty && !owner.RequiresAddBeforeRun;
+        public string EmptyDetailPrefix => IsTrialEmpty && owner.RequiresAddBeforeRun ? owner["Workbench.Pane.AddBeforeRun"]
+            : IsTrialEmpty ? OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English ? owner["Workbench.Pane.RunPrompt"] + " " : string.Empty : EmptyDetail;
+        public string EmptyDetailAction => CanPromptRun ? owner["Workbench.Tool.RunTool"] + (OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? "(F8)" : " (F8)") : string.Empty;
+        public string EmptyDetailSuffix => CanPromptRun ? (OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean ? owner["Workbench.Pane.RunPrompt"] : string.Empty) + "." : string.Empty;
         public bool ShowOpenActions => IsEmpty && !owner.HasInputImage && !source.StartsWith("snap:", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(owner.ResolveLayer(source));
         public IReadOnlyList<KeyValuePair<string, string>> Sources => owner.SourceOptions;
         internal Action FitAction { get; set; }

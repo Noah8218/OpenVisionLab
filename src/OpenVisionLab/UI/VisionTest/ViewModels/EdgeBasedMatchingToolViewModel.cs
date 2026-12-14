@@ -30,7 +30,7 @@ namespace OpenVisionLab.ViewModels
                 Normalize();
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    "Score >= {0:0.###} / Match {1} / {2} / Edge {3}..{4} / Search {5} / Points {6} / {7}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.EdgeMatchingSummaryFormat"),
                     property.SCORE_MIN,
                     property.NUM_MATCH,
                     CreatePoseSummary(),
@@ -128,15 +128,15 @@ namespace OpenVisionLab.ViewModels
         private string CreateSearchSummary()
         {
             string search = property.USE_POSITION_REFINE && property.SEARCH_STEP > 1
-                ? string.Format(CultureInfo.CurrentCulture, "{0}+refine", property.SEARCH_STEP)
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.SearchRefineFormat"), property.SEARCH_STEP)
                 : property.SEARCH_STEP.ToString(CultureInfo.CurrentCulture);
-            search += string.Format(CultureInfo.CurrentCulture, " / Greedy {0:0.###}", property.GREEDINESS);
+            search += string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.GreedySuffixFormat"), property.GREEDINESS);
 
             if (property.USE_PYRAMID_POSITION_PROPOSAL)
             {
                 search += string.Format(
                     CultureInfo.CurrentCulture,
-                    " / Pyramid top {0} min {1:0.###}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.EdgePyramidSuffixFormat"),
                     property.PYRAMID_POSITION_TOP_N,
                     property.PYRAMID_POSITION_MIN_SCORE);
             }
@@ -145,7 +145,7 @@ namespace OpenVisionLab.ViewModels
             {
                 search += string.Format(
                     CultureInfo.CurrentCulture,
-                    " / Hybrid top {0} w {1:0.###}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.HybridSuffixFormat"),
                     property.HYBRID_VERIFY_TOP_N,
                     property.HYBRID_VERIFY_IMAGE_WEIGHT);
             }
@@ -154,7 +154,7 @@ namespace OpenVisionLab.ViewModels
             {
                 search += string.Format(
                     CultureInfo.CurrentCulture,
-                    " / Unique margin {0:0.###}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.UniqueMarginSuffixFormat"),
                     property.UNIQUE_MATCH_MIN_SCORE_MARGIN);
             }
 
@@ -170,12 +170,12 @@ namespace OpenVisionLab.ViewModels
         {
             if (!property.USE_FIND_ANGLE)
             {
-                return "Angle off";
+                return OpenVisionLanguageService.T("VisionTool.Review.AngleOff");
             }
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "Angle {0:0.###} / {1}..{2} / {3}{4}",
+                OpenVisionLanguageService.T("VisionTool.Residual.AngleSummaryFormat"),
                 property.FIND_ANGLE,
                 property.FIND_ANGLE_MIN,
                 property.FIND_ANGLE_MAX,
@@ -189,13 +189,13 @@ namespace OpenVisionLab.ViewModels
             {
                 return string.Format(
                     CultureInfo.CurrentCulture,
-                    "Coarse {0:0.###} / Top {1} / Est {2}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.CoarseCandidatesFormat"),
                     property.COARSE_ANGLE_STEP,
                     property.COARSE_ANGLE_TOP_K,
                     CalculateCoarseToFineCandidateEstimate());
             }
 
-            return string.Format(CultureInfo.CurrentCulture, "Candidates {0}", CalculateAngleCandidateCount());
+            return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.CandidateCountFormat"), CalculateAngleCandidateCount());
         }
 
         private int CalculateAngleCandidateCount()
@@ -217,12 +217,12 @@ namespace OpenVisionLab.ViewModels
                 : CalculateAngleCandidateCount();
             if (candidateCount >= 181)
             {
-                return " / Very slow";
+                return OpenVisionLanguageService.T("VisionTool.Residual.SearchVerySlowSuffix");
             }
 
             if (candidateCount >= 61)
             {
-                return " / Slow";
+                return OpenVisionLanguageService.T("VisionTool.Residual.SearchSlowSuffix");
             }
 
             return string.Empty;
@@ -232,12 +232,12 @@ namespace OpenVisionLab.ViewModels
         {
             if (!property.USE_FIND_SCALE)
             {
-                return "Scale off";
+                return OpenVisionLanguageService.T("VisionTool.Review.ScaleOff");
             }
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "Scale {0:0.###}..{1:0.###} / Step {2:0.###} / Candidates {3}",
+                OpenVisionLanguageService.T("VisionTool.Residual.ScaleSummaryFormat"),
                 property.FIND_SCALE_MIN,
                 property.FIND_SCALE_MAX,
                 property.FIND_SCALE_STEP,

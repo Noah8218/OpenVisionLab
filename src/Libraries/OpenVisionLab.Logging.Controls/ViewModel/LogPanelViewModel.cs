@@ -155,19 +155,11 @@ namespace OpenVisionLab.Logging.Controls.ViewModel
 
         public string EmptyText => T("Log.Empty");
 
-        public string EmptyTitleText => T("Log.EmptyTitle", LocalText("실행 로그 대기", "Run log is waiting"));
+        public string EmptyTitleText => T("Log.EmptyTitle");
 
-        public string EmptyDetailText => T(
-            "Log.EmptyDetail",
-            LocalText(
-                "이미지 로드, Preview, Run, 도구 검증 이벤트가 여기에 표시됩니다.",
-                "Image load, Preview, Run, and tool verification events appear here."));
+        public string EmptyDetailText => T("Log.EmptyDetail");
 
-        public string EmptyActionHintText => T(
-            "Log.EmptyActionHint",
-            LocalText(
-                "오류나 경고가 있으면 상세 모드에서 필터링할 수 있습니다.",
-                "Use Details mode to filter warnings and errors."));
+        public string EmptyActionHintText => T("Log.EmptyActionHint");
 
         public string ModeToolTip => T("Log.Tooltip.Mode");
 
@@ -284,8 +276,8 @@ namespace OpenVisionLab.Logging.Controls.ViewModel
         public bool HasErrors => ErrorCount > 0;
 
         public string ErrorSummaryText => HasErrors
-            ? LocalText($"오류 {ErrorCount}", $"Errors {ErrorCount}")
-            : LocalText("로그", "Log");
+            ? string.Format(CultureInfo.CurrentCulture, T("Log.ErrorSummaryFormat"), ErrorCount)
+            : T("Log.CompactTitle");
 
         public long DroppedLogCount
         {
@@ -295,9 +287,7 @@ namespace OpenVisionLab.Logging.Controls.ViewModel
 
         public string DroppedLogText => DroppedLogCount <= 0
             ? string.Empty
-            : LocalText(
-                $"로그 {DroppedLogCount.ToString("N0", CultureInfo.CurrentCulture)}건이 표시 버퍼에서 생략되었습니다.",
-                $"{DroppedLogCount.ToString("N0", CultureInfo.CurrentCulture)} log entries were omitted from the display buffer.");
+            : string.Format(CultureInfo.CurrentCulture, T("Log.DroppedEntriesFormat"), DroppedLogCount);
 
         public static void ApplyQuickFilter(string type, string level, string searchText, bool showEntireStream)
         {
@@ -671,20 +661,6 @@ namespace OpenVisionLab.Logging.Controls.ViewModel
             return OpenVisionLanguageService.T(key);
         }
 
-        private static string T(string key, string fallback)
-        {
-            string text = OpenVisionLanguageService.T(key);
-            return string.Equals(text, key, StringComparison.OrdinalIgnoreCase)
-                ? fallback ?? string.Empty
-                : text;
-        }
-
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? string.Empty
-                : korean ?? string.Empty;
-        }
     }
 }
 

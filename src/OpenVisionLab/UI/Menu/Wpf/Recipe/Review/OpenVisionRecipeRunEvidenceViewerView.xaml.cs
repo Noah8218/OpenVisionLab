@@ -17,7 +17,7 @@ namespace OpenVisionLab
         public OpenVisionRecipeRunEvidenceViewerView()
         {
             InitializeComponent();
-            txtDrawingSelectorLabel.Text = OpenVisionRecipeText.Local("저장된 Step 드로잉", "Stored Step drawing");
+            txtDrawingSelectorLabel.Text = OpenVisionLanguageService.T("Recipe.RunEvidenceViewerView.Initialize.StoredStepDrawing");
         }
 
         public bool HasSourceImage => hasSourceImage;
@@ -43,7 +43,7 @@ namespace OpenVisionLab
                 LoadError = string.Empty;
                 using Bitmap source = OpenVisionBitmapImagePreviewFactory.LoadBitmap(evidence.OriginalImagePath, "source");
                 sourceViewer.SetLayer(
-                    OpenVisionRecipeText.Local("원본 | ", "Source | ") + evidence.SampleName,
+                    (OpenVisionLanguageService.T("Recipe.RunEvidenceViewerView.TrySetEvidence.Source") + " ") + evidence.SampleName,
                     source,
                     evidence.OriginalImagePath);
                 hasSourceImage = true;
@@ -87,7 +87,7 @@ namespace OpenVisionLab
             {
                 using Bitmap image = OpenVisionBitmapImagePreviewFactory.LoadBitmap(drawing.DrawingImagePath, "drawing");
                 drawingViewer.SetLayer(
-                    OpenVisionRecipeText.Local("검출 드로잉 | ", "Detection drawing | ") + drawing.StepText,
+                    (OpenVisionLanguageService.T("Recipe.RunEvidenceViewerView.TrySetDrawing.DetectionDrawing") + " ") + drawing.StepText,
                     image,
                     drawing.DrawingImagePath);
                 selectedDrawing = drawing;

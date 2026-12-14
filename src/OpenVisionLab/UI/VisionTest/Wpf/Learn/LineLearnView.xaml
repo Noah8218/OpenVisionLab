@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.LineLearnView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:local="clr-namespace:OpenVisionLab"
              Focusable="False">
     <UserControl.Resources>
@@ -21,30 +22,30 @@
                                 Style="{StaticResource LearnPanelStyle}"
                                 AutomationProperties.AutomationId="OpenVisionLearnEdgeDetectionPracticePanel">
                             <StackPanel>
-                                <TextBlock Text="공개 샘플로 확인"
+                                <TextBlock Text="{uiText:ViewText Key=Learn.Binary.Common.PracticeTitle}"
                                            FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="Good: Public_EdgeDetection_Shapes_Good  |  Bad: Public_EdgeDetection_Shapes_Missing_Bad" />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.GoodPublicEdgedetectionShapesG.Text}" />
                                 <TextBlock Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="Pipeline: Public_EdgeDetection_Shapes  |  최종 판정: ResultCount 4는 OK, 2는 NG" />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.PipelinePublicEdgedetectionSha.Text}" />
                                 <TextBlock Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="상단 실습 샘플 버튼으로 두 장을 연 뒤 EdgeDetection Tool에서 Canny Low/High와 L2 Gradient를 확인하고, Preview 또는 Pipeline Review를 직접 실행해 edge map과 downstream Contour의 최종 개수를 비교합니다. 거리/폭 측정은 다음 LineDistance 주제에서 다룹니다." />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.OpenBothPracticeSamplesAndChec.Text}" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="Edge는 밝기 차이, Line은 이어진 Edge 후보입니다"
+                        <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.AnEdgeMarksABrightnessChangeAL.Text}"
                                    FontWeight="SemiBold" />
                         <TextBlock Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="Edge는 이웃 픽셀 사이 GV 차이가 큰 지점입니다. Line은 그런 Edge 후보가 같은 방향으로 충분히 이어진 경우입니다." />
+                                   Text="{uiText:ViewText Key=View.LineLearnView.AnEdgeOccursWhereNeighboringPi.Text}" />
                         <TextBlock Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="OpenVisionLab에서는 Edge/Line으로 경계 위치를 확인하고, 거리나 폭 판정은 다음 LineDistance 측정 단계에서 다룹니다." />
+                                   Text="{uiText:ViewText Key=View.LineLearnView.InOpenvisionlabUseEdgeLineToLo.Text}" />
 
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
@@ -54,17 +55,17 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock VerticalAlignment="Center"
-                                       Text="관련 Tool View"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.RelatedToolViews.Text}"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnEdgeDetectionOpenTool"
                                     Grid.Column="1"
                                     MinWidth="164"
                                     Height="30"
                                     Padding="10,4"
-                                    Content="EdgeDetection Tool 열기"
+                                    Content="{uiText:ViewText Key=View.LineLearnView.btnEdgeDetectionOpenTool.Content}"
                                     IsEnabled="False"
                                     Tag="EdgeDetection"
-                                    ToolTip="EdgeDetection Tool View의 Edge Type과 Canny/Sobel 파라미터 위치를 엽니다."
+                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.btnEdgeDetectionOpenTool.ToolTip}"
                                     Click="OpenRelatedToolButton_Click"
                                     AutomationProperties.AutomationId="OpenVisionLearnEdgeDetectionOpenToolButton" />
                             <Button x:Name="btnEdgeLineOpenLineTool"
@@ -72,10 +73,10 @@
                                     MinWidth="118"
                                     Height="30"
                                     Padding="10,4"
-                                    Content="Line Tool 열기"
+                                    Content="{uiText:ViewText Key=View.LineLearnView.btnEdgeLineOpenLineTool.Content}"
                                     IsEnabled="False"
                                     Tag="Line"
-                                    ToolTip="Line Tool View의 Purpose, ROI, Polarity, Direction, Contrast 위치를 엽니다."
+                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.btnEdgeLineOpenLineTool.ToolTip}"
                                     Click="OpenRelatedToolButton_Click"
                                     AutomationProperties.AutomationId="OpenVisionLearnEdgeLineOpenLineToolButton" />
                         </Grid>
@@ -85,13 +86,13 @@
                             <Separator Margin="0,0,0,7" />
                             <TextBlock x:Name="txtEdgeLineToolLocationTitle"
                                        FontWeight="SemiBold"
-                                       Text="선택 기준: EdgeDetection = edge map 생성 | Line = ROI에서 edge/fit line 검출"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.txtEdgeLineToolLocationTitle.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnEdgeLineToolLocationTitle" />
                             <TextBlock x:Name="txtEdgeLineToolLocationDetail"
                                        Margin="0,4,0,0"
                                        Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="EdgeDetection에서는 경계 픽셀을, Line에서는 ROI 안의 검출점과 피팅 라인을 Preview로 확인하세요."
+                                       Text="{uiText:ViewText Key=View.LineLearnView.txtEdgeLineToolLocationDetail.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnEdgeLineToolLocationDetail" />
                         </StackPanel>
@@ -105,10 +106,10 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="원본 GV 샘플"
+                                    <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.OriginalGrayValueExample.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock Margin="0,3,0,10"
-                                               Text="왼쪽 어두운 영역과 오른쪽 밝은 영역 사이에 경계가 있습니다."
+                                               Text="{uiText:ViewText Key=View.LineLearnView.TheBoundaryLiesBetweenTheDarkA.Text}"
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <UniformGrid x:Name="edgeLineInputGrid"
                                                  Columns="5"
@@ -118,7 +119,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Edge / Line 후보"
+                                    <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.EdgeLineCandidates.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtEdgeLineFormula"
                                                Margin="0,3,0,10"
@@ -132,23 +133,23 @@
                                             <Button x:Name="btnEdgeLinePlay"
                                                     MinWidth="72"
                                                     Height="30"
-                                                    Content="Play"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Play}"
                                                     Click="EdgeLinePlayButton_Click"
-                                                    ToolTip="Show the Edge / Line decision steps."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.btnEdgeLinePlay.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnEdgeLinePlayButton" />
                                             <Button MinWidth="78"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Step"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Step}"
                                                     Click="EdgeLineStepButton_Click"
-                                                    ToolTip="Advance one Edge / Line decision step."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.AdvanceOneEdgeLineDecisionStep.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnEdgeLineStepButton" />
                                             <Button MinWidth="72"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Reset"
+                                                    Content="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}"
                                                     Click="EdgeLineResetButton_Click"
-                                                    ToolTip="Return the Edge / Line animation to the GV sample step."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.ReturnTheEdgeLineAnimationToTh.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnEdgeLineResetButton" />
                                         </StackPanel>
                                         <TextBlock x:Name="txtEdgeLineAnimationStatus"
@@ -156,7 +157,7 @@
                                                    Margin="0,6,0,0"
                                                    TextWrapping="Wrap"
                                                    Style="{StaticResource LearnAnimationStatusStyle}"
-                                                   AutomationProperties.Name="Edge and Line animation status"
+                                                   AutomationProperties.Name="{uiText:ViewText Key=View.LineLearnView.txtEdgeLineAnimationStatus.AutomationProperties.Name}"
                                                    AutomationProperties.AutomationId="OpenVisionLearnEdgeLineAnimationStatus" />
                                     </Grid>
                                     <UniformGrid x:Name="edgeLineOutputGrid"
@@ -197,7 +198,7 @@
                                         IsSnapToTickEnabled="True"
                                         IsMoveToPointEnabled="True"
                                         ValueChanged="EdgeThresholdSlider_ValueChanged"
-                                        AutomationProperties.Name="Edge strength threshold"
+                                        AutomationProperties.Name="{uiText:ViewText Key=View.LineLearnView.edgeThresholdSlider.AutomationProperties.Name}"
                                         AutomationProperties.AutomationId="OpenVisionLearnEdgeThresholdSlider" />
                                 <TextBlock x:Name="txtEdgeLineMeaning"
                                            Grid.Row="4"
@@ -217,30 +218,30 @@
                                 Style="{StaticResource LearnPanelStyle}"
                                 AutomationProperties.AutomationId="OpenVisionLearnLineDistancePracticePanel">
                             <StackPanel>
-                                <TextBlock Text="공개 샘플로 확인"
+                                <TextBlock Text="{uiText:ViewText Key=Learn.Binary.Common.PracticeTitle}"
                                            FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="Good: Public_Line_Pins_Good  |  Bad: Public_Line_Pins_WidePin_Bad" />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.GoodPublicLinePinsGoodBadPubli.Text}" />
                                 <TextBlock Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="Pipeline: Public_Line_Pins_Distance  |  일관성: DistanceMmRange 0.03 이하는 OK  |  대표 거리: DistanceMmAvg 0.20..0.25" />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.PipelinePublicLinePinsDistance.Text}" />
                                 <TextBlock Margin="0,3,0,0"
                                            Style="{StaticResource LearnMutedTextStyle}"
                                            TextWrapping="Wrap"
-                                           Text="상단 실습 샘플 버튼으로 두 장을 연 뒤 Line Tool에서 Measure, Line A/B, CvROI, PIXELPERMM과 sampling 값을 확인합니다. Preview 또는 Pipeline Review를 직접 실행해 Range를 먼저 보고, 통과한 경우에만 평균 거리를 비교합니다." />
+                                           Text="{uiText:ViewText Key=View.LineLearnView.OpenBothPracticeSamplesAndChec.Text.8243d0}" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="LineDistance는 두 Edge 사이 거리를 여러 줄에서 잽니다"
+                        <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.LinedistanceMeasuresTheDistanc.Text}"
                                    FontWeight="SemiBold" />
                         <TextBlock Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="한 줄만 재면 우연히 맞을 수 있습니다. LineDistance는 ROI 안에서 여러 sampling line을 만들고, 각 줄의 왼쪽/오른쪽 Edge 사이 거리를 계산합니다." />
+                                   Text="{uiText:ViewText Key=View.LineLearnView.ASingleLineMayGiveACoincidenta.Text}" />
                         <TextBlock Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="핀 gap, pitch, 폭, clearance 같은 측정은 DistanceAvg만 보지 말고 DistanceRange나 Max 같은 튐 검사를 같이 둡니다." />
+                                   Text="{uiText:ViewText Key=View.LineLearnView.ForPinGapPitchWidthOrClearance.Text}" />
 
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
@@ -248,17 +249,17 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock VerticalAlignment="Center"
-                                       Text="관련 Tool View"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.RelatedToolViews.Text}"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnLineDistanceOpenTool"
                                     Grid.Column="1"
                                     MinWidth="118"
                                     Height="30"
                                     Padding="10,4"
-                                    Content="Line Tool 열기"
+                                    Content="{uiText:ViewText Key=View.LineLearnView.btnEdgeLineOpenLineTool.Content}"
                                     IsEnabled="False"
                                     Tag="Line"
-                                    ToolTip="Line Tool View의 Measure, Line A/B, ROI, Pixel/mm 위치를 엽니다."
+                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.btnLineDistanceOpenTool.ToolTip}"
                                     Click="OpenRelatedToolButton_Click"
                                     AutomationProperties.AutomationId="OpenVisionLearnLineDistanceOpenToolButton" />
                         </Grid>
@@ -268,13 +269,13 @@
                             <Separator Margin="0,0,0,7" />
                             <TextBlock x:Name="txtLineDistanceToolLocationTitle"
                                        FontWeight="SemiBold"
-                                       Text="Line Tool: Purpose &gt; Measure, Line A/B, ROI"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.txtLineDistanceToolLocationTitle.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnLineDistanceToolLocationTitle" />
                             <TextBlock x:Name="txtLineDistanceToolLocationDetail"
                                        Margin="0,4,0,0"
                                        Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="Pixel/mm, Polarity, Direction, Contrast, Sampling step을 설정하고 Preview 또는 Pipeline Review에서 DistanceMmAvg와 DistanceMmRange/Max를 함께 확인하세요."
+                                       Text="{uiText:ViewText Key=View.LineLearnView.txtLineDistanceToolLocationDetail.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnLineDistanceToolLocationDetail" />
                         </StackPanel>
@@ -288,10 +289,10 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="ROI 안의 sampling line"
+                                    <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.ScanLinesInsideTheRoi.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock Margin="0,3,0,10"
-                                               Text="L/R은 각 줄에서 찾은 왼쪽/오른쪽 Edge입니다."
+                                               Text="{uiText:ViewText Key=View.LineLearnView.LRMarkTheLeftAndRightEdgesDete.Text}"
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <UniformGrid x:Name="lineDistanceInputGrid"
                                                  Columns="9"
@@ -301,7 +302,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="줄별 거리"
+                                    <TextBlock Text="{uiText:ViewText Key=View.LineLearnView.DistanceByScanLine.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtLineDistanceFormula"
                                                Margin="0,3,0,10"
@@ -315,23 +316,23 @@
                                             <Button x:Name="btnLineDistancePlay"
                                                     MinWidth="72"
                                                     Height="30"
-                                                    Content="Play"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Play}"
                                                     Click="LineDistancePlayButton_Click"
-                                                    ToolTip="Show the LineDistance measurement steps."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.btnLineDistancePlay.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnLineDistancePlayButton" />
                                             <Button MinWidth="78"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Step"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Step}"
                                                     Click="LineDistanceStepButton_Click"
-                                                    ToolTip="Advance one LineDistance measurement step."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.AdvanceOneLinedistanceMeasurem.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnLineDistanceStepButton" />
                                             <Button MinWidth="72"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Reset"
+                                                    Content="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}"
                                                     Click="LineDistanceResetButton_Click"
-                                                    ToolTip="Return the LineDistance animation to the L/R edge-pair step."
+                                                    ToolTip="{uiText:ViewText Key=View.LineLearnView.ReturnTheLinedistanceAnimation.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnLineDistanceResetButton" />
                                         </StackPanel>
                                         <TextBlock x:Name="txtLineDistanceAnimationStatus"
@@ -339,7 +340,7 @@
                                                    Margin="0,6,0,0"
                                                    TextWrapping="Wrap"
                                                    Style="{StaticResource LearnAnimationStatusStyle}"
-                                                   AutomationProperties.Name="LineDistance animation status"
+                                                   AutomationProperties.Name="{uiText:ViewText Key=View.LineLearnView.txtLineDistanceAnimationStatus.AutomationProperties.Name}"
                                                    AutomationProperties.AutomationId="OpenVisionLearnLineDistanceAnimationStatus" />
                                     </Grid>
                                     <UniformGrid x:Name="lineDistanceOutputGrid"
@@ -347,7 +348,7 @@
                                                  Rows="1" />
                                     <TextBlock Margin="0,10,0,0"
                                                Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="판정 기준: DistanceMmAvg는 대표 gap/pitch를 확인하고 DistanceMmRange 또는 DistanceMmMax는 유난히 길거나 짧은 측정선을 찾습니다. CvROI, SAMPLING_STEP, POINT_RANGE, 방향, 극성, PIXELPERMM을 먼저 맞추세요." />
+                                               Text="{uiText:ViewText Key=View.LineLearnView.UseDistancemmavgForTheRepresen.Text}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -385,7 +386,7 @@
                                         IsSnapToTickEnabled="True"
                                         IsMoveToPointEnabled="True"
                                         ValueChanged="LineDistanceRangeMaxSlider_ValueChanged"
-                                        AutomationProperties.Name="Maximum distance range in millimeters"
+                                        AutomationProperties.Name="{uiText:ViewText Key=View.LineLearnView.lineDistanceRangeMaxSlider.AutomationProperties.Name}"
                                         AutomationProperties.AutomationId="OpenVisionLearnLineDistanceRangeSlider" />
                                 <TextBlock x:Name="txtLineDistanceMeaning"
                                            Grid.Row="4"

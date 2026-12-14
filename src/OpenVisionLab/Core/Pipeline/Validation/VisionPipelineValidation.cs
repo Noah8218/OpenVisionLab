@@ -61,6 +61,8 @@ namespace OpenVisionLab
             "edge",
             "blob",
             "contour",
+            "corner",
+            "qrcode",
             "line",
             "linegauge",
             "linedistance",
@@ -74,10 +76,17 @@ namespace OpenVisionLab
             "lineintersection",
             "lineintersectiongauge",
             "circlegauge",
+            "grayregionstatistics",
+            "rotatedcaliper",
+            "caliperedgepair",
+            "caliperpairtrack",
+            "labcolorrange",
+            "localspotrange",
             "geometrymeasure",
             "geometricmeasurement",
             "linefixture",
             "dualedgefixture",
+            "pointfixture",
             "multimatchmean",
             "multifixturemean",
             "matching",
@@ -88,6 +97,7 @@ namespace OpenVisionLab
             "mean",
             "hsv",
             "hsvmask",
+            "hsvrange",
             "colorhsv",
             "colormask",
             "rotatescale",
@@ -105,7 +115,8 @@ namespace OpenVisionLab
             "mergeresult"
         };
 
-        public static VisionPipelineValidationResult Validate(VisionPipeline pipeline, IEnumerable<string> sourceLayers)
+        public static VisionPipelineValidationResult Validate(VisionPipeline pipeline, IEnumerable<string> sourceLayers,
+            string primarySourceLayer = VisionRecipeRunner.DefaultInputLayer)
         {
             VisionPipelineValidationResult result = new VisionPipelineValidationResult();
             if (pipeline == null)
@@ -126,6 +137,7 @@ namespace OpenVisionLab
 
             HashSet<string> stepNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<string> outputLayers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> maskLayers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             List<VisionPipelineStep> enabledSteps = new List<VisionPipelineStep>();
             bool hasEnabledStep = false;
             VisionPipelineStep previousEnabledStep = null;
@@ -169,8 +181,11 @@ namespace OpenVisionLab
                 enabledSteps.Add(step);
                 ValidateAcceptance(result, label, step);
                 ValidateParameters(result, label, step);
+                string rangeSourceError = VisionPipelineMeasurementRangeTool.GetSourceError(step, primarySourceLayer, outputLayers.Contains(step.InputLayer));
+                if (rangeSourceError != null) { result.Errors.Add(rangeSourceError); }
                 ValidateGeometryMeasureSources(result, label, step, enabledSteps.Take(enabledSteps.Count - 1).ToList());
                 ValidateLineFixtureSources(result, label, step, enabledSteps.Take(enabledSteps.Count - 1).ToList());
+                ValidatePointFixtureSources(result, label, step, enabledSteps.Take(enabledSteps.Count - 1));
                 ValidateMultiMatchMeanSource(result, label, step, enabledSteps.Take(enabledSteps.Count - 1).ToList());
 
                 bool isMergeStep = VisionPipelineOverlayMergeService.IsMergeTool(step.ToolType);
@@ -212,6 +227,33 @@ namespace OpenVisionLab
                 }
 
                 ValidateArithmeticInputLayerB(result, label, step, availableLayers);
+                string refineSourceLayer = VisionPipelineContourRefinement.GetSourceLayer(step);
+                if (refineSourceLayer != null)
+                {
+                    string refineError = VisionPipelineContourRefinement.GetSettingsError(step)
+                        ?? VisionPipelineContourRefinement.GetSourceError(step, primarySourceLayer, outputLayers.Contains(refineSourceLayer))
+                        ?? (!maskLayers.Contains(step.InputLayer) ? VisionPipelineContourRefinement.MissingMask(step.InputLayer) : null);
+                    if (refineError != null)
+                    {
+                        result.Errors.Add($"{label} '{step.Name}': {refineError}");
+                    }
+                }
+
+                string maskLayer = VisionPipelineGrayMeasurement.GetMaskLayer(step);
+                if (maskLayer != null)
+                {
+                    if (!maskLayers.Contains(maskLayer))
+                    {
+                        result.Errors.Add(string.Format(CultureInfo.CurrentCulture,
+                            OpenVisionLanguageService.T("Workbench.MaskStatistics.MissingProducer"), step.Name, maskLayer));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(step.InputLayer) && outputLayers.Contains(step.InputLayer))
+                    {
+                        result.Errors.Add(string.Format(CultureInfo.CurrentCulture,
+                            OpenVisionLanguageService.T("Workbench.MaskStatistics.OriginalSourceOnly"), step.Name, step.InputLayer));
+                    }
+                }
 
                 if (string.IsNullOrWhiteSpace(step.OutputLayer))
                 {
@@ -230,6 +272,14 @@ namespace OpenVisionLab
                     }
 
                     availableLayers.Add(step.OutputLayer);
+                    if (VisionPipelineGrayMeasurement.ProducesMask(step, maskLayers.Contains(step.InputLayer)))
+                    {
+                        maskLayers.Add(step.OutputLayer);
+                    }
+                    else
+                    {
+                        maskLayers.Remove(step.OutputLayer);
+                    }
                 }
 
                 previousEnabledStep = step;
@@ -247,9 +297,53 @@ namespace OpenVisionLab
             VisionPipelineAffinePointBindingService.ValidatePipelineDefinition(
                 pipeline,
                 result.Errors);
+            string roleError = FindDisplayOnlyInputError(pipeline);
+            if (roleError != null) { result.Errors.Add(roleError); }
             ValidateFinalReviewIntent(result, enabledSteps);
 
             return result;
+        }
+
+        // As in SDK RunFrame, a later write can yield no pixels. It cannot clear an earlier display-only role.
+        internal static string FindDisplayOnlyInputError(VisionPipeline pipeline)
+        {
+            Dictionary<string, string> displayLayers = null;
+            foreach (VisionPipelineStep step in pipeline.Steps)
+            {
+                if (step?.Enabled != true) { continue; }
+
+                string maskLayer = VisionPipelineGrayMeasurement.GetMaskLayer(step);
+                if (maskLayer != null && displayLayers != null && displayLayers.TryGetValue(maskLayer, out string maskProducer))
+                {
+                    return string.Format(CultureInfo.CurrentCulture,
+                        OpenVisionLanguageService.T("Workbench.Validate.DisplayOnlyInput"), step.Name, maskLayer, maskProducer);
+                }
+
+                if (!step.InputDisplayOnly && displayLayers != null)
+                {
+                    string layer = step.InputLayer;
+                    if (string.IsNullOrWhiteSpace(layer) || !displayLayers.ContainsKey(layer))
+                    {
+                        layer = VisionPipelineArithmeticStep.RequiresInputLayerB(step)
+                            ? VisionPipelineArithmeticStep.GetInputLayerB(step)
+                            : null;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(layer) && displayLayers.TryGetValue(layer, out string producer))
+                    {
+                        return string.Format(CultureInfo.CurrentCulture,
+                            OpenVisionLanguageService.T("Workbench.Validate.DisplayOnlyInput"), step.Name, layer, producer);
+                    }
+                }
+
+                if ((step.InputDisplayOnly || step.OutputDisplayOnly) && !string.IsNullOrWhiteSpace(step.OutputLayer))
+                {
+                    displayLayers ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    displayLayers[step.OutputLayer] = step.Name;
+                }
+            }
+
+            return null;
         }
 
         private static void ValidateAcceptance(VisionPipelineValidationResult result, string label, VisionPipelineStep step)
@@ -297,7 +391,35 @@ namespace OpenVisionLab
         {
             foreach (KeyValuePair<string, string> parameter in step.Parameters)
             {
-                if (!VisionPipelineStepParameterSchema.TryValidateValue(parameter.Key, parameter.Value, out string message))
+                if (VisionPipelineNormalizer.IsBranchInputParameter(parameter.Key)
+                    && !bool.TryParse(parameter.Value, out _))
+                {
+                    result.Errors.Add($"{label} '{step.Name}': '{parameter.Key}' expects True or False.");
+                    return;
+                }
+            }
+
+            if (VisionPipelineNormalizer.NormalizeToolType(step.ToolType) is "grayregionstatistics" or "rotatedcaliper" or "caliperedgepair"
+                or "caliperpairtrack" or "hsvrange" or "corner" or "qrcode" or "labcolorrange" or "localspotrange")
+            {
+                // Validate with the same typed tool settings used for execution.
+                try
+                {
+                    using IDisposable tool = VisionPipelineAppToolFactory.Create(step) as IDisposable;
+                }
+                catch (ArgumentException ex)
+                {
+                    result.Errors.Add($"{label} '{step.Name}': {ex.Message}");
+                }
+
+                return;
+            }
+
+            bool blob = VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "blob";
+            foreach (KeyValuePair<string, string> parameter in step.Parameters)
+            {
+                if ((blob && !VisionPipelineStepParameterSchema.TryValidateBlobShapeKey(parameter.Key, out string message))
+                    || !VisionPipelineStepParameterSchema.TryValidateValue(parameter.Key, parameter.Value, out message))
                 {
                     result.Errors.Add($"{label} '{step.Name}': {message}");
                 }
@@ -627,6 +749,21 @@ namespace OpenVisionLab
             }
         }
 
+        internal static string GetImportedSourceError(
+            VisionPipelineStep step,
+            IReadOnlyList<VisionPipelineStep> earlierEnabledSteps,
+            int stepIndex)
+        {
+            if (step?.Enabled != true) { return null; }
+            var validation = new VisionPipelineValidationResult();
+            string label = $"Step {stepIndex + 1}";
+            ValidateGeometryMeasureSources(validation, label, step, earlierEnabledSteps);
+            ValidateLineFixtureSources(validation, label, step, earlierEnabledSteps);
+            ValidatePointFixtureSources(validation, label, step, earlierEnabledSteps);
+            ValidateMultiMatchMeanSource(validation, label, step, earlierEnabledSteps);
+            return validation.Errors.FirstOrDefault();
+        }
+
         private static void ValidateGeometryMeasureSources(
             VisionPipelineValidationResult result,
             string label,
@@ -644,8 +781,31 @@ namespace OpenVisionLab
                 return;
             }
 
+            if (mode == GeometryMeasurementMode.PointArcProjection
+                && !VisionPipelineGeometryMeasureService.TryGetArcAngles(step.Parameters, out double startDegrees, out _, out string error))
+            {
+                string key = double.IsFinite(startDegrees) ? VisionPipelineGeometryMeasureService.ArcSweepDegreesParameter
+                    : VisionPipelineGeometryMeasureService.ArcStartDegreesParameter;
+                result.Errors.Add($"{label} '{step.Name}': {key}. {error}");
+            }
+
             ValidateGeometrySource(result, label, step, earlierEnabledSteps, "A", mode);
             ValidateGeometrySource(result, label, step, earlierEnabledSteps, "B", mode);
+        }
+
+        private static void ValidatePointFixtureSources(VisionPipelineValidationResult result, string label,
+            VisionPipelineStep step, IEnumerable<VisionPipelineStep> earlierEnabledSteps)
+        {
+            if (!VisionPipelinePointFixtureService.IsPointFixture(step?.ToolType))
+            {
+                return;
+            }
+
+            string error = VisionPipelinePointFixtureService.GetDefinitionError(step, earlierEnabledSteps.ToArray());
+            if (error != null)
+            {
+                result.Errors.Add($"{label} '{step.Name}': {error}");
+            }
         }
 
         private static void ValidateLineFixtureSources(
@@ -723,12 +883,17 @@ namespace OpenVisionLab
                 return;
             }
 
-            string sourceToolType = VisionPipelineNormalizer.NormalizeToolType(
-                matches[0].ToolType);
-            if (sourceToolType != "line" && sourceToolType != "linegauge")
+            VisionPipelineStep source = matches[0];
+            if (!VisionPipelineLineFixtureService.IsSupportedSource(source))
             {
-                result.Errors.Add(
-                    $"{label} '{consumer.Name}': LineFixture source '{sourceStepName}' must use Line or LineGauge.");
+                result.Errors.Add($"{label} '{consumer.Name}': {VisionPipelineLineFixtureService.DescribeUnsupportedSource(sourceStepName)}");
+                return;
+            }
+
+            VisionPipelineStep overwrittenBy = VisionPipelineLineFixtureService.FindSourceFrameOverwrite(source, earlierEnabledSteps, consumer.InputLayer);
+            if (overwrittenBy != null && string.Equals(source.InputLayer, consumer.InputLayer, StringComparison.OrdinalIgnoreCase))
+            {
+                result.Errors.Add($"{label} '{consumer.Name}': {VisionPipelineLineFixtureService.DescribeOverwrittenSource(sourceStepName, consumer.InputLayer, overwrittenBy.Name)}");
             }
         }
 
@@ -852,19 +1017,11 @@ namespace OpenVisionLab
                 return;
             }
 
-            VisionPipelineGeometryKind requiredKind = RequiredKind(mode, role);
+            VisionPipelineGeometryKind requiredKind = VisionPipelineGeometryMeasureService.GetRequiredSourceKind(mode, role == "A");
             if (actualKind != requiredKind)
             {
                 result.Errors.Add($"{label} '{consumer.Name}': source {role} requires {requiredKind} for {mode}, but '{sourceStepName}/{sourceFeatureName}' is {actualKind}.");
             }
-        }
-
-        private static VisionPipelineGeometryKind RequiredKind(GeometryMeasurementMode mode, string role)
-        {
-            if (mode == GeometryMeasurementMode.PointPointDistance) return VisionPipelineGeometryKind.Point;
-            if (mode == GeometryMeasurementMode.PointLineDistance) return role == "A" ? VisionPipelineGeometryKind.Point : VisionPipelineGeometryKind.Segment;
-            if (mode == GeometryMeasurementMode.CircleSegmentClearance) return role == "A" ? VisionPipelineGeometryKind.Circle : VisionPipelineGeometryKind.Segment;
-            return VisionPipelineGeometryKind.Segment;
         }
 
         private static bool TryGetProducedGeometryKind(
@@ -872,32 +1029,16 @@ namespace OpenVisionLab
             string featureName,
             out VisionPipelineGeometryKind kind)
         {
-            kind = VisionPipelineGeometryKind.Point;
-            string type = VisionPipelineNormalizer.NormalizeToolType(producer?.ToolType);
-            if (type == "line" || type == "linegauge")
+            foreach ((string name, VisionPipelineGeometryKind declaredKind) in VisionPipelineGeometryFeatureCatalog.GetDeclaredFeatures(producer))
             {
-                if (string.Equals(featureName, "Segment", StringComparison.OrdinalIgnoreCase)) { kind = VisionPipelineGeometryKind.Segment; return true; }
-                if (new[] { "Start", "End", "Midpoint" }.Any(name => string.Equals(featureName, name, StringComparison.OrdinalIgnoreCase))) { kind = VisionPipelineGeometryKind.Point; return true; }
-                return false;
+                if (string.Equals(featureName, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    kind = declaredKind;
+                    return true;
+                }
             }
-            if (type == "circlegauge")
-            {
-                if (string.Equals(featureName, "Circle", StringComparison.OrdinalIgnoreCase)) { kind = VisionPipelineGeometryKind.Circle; return true; }
-                if (string.Equals(featureName, "Center", StringComparison.OrdinalIgnoreCase)) { kind = VisionPipelineGeometryKind.Point; return true; }
-                return false;
-            }
-            if ((type == "linefixture" || type == "dualedgefixture")
-                && string.Equals(featureName, "Origin", StringComparison.OrdinalIgnoreCase))
-            {
-                kind = VisionPipelineGeometryKind.Point;
-                return true;
-            }
-            if (type == "geometrymeasure" || type == "geometricmeasurement")
-            {
-                if (!Enum.TryParse(ReadParameter(producer, VisionPipelineGeometryMeasureService.ModeParameter), true, out GeometryMeasurementMode mode)) return false;
-                if (mode == GeometryMeasurementMode.LineLineIntersection && string.Equals(featureName, "Intersection", StringComparison.OrdinalIgnoreCase)) { kind = VisionPipelineGeometryKind.Point; return true; }
-                if (mode != GeometryMeasurementMode.LineLineAngle && new[] { "MeasureStart", "MeasureEnd" }.Any(name => string.Equals(featureName, name, StringComparison.OrdinalIgnoreCase))) { kind = VisionPipelineGeometryKind.Point; return true; }
-            }
+
+            kind = default;
             return false;
         }
 

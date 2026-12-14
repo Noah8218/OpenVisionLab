@@ -68,7 +68,7 @@ namespace OpenVisionLab
                 verificationGuidePresenter,
                 executedProperty,
                 "Blob",
-                VisionToolVerificationText.T("VisionTool.Review.NoBlob", "no blob"),
+                OpenVisionLanguageService.T("VisionTool.Review.NoBlob"),
                 results,
                 item => item.Area,
                 item => item.Center.X,

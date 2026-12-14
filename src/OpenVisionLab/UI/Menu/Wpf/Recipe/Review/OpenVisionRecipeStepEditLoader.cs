@@ -24,7 +24,7 @@ namespace OpenVisionLab
                 return OpenVisionRecipeStepEditLoadResult.Failure(
                     recipeName,
                     pipelineName,
-                    OpenVisionRecipeText.Local("선택된 Step이 없습니다.", "No step is selected."));
+                    OpenVisionLanguageService.T("Recipe.StepEditLoader.Load.NoStepIsSelected"));
             }
 
             string path = RecipeWorkspaceService.GetVisionPipelinePath(recipeName, pipelineName);
@@ -39,9 +39,20 @@ namespace OpenVisionLab
                 return OpenVisionRecipeStepEditLoadResult.Failure(
                     recipeName,
                     pipelineName,
-                    OpenVisionRecipeText.Local(
-                        "선택 Step을 XML에서 다시 찾지 못했습니다.",
-                        "Could not find the selected step in XML."));
+                    OpenVisionLanguageService.T("Recipe.StepEditLoader.Load.CouldNotFindTheSelected"));
+            }
+
+            if (VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "blob")
+            {
+                foreach (KeyValuePair<string, string> parameter in step.Parameters)
+                {
+                    if (!VisionPipelineStepParameterSchema.TryValidateBlobShapeKey(parameter.Key, out message)
+                        || (VisionPipelineStepParameterSchema.IsBlobShapeParameter(parameter.Key)
+                            && !VisionPipelineStepParameterSchema.TryValidateValue(parameter.Key, parameter.Value, out message)))
+                    {
+                        return OpenVisionRecipeStepEditLoadResult.Failure(recipeName, pipelineName, message);
+                    }
+                }
             }
 
             int selectedStepIndex = Math.Max(0, (pipeline?.Steps ?? new List<VisionPipelineStep>()).IndexOf(step));
@@ -53,7 +64,7 @@ namespace OpenVisionLab
                 return OpenVisionRecipeStepEditLoadResult.Failure(
                     recipeName,
                     pipelineName,
-                    OpenVisionRecipeText.Local("지원하지 않는 Step 도구입니다: ", "Unsupported step tool: ") + step.ToolType);
+                    (OpenVisionLanguageService.T("Recipe.StepEditLoader.Load.UnsupportedStepTool") + " ") + step.ToolType);
             }
 
             return OpenVisionRecipeStepEditLoadResult.Success(

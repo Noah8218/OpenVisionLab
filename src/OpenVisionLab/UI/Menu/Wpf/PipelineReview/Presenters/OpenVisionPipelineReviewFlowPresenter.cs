@@ -177,7 +177,7 @@ namespace OpenVisionLab
 
             if (isInputMissing)
             {
-                return T("PipelineReview.Status.InputMissing", "Input missing");
+                return OpenVisionLanguageService.T("PipelineReview.Status.InputMissing");
             }
 
             return hasOutputImage ? "READY" : "WAIT";
@@ -223,63 +223,33 @@ namespace OpenVisionLab
 
             if (!step.Enabled)
             {
-                return T("PipelineReview.Flow.DisabledStep", "Disabled step");
+                return OpenVisionLanguageService.T("PipelineReview.Flow.DisabledStep");
             }
 
             string inputLayer = SafeText(
                 step.InputLayer,
-                T("PipelineReview.Flow.UnknownInput", "Input?"));
+                OpenVisionLanguageService.T("PipelineReview.Flow.UnknownInput"));
             if (isInputMissing)
             {
-                return TF(
-                    "PipelineReview.Flow.MissingInputFormat",
-                    "Missing input: {0}",
-                    inputLayer);
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Flow.MissingInputFormat"), inputLayer);
             }
 
             if (string.IsNullOrWhiteSpace(expectedInputLayer))
             {
-                return TF(
-                    "PipelineReview.Flow.SourceImageFormat",
-                    "Source image: {0}",
-                    inputLayer);
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Flow.SourceImageFormat"), inputLayer);
             }
 
             if (isBranch)
             {
-                return TF(
-                    "PipelineReview.Flow.BranchInputFormat",
-                    "Branch input: {0} instead of previous output {1}",
-                    inputLayer,
-                    expectedInputLayer);
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Flow.BranchInputFormat"), inputLayer, expectedInputLayer);
             }
 
-            return TF(
-                "PipelineReview.Flow.PreviousOutputFormat",
-                "Previous output: {0}",
-                expectedInputLayer);
+            return string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.Flow.PreviousOutputFormat"), expectedInputLayer);
         }
 
         private static string SafeText(string value, string fallback)
         {
             return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
-        }
-
-        private static string T(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value)
-                || string.Equals(value, key, StringComparison.Ordinal)
-                    ? fallbackText ?? string.Empty
-                    : value;
-        }
-
-        private static string TF(string key, string fallbackFormat, params object[] args)
-        {
-            return string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                T(key, fallbackFormat),
-                args);
         }
     }
 }

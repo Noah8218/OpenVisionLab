@@ -257,63 +257,63 @@ namespace OpenVisionLab
         {
             List<string> validationLines = new List<string>
             {
-                OpenVisionRecipeText.Local("LLM 초안 검증: 대기", "LLM draft validation: WAIT")
+                OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.LLMDraftValidationWAIT")
             };
             string xmlText = request?.XmlText ?? string.Empty;
             if (string.IsNullOrWhiteSpace(xmlText))
             {
-                validationLines[0] = OpenVisionRecipeText.Local("LLM 초안 검증: NG", "LLM draft validation: NG");
-                validationLines.Add(OpenVisionRecipeText.Local("XML 텍스트가 비어 있습니다.", "XML text is empty."));
-                validationLines.Add(OpenVisionRecipeText.Local("다음: 검증 전에 VisionPipeline XML 초안을 붙여넣거나 로드하세요.", "Next: Paste or load a VisionPipeline XML draft before validation."));
+                validationLines[0] = OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.LLMDraftValidationNG");
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.XMLTextIsEmpty"));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.NextPasteOrLoadA"));
                 return Failure(
                     validationLines,
-                    OpenVisionRecipeText.Local("의존 파일 스캔 건너뜀.", "Dependency scan skipped."),
-                    OpenVisionRecipeText.Local("VisionPipeline XML 초안을 붙여넣거나 로드하세요.", "Paste or load a VisionPipeline XML draft."));
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.DependencyScanSkipped"),
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.PasteOrLoadAVisionPipeline"));
             }
 
             if (!OpenVisionRecipeLlmDraftValidationRules.TryValidateXmlSyntax(xmlText, validationLines))
             {
                 return Failure(
                     validationLines,
-                    OpenVisionRecipeText.Local("의존 파일 스캔 건너뜀.", "Dependency scan skipped."),
-                    OpenVisionRecipeText.Local("XML 문법을 수정한 뒤 다시 검증하세요.", "Fix XML syntax, then validate again."));
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.DependencyScanSkipped"),
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.FixXMLSyntaxThenValidate"));
             }
 
             if (!SerializeHelper.TryLoadFromXmlText(xmlText, out VisionPipeline pipeline, out string deserializeMessage) || pipeline == null)
             {
-                validationLines[0] = OpenVisionRecipeText.Local("LLM 초안 검증: NG", "LLM draft validation: NG");
-                validationLines.Add(OpenVisionRecipeText.Local("OpenVision 파이프라인 역직렬화: NG - ", "OpenVision pipeline deserialize: NG - ") + deserializeMessage);
-                validationLines.Add(OpenVisionRecipeText.Local("다음: OpenVisionLab VisionPipeline 스키마에 맞는 XML을 LLM에 다시 생성하게 하세요.", "Next: Ask the LLM to regenerate XML that matches the OpenVisionLab VisionPipeline schema."));
+                validationLines[0] = OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.LLMDraftValidationNG");
+                validationLines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.OpenVisionPipelineDeserializeNG") + " ") + deserializeMessage);
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.NextAskTheLLMTo"));
                 return Failure(
                     validationLines,
-                    OpenVisionRecipeText.Local("의존 파일 스캔 건너뜀.", "Dependency scan skipped."),
-                    OpenVisionRecipeText.Local("OpenVisionLab VisionPipeline XML 구조를 수정하세요.", "Fix the OpenVisionLab VisionPipeline XML structure."));
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.DependencyScanSkipped"),
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.FixTheOpenVisionLabVisionPipelineXML"));
             }
 
-            validationLines.Add(OpenVisionRecipeText.Local("OpenVision 파이프라인 역직렬화: OK", "OpenVision pipeline deserialize: OK"));
-            validationLines.Add(OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipeline.Name) ? "-" : pipeline.Name));
-            validationLines.Add(OpenVisionRecipeText.Local("단계: ", "Steps: ") + (pipeline.Steps?.Count ?? 0).ToString(CultureInfo.InvariantCulture));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.OpenVisionPipelineDeserializeOK"));
+            validationLines.Add((OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipeline.Name) ? "-" : pipeline.Name));
+            validationLines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.Steps") + " ") + (pipeline.Steps?.Count ?? 0).ToString(CultureInfo.InvariantCulture));
             VisionPipelineValidationResult validation = VisionPipelineValidator.Validate(pipeline, new[] { "Main" });
             validationLines.Add(string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local("스키마/경로: {0} / 오류: {1} / 경고: {2}", "Schema/routing: {0} / Errors: {1} / Warnings: {2}"),
+                OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.SchemaRoutingErrorsWarnings"),
                 validation.Success ? "OK" : "NG",
                 validation.Errors.Count,
                 validation.Warnings.Count));
 
             foreach (string error in validation.Errors.Take(4))
             {
-                validationLines.Add(OpenVisionRecipeText.Local("오류: ", "Error: ") + error);
+                validationLines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.Error") + " ") + error);
             }
 
             foreach (string warning in validation.Warnings.Take(4))
             {
-                validationLines.Add(OpenVisionRecipeText.Local("경고: ", "Warning: ") + warning);
+                validationLines.Add((OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.Warning") + " ") + warning);
             }
 
             if (!validation.Success)
             {
-                validationLines.Add(OpenVisionRecipeText.Local("다음: 나열된 경로/레이어/도구 오류를 수정한 뒤 가져오기 전에 다시 검증하세요.", "Next: Fix the listed route/layer/tool errors, then validate again before import."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.NextFixTheListedRoute"));
             }
 
             bool intentContractReady;
@@ -330,9 +330,7 @@ namespace OpenVisionLab
             }
             else
             {
-                validationLines.Add(OpenVisionRecipeText.Local(
-                    "검토 번들 의도 계약: 내보낸 파이프라인을 그대로 검토하므로 현재 Guided setup 의도 필터를 적용하지 않습니다.",
-                    "Review bundle intent contract: the exported pipeline is reviewed as-is, so the current Guided setup intent filter is not applied."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.ReviewBundleIntentContractThe"));
                 intentContractReady = true;
             }
 
@@ -342,11 +340,11 @@ namespace OpenVisionLab
             if (!string.IsNullOrWhiteSpace(referenceImagePath))
             {
                 validationLines.Add(File.Exists(referenceImagePath)
-                    ? OpenVisionRecipeText.Local("참조 이미지: OK - ", "Reference image: OK - ") + referenceImagePath
-                    : OpenVisionRecipeText.Local("참조 이미지: 없음 - ", "Reference image: missing - ") + referenceImagePath);
+                    ? (OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.ReferenceImageOK") + " ") + referenceImagePath
+                    : (OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.ReferenceImageMissing") + " ") + referenceImagePath);
                 if (!File.Exists(referenceImagePath))
                 {
-                    validationLines.Add(OpenVisionRecipeText.Local("다음: 존재하는 참조 이미지를 선택하거나 선택된 샘플 이미지를 사용하세요.", "Next: Choose an existing reference image or use the selected sample image."));
+                    validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.NextChooseAnExistingReference"));
                 }
             }
 
@@ -359,11 +357,9 @@ namespace OpenVisionLab
             {
                 validationLines.Add(string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("오류: LLM XML 의존 파일 경로/내용 문제 {0}개가 있습니다.", "Error: {0} LLM XML dependency path/content issue(s) were found."),
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.ErrorLLMXMLDependencyPath"),
                     dependencyReview.BlockingDependencyCount));
-                validationLines.Add(OpenVisionRecipeText.Local(
-                    "다음: 가져오기 전에 누락/변경 파일을 확인하고 XML 경로를 검증된 파일로 명시적으로 바꾸세요.",
-                    "Next: review missing/changed files and explicitly replace XML paths with verified files before import."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.NextReviewMissingChangedFiles"));
             }
 
             bool success = validation.Success
@@ -371,8 +367,8 @@ namespace OpenVisionLab
                 && resultChannelsReady
                 && intentContractReady;
             validationLines[0] = success
-                ? OpenVisionRecipeText.Local("LLM 초안 검증: OK", "LLM draft validation: OK")
-                : OpenVisionRecipeText.Local("LLM 초안 검증: NG", "LLM draft validation: NG");
+                ? OpenVisionLanguageService.T("Recipe.LlmDraftValidation.Validate.LLMDraftValidationOK")
+                : OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.LLMDraftValidationNG");
             return new OpenVisionRecipeLlmDraftValidationResult(
                 success,
                 pipeline,
@@ -394,7 +390,7 @@ namespace OpenVisionLab
                 new[]
                 {
                     new OpenVisionRecipeDependencyReviewRow(
-                        OpenVisionRecipeText.Local("대기", "Waiting"),
+                        OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmXmlDraftDependencyPlaceholder.Waiting"),
                         "-",
                         "-",
                         "-",

@@ -13,6 +13,7 @@ namespace OpenVisionLab
     public sealed partial class FoundationLearnView : UserControl
     {
         private readonly FoundationLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer foundationAnimationTimer;
         private readonly DispatcherTimer matChannelAnimationTimer;
         private readonly Brush animationCandidateBrush;
@@ -56,20 +57,32 @@ namespace OpenVisionLab
             matChannelAnimationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateFoundationGuide();
+            UpdateMatChannelGuide();
+            btnFoundationPlay.Content = OpenVisionLanguageService.T(foundationAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.FoundationLearnView.Text01");
+            btnMatChannelPlay.Content = OpenVisionLanguageService.T(matChannelAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.FoundationLearnView.Text01");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             foundationAnimationTimer.Tick += FoundationAnimationTimer_Tick;
             matChannelAnimationTimer.Tick += MatChannelAnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // Retire callbacks on removal; rehosting retains stages and does not start playback.
             StopAnimations();
             foundationAnimationTimer.Tick -= FoundationAnimationTimer_Tick;
             matChannelAnimationTimer.Tick -= MatChannelAnimationTimer_Tick;
-            btnFoundationPlay.Content = "자동 재생";
-            btnMatChannelPlay.Content = "자동 재생";
+            btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
+            btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
         }
 
         internal bool CanOpenRelatedToolsForTest => btnFoundationOpenRoiTool.IsEnabled
@@ -260,7 +273,7 @@ namespace OpenVisionLab
         private void ResetFoundationAnimation()
         {
             foundationAnimationTimer.Stop();
-            btnFoundationPlay.Content = "자동 재생";
+            btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             presenter.ResetFoundationAnimation();
             UpdateFoundationGuide();
         }
@@ -272,7 +285,7 @@ namespace OpenVisionLab
             if (presenter.IsFoundationAnimationComplete)
             {
                 foundationAnimationTimer.Stop();
-                btnFoundationPlay.Content = "자동 재생";
+                btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             }
         }
 
@@ -286,7 +299,7 @@ namespace OpenVisionLab
             if (foundationAnimationTimer.IsEnabled)
             {
                 foundationAnimationTimer.Stop();
-                btnFoundationPlay.Content = "자동 재생";
+                btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
                 return;
             }
 
@@ -295,14 +308,14 @@ namespace OpenVisionLab
                 ResetFoundationAnimation();
             }
 
-            btnFoundationPlay.Content = "일시 정지";
+            btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             foundationAnimationTimer.Start();
         }
 
         private void FoundationStepButton_Click(object sender, RoutedEventArgs e)
         {
             foundationAnimationTimer.Stop();
-            btnFoundationPlay.Content = "자동 재생";
+            btnFoundationPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             AdvanceFoundationAnimation();
         }
 
@@ -314,7 +327,7 @@ namespace OpenVisionLab
         private void ResetMatChannelAnimation()
         {
             matChannelAnimationTimer.Stop();
-            btnMatChannelPlay.Content = "자동 재생";
+            btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             presenter.ResetMatChannelAnimation();
             UpdateMatChannelGuide();
         }
@@ -326,7 +339,7 @@ namespace OpenVisionLab
             if (presenter.IsMatChannelAnimationComplete)
             {
                 matChannelAnimationTimer.Stop();
-                btnMatChannelPlay.Content = "자동 재생";
+                btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             }
         }
 
@@ -340,7 +353,7 @@ namespace OpenVisionLab
             if (matChannelAnimationTimer.IsEnabled)
             {
                 matChannelAnimationTimer.Stop();
-                btnMatChannelPlay.Content = "자동 재생";
+                btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
                 return;
             }
 
@@ -349,14 +362,14 @@ namespace OpenVisionLab
                 ResetMatChannelAnimation();
             }
 
-            btnMatChannelPlay.Content = "일시 정지";
+            btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             matChannelAnimationTimer.Start();
         }
 
         private void MatChannelStepButton_Click(object sender, RoutedEventArgs e)
         {
             matChannelAnimationTimer.Stop();
-            btnMatChannelPlay.Content = "자동 재생";
+            btnMatChannelPlay.Content = OpenVisionLanguageService.T("Learn.FoundationLearnView.Text01");
             AdvanceMatChannelAnimation();
         }
 

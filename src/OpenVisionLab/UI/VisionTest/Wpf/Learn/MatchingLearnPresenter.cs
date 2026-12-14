@@ -18,25 +18,25 @@ namespace OpenVisionLab
         public string SearchMark => IsEdgeBasedMatching ? "E" : "1";
 
         public string ConceptTitle => IsEdgeBasedMatching
-            ? "EdgeBasedMatching은 밝기보다 edge 형상으로 판정합니다"
-            : "Matching은 작은 Template을 찾아 점수로 판정합니다";
+            ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text01")
+            : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text02");
 
         public string ConceptDescription => IsEdgeBasedMatching
-            ? "검색 이미지와 기준 Template에서 edge를 추출한 뒤, edge 점이 가장 잘 겹치는 위치를 찾습니다."
-            : "Template Matching은 기준 모양을 검색 영역 위로 움직이며 가장 비슷한 위치와 Score를 찾습니다.";
+            ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text03")
+            : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text04");
 
         public string ThresholdDescription => IsEdgeBasedMatching
-            ? "Canny 기준이 너무 낮으면 배경 edge가 늘고, 너무 높으면 기준 형상의 edge가 끊겨 Score와 ResultCount가 불안정해집니다."
-            : "ScoreThreshold가 낮으면 오검출이 늘고, 너무 높으면 조명이나 작은 흔들림에도 NG가 날 수 있습니다.";
+            ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text05")
+            : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text06");
 
-        public string SearchTitle => IsEdgeBasedMatching ? "검색 edge map과 edge Template" : "검색 이미지와 Template";
+        public string SearchTitle => IsEdgeBasedMatching ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text07") : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text08");
         public string SearchSubtitle => IsEdgeBasedMatching
-            ? "E는 추출 edge, S는 검색 후보, B는 최고 edge score 위치입니다."
-            : "T는 기준 Template, B는 최고 점수 위치입니다.";
-        public string ScoreTitle => IsEdgeBasedMatching ? "Edge 후보 Score" : "후보 Score";
+            ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text09")
+            : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text10");
+        public string ScoreTitle => IsEdgeBasedMatching ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text11") : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text12");
         public string PlayToolTip => IsEdgeBasedMatching
-            ? "edge 추출, 후보 점수 계산, 판정 기준 적용 순서를 보여줍니다."
-            : "Template 검색, 후보 점수 계산, 판정 기준 적용 순서를 보여줍니다.";
+            ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text13")
+            : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text14");
 
         public string FormulaText => (IsEdgeBasedMatching ? "EdgeScoreMax=" : "BestScore=")
             + Evaluation.BestScore.ToString("0.00", CultureInfo.InvariantCulture)
@@ -44,23 +44,23 @@ namespace OpenVisionLab
 
         public string MeaningText => IsEdgeBasedMatching
             ? Evaluation.Pass
-                ? "EdgeScoreMax가 기준 이상입니다. 실제 Run Review에서는 ResultCount와 overlay 위치가 대상 형상에 맞는지도 확인합니다."
-                : "Edge score가 부족합니다. Canny 기준, edge Template, ROI, ScoreThreshold 순서로 확인합니다."
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text15")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text16")
             : Evaluation.Pass
-                ? "최고 점수가 기준 이상이면 Template 위치 후보로 볼 수 있습니다. 회전/스케일 변화가 크면 EdgeBasedMatching이나 FeatureMatching을 검토합니다."
-                : "최고 점수가 기준보다 낮으면 NG입니다. Template, ROI, 조명, ScoreThreshold를 순서대로 확인합니다.";
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text17")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text18");
 
         public string AnimationStatusText => AnimationStep switch
         {
             0 => IsEdgeBasedMatching
-                ? "0 / 3 - 검색 이미지와 edge Template을 확인합니다."
-                : "0 / 3 - 검색 이미지와 Template을 확인합니다.",
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text19")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text20"),
             1 => IsEdgeBasedMatching
-                ? "1 / 3 - 각 후보 위치에서 edge 점의 일치도를 계산합니다."
-                : "1 / 3 - 각 Template 후보 위치의 점수를 계산합니다.",
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text21")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text22"),
             2 => (IsEdgeBasedMatching ? "2 / 3 - EdgeScoreMax: " : "2 / 3 - BestScore: ")
                 + Evaluation.BestScore.ToString("0.00", CultureInfo.InvariantCulture),
-            _ => (IsEdgeBasedMatching ? "3 / 3 - Edge score 판정: " : "3 / 3 - Threshold 판정: ")
+            _ => (IsEdgeBasedMatching ? OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text23") + " " : OpenVisionLanguageService.T("Learn.MatchingLearnPresenter.Text24") + " ")
                 + (Evaluation.Pass ? "OK" : "NG") + ", "
                 + (IsEdgeBasedMatching ? "EdgeScoreMax " : "BestScore ")
                 + Evaluation.BestScore.ToString("0.00", CultureInfo.InvariantCulture)

@@ -1,3 +1,4 @@
+using OpenVisionLab.Common;
 using System;
 using System.Drawing;
 using System.Globalization;
@@ -102,6 +103,25 @@ namespace OpenVisionLab
             DrawCross(graphics, pen, item.CenterX, item.CenterY, cross, string.Empty);
 
             return highlighted;
+        }
+
+        internal static Bitmap CreateBlobPixelHighlight(Bitmap sourceImage, OpenCvSharp.Mat mask, bool accepted)
+        {
+            if (sourceImage == null || mask == null || mask.Empty() || mask.Type() != OpenCvSharp.MatType.CV_8UC1
+                || mask.Width != sourceImage.Width || mask.Height != sourceImage.Height)
+            {
+                return null;
+            }
+
+            using OpenCvSharp.Mat preview = BitmapImageConverter.ToMat(sourceImage);
+            if (preview.Channels() == 1)
+            {
+                OpenCvSharp.Cv2.CvtColor(preview, preview, OpenCvSharp.ColorConversionCodes.GRAY2BGR);
+            }
+
+            Color color = accepted ? Color.LimeGreen : Color.OrangeRed;
+            preview.SetTo(new OpenCvSharp.Scalar(color.B, color.G, color.R, byte.MaxValue), mask);
+            return BitmapImageConverter.ToBitmap(preview);
         }
 
         internal static bool TryParsePositiveDouble(string text, out double value)

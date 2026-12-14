@@ -23,6 +23,8 @@ namespace OpenVisionLab
 
         private IReadOnlyList<VisionPipelineObjectResult> objectResults = Array.Empty<VisionPipelineObjectResult>();
         private VisionPipelineStep objectMetricStep;
+        private Func<VisionPipelineObjectResult, OpenCvSharp.Mat> acquireObjectMask;
+        private bool objectHighlightUsesPixels;
         private VisionPipelineObjectMetricKind objectMetricKind = VisionPipelineObjectMetricKind.Area;
         private VisionPipelineObjectMetricDistribution objectMetricDistribution;
         private bool suppressObjectSelection;
@@ -31,6 +33,7 @@ namespace OpenVisionLab
         private bool suppressInstanceSelection;
         private EdgeBasedMatchingDiagnosticEvidence localizedMatcherEvidence;
         private IReadOnlyDictionary<string, double> localizedMatcherMetrics;
+        private IReadOnlyList<MatchingPose> localizedMatcherPoses;
         private IReadOnlyList<VisionPipelineGeometryFeatureResult> geometryResults = Array.Empty<VisionPipelineGeometryFeatureResult>();
         private bool suppressGeometrySelection;
         private VisionPipelineCircleEvidence circleEvidence;
@@ -185,6 +188,8 @@ namespace OpenVisionLab
         private void OnLanguageChanged(object sender, EventArgs e)
         {
             ApplyLocalization();
+            UpdateObjectMetricSelection();
+            RefreshObjectHighlightLabel();
         }
 
         private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
@@ -198,137 +203,126 @@ namespace OpenVisionLab
             btnStepFlowToggle.Checked -= OnStepFlowToggleChanged;
             btnStepFlowToggle.Unchecked -= OnStepFlowToggleChanged;
             Unloaded -= OnUnloaded;
+            acquireObjectMask = null;
             imageResources.Dispose();
         }
 
         private void ApplyLocalization()
         {
             foreach (OpenVisionLocalizationEntry entry in OpenVisionLanguageService.GetDefaultEntries("PipelineReview.")) Resources[entry.Key] = OpenVisionLanguageService.T(entry.Key);
-            localizedDetailColumn0.Header = T("PipelineReview.DetailColumn.Id", "ID");
-            localizedDetailColumn1.Header = T("PipelineReview.DetailColumn.State", "State");
-            localizedDetailColumn2.Header = T("PipelineReview.DetailColumn.Score", "Score");
-            localizedDetailColumn3.Header = T("PipelineReview.DetailColumn.CenterX", "Center X");
-            localizedDetailColumn4.Header = T("PipelineReview.DetailColumn.CenterY", "Center Y");
-            localizedDetailColumn5.Header = T("PipelineReview.DetailColumn.Angle", "Angle");
-            localizedDetailColumn6.Header = T("PipelineReview.DetailColumn.Scale", "Scale");
-            localizedDetailColumn7.Header = T("PipelineReview.DetailColumn.Mean", "Mean");
-            localizedDetailColumn8.Header = T("PipelineReview.DetailColumn.Valid", "Valid");
-            localizedDetailColumn9.Header = T("PipelineReview.DetailColumn.RejectReason", "Reject reason");
-            localizedDetailColumn10.Header = T("PipelineReview.DetailColumn.Group", "Group");
-            localizedDetailColumn11.Header = T("PipelineReview.DetailColumn.Diagnostic", "Diagnostic");
-            localizedDetailColumn12.Header = T("PipelineReview.DetailColumn.CurrentEvidence", "Current run evidence");
-            localizedDetailColumn13.Header = T("PipelineReview.DetailColumn.Feature", "Step / Feature");
-            localizedDetailColumn14.Header = T("PipelineReview.DetailColumn.Kind", "Kind");
-            localizedDetailColumn15.Header = T("PipelineReview.DetailColumn.Geometry", "Geometry");
-            localizedDetailColumn16.Header = T("PipelineReview.DetailColumn.CoordinateLayer", "Coordinate layer");
-            localizedDetailColumn17.Header = T("PipelineReview.DetailColumn.FitEvidence", "Fit evidence");
-            localizedDetailColumn18.Header = T("PipelineReview.DetailColumn.Number", "#");
-            localizedDetailColumn19.Header = T("PipelineReview.DetailColumn.Angle", "Angle");
-            localizedDetailColumn20.Header = T("PipelineReview.DetailColumn.State", "State");
-            localizedDetailColumn21.Header = T("PipelineReview.DetailColumn.EdgeGv", "Edge GV");
-            localizedDetailColumn22.Header = T("PipelineReview.DetailColumn.Residual", "Residual");
-            localizedDetailColumn23.Header = T("PipelineReview.DetailColumn.Reason", "Reason");
+            localizedDetailColumn0.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Id");
+            localizedDetailColumn1.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.State");
+            localizedDetailColumn2.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Score");
+            localizedDetailColumn3.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.CenterX");
+            localizedDetailColumn4.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.CenterY");
+            localizedDetailColumn5.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Angle");
+            localizedDetailColumn6.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Scale");
+            localizedDetailColumn7.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Mean");
+            localizedDetailColumn8.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Valid");
+            localizedDetailColumn9.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.RejectReason");
+            localizedDetailColumn10.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Group");
+            localizedDetailColumn11.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Diagnostic");
+            localizedDetailColumn12.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.CurrentEvidence");
+            localizedDetailColumn13.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Feature");
+            localizedDetailColumn14.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Kind");
+            localizedDetailColumn15.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Geometry");
+            localizedDetailColumn16.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.CoordinateLayer");
+            localizedDetailColumn17.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.FitEvidence");
+            localizedDetailColumn18.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Number");
+            localizedDetailColumn19.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Angle");
+            localizedDetailColumn20.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.State");
+            localizedDetailColumn21.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.EdgeGv");
+            localizedDetailColumn22.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Residual");
+            localizedDetailColumn23.Header = OpenVisionLanguageService.T("PipelineReview.DetailColumn.Reason");
             RefreshDetailLocalization();
-            lblStepFlow.Text = T("PipelineReview.StepFlow", "Step Flow");
-            lblStep.Text = T("PipelineReview.Step", "Step");
-            lblRoute.Text = T("PipelineReview.Route", "Route");
-            lblState.Text = T("PipelineReview.Validation", "Pipeline definition");
-            lblTopResult.Text = T("PipelineReview.Result", "Inspection result");
-            lblInput.Text = T("PipelineReview.Input", "Input");
-            lblOutput.Text = T("PipelineReview.Output", "Output");
-            lblFlow.Text = T("PipelineReview.Flow", "Flow");
-            lblParameters.Text = T("PipelineReview.Parameters", "Parameters");
-            lblValidation.Text = T("PipelineReview.Validation", "Pipeline definition");
-            lblResult.Text = T("PipelineReview.Result", "Inspection result");
-            lblRunLog.Text = T("PipelineReview.RunLog", "Run Log");
-            objectInspectorTab.Header = T("PipelineReview.ObjectInspector.Title", "Detection candidates");
-            objectRegionColumn.Header = T("PipelineReview.ObjectInspector.RegionColumn", "Region");
-            objectStateColumn.Header = T("PipelineReview.ObjectInspector.StateColumn", "Status");
-            objectAreaColumn.Header = T("PipelineReview.ObjectInspector.AreaColumn", "Area");
-            objectCenterXColumn.Header = T("PipelineReview.ObjectInspector.CenterXColumn", "Center X");
-            objectCenterYColumn.Header = T("PipelineReview.ObjectInspector.CenterYColumn", "Center Y");
-            objectAngleColumn.Header = T("PipelineReview.ObjectInspector.AngleColumn", "Deg");
-            objectRejectReasonColumn.Header = T("PipelineReview.ObjectInspector.RejectReasonColumn", "NG");
-            txtObjectCandidateGuide.Text = T(
-                "PipelineReview.ObjectInspector.CandidateGuide",
-                "Detection candidates come from segmentation/contours and may differ from the physical object count. Green marks inspection objects; red marks candidates filtered out by the current PropertyGrid ranges.");
-            instanceInspectorTab.Header = T("PipelineReview.InstanceInspector.Title", "Instance Results");
-            geometryReviewTab.Header = T("PipelineReview.GeometryReview.Title", "Geometry Review");
-            circleEvidenceTab.Header = T("PipelineReview.CircleEvidence.Title", "Circle Evidence");
-            matcherDiagnosticTab.Header = T("PipelineReview.MatcherDiagnostics.Title", "Matcher Diagnostics");
-            btnCircleResidualPlot.Content = T("PipelineReview.CircleEvidence.Residuals", "Residuals");
-            btnCircleProfilePlot.Content = T("PipelineReview.CircleEvidence.Profile", "Selected scan profile");
-            scaleCalibrationTab.Header = T("PipelineReview.ScaleCalibration.Title", "Scale Calibration");
-            stepDetailsTab.Header = T("PipelineReview.StepDetails.Title", "Step Details");
-            fixtureDesignerTab.Header = T("PipelineReview.FixtureDesigner.Title", "Fixture / Relative ROI");
-            lblObjectHighlight.Text = T("PipelineReview.ObjectInspector.Highlight", "Selected object highlight");
-            lblInstanceHighlight.Text = T("PipelineReview.InstanceInspector.Highlight", "Selected instance relative ROI");
-            lblGeometryHighlight.Text = T("PipelineReview.GeometryReview.Highlight", "Selected geometry highlight");
-            lblScaleCalibrationPreview.Text = T("PipelineReview.ScaleCalibration.Preview", "Point A/B evidence");
-            lblScaleCalibrationInputs.Text = T("PipelineReview.ScaleCalibration.Inputs", "Same-run point evidence");
-            lblScaleKnownDistance.Text = T("PipelineReview.ScaleCalibration.KnownDistance", "Real");
-            lblScaleCalibrationResult.Text = T("PipelineReview.ScaleCalibration.Result", "Saved scale (mm/px)");
-            txtCalculateScaleCalibrationButton.Text = T("PipelineReview.ScaleCalibration.Calculate", "Calculate + save");
-            txtApplyScaleCalibrationButton.Text = T("PipelineReview.ScaleCalibration.Apply", "Apply to Step");
-            lblReadiness.Text = T("PipelineReview.Readiness.Title", "Inspection readiness");
-            txtReviewGuideToggle.Text = T("PipelineReview.Guide.Toggle", "Review guidance");
-            txtReviewDetailsToggle.Text = T("PipelineReview.Details.Toggle", "Review details");
-            txtReviewDetailsSummary.Text = T(
-                "PipelineReview.Details.Summary",
-                "Flow, parameters, result, and run log");
-            lblReviewGuideStage.Text = T("PipelineReview.Guide.Stage", "Review");
-            lblReviewGuideCurrent.Text = T("PipelineReview.Guide.Current", "Current Step");
-            lblReviewGuideNext.Text = T("PipelineReview.Guide.Next", "Next Check");
-            lblReviewGuideDecision.Text = T("PipelineReview.Guide.Decision", "Decision");
-            lblReviewGuidePair.Text = T("PipelineReview.Guide.Pair", "Good/Bad Pair");
-            lblReviewGuidePairMetric.Text = T("PipelineReview.Guide.PairMetric", "Metric Check");
-            lblReviewGuideChecklist.Text = T("PipelineReview.Guide.Checklist", "Review Habit");
-            lblReviewGuideTriageFailure.Text = T("PipelineReview.Guide.TriageFailure", "Cause");
-            lblReviewGuideTriageAdjustment.Text = T("PipelineReview.Guide.TriageAdjustment", "Adjust");
-            lblReviewGuideTriageRerun.Text = T("PipelineReview.Guide.TriageRerun", "Rerun");
-            txtPreviousStepButton.Text = T("PipelineReview.PreviousStep", "Previous");
-            txtNextStepButton.Text = T("PipelineReview.NextStep", "Next");
-            txtFirstIssueStepButton.Text = T("PipelineReview.FirstIssueStep", "NG Step");
-            txtOpenSelectedToolLearnButton.Text = T("PipelineReview.OpenSelectedToolLearnButton", "Learn Tool");
-            txtEditSelectedStepButton.Text = T("PipelineReview.EditSelectedStepButton", "Edit Step");
-            btnPreviousStep.ToolTip = T("PipelineReview.PreviousStepToolTip", "Select the previous pipeline step");
-            btnNextStep.ToolTip = T("PipelineReview.NextStepToolTip", "Select the next pipeline step");
-            btnFirstIssueStep.ToolTip = T("PipelineReview.FirstIssueStepToolTip", "Select the first NG pipeline step");
-            btnOpenSelectedToolLearn.ToolTip = T(
-                "PipelineReview.OpenSelectedToolLearnToolTip",
-                "Open the Learn topic for the selected tool");
-            btnEditSelectedStep.ToolTip = T(
-                "PipelineReview.EditSelectedStepToolTip",
-                "Open the selected step in the Recipe Manager parameter editor");
-            txtReturnToRecipeButton.Text = T("PipelineReview.ReturnToRecipe", "Return to Recipe");
-            btnReturnToRecipe.ToolTip = T(
-                "PipelineReview.ReturnToRecipeToolTip",
-                "Close Pipeline Review and return to the selected recipe summary.");
-            txtUseSelectedMatchingPoseButton.Text = T("PipelineReview.FixtureTeach.Button", "Save as reference");
-            txtLegacyUseSelectedMatchingPoseButton.Text = T("PipelineReview.FixtureTeach.Button", "Save as reference");
-            btnUseSelectedMatchingPose.ToolTip = T(
-                "PipelineReview.FixtureTeach.ButtonToolTip",
-                "Save the reviewed Matching pose as the fixture reference without running the pipeline");
+            lblStepFlow.Text = OpenVisionLanguageService.T("PipelineReview.StepFlow");
+            lblStep.Text = OpenVisionLanguageService.T("PipelineReview.Step");
+            lblRoute.Text = OpenVisionLanguageService.T("PipelineReview.Route");
+            lblState.Text = OpenVisionLanguageService.T("PipelineReview.Validation");
+            lblTopResult.Text = OpenVisionLanguageService.T("PipelineReview.Result");
+            lblInput.Text = OpenVisionLanguageService.T("PipelineReview.Input");
+            lblOutput.Text = OpenVisionLanguageService.T("PipelineReview.Output");
+            lblFlow.Text = OpenVisionLanguageService.T("PipelineReview.Flow");
+            lblParameters.Text = OpenVisionLanguageService.T("PipelineReview.Parameters");
+            lblValidation.Text = OpenVisionLanguageService.T("PipelineReview.Validation");
+            lblResult.Text = OpenVisionLanguageService.T("PipelineReview.Result");
+            lblRunLog.Text = OpenVisionLanguageService.T("PipelineReview.RunLog");
+            objectInspectorTab.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.Title");
+            objectRegionColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.RegionColumn");
+            objectStateColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.StateColumn");
+            objectAreaColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.AreaColumn");
+            objectCenterXColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.CenterXColumn");
+            objectCenterYColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.CenterYColumn");
+            objectAngleColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.AngleColumn");
+            objectRejectReasonColumn.Header = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.RejectReasonColumn");
+            txtObjectCandidateGuide.Text = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.CandidateGuide");
+            instanceInspectorTab.Header = OpenVisionLanguageService.T("PipelineReview.InstanceInspector.Title");
+            geometryReviewTab.Header = OpenVisionLanguageService.T("PipelineReview.GeometryReview.Title");
+            circleEvidenceTab.Header = OpenVisionLanguageService.T("PipelineReview.CircleEvidence.Title");
+            matcherDiagnosticTab.Header = OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Title");
+            btnCircleResidualPlot.Content = OpenVisionLanguageService.T("PipelineReview.CircleEvidence.Residuals");
+            btnCircleProfilePlot.Content = OpenVisionLanguageService.T("PipelineReview.CircleEvidence.Profile");
+            scaleCalibrationTab.Header = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Title");
+            stepDetailsTab.Header = OpenVisionLanguageService.T("PipelineReview.StepDetails.Title");
+            fixtureDesignerTab.Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Title");
+            lblObjectHighlight.Text = OpenVisionLanguageService.T("PipelineReview.ObjectInspector.Highlight");
+            lblInstanceHighlight.Text = OpenVisionLanguageService.T("PipelineReview.InstanceInspector.Highlight");
+            lblGeometryHighlight.Text = OpenVisionLanguageService.T("PipelineReview.GeometryReview.Highlight");
+            lblScaleCalibrationPreview.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Preview");
+            lblScaleCalibrationInputs.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Inputs");
+            lblScaleKnownDistance.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.KnownDistance");
+            lblScaleCalibrationResult.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Result");
+            txtCalculateScaleCalibrationButton.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Calculate");
+            txtApplyScaleCalibrationButton.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Apply");
+            lblReadiness.Text = OpenVisionLanguageService.T("PipelineReview.Readiness.Title");
+            txtReviewGuideToggle.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Toggle");
+            txtReviewDetailsToggle.Text = OpenVisionLanguageService.T("PipelineReview.Details.Toggle");
+            txtReviewDetailsSummary.Text = OpenVisionLanguageService.T("PipelineReview.Details.Summary");
+            lblReviewGuideStage.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Stage");
+            lblReviewGuideCurrent.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Current");
+            lblReviewGuideNext.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Next");
+            lblReviewGuideDecision.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Decision");
+            lblReviewGuidePair.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Pair");
+            lblReviewGuidePairMetric.Text = OpenVisionLanguageService.T("PipelineReview.Guide.PairMetric");
+            lblReviewGuideChecklist.Text = OpenVisionLanguageService.T("PipelineReview.Guide.Checklist");
+            lblReviewGuideTriageFailure.Text = OpenVisionLanguageService.T("PipelineReview.Guide.TriageFailure");
+            lblReviewGuideTriageAdjustment.Text = OpenVisionLanguageService.T("PipelineReview.Guide.TriageAdjustment");
+            lblReviewGuideTriageRerun.Text = OpenVisionLanguageService.T("PipelineReview.Guide.TriageRerun");
+            txtPreviousStepButton.Text = OpenVisionLanguageService.T("PipelineReview.PreviousStep");
+            txtNextStepButton.Text = OpenVisionLanguageService.T("PipelineReview.NextStep");
+            txtFirstIssueStepButton.Text = OpenVisionLanguageService.T("PipelineReview.FirstIssueStep");
+            txtOpenSelectedToolLearnButton.Text = OpenVisionLanguageService.T("PipelineReview.OpenSelectedToolLearnButton");
+            txtEditSelectedStepButton.Text = OpenVisionLanguageService.T("PipelineReview.EditSelectedStepButton");
+            btnPreviousStep.ToolTip = OpenVisionLanguageService.T("PipelineReview.PreviousStepToolTip");
+            btnNextStep.ToolTip = OpenVisionLanguageService.T("PipelineReview.NextStepToolTip");
+            btnFirstIssueStep.ToolTip = OpenVisionLanguageService.T("PipelineReview.FirstIssueStepToolTip");
+            btnOpenSelectedToolLearn.ToolTip = OpenVisionLanguageService.T("PipelineReview.OpenSelectedToolLearnToolTip");
+            btnEditSelectedStep.ToolTip = OpenVisionLanguageService.T("PipelineReview.EditSelectedStepToolTip");
+            txtReturnToRecipeButton.Text = OpenVisionLanguageService.T("PipelineReview.ReturnToRecipe");
+            btnReturnToRecipe.ToolTip = OpenVisionLanguageService.T("PipelineReview.ReturnToRecipeToolTip");
+            txtUseSelectedMatchingPoseButton.Text = OpenVisionLanguageService.T("PipelineReview.FixtureTeach.Button");
+            txtLegacyUseSelectedMatchingPoseButton.Text = OpenVisionLanguageService.T("PipelineReview.FixtureTeach.Button");
+            btnUseSelectedMatchingPose.ToolTip = OpenVisionLanguageService.T("PipelineReview.FixtureTeach.ButtonToolTip");
             btnLegacyUseSelectedMatchingPose.ToolTip = btnUseSelectedMatchingPose.ToolTip;
-            lblFixtureRelationship.Text = T("PipelineReview.FixtureDesigner.Relationship", "Fixture relationship");
-            lblFixtureSource.Text = T("PipelineReview.FixtureDesigner.Source", "Source + transformed ROI");
-            lblFixtureNormalized.Text = T("PipelineReview.FixtureDesigner.Normalized", "Normalized + reference ROI");
-            lblFixtureState.Text = T("PipelineReview.FixtureDesigner.State", "Reference and current state");
+            lblFixtureRelationship.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Relationship");
+            lblFixtureSource.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Source");
+            lblFixtureNormalized.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Normalized");
+            lblFixtureState.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.State");
             if (fixtureConsumerGrid.Columns.Count >= 7)
             {
-                fixtureConsumerGrid.Columns[1].Header = T("PipelineReview.FixtureDesigner.Consumer", "ROI consumer");
-                fixtureConsumerGrid.Columns[2].Header = T("PipelineReview.FixtureDesigner.Tool", "Tool");
-                fixtureConsumerGrid.Columns[3].Header = T("PipelineReview.FixtureDesigner.ReferenceRoi", "Reference ROI");
-                fixtureConsumerGrid.Columns[4].Header = T("PipelineReview.FixtureDesigner.Route", "Route");
-                fixtureConsumerGrid.Columns[5].Header = T("PipelineReview.FixtureDesigner.ConsumerState", "State");
-                fixtureConsumerGrid.Columns[6].Header = T("PipelineReview.FixtureDesigner.Evidence", "Evidence");
+                fixtureConsumerGrid.Columns[1].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Consumer");
+                fixtureConsumerGrid.Columns[2].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Tool");
+                fixtureConsumerGrid.Columns[3].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.ReferenceRoi");
+                fixtureConsumerGrid.Columns[4].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Route");
+                fixtureConsumerGrid.Columns[5].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.ConsumerState");
+                fixtureConsumerGrid.Columns[6].Header = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.Evidence");
             }
-            txtFixtureProducerEditButton.Text = T("PipelineReview.FixtureDesigner.EditProducer", "Edit template / search ROI");
-            txtFixtureMeasurementEditButton.Text = T("PipelineReview.FixtureDesigner.EditMeasurement", "Edit measurement ROI");
-            txtFixtureRunButton.Text = T("PipelineReview.RunReview", "Run Review");
-            btnFixtureProducerEdit.ToolTip = T("PipelineReview.FixtureDesigner.EditProducerToolTip", "Open the fixture Matching Step in the authoritative Recipe Manager PropertyGrid");
-            btnFixtureMeasurementEdit.ToolTip = T("PipelineReview.FixtureDesigner.EditMeasurementToolTip", "Open the downstream reference-coordinate ROI Step in the authoritative Recipe Manager PropertyGrid");
-            btnFixtureRun.ToolTip = T("PipelineReview.FixtureDesigner.RunToolTip", "Run the pipeline explicitly and refresh fixture evidence");
+            txtFixtureProducerEditButton.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.EditProducer");
+            txtFixtureMeasurementEditButton.Text = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.EditMeasurement");
+            txtFixtureRunButton.Text = OpenVisionLanguageService.T("PipelineReview.RunReview");
+            btnFixtureProducerEdit.ToolTip = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.EditProducerToolTip");
+            btnFixtureMeasurementEdit.ToolTip = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.EditMeasurementToolTip");
+            btnFixtureRun.ToolTip = OpenVisionLanguageService.T("PipelineReview.FixtureDesigner.RunToolTip");
             layoutController.UpdateReviewDetailsToggleVisuals();
             layoutController.UpdateStepFlowToggleVisuals();
             if (historicalRunEvidence != null)
@@ -340,11 +334,11 @@ namespace OpenVisionLab
 
         private void RefreshDetailLocalization()
         {
-            instanceResultCountText.Text = TF("PipelineReview.InstanceInspector.CountFormat", "Instances {0} / OK {1} / NG {2}", instanceResults.Count, instanceResults.Count(item => item.Accepted), instanceResults.Count(item => !item.Accepted));
-            geometryResultCountText.Text = TF("PipelineReview.GeometryReview.CountFormat", "Typed features {0} / same-run, pixel-only", geometryResults.Count);
-            if (!hasScaleCalibrationRecord) txtScaleCalibrationResult.Text = T("PipelineReview.ScaleCalibration.NotTaught", "Not taught");
+            instanceResultCountText.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.InstanceInspector.CountFormat"), instanceResults.Count, instanceResults.Count(item => item.Accepted), instanceResults.Count(item => !item.Accepted));
+            geometryResultCountText.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.GeometryReview.CountFormat"), geometryResults.Count);
+            if (!hasScaleCalibrationRecord) txtScaleCalibrationResult.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.NotTaught");
             if (!string.IsNullOrEmpty(scaleCalibrationStatusKey)) txtScaleCalibrationStatus.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(scaleCalibrationStatusKey), scaleCalibrationStatusArguments);
-            if (circleEvidence == null) circleEvidenceSummaryText.Text = T("PipelineReview.CircleEvidence.NoEvidence", "Run Review explicitly to retain radial sample evidence.");
+            if (circleEvidence == null) circleEvidenceSummaryText.Text = OpenVisionLanguageService.T("PipelineReview.CircleEvidence.NoEvidence");
             else
             {
                 circleEvidenceSummaryText.Text = OpenVisionPipelineReviewCircleEvidencePresenter.FormatSummary(circleEvidence);
@@ -353,12 +347,12 @@ namespace OpenVisionLab
             geometryResultsGrid.Items.Refresh();
             circleSamplesGrid.Items.Refresh();
             RefreshCircleEvidencePlot();
-            if (imageResources.MatcherDiagnosticState == null) matcherDiagnosticSummaryText.Text = T("PipelineReview.MatcherDiagnostics.NoEvidence", "Run Review explicitly to retain model, pyramid, candidate, and decision diagnostics.");
+            if (imageResources.MatcherDiagnosticState == null) matcherDiagnosticSummaryText.Text = OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.NoEvidence");
             else
             {
                 object selectedTab = reviewDetailTabs.SelectedItem;
                 int selectedRow = matcherDiagnosticGrid.SelectedIndex;
-                SetMatcherDiagnostics(true, localizedMatcherEvidence, localizedMatcherMetrics, imageResources.ObjectMetricSourceImage);
+                SetMatcherDiagnostics(true, localizedMatcherEvidence, localizedMatcherMetrics, imageResources.ObjectMetricSourceImage, localizedMatcherPoses);
                 matcherDiagnosticGrid.SelectedIndex = selectedRow;
                 reviewDetailTabs.SelectedItem = selectedTab;
             }
@@ -370,14 +364,6 @@ namespace OpenVisionLab
             return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
                 ? fallbackText ?? string.Empty
                 : value;
-        }
-
-        private static string TF(string key, string fallbackText, params object[] args)
-        {
-            return string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                string.IsNullOrWhiteSpace(fallbackText) ? T(key, string.Empty) : T(key, fallbackText),
-                args ?? Array.Empty<object>());
         }
 
         public void SetPipelineHeader(string pipelineName, int stepCount)
@@ -417,6 +403,9 @@ namespace OpenVisionLab
             string parameterSummary,
             string runLog)
         {
+            acquireObjectMask = null;
+            objectHighlightUsesPixels = false;
+            RefreshObjectHighlightLabel();
             ReplaceObjectResultBaseImage(outputImage);
             ViewModel.SetSelectedStep(
                 name,
@@ -441,8 +430,10 @@ namespace OpenVisionLab
             VisionPipelineStep step,
             IEnumerable<VisionPipelineObjectResult> results,
             Bitmap sourceImage,
-            Bitmap resultImage)
+            Bitmap resultImage,
+            Func<VisionPipelineObjectResult, OpenCvSharp.Mat> acquireMask = null)
         {
+            acquireObjectMask = acquireMask;
             suppressObjectSelection = true;
             objectResults = (results ?? Enumerable.Empty<VisionPipelineObjectResult>()).ToList();
             objectMetricStep = step;
@@ -452,12 +443,7 @@ namespace OpenVisionLab
             objectInspectorTab.Visibility = isSupportedTool
                 ? System.Windows.Visibility.Visible
                 : System.Windows.Visibility.Collapsed;
-            objectResultCountText.Text = TF(
-                "PipelineReview.ObjectInspector.CountFormat",
-                "Candidates {0} / inspection objects {1} / filtered out {2}",
-                objectResults.Count,
-                objectResults.Count(item => item.Accepted),
-                objectResults.Count(item => !item.Accepted));
+            objectResultCountText.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.ObjectInspector.CountFormat"), objectResults.Count, objectResults.Count(item => item.Accepted), objectResults.Count(item => !item.Accepted));
             objectResultsGrid.SelectedItem = null;
             suppressObjectSelection = false;
             HasObjectHighlight = false;
@@ -494,10 +480,7 @@ namespace OpenVisionLab
             geometryReviewTab.Visibility = isSupportedTool
                 ? System.Windows.Visibility.Visible
                 : System.Windows.Visibility.Collapsed;
-            geometryResultCountText.Text = TF(
-                "PipelineReview.GeometryReview.CountFormat",
-                "Typed features {0} / same-run, pixel-only",
-                geometryResults.Count);
+            geometryResultCountText.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.GeometryReview.CountFormat"), geometryResults.Count);
             geometryResultsGrid.SelectedItem = null;
             suppressGeometrySelection = false;
 
@@ -531,12 +514,7 @@ namespace OpenVisionLab
             instanceInspectorTab.Visibility = isSupportedTool
                 ? System.Windows.Visibility.Visible
                 : System.Windows.Visibility.Collapsed;
-            instanceResultCountText.Text = TF(
-                "PipelineReview.InstanceInspector.CountFormat",
-                "Instances {0} / OK {1} / NG {2}",
-                instanceResults.Count,
-                instanceResults.Count(item => item.Accepted),
-                instanceResults.Count(item => !item.Accepted));
+            instanceResultCountText.Text = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.InstanceInspector.CountFormat"), instanceResults.Count, instanceResults.Count(item => item.Accepted), instanceResults.Count(item => !item.Accepted));
             instanceResultsGrid.SelectedItem = null;
             suppressInstanceSelection = false;
             layoutController.UpdateReviewDetailRowHeight();
@@ -582,9 +560,7 @@ namespace OpenVisionLab
                     imageResources.CircleSourceImage,
                     resultImage);
             showCircleProfile = false;
-            circleEvidenceSummaryText.Text = circleEvidence != null ? OpenVisionPipelineReviewCircleEvidencePresenter.FormatSummary(circleEvidence) : T(
-                    "PipelineReview.CircleEvidence.NoEvidence",
-                    "Run Review explicitly to retain radial sample evidence.");
+            circleEvidenceSummaryText.Text = circleEvidence != null ? OpenVisionPipelineReviewCircleEvidencePresenter.FormatSummary(circleEvidence) : OpenVisionLanguageService.T("PipelineReview.CircleEvidence.NoEvidence");
             circleEvidenceSummaryText.ToolTip = circleEvidenceSummaryText.Text;
             circleSamplesGrid.SelectedItem = null;
             suppressCircleSelection = false;
@@ -615,14 +591,19 @@ namespace OpenVisionLab
             bool isEdgeBasedMatching,
             EdgeBasedMatchingDiagnosticEvidence evidence,
             IReadOnlyDictionary<string, double> metrics,
-            Bitmap sourceImage)
+            Bitmap sourceImage,
+            IReadOnlyList<MatchingPose> poses)
         {
-            localizedMatcherEvidence = evidence;
-            localizedMatcherMetrics = metrics;
+            EdgeBasedMatchingDiagnosticEvidence currentEvidence = isEdgeBasedMatching ? evidence : null;
+            bool newEvidence = !ReferenceEquals(localizedMatcherEvidence, currentEvidence);
+            localizedMatcherEvidence = currentEvidence;
+            localizedMatcherMetrics = localizedMatcherEvidence != null ? metrics : null;
+            localizedMatcherPoses = localizedMatcherEvidence != null ? poses : null;
             imageResources.ReplaceMatcherDiagnosticState(OpenVisionPipelineReviewMatcherDiagnosticPresenter.Create(
-                evidence,
-                metrics,
-                sourceImage));
+                localizedMatcherEvidence,
+                localizedMatcherMetrics,
+                sourceImage,
+                localizedMatcherPoses));
             matcherDiagnosticTab.Visibility = isEdgeBasedMatching
                 ? System.Windows.Visibility.Visible
                 : System.Windows.Visibility.Collapsed;
@@ -634,15 +615,17 @@ namespace OpenVisionLab
                 imageResources.MatcherDiagnosticState?.ModelPreview,
                 imageResources.MatcherDiagnosticState?.CandidatePreview);
             matcherDiagnosticSummaryText.Text = imageResources.MatcherDiagnosticState?.SummaryText
-                ?? T(
-                    "PipelineReview.MatcherDiagnostics.NoEvidence",
-                    "Run Review explicitly to retain model, pyramid, candidate, and decision diagnostics.");
+                ?? OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.NoEvidence");
             matcherDiagnosticSummaryText.ToolTip = matcherDiagnosticSummaryText.Text;
             layoutController.UpdateReviewDetailRowHeight();
 
             if (isEdgeBasedMatching)
             {
                 reviewDetailTabs.SelectedItem = matcherDiagnosticTab;
+                if (newEvidence && matcherDiagnosticGrid.Items.Count > 0)
+                {
+                    matcherDiagnosticGrid.ScrollIntoView(matcherDiagnosticGrid.Items[0]);
+                }
             }
         }
 
@@ -656,9 +639,7 @@ namespace OpenVisionLab
                 resultImage ?? imageResources.ObjectResultBaseImage);
             objectMetricPlot.SetEvidence(objectMetricDistribution?.Evidence);
             objectMetricSummaryText.Text = objectMetricDistribution?.SummaryText
-                ?? T(
-                    "PipelineReview.ObjectInspector.NoDistribution",
-                    "Run Review explicitly to retain object metric distribution evidence.");
+                ?? OpenVisionLanguageService.T("PipelineReview.ObjectInspector.NoDistribution");
             objectMetricSummaryText.ToolTip = objectMetricSummaryText.Text;
             btnObjectMetricArea.FontWeight = objectMetricKind == VisionPipelineObjectMetricKind.Area
                 ? System.Windows.FontWeights.SemiBold
@@ -696,12 +677,39 @@ namespace OpenVisionLab
                     : selected.Accepted
                         ? $"Selected #{selected.Number} OK — accepted by current object gates"
                         : $"Selected #{selected.Number} REJECT — {selected.RejectReason}";
+                string hierarchy = FormatContourSelection(selected);
                 objectMetricSummaryText.Text =
-                    $"{objectMetricDistribution.MetricName} | "
+                    (hierarchy.Length == 0 ? string.Empty : hierarchy + " | ")
+                    + $"{objectMetricDistribution.MetricName} | "
                     + $"{objectMetricDistribution.MinimumKey} {objectMetricDistribution.MinimumValue:0.###} .. "
                     + $"{objectMetricDistribution.MaximumKey} {maximumText} | {selectionText}";
                 objectMetricSummaryText.ToolTip = objectMetricSummaryText.Text;
             }
+        }
+
+        private string FormatContourSelection(VisionPipelineObjectResult selected)
+        {
+            if (selected?.IsHole is not bool isHole)
+            {
+                return string.Empty;
+            }
+
+            if (isHole)
+            {
+                VisionPipelineObjectResult parent = objectResults.FirstOrDefault(row => row.RegionIndex == selected.RegionIndex
+                    && row.IsHole == false && string.Equals(row.CandidateId, selected.ParentCandidateId, StringComparison.Ordinal));
+                if (parent != null)
+                {
+                    string key = parent.Accepted ? "PipelineReview.ObjectInspector.HoleParent" : "PipelineReview.ObjectInspector.HoleExcludedParent";
+                    return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T(key), parent.Number);
+                }
+
+                return OpenVisionLanguageService.T("PipelineReview.ObjectInspector.Hole");
+            }
+
+            return selected.NetAreaPx2 is double area && double.IsFinite(area) && area >= 0
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.ObjectInspector.OuterNetArea"), area)
+                : OpenVisionLanguageService.T("PipelineReview.ObjectInspector.OuterContour");
         }
 
         private void OnViewSizeChanged(object sender, System.Windows.SizeChangedEventArgs e)
@@ -831,11 +839,11 @@ namespace OpenVisionLab
                 !showCircleProfile && selected != null ? selected.Number : null);
             circlePlotCaptionText.Text = showCircleProfile
                 ? selected == null
-                    ? T("PipelineReview.CircleEvidence.SelectScan", "Select one radial scan.")
-                    : TF("PipelineReview.CircleEvidence.ProfileCaptionFormat", "Scan {0} / {1:0.###} deg / intensity + signed response", selected.Number, selected.AngleDeg)
+                    ? OpenVisionLanguageService.T("PipelineReview.CircleEvidence.SelectScan")
+                    : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.CircleEvidence.ProfileCaptionFormat"), selected.Number, selected.AngleDeg)
                 : selected == null
-                    ? T("PipelineReview.CircleEvidence.ResidualGuide", "Absolute fitted-radius residual by scan. Click to select.")
-                    : TF("PipelineReview.CircleEvidence.ResidualCaptionFormat", "Scan {0} / {1} / {2} px", selected.Number, OpenVisionPipelineReviewCircleEvidencePresenter.FormatState(selected.StateText), selected.ResidualText)
+                    ? OpenVisionLanguageService.T("PipelineReview.CircleEvidence.ResidualGuide")
+                    : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.CircleEvidence.ResidualCaptionFormat"), selected.Number, OpenVisionPipelineReviewCircleEvidencePresenter.FormatState(selected.StateText), selected.ResidualText)
                         + (string.IsNullOrWhiteSpace(selected.RejectReason)
                             ? string.Empty
                             : " / " + selected.RejectReason);
@@ -896,7 +904,7 @@ namespace OpenVisionLab
             }
             else
             {
-                txtScaleCalibrationResult.Text = T("PipelineReview.ScaleCalibration.NotTaught", "Not taught");
+                txtScaleCalibrationResult.Text = OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.NotTaught");
             }
 
             imageResources.ReplaceScaleCalibrationBaseImage(coordinateImage);
@@ -917,7 +925,7 @@ namespace OpenVisionLab
             scaleCalibrationStatusArguments = Array.Empty<object>();
             scaleCalibrationStatusKey = string.IsNullOrWhiteSpace(statusText) ? "PipelineReview.ScaleCalibration.Waiting" : OpenVisionLanguageService.GetEntries().FirstOrDefault(entry => entry.Key.StartsWith("PipelineReview.ScaleCalibration.", StringComparison.Ordinal) && (entry.Korean == statusText || entry.English == statusText))?.Key;
             txtScaleCalibrationStatus.Text = string.IsNullOrWhiteSpace(statusText)
-                ? T("PipelineReview.ScaleCalibration.Waiting", "Run Review to obtain two typed points.")
+                ? OpenVisionLanguageService.T("PipelineReview.ScaleCalibration.Waiting")
                 : statusText.Trim();
             btnCalculateScaleCalibration.IsEnabled = scaleCalibrationPoints.Count >= 2 && imageResources.ScaleCalibrationBaseImage != null;
             btnApplyScaleCalibration.IsEnabled = hasScaleCalibrationRecord && cmbScaleTargetStep.SelectedItem != null;
@@ -1080,19 +1088,19 @@ namespace OpenVisionLab
                 drawing.StepText,
                 drawing.ToolType,
                 drawing.StepStatus,
-                T("PipelineReview.StoredSource", "Stored source") + " | " + evidence.SampleName,
+                OpenVisionLanguageService.T("PipelineReview.StoredSource") + " | " + evidence.SampleName,
                 sourceImage,
-                T("PipelineReview.StoredDrawing", "Stored drawing") + " | " + drawing.StepName,
+                OpenVisionLanguageService.T("PipelineReview.StoredDrawing") + " | " + drawing.StepName,
                 drawingImage,
                 drawing.InputLayer + " -> " + drawing.OutputLayer,
                 drawing.ParameterSummaryText + Environment.NewLine
-                    + T("PipelineReview.Metrics", "Metrics") + ": " + drawing.MetricSummaryText,
+                    + OpenVisionLanguageService.T("PipelineReview.Metrics") + ": " + drawing.MetricSummaryText,
                 evidence.BuildStatusText(drawing) + Environment.NewLine + drawing.RunLogText);
             SetResultSummary(
                 evidence.ExpectedText + " → " + evidence.ActualStatus + " | " + evidence.JudgmentText,
                 evidence.BuildStatusText(drawing));
             SetValidation(
-                T("PipelineReview.StoredResult", "Stored result · read only"),
+                OpenVisionLanguageService.T("PipelineReview.StoredResult"),
                 evidence.StatusText);
             ApplyHistoricalRunReadOnlyPresentation();
             ViewModel.SetHistoricalRunContext(evidence);
@@ -1135,6 +1143,12 @@ namespace OpenVisionLab
 
         public void SetRunReviewBusy(bool isBusy)
         {
+            if (isBusy && acquireObjectMask != null)
+            {
+                acquireObjectMask = null;
+                RestoreObjectResultPreview();
+            }
+
             ViewModel.SetRunReviewBusy(isBusy);
         }
 
@@ -1653,6 +1667,20 @@ namespace OpenVisionLab
                 return;
             }
 
+            using OpenCvSharp.Mat mask = acquireObjectMask?.Invoke(item);
+            using DrawingBitmap pixelPreview =
+                OpenVisionPipelineReviewViewRenderService.CreateBlobPixelHighlight(imageResources.ObjectResultBaseImage, mask, item.Accepted);
+            if (pixelPreview != null)
+            {
+                objectHighlightUsesPixels = true;
+                RefreshObjectHighlightLabel();
+                ViewModel.SetHighlightedOutputPreview(pixelPreview);
+                HasObjectHighlight = true;
+                return;
+            }
+
+            objectHighlightUsesPixels = false;
+            RefreshObjectHighlightLabel();
             DrawingBitmap preview = OpenVisionPipelineReviewViewRenderService.CreateObjectHighlight(imageResources.ObjectResultBaseImage, item);
             if (preview == null)
             {
@@ -1732,8 +1760,17 @@ namespace OpenVisionLab
             HasObjectHighlight = true;
         }
 
+        private void RefreshObjectHighlightLabel()
+        {
+            lblObjectHighlight.Text = OpenVisionLanguageService.T(objectHighlightUsesPixels
+                ? "PipelineReview.ObjectInspector.BlobPixelHighlight"
+                : "PipelineReview.ObjectInspector.Highlight");
+        }
+
         private void RestoreObjectResultPreview()
         {
+            objectHighlightUsesPixels = false;
+            RefreshObjectHighlightLabel();
             ViewModel.SetHighlightedOutputPreview(imageResources.ObjectResultBaseImage);
             HasObjectHighlight = false;
         }

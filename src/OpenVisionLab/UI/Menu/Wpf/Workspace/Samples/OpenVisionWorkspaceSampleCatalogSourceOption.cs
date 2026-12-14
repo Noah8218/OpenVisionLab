@@ -34,7 +34,7 @@ namespace OpenVisionLab
 
         public string SampleCountText => string.Format(
             CultureInfo.CurrentCulture,
-            LocalText("{0}개 샘플", "{0} samples"),
+            OpenVisionLanguageService.T("Workspace.SampleCatalog.CountFormat"),
             SampleCount);
 
         public bool Matches(VisionPipelineSampleCatalogItem sample)
@@ -51,26 +51,20 @@ namespace OpenVisionLab
                 options,
                 source,
                 VisionPipelineSampleCatalogSourceKind.Public,
-                LocalText("공개 샘플", "Public"),
-                LocalText(
-                    "튜토리얼, README, 포트폴리오에 사용할 수 있는 프로젝트 작성 synthetic 샘플입니다.",
-                    "GitHub-safe synthetic samples for tutorials, README, and portfolio evidence."));
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.Public"),
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.PublicDescription"));
             AddIfNotEmpty(
                 options,
                 source,
                 VisionPipelineSampleCatalogSourceKind.Product,
-                LocalText("제품군 샘플", "Product"),
-                LocalText(
-                    "이차전지, 디스플레이, 반도체 Good/Bad 흐름을 툴별로 확인하는 synthetic 샘플입니다.",
-                    "Product-domain synthetic samples for checking battery, display, and semiconductor Good/Bad flows."));
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.Product"),
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.ProductDescription"));
             AddIfNotEmpty(
                 options,
                 source,
                 VisionPipelineSampleCatalogSourceKind.LocalLegacy,
-                LocalText("로컬 Legacy", "Local Legacy"),
-                LocalText(
-                    "로컬 SDK/Sample 폴더 참조입니다. 사용 권리가 확인될 때까지 개인 개발용으로만 사용합니다.",
-                    "Local-only SDK/sample-folder references. Use only for private development until asset rights are cleared."));
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.LocalLegacy"),
+                OpenVisionLanguageService.T("Workspace.SampleCatalog.LocalLegacyDescription"));
             return options;
         }
 
@@ -90,11 +84,5 @@ namespace OpenVisionLab
             options.Add(new OpenVisionWorkspaceSampleCatalogSourceOption(sourceKind, displayName, description, count));
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
-        }
     }
 }

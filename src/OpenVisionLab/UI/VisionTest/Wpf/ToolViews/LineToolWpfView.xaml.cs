@@ -346,17 +346,10 @@ namespace OpenVisionLab
             textPresenter.ApplyLocalization(interactionController.SelectedPurpose);
             presetPresenter?.ApplyLocalization();
             signalInspector.ApplyLocalization();
-            bool korean = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean;
-            btnOpenSignalInspector.Content = korean ? "\uC2E0\uD638 \uAC80\uD1A0" : "Review signal";
-            btnOpenSignalInspector.ToolTip = korean
-                ? "\uB300\uD45C \uC2A4\uCE94\uC758 \uBC1D\uAE30\uC640 \uC5E3\uC9C0 \uC751\uB2F5\uC744 \uAC80\uD1A0\uD569\uB2C8\uB2E4."
-                : "Review the representative scan intensity and edge response";
-            txtSignalEvidenceCue.Text = korean
-                ? "\uC2E0\uD638 \uAC31\uC2E0\uB428"
-                : "Signal updated";
-            btnCloseSignalInspector.Content = korean
-                ? "\uB9E4\uAC1C\uBCC0\uC218\uB85C \uB3CC\uC544\uAC00\uAE30"
-                : "Back to parameters";
+            btnOpenSignalInspector.Content = OpenVisionLanguageService.T("VisionTool.LineInspector.ReviewSignal");
+            btnOpenSignalInspector.ToolTip = OpenVisionLanguageService.T("VisionTool.LineInspector.ReviewTheRepresentativeScanIntensity");
+            txtSignalEvidenceCue.Text = OpenVisionLanguageService.T("VisionTool.LineInspector.SignalUpdated");
+            btnCloseSignalInspector.Content = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.BackToParameters");
         }
 
         private void UpdateSummary()

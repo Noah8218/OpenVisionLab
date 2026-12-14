@@ -89,11 +89,10 @@ namespace OpenVisionLab.ImageCanvas.Views
 		private void ApplyModeLocalization()
 		{
 			if (disposed) { return; }
-			bool english = global::OpenVisionLab.OpenVisionLanguageService.CurrentLanguage == global::OpenVisionLab.OpenVisionLanguage.English;
-			Resources["ImageCanvas.RoiModeName"] = english ? "ROI selection mode" : "ROI 선택 모드";
-			Resources["ImageCanvas.MeasureModeName"] = english ? "Measurement mode" : "측정 모드";
-			Resources["ImageCanvas.ModeOn"] = english ? "On" : "켜짐";
-			Resources["ImageCanvas.ModeOff"] = english ? "Off" : "꺼짐";
+			Resources["ImageCanvas.RoiModeName"] = global::OpenVisionLab.OpenVisionLanguageService.T("ImageCanvas.RoiModeName");
+			Resources["ImageCanvas.MeasureModeName"] = global::OpenVisionLab.OpenVisionLanguageService.T("ImageCanvas.MeasureModeName");
+			Resources["ImageCanvas.ModeOn"] = global::OpenVisionLab.OpenVisionLanguageService.T("ImageCanvas.ModeOn");
+			Resources["ImageCanvas.ModeOff"] = global::OpenVisionLab.OpenVisionLanguageService.T("ImageCanvas.ModeOff");
 		}
 
 		void IImageCanvasContextMenuHost.OpenContextMenu()

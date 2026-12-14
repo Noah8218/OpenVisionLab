@@ -235,6 +235,10 @@ namespace OpenVisionLab
         internal bool IsPreviewRunning => previewExecutionBoundary?.IsRunning == true;
         internal VisionPipelineStep WorkbenchParameterStep => isWorkbenchDocument && workbenchEditor?.IsActive(workbenchSession) == true ? workbenchEditor.CurrentStep : null;
 
+        // Initial activation captures the selected Step before assigning its session token.
+        internal VisionPipelineStep WorkbenchStepForParameterCapture =>
+            capturingParameters && workbenchEditor?.IsStepEditing == true ? workbenchEditor.CurrentStep : null;
+
         internal void ConfigureParameterState(bool forWorkbench, Func<object> capture, Action<object> restore,
             Func<OpenVisionRecipeContext, object> load, Action<VisionPipelineStep> applyStep, Func<bool> canUseTemplate = null,
             Func<string, string, VisionPipelineStep> captureStep = null, Func<object> createDefaults = null, Func<bool> autoPreviewOptedIn = null)
@@ -1016,7 +1020,7 @@ namespace OpenVisionLab
                 bool Active() => !disposed && ReferenceEquals(workbenchEditor, capturedEditor) && workbenchSession == capturedSession && capturedEditor.IsActive(capturedSession) && capturedEditor.NImageContextKey == capturedContext && ReferenceEquals(workbenchRoot?.Images, capturedImages);
                 string Identity()
                 {
-                    VisionPipeline plan = capturedEditor.CaptureNImagePipeline(CaptureWorkbenchResultStep());
+                    VisionPipeline plan = capturedEditor.CaptureNImagePipeline(capturedEditor.CurrentStep);
                     plan.Name = "NImage_" + string.Concat(toolName.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_'));
                     var values = new System.Text.StringBuilder(capturedContext).Append('|').Append(VisionToolNImageVerificationService.SerializePipeline(plan));
                     foreach (var item in capturedImages.Images)
@@ -1050,7 +1054,7 @@ namespace OpenVisionLab
                 try { if (retained?.InputIdentity != Identity()) { retained = null; } }
                 catch { retained = null; }
                 controller.ConfigureMain(capturedItems.Select(image => image.Path).ToArray(),
-                    () => capturedPlan = capturedEditor.CaptureNImagePipeline(CaptureWorkbenchResultStep()), Active,
+                    () => capturedPlan = capturedEditor.CaptureNImagePipeline(capturedEditor.CurrentStep), Active,
                     (running, stop) => { if (running && Active()) { capturedImages.BeginNImageTrial(); } capturedEditor.SetNImageRunning(capturedSession, running, stop); },
                     progress =>
                     {

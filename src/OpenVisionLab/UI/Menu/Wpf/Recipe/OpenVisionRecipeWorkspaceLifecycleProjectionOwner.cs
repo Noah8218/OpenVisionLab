@@ -38,19 +38,13 @@ namespace OpenVisionLab
             switch (operation)
             {
                 case OpenVisionRecipeWorkspaceLifecycleOperation.Duplicate:
-                    return OpenVisionRecipeText.Local(
-                        "레시피 복제에 실패했습니다.",
-                        "Duplicate failed.");
+                    return OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildFailureStatus.DuplicateFailed");
                 case OpenVisionRecipeWorkspaceLifecycleOperation.Rename:
-                    return OpenVisionRecipeText.Local(
-                        "이름 변경에 실패했습니다.",
-                        "Rename failed.");
+                    return OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildFailureStatus.RenameFailed");
                 case OpenVisionRecipeWorkspaceLifecycleOperation.Delete:
-                    return OpenVisionRecipeText.Local(
-                        "삭제에 실패했습니다.",
-                        "Delete failed.");
+                    return OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildFailureStatus.DeleteFailed");
                 case OpenVisionRecipeWorkspaceLifecycleOperation.Create:
-                    return OpenVisionRecipeText.Local("레시피 생성에 실패했습니다.", "Recipe creation failed.");
+                    return OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildFailureStatus.RecipeCreationFailed");
                 default:
                     return string.Empty;
             }
@@ -63,13 +57,13 @@ namespace OpenVisionLab
             string format = operation switch
             {
                 OpenVisionRecipeWorkspaceLifecycleOperation.Create =>
-                    OpenVisionRecipeText.Local("생성됨: {0}", "Created: {0}"),
+                    OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildSuccessStatus.Created"),
                 OpenVisionRecipeWorkspaceLifecycleOperation.Duplicate =>
-                    OpenVisionRecipeText.Local("복제됨: {0}", "Duplicated: {0}"),
+                    OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildSuccessStatus.Duplicated"),
                 OpenVisionRecipeWorkspaceLifecycleOperation.Rename =>
-                    OpenVisionRecipeText.Local("이름 변경됨: {0}", "Renamed: {0}"),
+                    OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildSuccessStatus.Renamed"),
                 OpenVisionRecipeWorkspaceLifecycleOperation.Delete =>
-                    OpenVisionRecipeText.Local("삭제됨: {0}", "Deleted: {0}"),
+                    OpenVisionLanguageService.T("Recipe.WorkspaceLifecycleProjection.BuildSuccessStatus.Deleted"),
                 _ => string.Empty
             };
             return string.IsNullOrEmpty(format)

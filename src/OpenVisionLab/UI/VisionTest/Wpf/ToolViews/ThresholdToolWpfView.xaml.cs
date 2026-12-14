@@ -181,26 +181,15 @@ namespace OpenVisionLab
             textPresenter.ApplyLocalization();
             signalInspector.ApplyLocalization();
             btnCloseSignalInspector.Content =
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "매개변수로 돌아가기"
-                    : "Back to parameters";
+                OpenVisionLanguageService.T("VisionTool.ThresholdInspector.BackToParameters");
             btnOpenSignalInspector.Content =
-                OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                    ? "분포 다시 보기"
-                    : "Review distribution";
-            bool korean = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean;
-            btnOpenSignalInspector.ToolTip = korean
-                ? "\uD604\uC7AC Preview\uC758 \uBC1D\uAE30 \uBD84\uD3EC\uC640 \uAE30\uC900\uAC12\uC744 \uAC80\uD1A0\uD569\uB2C8\uB2E4."
-                : "Review the current Preview brightness distribution and cutoff.";
-            txtSignalEvidenceCue.Text = korean
-                ? "\uBD84\uD3EC \uAC31\uC2E0\uB428"
-                : "Distribution updated";
-            thresholdSuggestionTitle.Text = korean
-                ? "Threshold 티칭 제안"
-                : "Threshold teaching suggestion";
-            btnAnalyzeThresholdSuggestion.Content = korean ? "제안 분석" : "Analyze suggestion";
-            btnUseThresholdSuggestion.Content = korean ? "T 사용" : "Use T";
-            btnUndoThresholdSuggestion.Content = korean ? "이전 T 복원" : "Undo";
+                OpenVisionLanguageService.T("VisionTool.ThresholdInspector.ReviewDistribution");
+            btnOpenSignalInspector.ToolTip = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.ReviewTheCurrentPreviewBrightness");
+            txtSignalEvidenceCue.Text = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.DistributionUpdated");
+            thresholdSuggestionTitle.Text = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.ThresholdTeachingSuggestion");
+            btnAnalyzeThresholdSuggestion.Content = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.AnalyzeSuggestion");
+            btnUseThresholdSuggestion.Content = OpenVisionLanguageService.T("VisionTool.ThresholdToolWpfView.Text05");
+            btnUndoThresholdSuggestion.Content = OpenVisionLanguageService.T("VisionTool.ThresholdInspector.Undo");
         }
 
         public ThresholdToolProperty CreateProperty()

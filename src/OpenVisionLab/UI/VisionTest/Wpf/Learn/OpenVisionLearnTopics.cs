@@ -35,89 +35,104 @@ namespace OpenVisionLab
 
     public sealed class OpenVisionLearnTopicMetadata
     {
+        private readonly string title;
+        private readonly string practiceText;
+        private readonly string practiceTextKey;
+
         public OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex index, string document, string practicePathId, string practiceText, string title = null)
         {
             Index = index;
-            Title = title ?? GetTopicTitle(index);
+            this.title = title;
             Document = document;
             PracticePathId = practicePathId;
-            PracticeText = practiceText;
+            this.practiceText = practiceText;
+        }
+
+        internal static OpenVisionLearnTopicMetadata FromPracticeKey(
+            OpenVisionLearnTopicIndex index, string document, string practicePathId, string practiceTextKey) =>
+            new OpenVisionLearnTopicMetadata(index, document, practicePathId, practiceText: null, practiceTextKey: practiceTextKey);
+
+        private OpenVisionLearnTopicMetadata(
+            OpenVisionLearnTopicIndex index, string document, string practicePathId, string practiceText, string practiceTextKey, string title = null)
+            : this(index, document, practicePathId, practiceText, title)
+        {
+            this.practiceTextKey = practiceTextKey;
         }
 
         private static string GetTopicTitle(OpenVisionLearnTopicIndex index)
         {
             return index switch
             {
-                OpenVisionLearnTopicIndex.Curriculum => "Curriculum / Learn Overview",
-                OpenVisionLearnTopicIndex.BrightnessAndHistogram => "Mean / Histogram",
-                OpenVisionLearnTopicIndex.Threshold => "Threshold",
-                OpenVisionLearnTopicIndex.Filtering => "Filtering",
-                OpenVisionLearnTopicIndex.Morphology => "Morphology",
-                OpenVisionLearnTopicIndex.Blob => "Blob",
-                OpenVisionLearnTopicIndex.Contour => "Contour",
-                OpenVisionLearnTopicIndex.EdgeDetection => "Edge Detection",
-                OpenVisionLearnTopicIndex.LineDistance => "Line Distance",
-                OpenVisionLearnTopicIndex.Matching => "Matching",
-                OpenVisionLearnTopicIndex.FeatureMatching => "Feature Matching",
-                OpenVisionLearnTopicIndex.LayerRecipe => "Layer / Pipeline / Recipe",
-                OpenVisionLearnTopicIndex.EdgeBasedMatching => "EdgeBasedMatching",
-                OpenVisionLearnTopicIndex.MetricsAcceptance => "Metrics / Acceptance",
-                OpenVisionLearnTopicIndex.Arithmetic => "Arithmetic / Logic",
-                OpenVisionLearnTopicIndex.GeometryTransform => "Geometry Transform",
-                OpenVisionLearnTopicIndex.ColorHsv => "Color / HSV",
+                OpenVisionLearnTopicIndex.Curriculum => OpenVisionLanguageService.T("Learn.Topic.Curriculum.Title"),
+                OpenVisionLearnTopicIndex.BrightnessAndHistogram => OpenVisionLanguageService.T("Learn.Topic.BrightnessAndHistogram.Title"),
+                OpenVisionLearnTopicIndex.Threshold => OpenVisionLanguageService.T("Learn.Topic.Threshold.Title"),
+                OpenVisionLearnTopicIndex.Filtering => OpenVisionLanguageService.T("Learn.Topic.Filtering.Title"),
+                OpenVisionLearnTopicIndex.Morphology => OpenVisionLanguageService.T("Learn.Topic.Morphology.Title"),
+                OpenVisionLearnTopicIndex.Blob => OpenVisionLanguageService.T("Learn.Topic.Blob.Title"),
+                OpenVisionLearnTopicIndex.Contour => OpenVisionLanguageService.T("Learn.Topic.Contour.Title"),
+                OpenVisionLearnTopicIndex.EdgeDetection => OpenVisionLanguageService.T("Learn.Topic.EdgeDetection.Title"),
+                OpenVisionLearnTopicIndex.LineDistance => OpenVisionLanguageService.T("Learn.Topic.LineDistance.Title"),
+                OpenVisionLearnTopicIndex.Matching => OpenVisionLanguageService.T("Learn.Topic.Matching.Title"),
+                OpenVisionLearnTopicIndex.FeatureMatching => OpenVisionLanguageService.T("Learn.Topic.FeatureMatching.Title"),
+                OpenVisionLearnTopicIndex.LayerRecipe => OpenVisionLanguageService.T("Learn.Topic.LayerRecipe.Title"),
+                OpenVisionLearnTopicIndex.EdgeBasedMatching => OpenVisionLanguageService.T("Learn.Topic.EdgeBasedMatching.Title"),
+                OpenVisionLearnTopicIndex.MetricsAcceptance => OpenVisionLanguageService.T("Learn.Topic.MetricsAcceptance.Title"),
+                OpenVisionLearnTopicIndex.Arithmetic => OpenVisionLanguageService.T("Learn.Topic.Arithmetic.Title"),
+                OpenVisionLearnTopicIndex.GeometryTransform => OpenVisionLanguageService.T("Learn.Topic.GeometryTransform.Title"),
+                OpenVisionLearnTopicIndex.ColorHsv => OpenVisionLanguageService.T("Learn.Topic.ColorHsv.Title"),
                 _ => index.ToString()
             };
         }
 
         public OpenVisionLearnTopicIndex Index { get; }
 
-        public string Title { get; }
+        public string Title => title ?? GetTopicTitle(Index);
 
         public string Document { get; }
 
         public string PracticePathId { get; }
 
-        public string PracticeText { get; }
+        public string PracticeText => practiceTextKey == null ? practiceText : OpenVisionLanguageService.T(practiceTextKey);
     }
 
     public static class OpenVisionLearnTopicCatalog
     {
         private static readonly IReadOnlyList<OpenVisionLearnTopicMetadata> All = new List<OpenVisionLearnTopicMetadata>
         {
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Curriculum, "OPENVISIONLAB_LEARN_CURRICULUM.md", "all",
-                "실습: Good/Bad 샘플을 하나씩 열어 입력 이미지, 처리 결과, 핵심 지표가 어떻게 연결되는지 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.BrightnessAndHistogram, "LEARN_MEAN.md", "mean",
-                "실습: Mean과 Histogram 샘플에서 평균 GV와 명암 분포가 Good/Bad 사이에 어떻게 달라지는지 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Threshold, "LEARN_THRESHOLD.md", "threshold",
-                "실습: Public_Threshold_BandPads_Good와 Public_Threshold_BandPads_Missing_Bad를 같은 Pipeline으로 열고, 명시적 Run Review에서 ResultCount 4와 1을 비교한 뒤 Threshold 기준 GV를 조정해 Preview 차이를 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Filtering, "LEARN_FILTER.md", "filter",
-                "실습: Public_Filter_Denoise_Good와 Public_Filter_Denoise_Missing_Bad를 같은 Pipeline으로 열고, ResultCount 4는 OK, 2는 NG인지 비교하세요. Filter Tool에서 Median Kernel 5를 확인한 뒤 Preview 또는 Pipeline Review를 직접 실행해 노이즈 제거 전후를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Morphology, "LEARN_MORPHOLOGY.md", "morphology",
-                "실습: Public_Morphology_Cleanup_Good와 Public_Morphology_Cleanup_Missing_Bad를 같은 Pipeline으로 열고, ResultCount 4는 OK, 2는 NG인지 비교하세요. Morphology Tool에서 Open, Rect, 5×5 Kernel을 확인한 뒤 Preview 또는 Pipeline Review를 직접 실행해 작은 노이즈와 최종 개수를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Blob, "LEARN_BLOB.md", "blob",
-                "실습: Public_Blob_Particles_Good와 Public_Blob_Particles_Sparse_Bad를 같은 Pipeline으로 열고, ResultCount 8..14는 OK, 2..4는 NG인지 비교하세요. Blob Tool에서 MIN_AREA와 MAX_AREA를 확인한 뒤 Preview 또는 Pipeline Review를 직접 실행해 후보 box와 개수를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Contour, "LEARN_CONTOUR.md", "contour",
-                "실습: Public_Contour_Shapes_Good와 Public_Contour_Shapes_Missing_Bad를 같은 Pipeline으로 열고, ResultCount 5는 OK, 2는 NG인지 비교하세요. Contour Tool에서 Retrieval mode, MIN_AREA, MAX_AREA, 컨투어 표시를 확인한 뒤 Preview 또는 Pipeline Review를 직접 실행해 외곽선과 개수를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.EdgeDetection, "LEARN_EDGE_DETECTION.md", "edge-detection",
-                "실습: Public_EdgeDetection_Shapes_Good와 Public_EdgeDetection_Shapes_Missing_Bad를 같은 Pipeline으로 열고, 최종 ResultCount 4는 OK, 2는 NG인지 비교하세요. EdgeDetection Tool에서 Canny Low/High와 L2 Gradient를 확인한 뒤 Preview 또는 Pipeline Review를 직접 실행해 edge map과 downstream Contour 결과를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.LineDistance, "LEARN_LINE.md", "line",
-                "실습: Public_Line_Pins_Good와 Public_Line_Pins_WidePin_Bad를 같은 Pipeline으로 열고, DistanceMmRange 0.03 이하를 먼저 확인한 뒤 DistanceMmAvg 0.20..0.25를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Matching, "LEARN_MATCHING.md", "template-matching",
-                "실습: Matching 샘플에서 Template 위치, ScoreMax, ResultCount가 Good/Bad를 구분하는지 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.FeatureMatching, "LEARN_FEATURE_MATCHING.md", "feature-matching",
-                "실습: FeatureMatching 샘플에서 GoodMatches, ScoreMax, 오버레이 위치를 함께 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.LayerRecipe, "LEARN_PIPELINE_LAYER_ROUTING.md", "all",
-                "실습: Pipeline Review에서 각 Step의 InputLayer와 OutputLayer를 따라가며 결과 이미지가 이어지는 순서를 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.EdgeBasedMatching, "LEARN_EDGE_BASED_MATCHING.md", "edge-matching",
-                "실습: EdgeBasedMatching 샘플에서 edge 오버레이, ScoreMax, ResultCount를 Good/Bad와 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.MetricsAcceptance, "LEARN_METRICS_ACCEPTANCE.md", "all",
-                "실습: Metrics/Acceptance 기준이 Good은 통과시키고 Bad는 의도한 지표로 거부하는지 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.Arithmetic, "LEARN_ARITHMETIC.md", "preprocess",
-                "실습: Arithmetic에서 Add, Subtract, AbsDiff, Bitwise 연산의 입력 A/B와 결과 레이어를 비교하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.GeometryTransform, "LEARN_GEOMETRY_TRANSFORM.md", "geometry",
-                "실습: RotateScale 또는 AffineTransform을 Preview하고 OutputSize, 변환 드로잉, valid-pixel ratio, ROI 좌표 변화를 확인하세요."),
-            new OpenVisionLearnTopicMetadata(OpenVisionLearnTopicIndex.ColorHsv, "LEARN_COLOR_HSV.md", "color-hsv",
-                "실습: HSV 색상 샘플에서 Hue/Saturation/Value 범위와 MaskPixelRatio가 Good/Bad를 구분하는지 확인하세요.")
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Curriculum, "OPENVISIONLAB_LEARN_CURRICULUM.md", "all",
+                "Learn.OpenVisionLearnTopics.Text01"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.BrightnessAndHistogram, "LEARN_MEAN.md", "mean",
+                "Learn.OpenVisionLearnTopics.Text02"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Threshold, "LEARN_THRESHOLD.md", "threshold",
+                "Learn.OpenVisionLearnTopics.Text03"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Filtering, "LEARN_FILTER.md", "filter",
+                "Learn.OpenVisionLearnTopics.Text04"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Morphology, "LEARN_MORPHOLOGY.md", "morphology",
+                "Learn.OpenVisionLearnTopics.Text05"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Blob, "LEARN_BLOB.md", "blob",
+                "Learn.OpenVisionLearnTopics.Text06"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Contour, "LEARN_CONTOUR.md", "contour",
+                "Learn.OpenVisionLearnTopics.Text07"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.EdgeDetection, "LEARN_EDGE_DETECTION.md", "edge-detection",
+                "Learn.OpenVisionLearnTopics.Text08"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.LineDistance, "LEARN_LINE.md", "line",
+                "Learn.OpenVisionLearnTopics.Text09"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Matching, "LEARN_MATCHING.md", "template-matching",
+                "Learn.OpenVisionLearnTopics.Text10"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.FeatureMatching, "LEARN_FEATURE_MATCHING.md", "feature-matching",
+                "Learn.OpenVisionLearnTopics.Text11"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.LayerRecipe, "LEARN_PIPELINE_LAYER_ROUTING.md", "all",
+                "Learn.OpenVisionLearnTopics.Text12"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.EdgeBasedMatching, "LEARN_EDGE_BASED_MATCHING.md", "edge-matching",
+                "Learn.OpenVisionLearnTopics.Text13"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.MetricsAcceptance, "LEARN_METRICS_ACCEPTANCE.md", "all",
+                "Learn.OpenVisionLearnTopics.Text14"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.Arithmetic, "LEARN_ARITHMETIC.md", "preprocess",
+                "Learn.OpenVisionLearnTopics.Text15"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.GeometryTransform, "LEARN_GEOMETRY_TRANSFORM.md", "geometry",
+                "Learn.OpenVisionLearnTopics.Text16"),
+            OpenVisionLearnTopicMetadata.FromPracticeKey(OpenVisionLearnTopicIndex.ColorHsv, "LEARN_COLOR_HSV.md", "color-hsv",
+                "Learn.OpenVisionLearnTopics.Text17")
         };
 
         public static IReadOnlyList<string> TopicTitles => All.Select(topic => topic.Title).ToArray();
@@ -183,9 +198,13 @@ namespace OpenVisionLab
                 case VISION_MENU.Histogram:
                     topicIndex = OpenVisionLearnTopicIndex.Histogram;
                     return true;
+                case VISION_MENU.LocalSpotRange:
+                case VISION_MENU.GrayRegionStatistics:
                 case VISION_MENU.Mean:
                     topicIndex = OpenVisionLearnTopicIndex.Mean;
                     return true;
+                case VISION_MENU.LabColorRange:
+                case VISION_MENU.HsvRange:
                 case VISION_MENU.HSV:
                     topicIndex = OpenVisionLearnTopicIndex.ColorHsv;
                     return true;
@@ -251,6 +270,8 @@ namespace OpenVisionLab
                 case "sift":
                     topicIndex = OpenVisionLearnTopicIndex.FeatureMatching;
                     return true;
+                case "localspotrange":
+                case "grayregionstatistics":
                 case "mean":
                 case "histogram":
                     topicIndex = OpenVisionLearnTopicIndex.BrightnessAndHistogram;
@@ -262,6 +283,8 @@ namespace OpenVisionLab
                 case "affinetransform":
                     topicIndex = OpenVisionLearnTopicIndex.GeometryTransform;
                     return true;
+                case "labcolorrange":
+                case "hsvrange":
                 case "hsv":
                     topicIndex = OpenVisionLearnTopicIndex.ColorHsv;
                     return true;

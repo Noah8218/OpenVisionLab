@@ -195,53 +195,55 @@ namespace OpenVisionLab
             string minLabelLocalizationKey = null,
             string maxLabelLocalizationKey = null)
         {
-            Grid grid = new Grid();
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3) });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2) });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 68 });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 68 });
 
-            Grid header = new Grid();
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            TextBlock title = new TextBlock
+            var title = new TextBlock
             {
                 Name = "lbl" + groupKey,
                 Text = ResolveText(groupLocalizationKey, groupLabel),
-                Style = (Style)resourceOwner.FindResource("SectionTitleStyle"),
-                VerticalAlignment = VerticalAlignment.Center
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)resourceOwner.FindResource("SectionTitleStyle")
             };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "VisionTool.ActionTextBrush");
             RegisterParameterLabel(groupKey, title, groupLabel, groupLocalizationKey);
-
-            TextBlock domain = new TextBlock
+            var domain = new TextBlock
             {
-                Text = FormatNumber(minimum) + " - " + FormatNumber(maximum),
-                FontSize = 11,
-                Foreground = FindBrush("VisionTool.SecondaryTextBrush"),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center
+                Text = FormatNumber(minimum) + " – " + FormatNumber(maximum),
+                FontSize = 12
             };
-
-            Grid.SetColumn(title, 0);
-            Grid.SetColumn(domain, 1);
-            header.Children.Add(title);
-            header.Children.Add(domain);
+            domain.SetResourceReference(TextBlock.ForegroundProperty, "VisionTool.SecondaryTextBrush");
+            var caption = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            caption.Children.Add(title);
+            caption.Children.Add(domain);
+            grid.Children.Add(caption);
 
             Grid minRow = CreateRangeSliderRow(minKey, minLabel, minimum, maximum, minValue, tickFrequency, minLabelLocalizationKey);
             Grid maxRow = CreateRangeSliderRow(maxKey, maxLabel, minimum, maximum, maxValue, tickFrequency, maxLabelLocalizationKey);
-
-            Grid.SetRow(header, 0);
-            Grid.SetRow(minRow, 2);
-            Grid.SetRow(maxRow, 4);
-            grid.Children.Add(header);
+            Grid.SetColumn(minRow, 1);
+            Grid.SetColumn(maxRow, 2);
             grid.Children.Add(minRow);
             grid.Children.Add(maxRow);
 
+            if (groupKey == "HueRange")
+            {
+                var track = new VisionHueTrack { Height = 14, Margin = new Thickness(0, 3, 6, 0) };
+                track.SetResourceReference(VisionHueTrack.MarkBrushProperty, "VisionTool.PrimaryTextBrush");
+                track.SetResourceReference(VisionHueTrack.TrackBackgroundProperty, "OpenVision.Workbench.PanelBrush");
+                caption.Children.Add(track);
+                Slider lower = sliderControls[minKey];
+                Slider upper = sliderControls[maxKey];
+                // The original HSV tool sorts its endpoints. HsvRange keeps wrap-around semantics.
+                void UpdateTrack() => track.SetRange((int)Math.Min(lower.Value, upper.Value), (int)Math.Max(lower.Value, upper.Value));
+                lower.ValueChanged += (_, _) => UpdateTrack();
+                upper.ValueChanged += (_, _) => UpdateTrack();
+                UpdateTrack();
+            }
+
             Border row = CreateParameterContainer();
-            row.Padding = new Thickness(0, 0, 0, 3);
-            row.Margin = new Thickness(0, 0, 0, 3);
+            row.Padding = new Thickness(0, 6, 0, 6);
             row.Child = grid;
             parameterPanel.Children.Add(row);
             parameterRows[groupKey] = row;
@@ -506,18 +508,18 @@ namespace OpenVisionLab
         private Grid CreateRangeSliderRow(string key, string label, double minimum, double maximum, double value, double tickFrequency, string labelLocalizationKey)
         {
             double clampedValue = Math.Max(minimum, Math.Min(maximum, value));
-            Grid row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(118) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
+            var row = new Grid { Margin = new Thickness(6, 0, 0, 0) };
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             TextBlock title = new TextBlock
             {
                 Name = "lbl" + key,
                 Text = ResolveText(labelLocalizationKey, label),
                 Foreground = FindBrush("VisionTool.PrimaryTextBrush"),
                 FontSize = 12,
+                Margin = new Thickness(0, 0, 0, 4),
+                TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             };
             RegisterParameterLabel(key, title, label, labelLocalizationKey);
@@ -526,10 +528,19 @@ namespace OpenVisionLab
             {
                 Name = "txt" + key,
                 Text = FormatNumber(clampedValue),
-                Width = 72,
+                Style = (Style)resourceOwner.FindResource("OpenVision.ControlTextBoxStyle"),
+                TextAlignment = TextAlignment.Right,
+                HorizontalContentAlignment = HorizontalAlignment.Right,
+                MinWidth = 56,
+                Height = 30,
+                Padding = new Thickness(6, 3, 6, 3),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            textBox.SetResourceReference(Control.BackgroundProperty, "OpenVision.Workbench.PanelAltBrush");
+            textBox.SetResourceReference(Control.ForegroundProperty, "OpenVision.Workbench.TextBrush");
+            textBox.SetResourceReference(Control.BorderBrushProperty, "OpenVision.Workbench.StrongLineBrush");
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(textBox, title);
             textBox.PreviewTextInput += NumberTextBox_PreviewTextInput;
             textBox.TextChanged += NumberTextBox_TextChanged;
 
@@ -543,11 +554,12 @@ namespace OpenVisionLab
                 IsSnapToTickEnabled = tickFrequency >= 1d,
                 IsMoveToPointEnabled = true
             };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(slider, title);
             slider.ValueChanged += Slider_ValueChanged;
 
-            Grid.SetColumn(title, 0);
-            Grid.SetColumn(textBox, 1);
-            Grid.SetColumn(slider, 3);
+            Grid.SetRow(title, 0);
+            Grid.SetRow(textBox, 1);
+            Grid.SetRow(slider, 2);
             row.Children.Add(title);
             row.Children.Add(textBox);
             row.Children.Add(slider);

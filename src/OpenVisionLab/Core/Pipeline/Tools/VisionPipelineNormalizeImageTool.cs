@@ -82,6 +82,17 @@ namespace OpenVisionLab
                     stopwatch.Elapsed);
             }
 
+            string interpolationText = GetString("Interpolation", nameof(InterpolationFlags.Linear));
+            if (!Enum.TryParse(interpolationText, true, out InterpolationFlags interpolation)
+                || interpolation is not (InterpolationFlags.Nearest or InterpolationFlags.Linear or InterpolationFlags.Area
+                    or InterpolationFlags.Cubic or InterpolationFlags.Lanczos4))
+            {
+                stopwatch.Stop();
+                return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter,
+                    "NormalizeImage Interpolation must be Nearest, Linear, Area, Cubic, or Lanczos4 without warp flags.",
+                    stopwatch.Elapsed);
+            }
+
             try
             {
                 double correctionAngle = -angleDelta;
@@ -93,8 +104,9 @@ namespace OpenVisionLab
                 matrix.Set(0, 2, matrix.At<double>(0, 2) + referenceX - currentX);
                 matrix.Set(1, 2, matrix.At<double>(1, 2) + referenceY - currentY);
 
-                InterpolationFlags interpolation = GetEnum("Interpolation", InterpolationFlags.Linear);
                 BorderTypes borderType = GetEnum("BorderType", BorderTypes.Constant);
+                VisionPipelineNormalizedSourceFootprint footprint = VisionPipelineNormalizedSourceFootprint.Create(
+                    matrix, source.Width, source.Height, interpolation);
                 Mat resultImage = new Mat();
                 Cv2.WarpAffine(
                     source,
@@ -155,7 +167,7 @@ namespace OpenVisionLab
                     return ng;
                 }
 
-                return VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
+                return new NormalizedResult(resultImage, stopwatch.Elapsed, metrics, overlays, footprint);
             }
             catch (Exception ex)
             {
@@ -166,6 +178,26 @@ namespace OpenVisionLab
                     stopwatch.Elapsed,
                     ex);
             }
+        }
+
+        internal sealed class NormalizedResult : VisionToolResult
+        {
+            internal NormalizedResult(Mat image, TimeSpan elapsed, Dictionary<string, double> metrics,
+                List<VisionToolOverlay> overlays, VisionPipelineNormalizedSourceFootprint footprint)
+            {
+                Success = true;
+                ResultImage = image;
+                Elapsed = elapsed;
+                foreach (KeyValuePair<string, double> metric in metrics)
+                {
+                    Metrics.Add(metric.Key, metric.Value);
+                }
+
+                Overlays.AddRange(overlays);
+                Footprint = footprint;
+            }
+
+            internal VisionPipelineNormalizedSourceFootprint Footprint { get; }
         }
 
         private static Dictionary<string, double> CreateMetrics(

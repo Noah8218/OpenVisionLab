@@ -26,7 +26,7 @@ namespace OpenVisionLab
 
         public string SampleCountText => string.Format(
             CultureInfo.CurrentCulture,
-            LocalText("{0}개", "{0} samples"),
+            OpenVisionLanguageService.T("Workspace.SampleFocus.CountFormat"),
             SampleCount);
 
         public bool Matches(VisionPipelineSampleCatalogItem sample)
@@ -42,27 +42,27 @@ namespace OpenVisionLab
             {
                 new OpenVisionWorkspaceSampleLearnPathOption(
                     "all",
-                    LocalText("전체", "All"),
-                    LocalText("모든 검증 샘플", "All verification samples"),
+                    OpenVisionLanguageService.T("Workspace.SampleLearnPath.All"),
+                    OpenVisionLanguageService.T("Workspace.SampleLearnPath.AllDescription"),
                     source.Count)
             };
 
-            AddIfNotEmpty(options, source, "preprocess", LocalText("전처리", "Preprocess"), LocalText("Threshold, Filter, Morphology로 검출 전 입력 정리", "Threshold, Filter, and Morphology before detection"));
-            AddIfNotEmpty(options, source, "threshold", LocalText("Threshold", "Threshold"), LocalText("이진화 기준과 Good/Bad 개수 판정", "Binary threshold and Good/Bad count gate"));
-            AddIfNotEmpty(options, source, "filter", LocalText("Filter", "Filter"), LocalText("MedianBlur 노이즈 제거 후 Good/Bad 개수 판정", "MedianBlur denoise followed by a Good/Bad count gate"));
-            AddIfNotEmpty(options, source, "morphology", LocalText("Morphology", "Morphology"), LocalText("Open 연산으로 작은 노이즈를 정리한 Good/Bad 개수 판정", "Opening cleanup followed by a Good/Bad count gate"));
-            AddIfNotEmpty(options, source, "edge-detection", LocalText("Edge Detection", "Edge Detection"), LocalText("Canny edge map 뒤 Good/Bad 외곽선 개수 판정", "Canny edge map followed by a Good/Bad contour count gate"));
-            AddIfNotEmpty(options, source, "geometry", LocalText("Geometry", "Geometry"), LocalText("RotateScale transform and ROI coordinate review", "RotateScale transform and ROI coordinate review"));
-            AddIfNotEmpty(options, source, "matching", LocalText("Matching 전체", "All matching"), LocalText("Template, Feature, Edge 기반 매칭 전체", "Template, feature, and edge matching"));
-            AddIfNotEmpty(options, source, "template-matching", LocalText("Template", "Template"), LocalText("Template Matching으로 기준 형상/마크 찾기", "Find a reference shape or mark with Template Matching"));
-            AddIfNotEmpty(options, source, "edge-matching", LocalText("Edge", "Edge"), LocalText("EdgeBasedMatching으로 형상 edge 비교", "Compare edge geometry with EdgeBasedMatching"));
-            AddIfNotEmpty(options, source, "feature-matching", LocalText("Feature", "Feature"), LocalText("FeatureMatching으로 특징점 비교", "Compare keypoints with FeatureMatching"));
-            AddIfNotEmpty(options, source, "blob", LocalText("Blob", "Blob"), LocalText("입자, 얼룩, 밀도 검출", "Particle, stain, and density detection"));
-            AddIfNotEmpty(options, source, "contour", LocalText("Contour", "Contour"), LocalText("형상, 개수, 영역 검출", "Shape, count, and region detection"));
-            AddIfNotEmpty(options, source, "line", LocalText("Line", "Line"), LocalText("거리, 각도, 직선 측정", "Distance, angle, and line measurement"));
-            AddIfNotEmpty(options, source, "mean", LocalText("Mean", "Mean"), LocalText("밝기와 히스토그램 변화 측정", "Brightness and histogram drift measurement"));
-            AddIfNotEmpty(options, source, "color-hsv", LocalText("Color / HSV", "Color / HSV"), LocalText("HSV 색상 범위 마스크 검증", "HSV color-range mask checks"));
-            AddIfNotEmpty(options, source, "pair", LocalText("Good/Bad", "Good/Bad"), LocalText("OK/NG 샘플 쌍 검증", "OK/NG sample-pair validation"));
+            AddIfNotEmpty(options, source, "preprocess", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Preprocess"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.PreprocessDescription"));
+            AddIfNotEmpty(options, source, "threshold", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Threshold"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.ThresholdDescription"));
+            AddIfNotEmpty(options, source, "filter", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Filter"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.FilterDescription"));
+            AddIfNotEmpty(options, source, "morphology", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Morphology"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.MorphologyDescription"));
+            AddIfNotEmpty(options, source, "edge-detection", OpenVisionLanguageService.T("Workspace.SampleLearnPath.EdgeDetection"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.EdgeDetectionDescription"));
+            AddIfNotEmpty(options, source, "geometry", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Geometry"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.GeometryDescription"));
+            AddIfNotEmpty(options, source, "matching", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Matching"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.MatchingDescription"));
+            AddIfNotEmpty(options, source, "template-matching", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Template"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.TemplateDescription"));
+            AddIfNotEmpty(options, source, "edge-matching", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Edge"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.EdgeDescription"));
+            AddIfNotEmpty(options, source, "feature-matching", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Feature"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.FeatureDescription"));
+            AddIfNotEmpty(options, source, "blob", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Blob"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.BlobDescription"));
+            AddIfNotEmpty(options, source, "contour", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Contour"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.ContourDescription"));
+            AddIfNotEmpty(options, source, "line", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Line"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.LineDescription"));
+            AddIfNotEmpty(options, source, "mean", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Mean"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.MeanDescription"));
+            AddIfNotEmpty(options, source, "color-hsv", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Hsv"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.HsvDescription"));
+            AddIfNotEmpty(options, source, "pair", OpenVisionLanguageService.T("Workspace.SampleLearnPath.Pair"), OpenVisionLanguageService.T("Workspace.SampleLearnPath.PairDescription"));
 
             return options;
         }
@@ -83,12 +83,6 @@ namespace OpenVisionLab
             options.Add(new OpenVisionWorkspaceSampleLearnPathOption(id, displayName, description, count));
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
-        }
     }
 
     internal static class OpenVisionWorkspaceSampleLearnPathClassifier

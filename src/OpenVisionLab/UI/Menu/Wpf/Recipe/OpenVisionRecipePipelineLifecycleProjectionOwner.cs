@@ -34,9 +34,7 @@ namespace OpenVisionLab
             string detail)
         {
             return operation == OpenVisionRecipePipelineLifecycleOperation.DuplicateFromSample
-                ? OpenVisionRecipeText.Local(
-                    "샘플 파이프라인 로드 실패: ",
-                    "Sample pipeline load failed: ") + detail
+                ? (OpenVisionLanguageService.T("Recipe.PipelineLifecycleProjection.BuildFailureStatus.SamplePipelineLoadFailed") + " ") + detail
                 : detail;
         }
 
@@ -47,9 +45,9 @@ namespace OpenVisionLab
             string format = operation switch
             {
                 OpenVisionRecipePipelineLifecycleOperation.Activate =>
-                    OpenVisionRecipeText.Local("활성 파이프라인: {0}", "Active pipeline: {0}"),
+                    OpenVisionLanguageService.T("Recipe.ManagerSummaryProjection.Project.ActivePipeline"),
                 OpenVisionRecipePipelineLifecycleOperation.DuplicateFromSample =>
-                    OpenVisionRecipeText.Local("샘플 파이프라인 복제됨: {0}", "Duplicated sample pipeline: {0}"),
+                    OpenVisionLanguageService.T("Recipe.PipelineLifecycleProjection.BuildSuccessStatus.DuplicatedSamplePipeline"),
                 _ => string.Empty
             };
             return string.IsNullOrEmpty(format)

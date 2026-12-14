@@ -24,21 +24,21 @@ namespace OpenVisionLab
             string expectedMetrics = averageMetric + "/" + rangeMetric;
             if (!sample.HasResult)
             {
-                return OpenVisionRecipeText.Local("최근 샘플: 아직 실행 결과가 없습니다. ", "Latest sample: no run result yet. ")
-                    + OpenVisionRecipeText.Local("Pin gap XML을 가져온 뒤 샘플 검사를 실행하면 ", "Import Pin gap XML and run the sample check to show ")
+                return (OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.LatestSampleNoRunResult") + " ")
+                    + (OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.ImportPinGapXMLAnd") + " ")
                     + expectedMetrics
-                    + OpenVisionRecipeText.Local("가 여기에 표시됩니다.", " here.");
+                    + OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.Here");
             }
 
             string metrics = sample.DistanceMetricText;
             if (string.IsNullOrWhiteSpace(metrics))
             {
-                return OpenVisionRecipeText.Local("최근 샘플: 아직 ", "Latest sample: no ")
+                return (OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.LatestSampleNo") + " ")
                     + expectedMetrics
-                    + OpenVisionRecipeText.Local("가 없습니다. Pin gap XML을 가져온 뒤 샘플 검사를 실행하세요.", " yet. Import Pin gap XML and run the sample check.");
+                    + OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.YetImportPinGapXML");
             }
 
-            return OpenVisionRecipeText.Local("최근 샘플: ", "Latest sample: ")
+            return (OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapLatestRunText.LatestSample") + " ")
                 + metrics
                 + " / "
                 + ResolvePinGapMetricAdvice(
@@ -62,16 +62,12 @@ namespace OpenVisionLab
                 || !OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(maximumText, out double maximum)
                 || !OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(rangeMaximumText, out double rangeMaximum))
             {
-                return OpenVisionRecipeText.Local(
-                    "MISSING: Min/Max 거리와 Range 최대값은 양수여야 합니다.",
-                    "MISSING: Min/Max distance and Range maximum must be positive.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapCalibrationReviewText.MISSINGMinMaxDistanceAnd");
             }
 
             if (minimum > maximum)
             {
-                return OpenVisionRecipeText.Local(
-                    "MISSING: Min 값은 Max 값보다 클 수 없습니다.",
-                    "MISSING: Min cannot be greater than Max.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapCalibrationReviewText.MISSINGMinCannotBeGreater");
             }
 
             if (pixelOnly)
@@ -87,16 +83,12 @@ namespace OpenVisionLab
                     + " <= "
                     + rangeMaximum.ToString("0.###", CultureInfo.InvariantCulture)
                     + " px. ";
-                return pixelSummary + OpenVisionRecipeText.Local(
-                    "실제 길이 단위는 표시하지 않습니다. mm 판정을 사용하려면 양수 mm/px 값을 입력하세요.",
-                    "No physical-unit claim is made. Enter a positive mm/px value to enable calibrated mm gates.");
+                return pixelSummary + OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapCalibrationReviewText.NoPhysicalUnitClaimIs");
             }
 
             if (!OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(scaleText, out double mmPerPixel))
             {
-                return OpenVisionRecipeText.Local(
-                    "MISSING: mm/px는 양수이거나 px-only 사용을 위해 비워 두어야 합니다.",
-                    "MISSING: mm/px must be positive, or blank for px-only.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapCalibrationReviewText.MISSINGMmPxMustBe");
             }
 
             double minimumPx = minimum / mmPerPixel;
@@ -118,9 +110,7 @@ namespace OpenVisionLab
                 + " mm = "
                 + rangeMaximumPx.ToString("0.#", CultureInfo.InvariantCulture)
                 + " px. ";
-            return calibratedSummary + OpenVisionRecipeText.Local(
-                "평균값만으로 판정하지 말고 Range 또는 이상 거리 제한을 함께 사용하세요.",
-                "Keep a range/outlier gate; average-only measurement is not enough.");
+            return calibratedSummary + OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildPinGapCalibrationReviewText.KeepARangeOutlierGate");
         }
 
         internal static string BuildBlobCountLatestRunText(
@@ -131,20 +121,16 @@ namespace OpenVisionLab
             sample = sample ?? OpenVisionRecipeSampleRunSummary.Empty;
             if (!sample.HasResult)
             {
-                return OpenVisionRecipeText.Local(
-                    "Latest sample: no run result yet. Import Blob count XML and run the sample check to show ResultCount here.",
-                    "Latest sample: no run result yet. Import Blob count XML and run the sample check to show ResultCount here.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildBlobCountLatestRunText.LatestSampleNoRunResult");
             }
 
             string metrics = sample.DisplayText;
             if (!OpenVisionRecipeBlobCountIntentSkill.TryExtractMetricValue(metrics, VisionPipelineKnownMetrics.ResultCount, out double count))
             {
-                return OpenVisionRecipeText.Local(
-                    "Latest sample: no ResultCount yet. Import Blob count XML and run the sample check.",
-                    "Latest sample: no ResultCount yet. Import Blob count XML and run the sample check.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildBlobCountLatestRunText.LatestSampleNoResultCountYet");
             }
 
-            return OpenVisionRecipeText.Local("Latest sample: ResultCount=", "Latest sample: ResultCount=")
+            return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildBlobCountLatestRunText.LatestSampleResultCount")
                 + count.ToString("0.###", CultureInfo.InvariantCulture)
                 + " / "
                 + ResolveBlobCountMetricAdvice(count, minimumText, maximumText);
@@ -159,9 +145,7 @@ namespace OpenVisionLab
             sample = sample ?? OpenVisionRecipeSampleRunSummary.Empty;
             if (!sample.HasResult)
             {
-                return OpenVisionRecipeText.Local(
-                    "Latest sample: no run result yet. Import Contour XML and run the sample check to show ResultCount/AreaMax here.",
-                    "Latest sample: no run result yet. Import Contour XML and run the sample check to show ResultCount/AreaMax here.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildContourCountLatestRunText.LatestSampleNoRunResult");
             }
 
             string metrics = sample.DisplayText;
@@ -169,9 +153,7 @@ namespace OpenVisionLab
             bool hasAreaMax = OpenVisionRecipeContourCountIntentSkill.TryExtractMetricValue(metrics, VisionPipelineKnownMetrics.AreaMax, out double areaMax);
             if (!hasCount && !hasAreaMax)
             {
-                return OpenVisionRecipeText.Local(
-                    "Latest sample: no ResultCount/AreaMax yet. Import Contour XML and run the sample check.",
-                    "Latest sample: no ResultCount/AreaMax yet. Import Contour XML and run the sample check.");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildContourCountLatestRunText.LatestSampleNoResultCountAreaMax");
             }
 
             List<string> parts = new List<string>();
@@ -185,7 +167,7 @@ namespace OpenVisionLab
                 parts.Add(VisionPipelineKnownMetrics.AreaMax + "=" + areaMax.ToString("0.###", CultureInfo.InvariantCulture));
             }
 
-            return OpenVisionRecipeText.Local("Latest sample: ", "Latest sample: ")
+            return (OpenVisionLanguageService.T("Recipe.IntentFeedback.BuildContourCountLatestRunText.LatestSample") + " ")
                 + string.Join(", ", parts)
                 + " / "
                 + ResolveContourCountMetricAdvice(count, hasCount, areaMax, hasAreaMax, minimumText, maximumText, maximumAreaText);
@@ -207,9 +189,7 @@ namespace OpenVisionLab
                 && OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(rangeMaximumText, out double rangeMax)
                 && range > rangeMax)
             {
-                return OpenVisionRecipeText.Local(
-                    "판정: Range NG -> ROI를 핀 간격만 남기고 줄인 뒤 edge contrast/sampling을 먼저 조정",
-                    "Decision: Range NG -> narrow ROI to the pin gap first, then tune edge contrast/sampling");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolvePinGapMetricAdvice.DecisionRangeNGNarrowROI");
             }
 
             bool hasMinimum = OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(minimumText, out double minimum);
@@ -217,28 +197,22 @@ namespace OpenVisionLab
             if (hasAverage
                 && ((hasMinimum && average < minimum) || (hasMaximum && average > maximum)))
             {
-                return OpenVisionRecipeText.Local(
-                    "판정: Avg NG -> " + (pixelOnly ? "Min/Max px 기준" : "mm/px 또는 Min/Max mm 기준") + "을 조정",
-                    "Decision: Avg NG -> tune " + (pixelOnly ? "Min/Max px gates" : "mm/px or Min/Max mm gates"));
+                return OpenVisionLanguageService.T(pixelOnly
+                    ? "Recipe.PinGap.AverageDecisionPixels"
+                    : "Recipe.PinGap.AverageDecisionCalibrated");
             }
 
             if (hasAverage && !hasRange)
             {
-                return OpenVisionRecipeText.Local(
-                    "판정: Avg만 있음 -> Range gate가 있는 Pin gap XML로 샘플을 다시 실행",
-                    "Decision: Avg only -> rerun with Pin gap XML that includes the Range gate");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolvePinGapMetricAdvice.DecisionAvgOnlyRerunWith");
             }
 
             if (hasAverage || hasRange)
             {
-                return OpenVisionRecipeText.Local(
-                    "판정: 현재 입력 기준에서는 Distance gate가 OK",
-                    "Decision: Distance gates are OK against the current fields");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolvePinGapMetricAdvice.DecisionDistanceGatesAreOK");
             }
 
-            return OpenVisionRecipeText.Local(
-                "판정: Distance metric 없음 -> LineDistance/Pin gap XML로 샘플을 다시 실행",
-                "Decision: no distance metric -> rerun with LineDistance/Pin gap XML");
+            return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolvePinGapMetricAdvice.DecisionNoDistanceMetricRerun");
         }
 
         private static string ResolveBlobCountMetricAdvice(double count, string minimumText, string maximumText)
@@ -247,21 +221,15 @@ namespace OpenVisionLab
             bool hasMaximum = OpenVisionRecipeBlobCountIntentSkill.TryParseNonNegativeInt(maximumText, out int maximum);
             if (hasMinimum && hasMaximum && minimum <= maximum && (count < minimum || count > maximum))
             {
-                return OpenVisionRecipeText.Local(
-                    "Decision: Count NG -> tune threshold, ROI, or area limits",
-                    "Decision: Count NG -> tune threshold, ROI, or area limits");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveBlobCountMetricAdvice.DecisionCountNGTuneThreshold");
             }
 
             if (hasMinimum && hasMaximum && minimum > maximum)
             {
-                return OpenVisionRecipeText.Local(
-                    "Decision: count field range is invalid",
-                    "Decision: count field range is invalid");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveBlobCountMetricAdvice.DecisionCountFieldRangeIs");
             }
 
-            return OpenVisionRecipeText.Local(
-                "Decision: ResultCount gate is OK against the current fields",
-                "Decision: ResultCount gate is OK against the current fields");
+            return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveBlobCountMetricAdvice.DecisionResultCountGateIsOK");
         }
 
         private static string ResolveContourCountMetricAdvice(
@@ -277,30 +245,22 @@ namespace OpenVisionLab
             bool hasMaximum = OpenVisionRecipeContourCountIntentSkill.TryParseNonNegativeInt(maximumText, out int maximum);
             if (hasCount && hasMinimum && hasMaximum && minimum <= maximum && (count < minimum || count > maximum))
             {
-                return OpenVisionRecipeText.Local(
-                    "Decision: Count NG -> tune threshold, ROI, or area limits",
-                    "Decision: Count NG -> tune threshold, ROI, or area limits");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveBlobCountMetricAdvice.DecisionCountNGTuneThreshold");
             }
 
             if (hasAreaMax
                 && OpenVisionRecipeContourCountIntentSkill.TryParsePositiveInt(maximumAreaText, out int maxArea)
                 && areaMax > maxArea)
             {
-                return OpenVisionRecipeText.Local(
-                    "Decision: AreaMax NG -> reduce oversized contour before accepting",
-                    "Decision: AreaMax NG -> reduce oversized contour before accepting");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveContourCountMetricAdvice.DecisionAreaMaxNGReduceOversized");
             }
 
             if (hasMinimum && hasMaximum && minimum > maximum)
             {
-                return OpenVisionRecipeText.Local(
-                    "Decision: count field range is invalid",
-                    "Decision: count field range is invalid");
+                return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveBlobCountMetricAdvice.DecisionCountFieldRangeIs");
             }
 
-            return OpenVisionRecipeText.Local(
-                "Decision: Contour gates are OK against the current fields",
-                "Decision: Contour gates are OK against the current fields");
+            return OpenVisionLanguageService.T("Recipe.IntentFeedback.ResolveContourCountMetricAdvice.DecisionContourGatesAreOK");
         }
     }
 }

@@ -85,27 +85,23 @@ namespace OpenVisionLab
 
             string transitionText = ResolveTransitionText(request.Kind);
             string target = string.IsNullOrWhiteSpace(request.TargetName)
-                ? OpenVisionRecipeText.Local("현재 화면 닫기", "Close the current view")
+                ? OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.CloseTheCurrentView")
                 : request.TargetName.Trim();
             return new OpenVisionRecipePendingEditDialogViewModel(request)
             {
-                TitleText = OpenVisionRecipeText.Local("적용하지 않은 Recipe 변경", "Unapplied recipe changes"),
-                HeadingText = OpenVisionRecipeText.Local(
-                    "Step 편집 내용을 어떻게 처리할까요?",
-                    "How should the Step edit be handled?"),
+                TitleText = OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.UnappliedRecipeChanges"),
+                HeadingText = OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.HowShouldTheStepEdit"),
                 DetailText = string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local(
-                        "{0} 전에 적용, 폐기 또는 취소를 선택하세요. 적용에 실패하면 현재 편집 화면에 남습니다.",
-                        "Choose apply, discard, or cancel before {0}. If apply fails, the current editor stays open."),
+                    OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.ChooseApplyDiscardOrCancel"),
                     transitionText),
-                CurrentContextText = OpenVisionRecipeText.Local("현재: ", "Current: ")
+                CurrentContextText = (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.Current") + " ")
                     + BuildCurrentContext(request),
-                TargetContextText = OpenVisionRecipeText.Local("이동 대상: ", "Continue to: ")
+                TargetContextText = (OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.ContinueTo") + " ")
                     + target,
-                ApplyButtonText = OpenVisionRecipeText.Local("적용 후 계속", "Apply and continue"),
-                DiscardButtonText = OpenVisionRecipeText.Local("변경 폐기", "Discard changes"),
-                CancelButtonText = OpenVisionRecipeText.Local("취소", "Cancel")
+                ApplyButtonText = OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.ApplyAndContinue"),
+                DiscardButtonText = OpenVisionLanguageService.T("Recipe.PendingEditDialog.Create.DiscardChanges"),
+                CancelButtonText = OpenVisionLanguageService.T("Workbench.Pending.Cancel")
             };
         }
 
@@ -126,12 +122,12 @@ namespace OpenVisionLab
             return kind switch
             {
                 OpenVisionRecipePendingEditTransitionKind.Step =>
-                    OpenVisionRecipeText.Local("다른 Step으로 이동하기", "moving to another Step"),
+                    OpenVisionLanguageService.T("Recipe.PendingEditDialog.ResolveTransitionText.MovingToAnotherStep"),
                 OpenVisionRecipePendingEditTransitionKind.Pipeline =>
-                    OpenVisionRecipeText.Local("다른 Pipeline으로 이동하기", "moving to another Pipeline"),
+                    OpenVisionLanguageService.T("Recipe.PendingEditDialog.ResolveTransitionText.MovingToAnotherPipeline"),
                 OpenVisionRecipePendingEditTransitionKind.Recipe =>
-                    OpenVisionRecipeText.Local("다른 Recipe로 이동하기", "moving to another Recipe"),
-                _ => OpenVisionRecipeText.Local("Recipe Manager를 닫기", "closing Recipe Manager")
+                    OpenVisionLanguageService.T("Recipe.PendingEditDialog.ResolveTransitionText.MovingToAnotherRecipe"),
+                _ => OpenVisionLanguageService.T("Recipe.PendingEditDialog.ResolveTransitionText.ClosingRecipeManager")
             };
         }
     }

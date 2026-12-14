@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.VisionToolDoubleInputCustomToolShell"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:local="clr-namespace:OpenVisionLab"
              MinWidth="920"
@@ -118,7 +119,7 @@
                 </Grid.RowDefinitions>
                 <GroupBox x:Name="gbInputA"
                           Grid.Row="0"
-                          Header="Input A"
+                          Header="{uiText:ViewText Key=ToolView.PreviewRole.InputA}"
                           Padding="8"
                           AutomationProperties.AutomationId="gbInputA">
                     <Grid>
@@ -145,7 +146,7 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
                                 Style="{StaticResource VisionTool.IconButtonStyle}"
-                                ToolTip="Load input A image">
+                                ToolTip="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.btnLoadInputAImage.ToolTip}">
                             <iconPacks:PackIconMaterial Kind="ImagePlusOutline"
                                                         Width="19"
                                                         Height="19"
@@ -157,7 +158,7 @@
 
                 <GroupBox x:Name="gbInputB"
                           Grid.Row="2"
-                          Header="Input B"
+                          Header="{uiText:ViewText Key=Arithmetic.InputB}"
                           Padding="8"
                           AutomationProperties.AutomationId="gbInputB">
                     <Grid>
@@ -184,7 +185,7 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
                                 Style="{StaticResource VisionTool.IconButtonStyle}"
-                                ToolTip="Load input B image">
+                                ToolTip="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.btnLoadInputBImage.ToolTip}">
                             <iconPacks:PackIconMaterial Kind="ImagePlusOutline"
                                                         Width="19"
                                                         Height="19"
@@ -196,7 +197,7 @@
 
                 <GroupBox x:Name="gbOutputLayer"
                           Grid.Row="4"
-                          Header="결과 쓰기 레이어"
+                          Header="{uiText:ViewText Key=VisionTest.OutputLayer}"
                           Padding="8"
                           AutomationProperties.AutomationId="gbOutputLayer">
                     <Grid>
@@ -232,7 +233,7 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
                                 Style="{StaticResource VisionTool.IconButtonStyle}"
-                                ToolTip="Create new output layer">
+                                ToolTip="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.btnCreateOutputLayer.ToolTip}">
                             <iconPacks:PackIconMaterial Kind="ImagePlusOutline"
                                                         Width="19"
                                                         Height="19"
@@ -281,7 +282,7 @@
                             Height="24"
                             Padding="8,0"
                             Click="LearnTopicButton_Click"
-                            ToolTip="Open Learn topic"
+                            ToolTip="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.btnLearnTopic.ToolTip}"
                             Visibility="{Binding LearnButtonVisibility, RelativeSource={RelativeSource AncestorType=local:VisionToolDoubleInputCustomToolShell}}"
                             AutomationProperties.AutomationId="VisionToolHeaderLearnButton"
                             AutomationProperties.Name="{Binding LearnButtonText, RelativeSource={RelativeSource AncestorType=local:VisionToolDoubleInputCustomToolShell}}">
@@ -405,7 +406,7 @@
                         AutomationProperties.Name="{Binding Text, ElementName=txtAddPipelineText}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <iconPacks:PackIconMaterial Kind="PlaylistPlus" Width="16" Height="16" Margin="0,0,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock x:Name="txtAddPipelineText" Text="Add Pipeline" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock x:Name="txtAddPipelineText" Text="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.txtAddPipelineText.Text}" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="btnRunPreview" Grid.ColumnSpan="5"
@@ -415,7 +416,7 @@
                         Style="{StaticResource VisionTool.PrimaryActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <iconPacks:PackIconMaterial Kind="Play" Width="16" Height="16" Margin="0,0,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock x:Name="txtRunPreviewText" Text="Run Preview" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock x:Name="txtRunPreviewText" Text="{uiText:ViewText Key=VisionTool.Verification.RunPreview}" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         <TextBlock x:Name="txtWorkbenchRunShortcut" Text="F8" Visibility="Collapsed" FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
                 </Button>
@@ -424,7 +425,7 @@
                         Style="{StaticResource VisionTool.PrimaryActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <iconPacks:PackIconMaterial Kind="ArrowRight" Width="16" Height="16" Margin="0,0,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        <TextBlock x:Name="txtRunOffsetText" Text="Run Offset" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock x:Name="txtRunOffsetText" Text="{uiText:ViewText Key=View.VisionToolDoubleInputCustomToolShell.txtRunOffsetText.Text}" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         <TextBlock x:Name="txtWorkbenchRunOffsetShortcut" Text="F8" Visibility="Collapsed" FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
                 </Button>

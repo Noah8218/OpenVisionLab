@@ -72,10 +72,12 @@ solution builds, repository readiness check, and vendored DLL check. It does
 not create an installer, run the public sample suite, or modify Recipe/Layer
 state.
 
-The repository includes the manifest-verified OpenVisionLab Vision SDK 3.3
+The repository includes the manifest-verified OpenVisionLab Vision SDK 3.6.0
 runtime under `dll\OpenVisionLab-Vision-SDK`. A separate SDK source clone is
 not required to build or run OpenVisionLab. [`sdk-manifest.json`](../../dll/OpenVisionLab-Vision-SDK/sdk-manifest.json) records the
 exact SDK source commit and SHA-256 of every vendored SDK DLL.
+
+For recipe execution, see the [runner ToolTypes and CLI examples](../contracts/openvisionlab/OPENVISIONLAB_RUNNER_TOOLTYPE_COVERAGE.md).
 
 If the script reports a missing SDK, add the Visual Studio workload described
 above or install a supported SDK from the

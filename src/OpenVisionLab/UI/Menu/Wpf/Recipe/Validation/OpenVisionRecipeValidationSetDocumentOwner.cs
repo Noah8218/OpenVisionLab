@@ -161,7 +161,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeValidationSet set,
                     out OpenVisionRecipeValidationSetImage image))
             {
-                error = "The selected validation image is no longer available.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.TheSelectedValidationImageIsNo");
                 return false;
             }
 
@@ -189,7 +189,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeValidationSet set,
                     out OpenVisionRecipeValidationSetImage image))
             {
-                error = "The selected validation image is no longer available.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.TheSelectedValidationImageIsNo");
                 return false;
             }
 

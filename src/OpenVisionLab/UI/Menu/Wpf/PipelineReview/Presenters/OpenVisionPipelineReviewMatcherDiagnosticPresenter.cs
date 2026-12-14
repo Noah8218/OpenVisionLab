@@ -44,7 +44,8 @@ namespace OpenVisionLab
         public static OpenVisionPipelineReviewMatcherDiagnosticState Create(
             EdgeBasedMatchingDiagnosticEvidence evidence,
             IReadOnlyDictionary<string, double> metrics,
-            Bitmap sourceImage)
+            Bitmap sourceImage,
+            IReadOnlyList<MatchingPose> poses = null)
         {
             if (evidence == null)
             {
@@ -53,25 +54,20 @@ namespace OpenVisionLab
 
             IReadOnlyDictionary<string, double> retainedMetrics =
                 metrics ?? new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-            List<OpenVisionPipelineReviewMatcherDiagnosticRow> rows = CreateRows(
-                evidence,
-                retainedMetrics);
-            string evidenceId = CreateEvidenceId(evidence, retainedMetrics, sourceImage);
-            string selectedLabel = GetSelectedCandidateLabel(evidence.State);
-            string summary = string.Format(
-                CultureInfo.CurrentCulture,
-                OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.SummaryFormat"),
-                evidence.State,
-                evidence.TemplateWidth,
-                evidence.TemplateHeight,
-                evidence.ModelPoints.Count,
-                selectedLabel.ToLowerInvariant(),
-                FormatCandidateScore(evidence.SelectedCandidate),
-                FormatCandidateScore(evidence.StrongestSpatialAlternative));
-            if (!string.IsNullOrWhiteSpace(evidence.Reason))
-            {
-                summary += " | " + evidence.Reason;
-            }
+            IReadOnlyList<MatchingPose> retainedPoses = poses ?? Array.Empty<MatchingPose>();
+            List<OpenVisionPipelineReviewMatcherDiagnosticRow> rows = CreateRows(evidence, retainedMetrics, retainedPoses);
+            string evidenceId = CreateEvidenceId(evidence, retainedMetrics, sourceImage, retainedPoses);
+            bool showRetainedMatches = retainedPoses.Count > 1 && string.Equals(evidence.State, "Success", StringComparison.OrdinalIgnoreCase);
+            string selectedLabel = GetSelectedCandidateLabel(evidence.State).ToLowerInvariant();
+            string selectedScore = FormatCandidateScore(evidence.SelectedCandidate, showUnit: true);
+            string alternativeScore = FormatCandidateScore(evidence.StrongestSpatialAlternative, showUnit: true);
+            string summary = showRetainedMatches
+                ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.MultiSummaryFormat"),
+                    evidence.State, retainedPoses.Count, selectedLabel, selectedScore, alternativeScore,
+                    evidence.TemplateWidth, evidence.TemplateHeight, evidence.ModelPoints.Count)
+                : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.SummaryFormat"),
+                    evidence.State, evidence.TemplateWidth, evidence.TemplateHeight, evidence.ModelPoints.Count,
+                    selectedLabel, selectedScore, alternativeScore);
 
             return new OpenVisionPipelineReviewMatcherDiagnosticState
             {
@@ -82,22 +78,27 @@ namespace OpenVisionLab
                 HasSelectedCandidate = evidence.SelectedCandidate != null,
                 HasStrongestSpatialAlternative = evidence.StrongestSpatialAlternative != null,
                 ModelPreview = CreateModelPreview(evidence),
-                CandidatePreview = CreateCandidatePreview(sourceImage, evidence),
+                CandidatePreview = CreateCandidatePreview(sourceImage, evidence, showRetainedMatches ? retainedPoses : null),
                 Rows = rows
             };
         }
 
         private static List<OpenVisionPipelineReviewMatcherDiagnosticRow> CreateRows(
             EdgeBasedMatchingDiagnosticEvidence evidence,
-            IReadOnlyDictionary<string, double> metrics)
+            IReadOnlyDictionary<string, double> metrics,
+            IReadOnlyList<MatchingPose> poses)
         {
             List<OpenVisionPipelineReviewMatcherDiagnosticRow> rows = new List<OpenVisionPipelineReviewMatcherDiagnosticRow>();
             Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Decision"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.State"), evidence.State);
             Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Decision"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Error"), string.IsNullOrWhiteSpace(evidence.ErrorCode) ? OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.NoneError") : evidence.ErrorCode);
-            Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Decision"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Exactreason"), evidence.Reason);
-            Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Search"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.SearchROI"), FormatRectangle(evidence.SearchRoi));
             AddCandidateRows(rows, GetSelectedCandidateLabel(evidence.State), evidence.SelectedCandidate);
             AddCandidateRows(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Alternative"), evidence.StrongestSpatialAlternative);
+            Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Decision"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Exactreason"), evidence.Reason);
+            Add(rows, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Search"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.SearchROI"), FormatRectangle(evidence.SearchRoi));
+            foreach (MatchingPose pose in poses)
+            {
+                AddRetainedPoseRows(rows, pose);
+            }
 
             AddMetric(rows, metrics, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Model"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Rawedgepoints"), "Model.RawEdgePointCount", "0");
             AddMetric(rows, metrics, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Model"), OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Retainededgepoints"), "Model.EdgePointCount", "0");
@@ -165,7 +166,7 @@ namespace OpenVisionLab
                 return;
             }
 
-            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Score"), candidate.Score.ToString("0.###", CultureInfo.CurrentCulture));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Score"), FormatCandidateScore(candidate));
             Add(
                 rows,
                 section,
@@ -178,6 +179,41 @@ namespace OpenVisionLab
                     candidate.Angle,
                     candidate.Scale));
             Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Bounds"), FormatRectangle(candidate.Bounds));
+        }
+
+        private static void AddRetainedPoseRows(ICollection<OpenVisionPipelineReviewMatcherDiagnosticRow> rows, MatchingPose pose)
+        {
+            string section = string.Format(CultureInfo.CurrentCulture,
+                OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.IndexFormat"), pose.Index);
+            string searchRoi = pose.SearchRoi is OpenCvSharp.Rect roi
+                ? FormatRectangle(new RectangleF(roi.X, roi.Y, roi.Width, roi.Height))
+                : OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.none");
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.SearchROI"), searchRoi);
+            if (pose.SearchRoiIndex.HasValue)
+            {
+                Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.RoiIndex"),
+                    pose.SearchRoiIndex.Value.ToString(CultureInfo.CurrentCulture));
+            }
+
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Pose"),
+                string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.PoseFormat"),
+                    pose.Center.X, pose.Center.Y, pose.Angle, pose.Scale));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.ReportedScore"), FormatPoseScore(pose.Score));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.EdgeScore"), FormatPoseScore(pose.EdgeScore));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.ImageScore"), FormatPoseScore(pose.ImageScore));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.SelectionScore"), FormatPoseScore(pose.FinalScore));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Match.ScoreMargin"), FormatPoseScore(pose.ScoreMargin));
+            Add(rows, section, OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Polarity"),
+                OpenVisionLanguageService.T(pose.PolarityReversed
+                    ? "PipelineReview.MatcherDiagnostics.Match.ReversedPolarity"
+                    : "PipelineReview.MatcherDiagnostics.Match.SamePolarity"));
+        }
+
+        private static string FormatPoseScore(double? score)
+        {
+            return score.HasValue && double.IsFinite(score.Value)
+                ? score.Value.ToString("0.###", CultureInfo.CurrentCulture)
+                : OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.none");
         }
 
         private static void AddMetric(
@@ -215,17 +251,21 @@ namespace OpenVisionLab
             return metrics != null && metrics.TryGetValue(key, out double value) ? value : 0D;
         }
 
-        private static string FormatCandidateScore(EdgeBasedMatchingCandidateDiagnostic candidate)
+        private static string FormatCandidateScore(EdgeBasedMatchingCandidateDiagnostic candidate, bool showUnit = false)
         {
-            return candidate == null
-                ? OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.none")
-                : candidate.Score.ToString("0.###", CultureInfo.CurrentCulture);
+            if (candidate == null || !double.IsFinite(candidate.Score))
+            {
+                return OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.none");
+            }
+
+            string score = FormatPoseScore(Math.Round(candidate.Score * 100D, 3));
+            return showUnit ? score + "%" : score;
         }
 
-        private static string FormatRectangle(RectangleF rectangle)
+        private static string FormatRectangle(RectangleF rectangle, IFormatProvider formatProvider = null)
         {
             return string.Format(
-                CultureInfo.CurrentCulture,
+                formatProvider ?? CultureInfo.CurrentCulture,
                 "{0:0.##}, {1:0.##}, {2:0.##}, {3:0.##}",
                 rectangle.X,
                 rectangle.Y,
@@ -283,9 +323,7 @@ namespace OpenVisionLab
             return preview;
         }
 
-        private static Bitmap CreateCandidatePreview(
-            Bitmap sourceImage,
-            EdgeBasedMatchingDiagnosticEvidence evidence)
+        private static Bitmap CreateCandidatePreview(Bitmap sourceImage, EdgeBasedMatchingDiagnosticEvidence evidence, IReadOnlyList<MatchingPose> retainedPoses)
         {
             Bitmap preview = sourceImage == null
                 ? new Bitmap(640, 420, PixelFormat.Format24bppRgb)
@@ -315,19 +353,54 @@ namespace OpenVisionLab
                 Color.Orange,
                 OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Alternative"),
                 thickness);
-            DrawCandidate(
-                graphics,
-                evidence,
-                evidence.SelectedCandidate,
-                Color.LimeGreen,
-                GetSelectedCandidateLabel(evidence.State),
-                thickness);
-            DrawCaption(
-                graphics,
-                OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.PreviewCaption"),
-                preview.Width,
-                preview.Height);
+            if (retainedPoses == null)
+            {
+                DrawCandidate(graphics, evidence, evidence.SelectedCandidate, Color.LimeGreen, GetSelectedCandidateLabel(evidence.State), thickness);
+            }
+            else
+            {
+                DrawRetainedCenters(graphics, retainedPoses, thickness);
+            }
+
             return preview;
+        }
+
+        private static void DrawRetainedCenters(Graphics graphics, IReadOnlyList<MatchingPose> poses, float thickness)
+        {
+            RectangleF image = graphics.VisibleClipBounds;
+            float arm = Math.Clamp(thickness * 1.5F, 3F, 6F);
+            using Pen crossPen = new Pen(Color.LimeGreen, thickness);
+            using Brush foreground = new SolidBrush(Color.LimeGreen);
+            using Brush background = new SolidBrush(Color.FromArgb(230, 12, 28, 32));
+            using Font font = new Font("Segoe UI", Math.Max(9F, thickness * 3F), FontStyle.Bold, GraphicsUnit.Pixel);
+            List<RectangleF> occupiedLabels = new List<RectangleF>();
+            foreach (MatchingPose pose in poses)
+            {
+                PointF center = new PointF(pose.Center.X, pose.Center.Y);
+                if (!image.Contains(center)) { continue; }
+                DrawCross(graphics, crossPen, center, arm);
+
+                string id = pose.Index.ToString(CultureInfo.CurrentCulture);
+                SizeF textSize = graphics.MeasureString(id, font);
+                float w = textSize.Width + 2F;
+                float h = textSize.Height;
+                float gap = arm + 1F;
+                RectangleF[] positions =
+                {
+                    new RectangleF(center.X + gap, center.Y - gap - h, w, h),
+                    new RectangleF(center.X - gap - w, center.Y - gap - h, w, h),
+                    new RectangleF(center.X + gap, center.Y + gap, w, h),
+                    new RectangleF(center.X - gap - w, center.Y + gap, w, h)
+                };
+                foreach (RectangleF position in positions)
+                {
+                    if (!image.Contains(position) || occupiedLabels.Any(other => other.IntersectsWith(position))) { continue; }
+                    graphics.FillRectangle(background, position);
+                    graphics.DrawString(id, font, foreground, position.X + 1F, position.Y);
+                    occupiedLabels.Add(position);
+                    break;
+                }
+            }
         }
 
         private static void DrawCandidate(
@@ -368,12 +441,14 @@ namespace OpenVisionLab
 
             using Font font = new Font("Segoe UI", Math.Max(9F, thickness * 3F), FontStyle.Bold, GraphicsUnit.Pixel);
             using Brush textBrush = new SolidBrush(color);
-            graphics.DrawString(
-                $"{label} {candidate.Score:0.###} / {candidate.Angle:0.###}° / x{candidate.Scale:0.###}",
-                font,
-                textBrush,
-                candidate.Bounds.X,
-                Math.Max(2F, candidate.Bounds.Y - font.Height - 2F));
+            SizeF size = graphics.MeasureString(label, font);
+            RectangleF image = graphics.VisibleClipBounds;
+            if (size.Width + 4F <= image.Width && size.Height + 4F <= image.Height)
+            {
+                float x = Math.Clamp(candidate.Bounds.X, 2F, image.Width - size.Width - 2F);
+                float y = Math.Clamp(candidate.Bounds.Y - size.Height - 2F, 2F, image.Height - size.Height - 2F);
+                graphics.DrawString(label, font, textBrush, x, y);
+            }
         }
 
         private static void DrawCross(Graphics graphics, Pen pen, PointF point, float size)
@@ -411,7 +486,8 @@ namespace OpenVisionLab
         private static string CreateEvidenceId(
             EdgeBasedMatchingDiagnosticEvidence evidence,
             IReadOnlyDictionary<string, double> metrics,
-            Bitmap sourceImage)
+            Bitmap sourceImage,
+            IReadOnlyList<MatchingPose> poses)
         {
             string canonical = string.Join(
                 "|",
@@ -419,7 +495,7 @@ namespace OpenVisionLab
                 evidence.State ?? string.Empty,
                 evidence.Reason ?? string.Empty,
                 evidence.ErrorCode ?? string.Empty,
-                FormatRectangle(evidence.SearchRoi),
+                FormatRectangle(evidence.SearchRoi, CultureInfo.InvariantCulture),
                 evidence.TemplateWidth.ToString(CultureInfo.InvariantCulture),
                 evidence.TemplateHeight.ToString(CultureInfo.InvariantCulture),
                 string.Join(";", evidence.ModelPoints.Select(point => string.Format(
@@ -443,7 +519,21 @@ namespace OpenVisionLab
                             metric.Key,
                             metric.Value))),
                 ComputeBitmapSha256(sourceImage));
+            if (poses.Count > 0)
+            {
+                canonical += "|" + string.Join(";", poses.Select(FormatPoseCanonical));
+            }
+
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+        }
+
+        private static string FormatPoseCanonical(MatchingPose pose)
+        {
+            string roi = pose.SearchRoi is OpenCvSharp.Rect bounds
+                ? FormattableString.Invariant($"{bounds.X},{bounds.Y},{bounds.Width},{bounds.Height}")
+                : string.Empty;
+            return FormattableString.Invariant(
+                $"{pose.Index},{pose.SearchRoiIndex},{roi},{pose.Center.X:R},{pose.Center.Y:R},{pose.Angle:R},{pose.Scale:R},{pose.Score:R},{pose.EdgeScore:R},{pose.ImageScore:R},{pose.FinalScore:R},{pose.ScoreMargin:R},{(pose.PolarityReversed ? 1 : 0)}");
         }
 
         private static string FormatCandidateCanonical(EdgeBasedMatchingCandidateDiagnostic candidate)

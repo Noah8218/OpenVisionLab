@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.MetricsAcceptanceLearnView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:local="clr-namespace:OpenVisionLab"
              Focusable="False">
     <UserControl.Resources>
@@ -16,11 +17,11 @@
             Visibility="Visible">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="Metric은 영상 결과를 수치로 바꾸어 OK/NG를 판정합니다."
+                <TextBlock Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.AMetricExpressesAnImageResultA.Text}"
                            FontWeight="SemiBold" />
                 <TextBlock Margin="0,8,0,0"
                            Style="{StaticResource LearnMutedTextStyle}"
-                           Text="Good/Bad 샘플에서 지표가 의도한 결함 때문에 달라지는지 확인하세요. 결과가 비어 있으면 먼저 이미지, Template, 입력 Layer와 Pipeline 연결 상태를 확인합니다." />
+                           Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.CheckThatTheIntendedDefectChan.Text}" />
 
                 <Border Margin="0,12,0,0"
                         Style="{StaticResource LearnPanelStyle}">
@@ -28,12 +29,12 @@
                               Background="{DynamicResource OpenVision.Workbench.RaisedBrush}"
                               Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                               BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
-                              Header="Minimum Good/Bad gate cheat sheet"
+                              Header="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.metricGateCheatSheetExpander.Header}"
                               IsExpanded="False"
                               AutomationProperties.AutomationId="OpenVisionLearnMetricGateCheatSheetPanel">
                         <TextBlock Margin="0,6,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                           Text="Matching/EdgeBasedMatching: ScoreMax + ResultCount + overlay 위치&#x0a;FeatureMatching: GoodMatches + ScoreMax + RANSAC/overlay&#x0a;Blob/Contour: ResultCount + AreaMin/AreaMax + BoundsWidth/BoundsHeight&#x0a;LineDistance: DistanceMmAvg + DistanceMmRange 또는 DistanceMmMax&#x0a;HSV/Mean/Geometry: MaskPixelRatio, MeanValueAvg 또는 ResultImageWidth/Height" />
+                           Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.MatchingEdgebasedmatchingScore.Text}" />
                     </Expander>
                 </Border>
 
@@ -46,11 +47,11 @@
                     <Border Grid.Column="0"
                             Style="{StaticResource LearnPanelStyle}">
                         <StackPanel>
-                            <TextBlock Text="거리 샘플 (mm)"
+                            <TextBlock Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.ExampleDistanceReadingsMm.Text}"
                                        FontWeight="SemiBold" />
                             <TextBlock Margin="0,6,0,0"
                                        Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="한 줄의 긴 측정값이 평균 안에 숨는 사례입니다." />
+                                       Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.ThisExampleShowsHowTheMeanCanH.Text}" />
                             <UniformGrid x:Name="metricsAcceptanceSampleGrid"
                                          Margin="0,10,0,0"
                                          Columns="5"
@@ -60,7 +61,7 @@
                     <Border Grid.Column="2"
                             Style="{StaticResource LearnPanelStyle}">
                         <StackPanel>
-                            <TextBlock Text="판정 기준"
+                            <TextBlock Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.AcceptanceCriteria.Text}"
                                        FontWeight="SemiBold" />
                             <TextBlock x:Name="txtMetricsAcceptanceFormula"
                                        Margin="0,4,0,8"
@@ -69,29 +70,29 @@
                                 <Button x:Name="btnMetricsAcceptancePlay"
                                         MinWidth="72"
                                         Height="30"
-                                        Content="Play"
+                                        Content="{uiText:ViewText Key=Learn.Binary.Button.Play}"
                                         Click="MetricsAcceptancePlayButton_Click"
-                                        ToolTip="Show sample, average, and outlier gate steps."
+                                        ToolTip="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.btnMetricsAcceptancePlay.ToolTip}"
                                         AutomationProperties.AutomationId="OpenVisionLearnMetricsAcceptancePlayButton" />
                                 <Button MinWidth="78"
                                         Height="30"
                                         Margin="8,0,0,0"
-                                        Content="Step"
+                                        Content="{uiText:ViewText Key=Learn.Binary.Button.Step}"
                                         Click="MetricsAcceptanceStepButton_Click"
-                                        ToolTip="Advance one acceptance review step."
+                                        ToolTip="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.AdvanceOneAcceptanceReviewStep.ToolTip}"
                                         AutomationProperties.AutomationId="OpenVisionLearnMetricsAcceptanceStepButton" />
                                 <Button MinWidth="72"
                                         Height="30"
                                         Margin="8,0,0,0"
-                                        Content="Reset"
+                                        Content="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}"
                                         Click="MetricsAcceptanceResetButton_Click"
-                                        ToolTip="Return to the unreviewed metric samples."
+                                        ToolTip="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.ReturnToTheUnreviewedMetricSam.ToolTip}"
                                         AutomationProperties.AutomationId="OpenVisionLearnMetricsAcceptanceResetButton" />
                             </StackPanel>
                             <TextBlock x:Name="txtMetricsAcceptanceAnimationStatus"
                                        Margin="0,6,0,0"
                                        Style="{StaticResource LearnAnimationStatusStyle}"
-                                       AutomationProperties.Name="Metrics and Acceptance animation status"
+                                       AutomationProperties.Name="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.txtMetricsAcceptanceAnimationStatus.AutomationProperties.Name}"
                                        AutomationProperties.AutomationId="OpenVisionLearnMetricsAcceptanceAnimationStatus" />
                         </StackPanel>
                     </Border>
@@ -100,11 +101,11 @@
                 <Border Margin="0,12,0,0"
                         Style="{StaticResource LearnPanelStyle}">
                     <StackPanel>
-                            <TextBlock Text="실습 순서"
+                            <TextBlock Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.PracticeSteps.Text}"
                                    FontWeight="SemiBold" />
                         <TextBlock Margin="0,6,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="실습 샘플에서 Good/Bad 쌍을 선택하고 Run Review를 실행한 뒤 ScoreMax, ResultCount, MeanValueAvg, DistanceMmAvg, DistanceMmRange를 판정 범위와 비교합니다." />
+                                       Text="{uiText:ViewText Key=View.MetricsAcceptanceLearnView.SelectAGoodBadPairFromThePract.Text}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

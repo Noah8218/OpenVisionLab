@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -14,6 +14,7 @@ namespace OpenVisionLab
 {
     public sealed partial class OpenVisionLearnWindow : Window
     {
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer colorHsvAnimationTimer;
         private readonly Brush animationNeutralBrush;
         private readonly Brush animationCandidateBrush;
@@ -52,6 +53,7 @@ namespace OpenVisionLab
             colorHsvAnimationTimer.Tick += ColorHsvAnimationTimer_Tick;
             colorHueSlider.Value = 30;
             colorValueSlider.Value = 190;
+            Loaded += OnLearnWindowLoaded;
             topicList.ItemsSource = OpenVisionLearnTopicCatalog.TopicTitles;
             topicList.SelectedIndex = NormalizeTopicIndex(selectedTopicIndex);
             grayscaleLearnView.UpdateGuide();
@@ -639,8 +641,38 @@ namespace OpenVisionLab
             }
         }
 
+        private void OnLearnWindowLoaded(object sender, RoutedEventArgs e)
+        {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
+        }
+
+        private void RefreshLanguage()
+        {
+            int index = topicList.SelectedIndex;
+            topicList.SelectionChanged -= TopicList_SelectionChanged;
+            try
+            {
+                topicList.ItemsSource = OpenVisionLearnTopicCatalog.TopicTitles;
+                topicList.SelectedIndex = index;
+            }
+            finally
+            {
+                topicList.SelectionChanged += TopicList_SelectionChanged;
+            }
+
+            OpenVisionLearnTopicPresentation presentation = topicPresentationPolicy.Resolve(index);
+            txtTopicTitle.Text = presentation.Title;
+            txtTopicSubtitle.Text = presentation.Subtitle;
+            txtTopicPractice.Text = presentation.PracticeText;
+            UpdateColorHsvGuide();
+            btnColorHsvPlay.Content = OpenVisionLanguageService.T(colorHsvAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         protected override void OnClosed(EventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             BindingOperations.ClearBinding(this, OpenVisionWorkbenchThemeBehavior.ThemeNameProperty);
             grayscaleLearnView.StopAnimations();
             grayscaleLearnView.ApplyThresholdRequested -= OnGrayscaleThresholdApplied;
@@ -726,7 +758,7 @@ namespace OpenVisionLab
         private void ResetColorHsvAnimation()
         {
             colorHsvAnimationTimer.Stop();
-            btnColorHsvPlay.Content = "Play";
+            btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             colorHsvLearnPresenter.ResetAnimation();
             UpdateColorHsvGuide();
         }
@@ -738,7 +770,7 @@ namespace OpenVisionLab
             if (colorHsvLearnPresenter.IsAnimationComplete)
             {
                 colorHsvAnimationTimer.Stop();
-                btnColorHsvPlay.Content = "Play";
+                btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -859,7 +891,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 colorHsvAnimationTimer.Stop();
-                btnColorHsvPlay.Content = "Play";
+                btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 colorHsvLearnPresenter.CompleteAnimation();
                 UpdateColorHsvGuide();
             }
@@ -870,7 +902,7 @@ namespace OpenVisionLab
             if (colorHsvAnimationTimer.IsEnabled)
             {
                 colorHsvAnimationTimer.Stop();
-                btnColorHsvPlay.Content = "Play";
+                btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -879,14 +911,14 @@ namespace OpenVisionLab
                 ResetColorHsvAnimation();
             }
 
-            btnColorHsvPlay.Content = "Pause";
+            btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             colorHsvAnimationTimer.Start();
         }
 
         private void ColorHsvStepButton_Click(object sender, RoutedEventArgs e)
         {
             colorHsvAnimationTimer.Stop();
-            btnColorHsvPlay.Content = "Play";
+            btnColorHsvPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceColorHsvAnimation();
         }
 
@@ -919,9 +951,9 @@ namespace OpenVisionLab
                 if (menu == VISION_MENU.HSV)
                 {
                     txtColorHsvToolLocationTitle.Text =
-                        "열림: HSV | 찾을 위치: Hue Min/Max, Saturation Min/Max, Value Min/Max, ROI, OutputLayer";
+                        OpenVisionLanguageService.T("Learn.OpenVisionLearnWindow.Text01");
                     txtColorHsvToolLocationDetail.Text =
-                        "HSV에서 색 범위와 ROI를 설정하고 Preview 또는 Run Review에서 선택된 색 영역과 결과 레이어를 확인하세요.";
+                        OpenVisionLanguageService.T("Learn.OpenVisionLearnWindow.Text02");
                     return;
                 }
 

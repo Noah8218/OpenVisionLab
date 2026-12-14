@@ -17,11 +17,7 @@ namespace OpenVisionLab
             object[] arguments;
             if (!string.IsNullOrWhiteSpace(backupPath))
             {
-                format = LocalizedText(
-                    "VisionTool.Persistence.LoadRecoveredInvalidFormat",
-                    "{0} / Recipe {1}: Saved settings were invalid or incompatible, "
-                    + "so this Tool opened with default values. Do not assume prior teaching was restored. "
-                    + "Review the values. The previous file was preserved at {2}. Cause: {3}");
+                format = OpenVisionLanguageService.T("VisionTool.Persistence.LoadRecoveredInvalidFormat");
                 arguments = new object[]
                 {
                     toolName,
@@ -32,11 +28,7 @@ namespace OpenVisionLab
             }
             else
             {
-                format = LocalizedText(
-                    "VisionTool.Persistence.LoadFailedFormat",
-                    "{0} / Recipe {1}: Saved settings could not be loaded, "
-                    + "so this Tool opened with default values. Do not assume prior teaching was restored. "
-                    + "Review the values; the saved file was not changed. Cause: {2}");
+                format = OpenVisionLanguageService.T("VisionTool.Persistence.LoadFailedFormat");
                 arguments = new object[]
                 {
                     toolName,
@@ -56,10 +48,7 @@ namespace OpenVisionLab
             string recipeName,
             string errorMessage)
         {
-            string format = LocalizedText(
-                "VisionTool.Persistence.SaveFailedFormat",
-                "Settings could not be saved for {0} / Recipe {1}. "
-                + "The current values remain in memory but may be lost after reopening. Cause: {2}");
+            string format = OpenVisionLanguageService.T("VisionTool.Persistence.SaveFailedFormat");
             return string.Format(
                 CultureInfo.CurrentCulture,
                 format,
@@ -72,10 +61,7 @@ namespace OpenVisionLab
             string toolName,
             string recipeName)
         {
-            string format = LocalizedText(
-                "VisionTool.Persistence.SaveRecoveredFormat",
-                "Settings save recovered for {0} / Recipe {1}. "
-                + "The current values are now persisted.");
+            string format = OpenVisionLanguageService.T("VisionTool.Persistence.SaveRecoveredFormat");
             return string.Format(
                 CultureInfo.CurrentCulture,
                 format,
@@ -86,18 +72,14 @@ namespace OpenVisionLab
         private static string DisplayRecipeName(string recipeName)
         {
             return string.IsNullOrWhiteSpace(recipeName)
-                ? LocalizedText(
-                    "VisionTool.Persistence.DefaultRecipe",
-                    "default Recipe")
+                ? OpenVisionLanguageService.T("VisionTool.Persistence.DefaultRecipe")
                 : recipeName;
         }
 
         private static string DisplayError(string errorMessage)
         {
             return string.IsNullOrWhiteSpace(errorMessage)
-                ? LocalizedText(
-                    "VisionTool.Persistence.UnknownError",
-                    "unknown error")
+                ? OpenVisionLanguageService.T("VisionTool.Persistence.UnknownError")
                 : errorMessage;
         }
 

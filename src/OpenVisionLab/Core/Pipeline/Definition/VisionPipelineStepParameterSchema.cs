@@ -1,17 +1,44 @@
 using OpenVisionLab.Core;
 using OpenVisionLab.Vision2D;
+using OpenVisionLab.Vision2D.Blob;
 using OpenVisionLab.Vision2D.Property;
+using OpenVisionLab.Vision2D.Result;
+using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace OpenVisionLab
 {
     internal static class VisionPipelineStepParameterSchema
     {
+        internal const string BlobOutputAcceptedMaskParameter = "OutputAcceptedMask";
+        internal const string EdgeOverlapPrefix = nameof(EdgeBasedTemplateMatchingTool.MultiRoiInstanceOverlap) + ".";
+
+        internal static readonly IReadOnlyList<string> EdgeOverlapParameters = Array.AsReadOnly(new[]
+        {
+            EdgeOverlapPrefix + nameof(EdgeInstanceOverlap.SupportRadiusPx),
+            EdgeOverlapPrefix + nameof(EdgeInstanceOverlap.MinimumSharedFraction),
+            EdgeOverlapPrefix + nameof(EdgeInstanceOverlap.MaximumAngleDifferenceDegrees),
+            EdgeOverlapPrefix + nameof(EdgeInstanceOverlap.MinimumAlignedCosine),
+            EdgeOverlapPrefix + nameof(EdgeInstanceOverlap.MinimumMagnitude)
+        });
+
+        private static readonly Dictionary<string, Type> BlobShapeParameters = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            [nameof(BlobToolProperty.FillFractionGateEnabled)] = typeof(bool),
+            [nameof(BlobToolProperty.MinimumFillFraction)] = typeof(double),
+            [nameof(BlobToolProperty.MaximumFillFraction)] = typeof(double),
+            [nameof(BlobToolProperty.EccentricityGateEnabled)] = typeof(bool),
+            [nameof(BlobToolProperty.MinimumEccentricity)] = typeof(double),
+            [nameof(BlobToolProperty.MaximumEccentricity)] = typeof(double)
+        };
+
         private static readonly Dictionary<string, Type> ParameterTypes = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
         {
+            [BlobOutputAcceptedMaskParameter] = typeof(bool),
             ["Mode"] = typeof(ThresholdToolMode),
             ["ThresholdType"] = typeof(ThresholdTypes),
             ["AdaptiveThresholdType"] = typeof(ThresholdTypes),
@@ -20,6 +47,11 @@ namespace OpenVisionLab
             ["AdaptiveType"] = typeof(AdaptiveThresholdTypes),
             ["ADAPTIVE_THRESHOLD_ALGORITHM"] = typeof(AdaptiveThresholdTypes),
             ["Shape"] = typeof(MorphShapes),
+            [VisionPipelineCaliperEdgePairTool.SectionCenterParameter] = typeof(Point2d),
+            [VisionPipelineCaliperEdgePairTool.SectionDirectionParameter] = typeof(Point2d),
+            [VisionPipelineCaliperEdgePairTool.MaximumParallelAngleParameter] = typeof(double),
+            [VisionPipelineCaliperEdgePairTool.MaximumSupportDistanceParameter] = typeof(double),
+            [VisionPipelineCaliperEdgePairTool.EquivalentIntersectionParameter] = typeof(double),
             ["Operator"] = typeof(MorphTypes),
             ["FilterType"] = typeof(FilterToolType),
             ["BorderType"] = typeof(BorderTypes),
@@ -39,6 +71,10 @@ namespace OpenVisionLab
             ["RightPRJ_DIR"] = typeof(FormulaUtil.PROJECTION_DIR),
             ["RightVER_PRJ_DIR"] = typeof(FormulaUtil.PROJECTION_DIR),
             ["AVERAGE_FILTER_TYPE"] = typeof(LineGaugeProperty.AVERAGE_FILTER_TYPES),
+            [nameof(LineGaugeToolProperty.UseSubpixelMeasurement)] = typeof(bool),
+            [nameof(LineGaugeToolProperty.UseSubpixelPeakMeasurement)] = typeof(bool),
+            [nameof(LineGaugeToolProperty.SubpixelProfileRadius)] = typeof(int),
+            [nameof(EdgeBasedTemplateMatchingTool.UsePoseRefinement)] = typeof(bool),
             ["MATCH_MODE"] = typeof(TemplateMatchModes),
             ["CONTOUR_RETRIEVAL_MODE"] = typeof(RetrievalModes),
             ["CONTOUR_APPROXIMATION_MODE"] = typeof(ContourApproximationModes),
@@ -75,6 +111,9 @@ namespace OpenVisionLab
             "SEARCH_STEP",
             "HYBRID_VERIFY_TOP_N",
             "MAX_TEMPLATE_POINTS",
+            nameof(EdgeBasedTemplateMatchingTool.TeachingGridSize),
+            nameof(EdgeBasedTemplateMatchingTool.MinimumOccupiedTeachingCells),
+            nameof(EdgeBasedTemplateMatchingTool.TimeBudgetMilliseconds),
             "MEAN_MAX",
             "MEAN_MIN",
             "RangeMin",
@@ -254,7 +293,8 @@ namespace OpenVisionLab
 
         public static bool TryGetParameterType(string key, out Type type)
         {
-            if (ParameterTypes.TryGetValue(key ?? string.Empty, out type))
+            if (ParameterTypes.TryGetValue(key ?? string.Empty, out type)
+                || BlobShapeParameters.TryGetValue(key ?? string.Empty, out type))
             {
                 return true;
             }
@@ -265,7 +305,7 @@ namespace OpenVisionLab
                 return true;
             }
 
-            if (DoubleParameters.Contains(key ?? string.Empty))
+            if (DoubleParameters.Contains(key ?? string.Empty) || IsEdgeOverlapParameter(key))
             {
                 type = typeof(double);
                 return true;
@@ -281,9 +321,63 @@ namespace OpenVisionLab
             return false;
         }
 
+        internal static bool IsBlobShapeParameter(string key) => BlobShapeParameters.ContainsKey(key);
+
+        internal static bool IsBlobOutputMaskEnabled(IDictionary<string, string> parameters) =>
+            bool.TryParse(parameters.FirstOrDefault(parameter =>
+                string.Equals(parameter.Key, BlobOutputAcceptedMaskParameter, StringComparison.OrdinalIgnoreCase)).Value,
+                out bool outputMask) && outputMask;
+
+        internal static bool IsEdgeMatchingSdkParameter(string key) =>
+            IsEdgeOverlapKey(key)
+            || string.Equals(key, nameof(EdgeBasedTemplateMatchingTool.TeachingGridSize), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, nameof(EdgeBasedTemplateMatchingTool.MinimumOccupiedTeachingCells), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, nameof(EdgeBasedTemplateMatchingTool.UsePoseRefinement), StringComparison.OrdinalIgnoreCase)
+            || IsEdgeTimeBudgetParameter(key);
+
+        private static bool IsEdgeOverlapKey(string key) =>
+            key?.StartsWith(EdgeOverlapPrefix, StringComparison.OrdinalIgnoreCase) == true
+            || string.Equals(key, nameof(EdgeBasedTemplateMatchingTool.MultiRoiInstanceOverlap), StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsEdgeOverlapParameter(string key) =>
+            EdgeOverlapParameters.Contains(key, StringComparer.OrdinalIgnoreCase);
+
+        private static bool IsEdgeTimeBudgetParameter(string key) =>
+            string.Equals(key, nameof(EdgeBasedTemplateMatchingTool.TimeBudgetMilliseconds), StringComparison.OrdinalIgnoreCase);
+
+        internal static bool TryValidateBlobShapeKey(string key, out string message)
+        {
+            message = string.Empty;
+            if (IsBlobShapeParameter(key))
+            {
+                return true;
+            }
+
+            string family = key.Replace("_", "").Replace("-", "").Replace(" ", "");
+            if (!family.Contains("FillFraction", StringComparison.OrdinalIgnoreCase)
+                && !family.Contains("Eccentricity", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            message = $"Unsupported Blob shape parameter '{key}'. Supported names are {string.Join(", ", BlobShapeParameters.Keys)}.";
+            return false;
+        }
+
         public static bool TryValidateValue(string key, string value, out string message)
         {
             message = string.Empty;
+            if (IsEdgeOverlapKey(key) && !IsEdgeOverlapParameter(key))
+            {
+                message = $"Unsupported edge matching parameter '{key}'. Supported names are {string.Join(", ", EdgeOverlapParameters)}.";
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(value) && (IsEdgeOverlapParameter(key) || IsEdgeTimeBudgetParameter(key)))
+            {
+                return true;
+            }
+
             if (string.Equals(key, "MeasurementMode", StringComparison.OrdinalIgnoreCase))
             {
                 string candidate = value ?? string.Empty;
@@ -308,6 +402,17 @@ namespace OpenVisionLab
                 return true;
             }
 
+            if (type == typeof(Point2d))
+            {
+                if (VisionPipelineCaliperEdgePairTool.TryReadPoint(text, out _))
+                {
+                    return true;
+                }
+
+                message = $"'{key}' expects two invariant finite numbers separated by a comma.";
+                return false;
+            }
+
             if (type == typeof(bool))
             {
                 if (bool.TryParse(text, out _))
@@ -321,23 +426,32 @@ namespace OpenVisionLab
 
             if (type == typeof(int))
             {
-                if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number))
                 {
-                    return true;
+                    message = $"'{key}' expects an integer value.";
+                    return false;
                 }
 
-                message = $"'{key}' expects an integer value.";
-                return false;
+                if (string.Equals(key, nameof(LineGaugeToolProperty.SubpixelProfileRadius), StringComparison.OrdinalIgnoreCase)
+                    && (number < 2 || number > 32))
+                {
+                    message = $"'{key}' expects a value between 2 and 32.";
+                    return false;
+                }
+
+                return true;
             }
 
             if (type == typeof(double))
             {
-                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                bool requiresFinite = IsBlobShapeParameter(key) || IsEdgeOverlapParameter(key);
+                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                    && (!requiresFinite || double.IsFinite(number)))
                 {
                     return true;
                 }
 
-                message = $"'{key}' expects a numeric value.";
+                message = requiresFinite ? $"'{key}' expects a finite number." : $"'{key}' expects a numeric value.";
                 return false;
             }
 

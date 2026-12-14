@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.MatchingLearnView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:local="clr-namespace:OpenVisionLab"
              Focusable="False">
     <UserControl.Resources>
@@ -18,16 +19,16 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock x:Name="txtMatchingConceptTitle"
-                                   Text="Matching은 작은 Template을 찾아 점수로 판정합니다"
+                                   Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingConceptTitle.Text}"
                                    FontWeight="SemiBold" />
                         <TextBlock x:Name="txtMatchingConceptDescription"
                                    Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="Template Matching은 기준 모양을 검색 영역 위로 움직이며 가장 비슷한 위치와 Score를 찾습니다." />
+                                   Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingConceptDescription.Text}" />
                         <TextBlock x:Name="txtMatchingThresholdDescription"
                                    Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="ScoreThreshold가 낮으면 오검출이 늘고, 너무 높으면 조명이나 작은 흔들림에도 NG가 날 수 있습니다." />
+                                   Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingThresholdDescription.Text}" />
 
                         <Border Margin="0,12,0,0"
                                 Style="{StaticResource LearnPanelStyle}">
@@ -35,18 +36,18 @@
                                       Background="{DynamicResource OpenVision.Workbench.RaisedBrush}"
                                       Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                       BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
-                                      Header="도구 선택: Matching / EdgeBasedMatching / FeatureMatching"
+                                      Header="{uiText:ViewText Key=View.MatchingLearnView.matchingFamilyDecisionExpander.Header}"
                                       IsExpanded="False"
                                       AutomationProperties.AutomationId="OpenVisionLearnMatchingFamilyDecisionPanel">
                                 <StackPanel Margin="0,6,0,0">
                                     <TextBlock Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="Matching: 밝기와 외관이 안정적인 Template을 찾습니다. 먼저 ScoreMax와 ResultCount를 봅니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseMatchingForTemplatesWithSta.Text}" />
                                     <TextBlock Margin="0,4,0,0"
                                                Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="EdgeBasedMatching: 조명은 흔들려도 edge 형상이 안정적인 fiducial이나 마크에 씁니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseEdgebasedmatchingForFiducia.Text}" />
                                     <TextBlock Margin="0,4,0,0"
                                                Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="FeatureMatching: 회전, 크기, 일부 가림이 있고 keypoint가 충분할 때 씁니다. overlay 위치까지 확인합니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseFeaturematchingWhenATargetH.Text}" />
                                 </StackPanel>
                             </Expander>
                         </Border>
@@ -57,17 +58,17 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock VerticalAlignment="Center"
-                                       Text="관련 Tool View"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.RelatedToolViews.Text}"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnMatchingOpenTool"
                                     Grid.Column="1"
                                     MinWidth="142"
                                     Height="30"
                                     Padding="10,4"
-                                    Content="Matching Tool 열기"
+                                    Content="{uiText:ViewText Key=View.MatchingLearnView.btnMatchingOpenTool.Content}"
                                     IsEnabled="False"
                                     Tag="Matching"
-                                    ToolTip="Matching Tool View의 Template, 검색 ROI, Min score, Match count 위치를 엽니다."
+                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.btnMatchingOpenTool.ToolTip}"
                                     Click="OpenRelatedToolButton_Click"
                                     AutomationProperties.AutomationId="OpenVisionLearnMatchingOpenToolButton" />
                         </Grid>
@@ -77,13 +78,13 @@
                             <Separator Margin="0,0,0,7" />
                             <TextBlock x:Name="txtMatchingToolLocationTitle"
                                        FontWeight="SemiBold"
-                                       Text="Matching Tool: Template Ready / Pattern path, Matching &gt; Min score / Match count, ROI"
+                                       Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingToolLocationTitle.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnMatchingToolLocationTitle" />
                             <TextBlock x:Name="txtMatchingToolLocationDetail"
                                        Margin="0,4,0,0"
                                        Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="Template과 검색 ROI, 필요한 Angle/Scale을 설정하고 Preview 또는 Pipeline Review에서 오버레이 위치, ScoreMax, ResultCount를 함께 확인하세요."
+                                       Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingToolLocationDetail.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnMatchingToolLocationDetail" />
                         </StackPanel>
@@ -98,11 +99,11 @@
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
                                     <TextBlock x:Name="txtMatchingSearchTitle"
-                                               Text="검색 이미지와 Template"
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingSearchTitle.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtMatchingSearchSubtitle"
                                                Margin="0,3,0,10"
-                                               Text="T는 기준 Template, B는 최고 점수 위치입니다."
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingSearchSubtitle.Text}"
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -124,7 +125,7 @@
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
                                     <TextBlock x:Name="txtMatchingScoreTitle"
-                                               Text="후보 Score"
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingScoreTitle.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtMatchingFormula"
                                                Margin="0,3,0,10"
@@ -138,23 +139,23 @@
                                             <Button x:Name="btnMatchingPlay"
                                                     MinWidth="72"
                                                     Height="30"
-                                                    Content="Play"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Play}"
                                                     Click="MatchingPlayButton_Click"
-                                                    ToolTip="Show the Matching search and score steps."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.btnMatchingPlay.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnMatchingPlayButton" />
                                             <Button MinWidth="78"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Step"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Step}"
                                                     Click="MatchingStepButton_Click"
-                                                    ToolTip="Advance one Matching score step."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.AdvanceOneMatchingScoreStep.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnMatchingStepButton" />
                                             <Button MinWidth="72"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Reset"
+                                                    Content="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}"
                                                     Click="MatchingResetButton_Click"
-                                                    ToolTip="Return the Matching animation to the source/template step."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.ReturnTheMatchingAnimationToTh.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnMatchingResetButton" />
                                         </StackPanel>
                                         <TextBlock x:Name="txtMatchingAnimationStatus"
@@ -162,7 +163,7 @@
                                                    Margin="0,6,0,0"
                                                    TextWrapping="Wrap"
                                                    Style="{StaticResource LearnAnimationStatusStyle}"
-                                                   AutomationProperties.Name="Matching animation status"
+                                                   AutomationProperties.Name="{uiText:ViewText Key=View.MatchingLearnView.txtMatchingAnimationStatus.AutomationProperties.Name}"
                                                    AutomationProperties.AutomationId="OpenVisionLearnMatchingAnimationStatus" />
                                     </Grid>
                                     <UniformGrid x:Name="matchingScoreGrid"
@@ -201,7 +202,7 @@
                                         IsSnapToTickEnabled="True"
                                         IsMoveToPointEnabled="True"
                                         ValueChanged="MatchingThresholdSlider_ValueChanged"
-                                        AutomationProperties.Name="Minimum matching score"
+                                        AutomationProperties.Name="{uiText:ViewText Key=View.MatchingLearnView.matchingThresholdSlider.AutomationProperties.Name}"
                                         AutomationProperties.AutomationId="OpenVisionLearnMatchingThresholdSlider" />
                                 <TextBlock x:Name="txtMatchingMeaning"
                                            Grid.Row="4"
@@ -218,14 +219,14 @@
                     Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="Feature Matching은 특징점끼리 대응시킵니다"
+                        <TextBlock Text="{uiText:ViewText Key=View.MatchingLearnView.FeatureMatchingFindsCorrespond.Text}"
                                    FontWeight="SemiBold" />
                         <TextBlock Margin="0,8,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="Template Matching이 픽셀 모양을 직접 비교한다면, Feature Matching은 코너 같은 keypoint와 descriptor를 찾아 서로 맞는 쌍을 셉니다." />
+                                   Text="{uiText:ViewText Key=View.MatchingLearnView.TemplateMatchingComparesPixelP.Text}" />
                         <TextBlock Margin="0,5,0,0"
                                    Style="{StaticResource LearnMutedTextStyle}"
-                                   Text="회전, 크기 변화, 일부 가림이 있는 대상은 점수 하나보다 GoodMatches, 위치 일관성, 최종 overlay를 같이 봐야 합니다." />
+                                   Text="{uiText:ViewText Key=View.MatchingLearnView.WhenTheTargetRotatesChangesSiz.Text}" />
 
                         <Border Margin="0,12,0,0"
                                 Style="{StaticResource LearnPanelStyle}">
@@ -233,18 +234,18 @@
                                       Background="{DynamicResource OpenVision.Workbench.RaisedBrush}"
                                       Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                       BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
-                                      Header="도구 선택: Matching / EdgeBasedMatching / FeatureMatching"
+                                      Header="{uiText:ViewText Key=View.MatchingLearnView.matchingFamilyDecisionExpander.Header}"
                                       IsExpanded="False"
                                       AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingFamilyDecisionPanel">
                                 <StackPanel Margin="0,6,0,0">
                                     <TextBlock Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="Matching: 같은 외관의 Template을 빠르게 찾을 때. ScoreMax와 ResultCount가 첫 증거입니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseMatchingToFindATemplateWith.Text}" />
                                     <TextBlock Margin="0,4,0,0"
                                                Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="EdgeBasedMatching: 색보다 edge 형상이 안정적인 대상에 씁니다. Canny와 edge score가 핵심입니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseEdgebasedmatchingWhenTheTar.Text}" />
                                     <TextBlock Margin="0,4,0,0"
                                                Style="{StaticResource LearnMutedTextStyle}"
-                                               Text="FeatureMatching: keypoint와 descriptor가 충분할 때 쓰며, GoodMatches, ScoreMax, RANSAC/overlay 위치를 같이 봅니다." />
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.UseFeaturematchingWhenEnoughKe.Text}" />
                                 </StackPanel>
                             </Expander>
                         </Border>
@@ -255,17 +256,17 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock VerticalAlignment="Center"
-                                       Text="관련 Tool View"
+                                       Text="{uiText:ViewText Key=View.LineLearnView.RelatedToolViews.Text}"
                                        FontWeight="SemiBold" />
                             <Button x:Name="btnFeatureMatchingOpenTool"
                                     Grid.Column="1"
                                     MinWidth="172"
                                     Height="30"
                                     Padding="10,4"
-                                    Content="FeatureMatching Tool 열기"
+                                    Content="{uiText:ViewText Key=View.MatchingLearnView.btnFeatureMatchingOpenTool.Content}"
                                     IsEnabled="False"
                                     Tag="FeatureMatching"
-                                    ToolTip="FeatureMatching Tool View의 Template, Ratio threshold, RANSAC tolerance, ROI 위치를 엽니다."
+                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.btnFeatureMatchingOpenTool.ToolTip}"
                                     Click="OpenRelatedToolButton_Click"
                                     AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingOpenToolButton" />
                         </Grid>
@@ -275,13 +276,13 @@
                             <Separator Margin="0,0,0,7" />
                             <TextBlock x:Name="txtFeatureMatchingToolLocationTitle"
                                        FontWeight="SemiBold"
-                                       Text="FeatureMatching Tool: Template Ready / Feature template path, Matching &gt; Ratio threshold / RANSAC tolerance, ROI"
+                                       Text="{uiText:ViewText Key=View.MatchingLearnView.txtFeatureMatchingToolLocationTitle.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingToolLocationTitle" />
                             <TextBlock x:Name="txtFeatureMatchingToolLocationDetail"
                                        Margin="0,4,0,0"
                                        Style="{StaticResource LearnMutedTextStyle}"
-                                       Text="특징점이 충분한 Template과 검색 ROI를 정하고 Ratio와 RANSAC 기준을 조정한 뒤 오버레이 위치, GoodMatches, ScoreMax를 비교하세요."
+                                       Text="{uiText:ViewText Key=View.MatchingLearnView.txtFeatureMatchingToolLocationDetail.Text}"
                                        TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingToolLocationDetail" />
                         </StackPanel>
@@ -295,10 +296,10 @@
                             <Border Grid.Column="0"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Reference / Scene 특징점"
+                                    <TextBlock Text="{uiText:ViewText Key=View.MatchingLearnView.ReferenceAndSceneKeypoints.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock Margin="0,3,0,10"
-                                               Text="K는 기준 특징점, M은 매칭된 장면 특징점입니다."
+                                               Text="{uiText:ViewText Key=View.MatchingLearnView.KMarksAReferenceKeypointAndMMa.Text}"
                                                Style="{StaticResource LearnMutedTextStyle}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -319,7 +320,7 @@
                             <Border Grid.Column="2"
                                     Style="{StaticResource LearnPanelStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Descriptor 일치 점수"
+                                    <TextBlock Text="{uiText:ViewText Key=View.MatchingLearnView.DescriptorMatchScore.Text}"
                                                FontWeight="SemiBold" />
                                     <TextBlock x:Name="txtFeatureMatchingFormula"
                                                Margin="0,3,0,10"
@@ -333,23 +334,23 @@
                                             <Button x:Name="btnFeatureMatchingPlay"
                                                     MinWidth="72"
                                                     Height="30"
-                                                    Content="Play"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Play}"
                                                     Click="FeatureMatchingPlayButton_Click"
-                                                    ToolTip="Show keypoint, descriptor, and geometric review steps."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.btnFeatureMatchingPlay.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingPlayButton" />
                                             <Button MinWidth="78"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Step"
+                                                    Content="{uiText:ViewText Key=Learn.Binary.Button.Step}"
                                                     Click="FeatureMatchingStepButton_Click"
-                                                    ToolTip="Advance one Feature Matching step."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.AdvanceOneFeatureMatchingStep.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingStepButton" />
                                             <Button MinWidth="72"
                                                     Height="30"
                                                     Margin="8,0,0,0"
-                                                    Content="Reset"
+                                                    Content="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}"
                                                     Click="FeatureMatchingResetButton_Click"
-                                                    ToolTip="Return to the source/reference step."
+                                                    ToolTip="{uiText:ViewText Key=View.MatchingLearnView.ReturnToTheSourceAndReferenceS.ToolTip}"
                                                     AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingResetButton" />
                                         </StackPanel>
                                         <TextBlock x:Name="txtFeatureMatchingAnimationStatus"
@@ -357,7 +358,7 @@
                                                    Margin="0,6,0,0"
                                                    TextWrapping="Wrap"
                                                    Style="{StaticResource LearnAnimationStatusStyle}"
-                                                   AutomationProperties.Name="Feature Matching animation status"
+                                                   AutomationProperties.Name="{uiText:ViewText Key=View.MatchingLearnView.txtFeatureMatchingAnimationStatus.AutomationProperties.Name}"
                                                    AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchingAnimationStatus" />
                                     </Grid>
                                     <UniformGrid x:Name="featureMatchScoreGrid"
@@ -396,7 +397,7 @@
                                         IsSnapToTickEnabled="True"
                                         IsMoveToPointEnabled="True"
                                         ValueChanged="FeatureGoodMatchMinSlider_ValueChanged"
-                                        AutomationProperties.Name="Minimum good feature matches"
+                                        AutomationProperties.Name="{uiText:ViewText Key=View.MatchingLearnView.featureGoodMatchMinSlider.AutomationProperties.Name}"
                                         AutomationProperties.AutomationId="OpenVisionLearnFeatureMatchMinSlider" />
                                 <TextBlock x:Name="txtFeatureMatchingMeaning"
                                            Grid.Row="4"

@@ -275,24 +275,16 @@ namespace OpenVisionLab
                 }
 
                 string recipeName = string.IsNullOrWhiteSpace(failure.RecipeName)
-                    ? LocalizedText(
-                        "VisionTool.Persistence.DefaultRecipe",
-                        "default Recipe")
+                    ? OpenVisionLanguageService.T("VisionTool.Persistence.DefaultRecipe")
                     : failure.RecipeName;
                 string errorMessage = string.IsNullOrWhiteSpace(failure.ErrorMessage)
-                    ? LocalizedText(
-                        "VisionTool.Persistence.UnknownError",
-                        "unknown error")
+                    ? OpenVisionLanguageService.T("VisionTool.Persistence.UnknownError")
                     : failure.ErrorMessage;
                 string format;
                 object[] arguments;
                 if (failure.PreviousFileWasBackedUp)
                 {
-                    format = LocalizedText(
-                        "VisionTool.Persistence.LoadRecoveredInvalidFormat",
-                        "{0} / Recipe {1}: Saved settings were invalid or incompatible, "
-                        + "so this Tool opened with default values. Do not assume prior teaching was restored. "
-                        + "Review the values. The previous file was preserved at {2}. Cause: {3}");
+                    format = OpenVisionLanguageService.T("VisionTool.Persistence.LoadRecoveredInvalidFormat");
                     arguments = new object[]
                     {
                         failure.ToolName,
@@ -303,11 +295,7 @@ namespace OpenVisionLab
                 }
                 else
                 {
-                    format = LocalizedText(
-                        "VisionTool.Persistence.LoadFailedFormat",
-                        "{0} / Recipe {1}: Saved settings could not be loaded, "
-                        + "so this Tool opened with default values. Do not assume prior teaching was restored. "
-                        + "Review the values; the saved file was not changed. Cause: {2}");
+                    format = OpenVisionLanguageService.T("VisionTool.Persistence.LoadFailedFormat");
                     arguments = new object[]
                     {
                         failure.ToolName,
@@ -327,13 +315,5 @@ namespace OpenVisionLab
             return document;
         }
 
-        private static string LocalizedText(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value)
-                || string.Equals(value, key, StringComparison.Ordinal)
-                ? fallbackText ?? string.Empty
-                : value;
-        }
     }
 }

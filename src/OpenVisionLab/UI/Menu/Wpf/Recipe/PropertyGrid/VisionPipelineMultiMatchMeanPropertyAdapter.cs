@@ -1,4 +1,4 @@
-using OpenVisionLab.Vision2D.Pipeline;
+﻿using OpenVisionLab.Vision2D.Pipeline;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
@@ -53,6 +53,11 @@ namespace OpenVisionLab
             return property is MultiMatchMeanProperty;
         }
 
+        internal static IEnumerable<string> GetSourceChoices(object property) =>
+            property is MultiMatchMeanProperty multiMatch
+                ? multiMatch.Context.GetCompatibleMultiMatchSourceSteps(multiMatch.InputLayer)
+                : Array.Empty<string>();
+
         public sealed class MultiMatchSourceConverter : StringConverter
         {
             public override bool GetStandardValuesSupported(
@@ -70,12 +75,7 @@ namespace OpenVisionLab
             public override StandardValuesCollection GetStandardValues(
                 ITypeDescriptorContext context)
             {
-                return context?.Instance is MultiMatchMeanProperty property
-                    ? new StandardValuesCollection(
-                        property.Context
-                            .GetCompatibleMultiMatchSourceSteps()
-                            .ToArray())
-                    : new StandardValuesCollection(Array.Empty<string>());
+                return new StandardValuesCollection(GetSourceChoices(context?.Instance).ToArray());
             }
         }
 

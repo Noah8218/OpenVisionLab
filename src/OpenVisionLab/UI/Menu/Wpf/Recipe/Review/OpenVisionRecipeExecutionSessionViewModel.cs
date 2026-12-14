@@ -129,7 +129,7 @@ namespace OpenVisionLab
                 {
                     StatusText = string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText("로컬 세트 실행 중: {0} ({1}/{2})", "Running local set: {0} ({1}/{2})"),
+                        OpenVisionLanguageService.T("Recipe.ExecutionSession.RunLocalValidationSetAsync.RunningLocalSet"),
                         setName,
                         completed,
                         total);
@@ -137,7 +137,7 @@ namespace OpenVisionLab
 
             StartValidationSuite(
                 true,
-                LocalText("로컬 세트 실행 중: ", "Running local set: ") + runRequest.SetName);
+                (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunLocalValidationSetAsync.RunningLocalSet2") + " ") + runRequest.SetName);
             ExecutionStatusText = StatusText;
             CommandStateChanged?.Invoke(this, EventArgs.Empty);
 
@@ -149,8 +149,8 @@ namespace OpenVisionLab
                 StatusText = string.Format(
                     CultureInfo.CurrentCulture,
                     runResult.IsPartial
-                        ? LocalText("목록 검증 중단·부분 저장: {0}/{1} 판정 일치 | {2}", "Image-list run stopped and partially saved: {0}/{1} judgments matched | {2}")
-                        : LocalText("목록 검증 저장됨: {0}/{1} 판정 일치 | {2}", "Image-list run saved: {0}/{1} judgments matched | {2}"),
+                        ? OpenVisionLanguageService.T("Recipe.ExecutionSession.RunLocalValidationSetAsync.ImageListRunStoppedAnd")
+                        : OpenVisionLanguageService.T("Recipe.ExecutionSession.RunLocalValidationSetAsync.ImageListRunSavedJudgments"),
                     runResult.CorrectCount,
                     runResult.CompletedCount,
                     runResult.SummaryPath);
@@ -158,7 +158,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                StatusText = LocalText("로컬 세트 ERROR: ", "Local set ERROR: ") + ex.GetBaseException().Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunLocalValidationSetAsync.LocalSetERROR") + " ") + ex.GetBaseException().Message;
                 ExecutionStatusText = StatusText;
             }
             finally
@@ -194,7 +194,7 @@ namespace OpenVisionLab
                     OpenVisionRecipeValidationSuiteScopeOption.GoodBadPairKey,
                     StringComparison.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("Good/Bad suite 실행 시작.", "Started Good/Bad suite.");
+                StatusText = OpenVisionLanguageService.T("Recipe.ExecutionSession.RunValidationSuiteAsync.StartedGoodBadSuite");
                 await RunSelectedSamplePairCheckAsync(recipeName, pipelineName, sampleOption);
                 return;
             }
@@ -204,7 +204,7 @@ namespace OpenVisionLab
                     OpenVisionRecipeValidationSuiteScopeOption.CatalogKey,
                     StringComparison.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("Catalog suite 실행 시작.", "Started catalog suite.");
+                StatusText = OpenVisionLanguageService.T("Recipe.ExecutionSession.RunValidationSuiteAsync.StartedCatalogSuite");
                 await RunCatalogBenchmarkAsync(recipeName, pipelineName);
                 return;
             }
@@ -216,7 +216,7 @@ namespace OpenVisionLab
         {
             StartValidationSuite(
                 false,
-                LocalText("Selected sample suite 실행 중: ", "Running selected-sample suite: ") + sampleOption.SampleName);
+                (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSampleValidationSuiteAsync.RunningSelectedSampleSuite") + " ") + sampleOption.SampleName);
             StartSampleCheck();
             LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.CreateRunning(sampleOption, recipeName, pipelineName);
             ExecutionStatusText = StatusText;
@@ -233,15 +233,15 @@ namespace OpenVisionLab
                         startedAt);
                 LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.FromResult(sampleOption, recipeName, pipelineName, result);
                 BatchRunSaved?.Invoke(this, EventArgs.Empty);
-                StatusText = LocalText("Selected sample suite 저장됨: ", "Selected-sample suite saved: ") + summaryPath;
-                ExecutionStatusText = LocalText("샘플 검사 ", "Sample check ") + result.Status + ": " + sampleOption.SampleName;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSampleValidationSuiteAsync.SelectedSampleSuiteSaved") + " ") + summaryPath;
+                ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheck") + " ") + result.Status + ": " + sampleOption.SampleName;
             }
             catch (Exception ex)
             {
                 VisionPipelineSampleCheckResult result = VisionPipelineSampleCheckService.CreateErrorResult(
                     ex.GetBaseException().Message);
                 LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.FromResult(sampleOption, recipeName, pipelineName, result);
-                StatusText = LocalText("Selected sample suite ERROR: ", "Selected-sample suite ERROR: ") + result.Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSampleValidationSuiteAsync.SelectedSampleSuiteERROR") + " ") + result.Message;
                 ExecutionStatusText = StatusText;
             }
             finally
@@ -256,7 +256,7 @@ namespace OpenVisionLab
         {
             StartSampleCheck();
             LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.CreateRunning(sampleOption, recipeName, pipelineName);
-            ExecutionStatusText = LocalText("샘플 검사 실행 중: ", "Running sample check: ") + sampleOption.SampleName;
+            ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSampleCheckAsync.RunningSampleCheck") + " ") + sampleOption.SampleName;
             CommandStateChanged?.Invoke(this, EventArgs.Empty);
 
             try
@@ -264,14 +264,14 @@ namespace OpenVisionLab
                 VisionPipelineSampleCheckResult result =
                     await selectedSampleExecutionOwner.RunCheckAsync(recipeName, pipelineName, sampleOption);
                 LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.FromResult(sampleOption, recipeName, pipelineName, result);
-                ExecutionStatusText = LocalText("샘플 검사 ", "Sample check ") + result.Status + ": " + sampleOption.SampleName;
+                ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheck") + " ") + result.Status + ": " + sampleOption.SampleName;
             }
             catch (Exception ex)
             {
                 VisionPipelineSampleCheckResult result = VisionPipelineSampleCheckService.CreateErrorResult(
                     ex.GetBaseException().Message);
                 LatestSampleRunSummary = OpenVisionRecipeSampleRunSummary.FromResult(sampleOption, recipeName, pipelineName, result);
-                ExecutionStatusText = LocalText("샘플 검사 ERROR: ", "Sample check ERROR: ") + result.Message;
+                ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSampleCheckAsync.SampleCheckERROR") + " ") + result.Message;
             }
             finally
             {
@@ -286,7 +286,7 @@ namespace OpenVisionLab
 
             StartPairCheck();
             LatestPairRunSummary = OpenVisionRecipePairRunSummary.CreateRunning(sampleOption, pipelineName, pairSamples.Count);
-            ExecutionStatusText = LocalText("Good/Bad 쌍 검사 실행 중: ", "Running Good/Bad pair check: ") + sampleOption.Sample.PairGroup;
+            ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSamplePairCheckAsync.RunningGoodBadPairCheck") + " ") + sampleOption.Sample.PairGroup;
             CommandStateChanged?.Invoke(this, EventArgs.Empty);
 
             DateTime startedAt = DateTime.Now;
@@ -305,7 +305,7 @@ namespace OpenVisionLab
                     pairResults,
                     summaryPath);
                 BatchRunSaved?.Invoke(this, EventArgs.Empty);
-                StatusText = LocalText("Good/Bad suite 저장됨: ", "Good/Bad suite saved: ") + summaryPath;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSamplePairCheckAsync.GoodBadSuiteSaved") + " ") + summaryPath;
                 ExecutionStatusText = LatestPairRunSummary.StatusText + ": " + sampleOption.Sample.PairGroup;
             }
             catch (Exception ex)
@@ -314,8 +314,8 @@ namespace OpenVisionLab
                     sampleOption,
                     pipelineName,
                     ex.GetBaseException().Message);
-                StatusText = LocalText("Good/Bad suite ERROR: ", "Good/Bad suite ERROR: ") + ex.GetBaseException().Message;
-                ExecutionStatusText = LocalText("쌍 검사 ERROR: ", "Pair check ERROR: ") + ex.GetBaseException().Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSamplePairCheckAsync.GoodBadSuiteERROR") + " ") + ex.GetBaseException().Message;
+                ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunSelectedSamplePairCheckAsync.PairCheckERROR") + " ") + ex.GetBaseException().Message;
             }
             finally
             {
@@ -336,7 +336,7 @@ namespace OpenVisionLab
 
             StartCatalogBenchmark();
             LatestCatalogBenchmarkSummary = OpenVisionRecipeCatalogBenchmarkSummary.CreateRunning(pipelineName, samples.Count);
-            ExecutionStatusText = LocalText("카탈로그 벤치마크 실행 중: ", "Running catalog benchmark: ") + pipelineName;
+            ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunCatalogBenchmarkAsync.RunningCatalogBenchmark") + " ") + pipelineName;
             CommandStateChanged?.Invoke(this, EventArgs.Empty);
 
             DateTime startedAt = DateTime.Now;
@@ -361,7 +361,7 @@ namespace OpenVisionLab
                     storageResults,
                     summaryPath);
                 BatchRunSaved?.Invoke(this, EventArgs.Empty);
-                StatusText = LocalText("Catalog suite 저장됨: ", "Catalog suite saved: ") + summaryPath;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunCatalogBenchmarkAsync.CatalogSuiteSaved") + " ") + summaryPath;
                 ExecutionStatusText = LatestCatalogBenchmarkSummary.CompactText;
             }
             catch (Exception ex)
@@ -369,8 +369,8 @@ namespace OpenVisionLab
                 LatestCatalogBenchmarkSummary = OpenVisionRecipeCatalogBenchmarkSummary.FromError(
                     pipelineName,
                     ex.GetBaseException().Message);
-                StatusText = LocalText("Catalog suite ERROR: ", "Catalog suite ERROR: ") + ex.GetBaseException().Message;
-                ExecutionStatusText = LocalText("카탈로그 벤치마크 ERROR: ", "Catalog benchmark ERROR: ") + ex.GetBaseException().Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunCatalogBenchmarkAsync.CatalogSuiteERROR") + " ") + ex.GetBaseException().Message;
+                ExecutionStatusText = (OpenVisionLanguageService.T("Recipe.ExecutionSession.RunCatalogBenchmarkAsync.CatalogBenchmarkERROR") + " ") + ex.GetBaseException().Message;
             }
             finally
             {
@@ -441,11 +441,6 @@ namespace OpenVisionLab
         public void SetStatus(string value)
         {
             StatusText = value;
-        }
-
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionRecipeText.Local(korean, english);
         }
 
         private bool SetField<T>(

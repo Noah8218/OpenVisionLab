@@ -1,4 +1,4 @@
-using OpenVisionLab.Vision2D.Pipeline;
+﻿using OpenVisionLab.Vision2D.Pipeline;
 using OpenCvSharp;
 using OpenVisionLab.Vision._1._Tools.OpenCV;
 using System;
@@ -59,8 +59,10 @@ namespace OpenVisionLab
         {
             if (property is GeometryMeasureProperty geometryMeasure)
             {
-                step = geometryMeasure.ToStep(inputLayer, outputLayer);
-                return true;
+                step = geometryMeasure.GetValidationProblem() == null
+                    ? geometryMeasure.ToStep(inputLayer, outputLayer)
+                    : null;
+                return step != null;
             }
 
             if (property is CircleGaugeProperty circleGauge)
@@ -92,6 +94,50 @@ namespace OpenVisionLab
             }
 
             return property is CircleGaugeProperty ? "CircleGauge" : string.Empty;
+        }
+
+        internal static IEnumerable<string> GetSourceChoices(object property, bool sourceA)
+        {
+            if (property is GeometryMeasureProperty measure)
+            {
+                return measure.Context.GetCompatibleGeometryFeatureReferences(measure.InputLayer, measure.MeasurementMode, sourceA);
+            }
+            if (property is LineFixtureProperty fixture)
+            {
+                return fixture.Context.GetCompatibleGeometryFeatureReferences(
+                    fixture.InputLayer, GeometryMeasurementMode.LineLineIntersection, sourceA, lineFixture: true);
+            }
+            return Array.Empty<string>();
+        }
+
+        internal static bool IsMeasurementModeProperty(object property, string propertyName) =>
+            property is GeometryMeasureProperty && propertyName == nameof(GeometryMeasureProperty.MeasurementMode);
+
+        internal static bool IsParameterVisible(object property, string propertyName)
+        {
+            if (property is not GeometryMeasureProperty measure)
+            {
+                return true;
+            }
+
+            if (propertyName is nameof(GeometryMeasureProperty.ArcStartDegrees) or nameof(GeometryMeasureProperty.ArcSweepDegrees))
+            {
+                return measure.MeasurementMode == GeometryMeasurementMode.PointArcProjection;
+            }
+
+            if (!(VisionPipelineGeometryMeasureService.IsCircleIntersection(measure.MeasurementMode)
+                || measure.MeasurementMode is GeometryMeasurementMode.PointLineProjection
+                    or GeometryMeasurementMode.PointCircleProjection or GeometryMeasurementMode.PointArcProjection))
+            {
+                return true;
+            }
+
+            return propertyName is not (nameof(GeometryMeasureProperty.MaximumParallelAngleDeltaDeg)
+                or nameof(GeometryMeasureProperty.MaximumExtensionAPx)
+                or nameof(GeometryMeasureProperty.MaximumExtensionBPx)
+                or nameof(GeometryMeasureProperty.RequireResultInImage)
+                or nameof(GeometryMeasureProperty.UseResultRoi)
+                or nameof(GeometryMeasureProperty.ResultRoi));
         }
 
         private static T AttachStepMetadata<T>(
@@ -148,10 +194,7 @@ namespace OpenVisionLab
                     context.PropertyDescriptor?.Name,
                     nameof(GeometryMeasureProperty.SourceA),
                     StringComparison.Ordinal);
-                string[] values = property.Context
-                    .GetCompatibleGeometryFeatureReferences(
-                        property.MeasurementMode,
-                        sourceA)
+                string[] values = GetSourceChoices(property, sourceA)
                     .Where(item => !string.IsNullOrWhiteSpace(item))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
@@ -180,10 +223,7 @@ namespace OpenVisionLab
                     return new StandardValuesCollection(Array.Empty<string>());
                 }
 
-                string[] values = property.Context
-                    .GetCompatibleGeometryFeatureReferences(
-                        GeometryMeasurementMode.LineLineIntersection,
-                        true)
+                string[] values = GetSourceChoices(property, true)
                     .Where(item => !string.IsNullOrWhiteSpace(item))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
@@ -302,22 +342,33 @@ namespace OpenVisionLab
         [CategoryOrder("Sources", 0)]
         [CategoryOrder("Geometry Gates", 1)]
         [CategoryOrder("Acceptance", 20)]
-        private sealed class GeometryMeasureProperty : GeometryPropertyBase
+        private sealed class GeometryMeasureProperty : GeometryPropertyBase, IVisionPipelineEditValidation
         {
+            private readonly VisionPipelineStep original;
+            private readonly string originalEditorName;
+            private readonly Dictionary<string, string> originalEditorParameters;
+            private GeometryMeasurementMode measurementMode;
+            private bool arcWasSelected;
+
             public GeometryMeasureProperty(
                 VisionPipelineStep step,
                 string name,
                 VisionPipelinePropertyContext context)
                 : base(step, name)
             {
+                original = VisionPipelineStepEditService.CopyStep(step);
+                originalEditorName = name;
                 Context = context ?? VisionPipelinePropertyContext.Empty;
                 OutputLayer = string.IsNullOrWhiteSpace(step?.OutputLayer)
                     ? "GeometryMeasure_Output"
                     : step.OutputLayer;
-                MeasurementMode = GetEnum(
+                measurementMode = GetEnum(
                     step?.Parameters,
                     VisionPipelineGeometryMeasureService.ModeParameter,
                     GeometryMeasurementMode.PointPointDistance);
+                arcWasSelected = measurementMode == GeometryMeasurementMode.PointArcProjection;
+                ArcStartDegrees = GetDouble(BaselineParameters, VisionPipelineGeometryMeasureService.ArcStartDegreesParameter, double.NaN);
+                ArcSweepDegrees = GetDouble(BaselineParameters, VisionPipelineGeometryMeasureService.ArcSweepDegreesParameter, double.NaN);
                 SourceA = JoinGeometryReference(
                     GetString(
                         step?.Parameters,
@@ -354,6 +405,7 @@ namespace OpenVisionLab
                     true);
                 UseResultRoi = GetBool(step?.Parameters, "USE_ROI", false);
                 ResultRoi = GetRect(step?.Parameters, "CvROI", default);
+                originalEditorParameters = CaptureEditorParameters();
             }
 
             [Browsable(false)]
@@ -362,7 +414,26 @@ namespace OpenVisionLab
             [Category("Sources")]
             [DisplayName("Measurement mode")]
             [PropertyOrder(0)]
-            public GeometryMeasurementMode MeasurementMode { get; set; }
+            public GeometryMeasurementMode MeasurementMode
+            {
+                get => measurementMode;
+                set
+                {
+                    if (measurementMode == value) { return; }
+                    measurementMode = value;
+                    if (value != GeometryMeasurementMode.PointArcProjection) { return; }
+
+                    arcWasSelected = true;
+                    if (double.IsNaN(ArcStartDegrees) && !BaselineParameters.ContainsKey(VisionPipelineGeometryMeasureService.ArcStartDegreesParameter))
+                    {
+                        ArcStartDegrees = 0D;
+                    }
+                    if (double.IsNaN(ArcSweepDegrees) && !BaselineParameters.ContainsKey(VisionPipelineGeometryMeasureService.ArcSweepDegreesParameter))
+                    {
+                        ArcSweepDegrees = 90D;
+                    }
+                }
+            }
 
             [Category("Sources")]
             [DisplayName("Source A")]
@@ -377,6 +448,18 @@ namespace OpenVisionLab
             [TypeConverter(typeof(GeometryFeatureConverter))]
             [PropertyOrder(2)]
             public string SourceB { get; set; } = string.Empty;
+
+            [Category("Sources")]
+            [DisplayName("Arc start angle (°)")]
+            [Description("Enter a finite angle from +X. Positive angles turn clockwise toward +Y in the image.")]
+            [PropertyOrder(3)]
+            public double ArcStartDegrees { get; set; }
+
+            [Category("Sources")]
+            [DisplayName("Arc sweep (°)")]
+            [Description("Enter a nonzero sweep up to 360° in either direction. Positive values turn clockwise.")]
+            [PropertyOrder(4)]
+            public double ArcSweepDegrees { get; set; }
 
             [Category("Geometry Gates")]
             [DisplayName("Maximum parallel delta (deg)")]
@@ -408,57 +491,70 @@ namespace OpenVisionLab
             [PropertyOrder(5)]
             public Rect ResultRoi { get; set; }
 
+            public string GetValidationProblem()
+            {
+                if (MeasurementMode != GeometryMeasurementMode.PointArcProjection) { return null; }
+                return VisionPipelineGeometryMeasureService.TryGetArcAngles(CaptureArcParameters(), out _, out _, out string error)
+                    ? null
+                    : error;
+            }
+
             public VisionPipelineStep ToStep(string inputLayer, string outputLayer)
+            {
+                VisionPipelineStep mapped = VisionPipelineStepEditService.CopyStep(original);
+                if (!string.Equals(PipelineStepName, originalEditorName, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(PipelineStepName))
+                {
+                    mapped.Name = PipelineStepName;
+                }
+                string originalInput = string.IsNullOrWhiteSpace(original.InputLayer) ? "Main" : original.InputLayer;
+                string originalOutput = string.IsNullOrWhiteSpace(original.OutputLayer) ? "Pipeline_Output" : original.OutputLayer;
+                if (!string.Equals(inputLayer, originalInput, StringComparison.Ordinal)) { mapped.InputLayer = inputLayer; }
+                if (!string.Equals(outputLayer, originalOutput, StringComparison.Ordinal)) { mapped.OutputLayer = outputLayer; }
+                foreach (KeyValuePair<string, string> parameter in CaptureEditorParameters())
+                {
+                    string key = mapped.Parameters.Keys.FirstOrDefault(item =>
+                        string.Equals(item, parameter.Key, StringComparison.OrdinalIgnoreCase)) ?? parameter.Key;
+                    if ((parameter.Key is VisionPipelineGeometryMeasureService.ArcStartDegreesParameter
+                        or VisionPipelineGeometryMeasureService.ArcSweepDegreesParameter)
+                        && MeasurementMode != GeometryMeasurementMode.PointArcProjection)
+                    {
+                        if (arcWasSelected) { mapped.Parameters.Remove(key); }
+                        continue;
+                    }
+
+                    if (parameter.Value == originalEditorParameters[parameter.Key]) { continue; }
+                    mapped.Parameters[key] = parameter.Value;
+                }
+
+                return mapped;
+            }
+
+            private Dictionary<string, string> CaptureEditorParameters()
             {
                 SplitGeometryReference(SourceA, out string stepA, out string featureA);
                 SplitGeometryReference(SourceB, out string stepB, out string featureB);
-                VisionPipelineStep mapped = CreateStep(
-                    "GeometryMeasure",
-                    inputLayer,
-                    outputLayer);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.ModeParameter,
-                    MeasurementMode);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.SourceStepAParameter,
-                    stepA);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.SourceFeatureAParameter,
-                    featureA);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.SourceStepBParameter,
-                    stepB);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.SourceFeatureBParameter,
-                    featureB);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.MaximumParallelAngleDeltaParameter,
-                    MaximumParallelAngleDeltaDeg);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.MaximumExtensionAParameter,
-                    MaximumExtensionAPx);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.MaximumExtensionBParameter,
-                    MaximumExtensionBPx);
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineGeometryMeasureService.RequireResultInImageParameter,
-                    RequireResultInImage);
-                AddParameter(mapped.Parameters, "USE_ROI", UseResultRoi);
-                AddParameter(mapped.Parameters, "CvROI", FormatGeometryRect(ResultRoi));
-                AddParameter(
-                    mapped.Parameters,
-                    VisionPipelineNormalizer.AllowBranchInputParameter,
-                    true);
-                return mapped;
+                var parameters = CaptureArcParameters();
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.ModeParameter, MeasurementMode);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.SourceStepAParameter, stepA);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.SourceFeatureAParameter, featureA);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.SourceStepBParameter, stepB);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.SourceFeatureBParameter, featureB);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.MaximumParallelAngleDeltaParameter, MaximumParallelAngleDeltaDeg);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.MaximumExtensionAParameter, MaximumExtensionAPx);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.MaximumExtensionBParameter, MaximumExtensionBPx);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.RequireResultInImageParameter, RequireResultInImage);
+                AddParameter(parameters, "USE_ROI", UseResultRoi);
+                AddParameter(parameters, "CvROI", FormatGeometryRect(ResultRoi));
+                return parameters;
+            }
+
+            private Dictionary<string, string> CaptureArcParameters()
+            {
+                var parameters = new Dictionary<string, string>();
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.ArcStartDegreesParameter, ArcStartDegrees);
+                AddParameter(parameters, VisionPipelineGeometryMeasureService.ArcSweepDegreesParameter, ArcSweepDegrees);
+                return parameters;
             }
         }
 
@@ -552,14 +648,14 @@ namespace OpenVisionLab
 
             [Category("Datum Sources")]
             [DisplayName("Datum A segment")]
-            [Description("Typed Segment from an earlier accepted Line Step. Datum A defines the fixture X axis.")]
+            [Description("Segment from an earlier accepted Line, LineGauge, or straight RotatedCaliper step. Datum A defines the fixture X axis.")]
             [TypeConverter(typeof(LineFixtureFeatureConverter))]
             [PropertyOrder(0)]
             public string SourceA { get; set; } = string.Empty;
 
             [Category("Datum Sources")]
             [DisplayName("Datum B segment")]
-            [Description("Distinct typed Segment from an earlier accepted Line Step.")]
+            [Description("Separate Segment from an earlier accepted Line, LineGauge, or straight RotatedCaliper step.")]
             [TypeConverter(typeof(LineFixtureFeatureConverter))]
             [PropertyOrder(1)]
             public string SourceB { get; set; } = string.Empty;

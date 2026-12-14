@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.VisionToolSignalInspectorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:local="clr-namespace:OpenVisionLab"
              Visibility="Collapsed"
              AutomationProperties.AutomationId="VisionToolSignalInspector">
@@ -27,7 +28,7 @@
                                FontSize="13"
                                FontWeight="SemiBold"
                                Foreground="#243040"
-                               Text="Signal Inspector" />
+                               Text="{uiText:ViewText Key=View.VisionToolSignalInspectorView.titleText.Text}" />
                     <Border Margin="8,0,0,0"
                             Padding="6,2"
                             Background="#D8ECEE"
@@ -37,7 +38,7 @@
                         <TextBlock x:Name="evidenceBadgeText"
                                    FontSize="10"
                                    Foreground="#0D5961"
-                                   Text="Current Preview evidence" />
+                                   Text="{uiText:ViewText Key=View.VisionToolSignalInspectorView.evidenceBadgeText.Text}" />
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -47,19 +48,19 @@
                             Margin="0,0,6,0"
                             Padding="8,0"
                             Click="ResetButton_Click"
-                            ToolTip="Reset signal zoom and pan"
+                            ToolTip="{uiText:ViewText Key=View.VisionToolSignalInspectorView.resetButton.ToolTip}"
                             AutomationProperties.AutomationId="VisionToolSignalReset"
-                            AutomationProperties.Name="Reset signal zoom and pan">
-                        <TextBlock Text="Reset" />
+                            AutomationProperties.Name="{uiText:ViewText Key=View.VisionToolSignalInspectorView.resetButton.ToolTip}">
+                        <TextBlock Text="{uiText:ViewText Key=VisionTool.SignalInspector.Reset}" />
                     </Button>
                     <Button x:Name="exportButton"
                             MinWidth="54"
                             Height="26"
                             Padding="8,0"
                             Click="ExportButton_Click"
-                            ToolTip="Export signal evidence as TSV"
+                            ToolTip="{uiText:ViewText Key=View.VisionToolSignalInspectorView.exportButton.ToolTip}"
                             AutomationProperties.AutomationId="VisionToolSignalExport"
-                            AutomationProperties.Name="Export signal evidence as TSV">
+                            AutomationProperties.Name="{uiText:ViewText Key=View.VisionToolSignalInspectorView.exportButton.ToolTip}">
                         <TextBlock Text="TSV" />
                     </Button>
                 </StackPanel>
@@ -75,9 +76,9 @@
             <local:VisionToolSignalPlotSurface x:Name="plotSurface"
                                                Grid.Row="2"
                                                MinWidth="280"
-                                               ToolTip="Mouse wheel: zoom. Left drag: pan. Drag an editable marker to teach on release."
+                                               ToolTip="{uiText:ViewText Key=View.VisionToolSignalInspectorView.plotSurface.ToolTip}"
                                                AutomationProperties.AutomationId="VisionToolSignalPlot"
-                                               AutomationProperties.Name="Signal plot with optional teaching markers" />
+                                               AutomationProperties.Name="{uiText:ViewText Key=View.VisionToolSignalInspectorView.plotSurface.AutomationProperties.Name}" />
 
             <Grid Grid.Row="3" Margin="0,6,0,0">
                 <Grid.ColumnDefinitions>
@@ -89,7 +90,7 @@
                            FontFamily="Consolas"
                            FontSize="10.5"
                            Foreground="#243040"
-                           Text="Move pointer over plot to inspect values." />
+                           Text="{uiText:ViewText Key=View.VisionToolSignalInspectorView.cursorText.Text}" />
                 <StackPanel x:Name="legendPanel"
                             Grid.Column="1"
                             Orientation="Horizontal"

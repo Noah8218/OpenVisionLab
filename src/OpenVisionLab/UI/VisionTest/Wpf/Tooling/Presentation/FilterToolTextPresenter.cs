@@ -42,16 +42,16 @@ namespace OpenVisionLab
 
         public void ApplyLocalization()
         {
-            filterOptionsGroup.Header = ResolveText("Arithmetic.Operation", "Operation");
-            kernelGroup.Header = ResolveText("PropertyGrid.Category.Kernel", "Kernel");
-            filterTypeLabel.Text = ResolveText("PropertyGrid.Property.FilterType.DisplayName", "Filter type");
-            borderTypeLabel.Text = ResolveText("PropertyGrid.Property.BorderType.DisplayName", "Border type");
-            kernelWidthLabel.Text = ResolveText("VisionTool.Kernel.Width", "Width");
-            kernelHeightLabel.Text = ResolveText("VisionTool.Kernel.Height", "Height");
-            medianKernelLabel.Text = ResolveText("PropertyGrid.Property.MedianKernelSize.DisplayName", "Median kernel size");
-            diameterLabel.Text = ResolveText("PropertyGrid.Property.Diameter.DisplayName", "Diameter");
-            sigmaColorLabel.Text = ResolveText("PropertyGrid.Property.SigmaColor.DisplayName", "Sigma Color");
-            sigmaSpaceLabel.Text = ResolveText("PropertyGrid.Property.SigmaSpace.DisplayName", "Sigma Space");
+            filterOptionsGroup.Header = OpenVisionLanguageService.T("Arithmetic.Operation");
+            kernelGroup.Header = OpenVisionLanguageService.T("PropertyGrid.Category.Kernel");
+            filterTypeLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.FilterType.DisplayName");
+            borderTypeLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.BorderType.DisplayName");
+            kernelWidthLabel.Text = OpenVisionLanguageService.T("VisionTool.Kernel.Width");
+            kernelHeightLabel.Text = OpenVisionLanguageService.T("VisionTool.Kernel.Height");
+            medianKernelLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.MedianKernelSize.DisplayName");
+            diameterLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.Diameter.DisplayName");
+            sigmaColorLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.SigmaColor.DisplayName");
+            sigmaSpaceLabel.Text = OpenVisionLanguageService.T("PropertyGrid.Property.SigmaSpace.DisplayName");
         }
 
         private static string ResolveText(string localizationKey, string fallbackText)

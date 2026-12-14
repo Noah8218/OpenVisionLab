@@ -37,6 +37,30 @@ namespace OpenVisionLab
             return normalized == "linefixture" || normalized == "dualedgefixture";
         }
 
+        internal static bool IsSupportedSource(VisionPipelineStep source)
+        {
+            string toolType = VisionPipelineNormalizer.NormalizeToolType(source?.ToolType);
+            return (toolType == "line" || toolType == "linegauge" || toolType == "rotatedcaliper")
+                && VisionPipelineGeometryFeatureCatalog.GetDeclaredFeatures(source)
+                    .Any(feature => feature.Kind == VisionPipelineGeometryKind.Segment);
+        }
+
+        internal static VisionPipelineStep FindSourceFrameOverwrite(
+            VisionPipelineStep producer,
+            IEnumerable<VisionPipelineStep> earlierSteps,
+            string coordinateLayer)
+        {
+            // Include the producer's output because its Segment uses the image it read.
+            return earlierSteps.SkipWhile(step => !ReferenceEquals(step, producer))
+                .FirstOrDefault(step => string.Equals(step?.OutputLayer, coordinateLayer, StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static string DescribeUnsupportedSource(string sourceStep) => string.Format(CultureInfo.CurrentCulture,
+            OpenVisionLanguageService.T("Workbench.Validate.Detail.22LineSource"), sourceStep);
+
+        internal static string DescribeOverwrittenSource(string sourceStep, string layer, string writer) => string.Format(CultureInfo.CurrentCulture,
+            OpenVisionLanguageService.T("Workbench.LineFixture.SourceFrameOverwritten"), sourceStep, layer, writer);
+
         public static VisionToolResult Execute(
             VisionPipelineStep step,
             Mat input,
@@ -368,12 +392,9 @@ namespace OpenVisionLab
             }
 
             VisionPipelineStepResult source = matches[0];
-            string sourceToolType = VisionPipelineNormalizer.NormalizeToolType(
-                source.Step.ToolType);
-            if (sourceToolType != "line" && sourceToolType != "linegauge")
+            if (!IsSupportedSource(source.Step))
             {
-                error =
-                    $"LineFixture source Step '{sourceStep}' must use Line or LineGauge, but uses '{source.Step.ToolType}'.";
+                error = DescribeUnsupportedSource(sourceStep);
                 return false;
             }
 
@@ -417,6 +438,16 @@ namespace OpenVisionLab
             {
                 error =
                     $"LineFixture feature '{sourceStep}/{featureName}' uses coordinate frame '{feature.CoordinateLayer}' {feature.ImageWidth}x{feature.ImageHeight}, but the consumer input is '{consumer.InputLayer}' {input.Width}x{input.Height}.";
+                feature = null;
+                return false;
+            }
+
+            VisionPipelineStep overwrittenBy = FindSourceFrameOverwrite(source.Step, runResult.StepResults
+                .Where(item => item?.ToolResult?.Success == true && item.AcceptancePassed && !item.Skipped)
+                .Select(item => item.Step), feature.CoordinateLayer);
+            if (overwrittenBy != null)
+            {
+                error = DescribeOverwrittenSource(sourceStep, feature.CoordinateLayer, overwrittenBy.Name);
                 feature = null;
                 return false;
             }

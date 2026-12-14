@@ -10,19 +10,13 @@ namespace OpenVisionLab
             if (!inspectionSucceeded)
             {
                 return OpenVisionRecipeReviewBundleDryRunProjection.Failure(
-                    OpenVisionRecipeText.Local(
-                        "검토 번들 dry-run NG. 가져오지 않았습니다.",
-                        "Review bundle dry-run NG. Nothing was imported."));
+                    OpenVisionLanguageService.T("Recipe.ReviewBundleDryRunProjection.Project.ReviewBundleDryRunNG"));
             }
 
             return OpenVisionRecipeReviewBundleDryRunProjection.Success(
                 xmlReady
-                    ? OpenVisionRecipeText.Local(
-                        "검토 번들 dry-run OK. XML은 검토 화면에만 로드했으며 가져오기/Preview/Run은 실행하지 않았습니다.",
-                        "Review bundle dry-run OK. XML was loaded for review only; import, Preview, and Run were not executed.")
-                    : OpenVisionRecipeText.Local(
-                        "검토 번들 무결성은 OK지만 XML/의존성 검토는 NG입니다. 가져오기/Preview/Run은 실행하지 않았습니다.",
-                        "Review bundle integrity is OK, but XML/dependency review is NG. Import, Preview, and Run were not executed."));
+                    ? OpenVisionLanguageService.T("Recipe.ReviewBundleDryRunProjection.Project.ReviewBundleDryRunOK")
+                    : OpenVisionLanguageService.T("Recipe.ReviewBundleDryRunProjection.Project.ReviewBundleIntegrityIsOK"));
         }
     }
 

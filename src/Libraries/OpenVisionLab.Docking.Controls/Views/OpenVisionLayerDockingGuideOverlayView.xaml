@@ -137,7 +137,7 @@
                             <local:OpenVisionDockingGuideZoneContent IconKind="DockTop"
                                                                      IconSize="22"
                                                                      IconBrush="#8AD7DA"
-                                                                     Title="전체 위"
+                                                                     TitleKey="Docking.Guide.GlobalTop"
                                                                      TitleBrush="#D7ECEE" />
                         </ContentControl.Content>
                     </ContentControl>
@@ -152,7 +152,7 @@
                             <local:OpenVisionDockingGuideZoneContent IconKind="DockLeft"
                                                                      IconSize="22"
                                                                      IconBrush="#8AD7DA"
-                                                                     Title="전체 왼쪽"
+                                                                     TitleKey="Docking.Guide.GlobalLeft"
                                                                      TitleBrush="#D7ECEE" />
                         </ContentControl.Content>
                     </ContentControl>
@@ -167,7 +167,7 @@
                             <local:OpenVisionDockingGuideZoneContent IconKind="DockRight"
                                                                      IconSize="22"
                                                                      IconBrush="#8AD7DA"
-                                                                     Title="전체 오른쪽"
+                                                                     TitleKey="Docking.Guide.GlobalRight"
                                                                      TitleBrush="#D7ECEE" />
                         </ContentControl.Content>
                     </ContentControl>
@@ -182,7 +182,7 @@
                             <local:OpenVisionDockingGuideZoneContent IconKind="DockBottom"
                                                                      IconSize="22"
                                                                      IconBrush="#8AD7DA"
-                                                                     Title="전체 아래"
+                                                                     TitleKey="Docking.Guide.GlobalBottom"
                                                                      TitleBrush="#D7ECEE" />
                         </ContentControl.Content>
                     </ContentControl>
@@ -252,7 +252,7 @@
                             <ContentControl.Content>
                                 <local:OpenVisionDockingGuideZoneContent IconKind="DockTop"
                                                                          IconBrush="#8AD7DA"
-                                                                         Title="위"
+                                                                         TitleKey="Docking.Guide.PaneTop"
                                                                          TitleBrush="#EAF5F7" />
                             </ContentControl.Content>
                         </ContentControl>
@@ -265,7 +265,7 @@
                             <ContentControl.Content>
                                 <local:OpenVisionDockingGuideZoneContent IconKind="DockLeft"
                                                                          IconBrush="#8AD7DA"
-                                                                         Title="왼쪽"
+                                                                         TitleKey="Docking.Guide.PaneLeft"
                                                                          TitleBrush="#EAF5F7" />
                             </ContentControl.Content>
                         </ContentControl>
@@ -279,10 +279,10 @@
                                 <local:OpenVisionDockingGuideZoneContent IconKind="TabPlus"
                                                                          IconSize="28"
                                                                          IconBrush="#DFFBFF"
-                                                                         Title="탭"
+                                                                         TitleKey="Docking.Guide.PaneCenter"
                                                                          TitleBrush="#FFFFFF"
                                                                          TitleFontWeight="Bold"
-                                                                         Detail="같은 패널"
+                                                                         DetailKey="Docking.Guide.PaneCenterDetail"
                                                                          DetailBrush="#BFDDE1" />
                             </ContentControl.Content>
                         </ContentControl>
@@ -295,7 +295,7 @@
                             <ContentControl.Content>
                                 <local:OpenVisionDockingGuideZoneContent IconKind="DockRight"
                                                                          IconBrush="#8AD7DA"
-                                                                         Title="오른쪽"
+                                                                         TitleKey="Docking.Guide.PaneRight"
                                                                          TitleBrush="#EAF5F7" />
                             </ContentControl.Content>
                         </ContentControl>
@@ -308,7 +308,7 @@
                             <ContentControl.Content>
                                 <local:OpenVisionDockingGuideZoneContent IconKind="DockBottom"
                                                                          IconBrush="#8AD7DA"
-                                                                         Title="아래"
+                                                                         TitleKey="Docking.Guide.PaneBottom"
                                                                          TitleBrush="#EAF5F7" />
                             </ContentControl.Content>
                         </ContentControl>

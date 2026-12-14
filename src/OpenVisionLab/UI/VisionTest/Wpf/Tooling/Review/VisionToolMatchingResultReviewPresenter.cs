@@ -304,7 +304,7 @@ namespace OpenVisionLab
         {
             string resolved = string.IsNullOrWhiteSpace(thresholdLabel) ? "Score >=" : thresholdLabel.Trim();
             return string.Equals(resolved, "Score >=", StringComparison.OrdinalIgnoreCase)
-                ? VisionToolVerificationText.T("VisionTool.Review.ScoreThresholdLabel", "Score >=")
+                ? OpenVisionLanguageService.T("VisionTool.Review.ScoreThresholdLabel")
                 : resolved;
         }
 

@@ -71,9 +71,7 @@ namespace OpenVisionLab
             int runnableRows = rows.Count(row => row != null && !row.IsPlaceholder);
             if (runnableRows == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "샘플을 선택하면 Good/Bad 매트릭스가 표시됩니다.",
-                    "Select a sample to show the Good/Bad matrix.");
+                return OpenVisionLanguageService.T("Recipe.SampleMatrix.BuildSummaryText.SelectASampleToShow");
             }
 
             int completed = rows.Count(row => row != null && !row.IsPlaceholder && row.HasResult);
@@ -85,10 +83,10 @@ namespace OpenVisionLab
 
             return "PairGroup " + group
                 + " | "
-                + OpenVisionRecipeText.Local("행 ", "Rows ")
+                + (OpenVisionLanguageService.T("Recipe.SampleMatrix.BuildSummaryText.Rows") + " ")
                 + runnableRows.ToString(CultureInfo.InvariantCulture)
                 + " | "
-                + OpenVisionRecipeText.Local("실행 ", "Run ")
+                + (OpenVisionLanguageService.T("Recipe.SampleMatrix.BuildSummaryText.Run") + " ")
                 + completed.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + runnableRows.ToString(CultureInfo.InvariantCulture)

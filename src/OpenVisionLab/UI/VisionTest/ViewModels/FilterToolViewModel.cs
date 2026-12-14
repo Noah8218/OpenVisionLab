@@ -199,9 +199,11 @@ namespace OpenVisionLab.ViewModels
         private static string CreateSummary(FilterToolProperty property)
         {
             string sizeText = property.FilterType == FilterToolType.MedianBlur
-                ? $"Kernel {property.MedianKernelSize}"
+                ? string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.MedianKernelFormat"), property.MedianKernelSize)
                 : property.FilterType == FilterToolType.BilateralFilter
-                    ? $"D {property.Diameter} / Color {property.SigmaColor} / Space {property.SigmaSpace}"
+                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                        OpenVisionLanguageService.T("VisionTool.Residual.BilateralSummaryFormat"),
+                        property.Diameter, property.SigmaColor, property.SigmaSpace)
                     : $"{property.KernelWidth} x {property.KernelHeight}";
             return $"{property.FilterType} / {sizeText} / {property.BorderType}";
         }

@@ -24,6 +24,7 @@ namespace OpenVisionLab
     internal static class VisionPipelineNormalizer
     {
         public const string AllowBranchInputParameter = "ALLOW_BRANCH_INPUT";
+        internal const string AllowBranchInputAlias = "AllowBranchInput";
 
         public static IReadOnlyList<VisionPipelineNormalizationChange> NormalizeForRun(VisionPipeline pipeline)
         {
@@ -85,6 +86,7 @@ namespace OpenVisionLab
                 || !step.Enabled
                 || string.IsNullOrWhiteSpace(step.InputLayer)
                 || IsBranchInputAllowed(step)
+                || VisionPipelineContourRefinement.GetSourceLayer(step) != null
                 || !IsPrimarySourceLayer(step.InputLayer)
                 || !TryGetPreviousEnabledStep(pipeline, stepIndex, out VisionPipelineStep previousStep)
                 || string.IsNullOrWhiteSpace(previousStep?.OutputLayer))
@@ -93,8 +95,7 @@ namespace OpenVisionLab
             }
 
             string currentTool = NormalizeToolType(step.ToolType);
-            string previousTool = NormalizeToolType(previousStep.ToolType);
-            if (!IsPreprocessingTool(previousTool) || !IsInspectionTool(currentTool))
+            if (!IsPreprocessingTool(previousStep) || !IsInspectionTool(currentTool))
             {
                 return null;
             }
@@ -184,7 +185,7 @@ namespace OpenVisionLab
             int beforeIndex = stepIndex;
             while (TryFindLatestEnabledProducer(pipeline, beforeIndex, layer, out int producerIndex, out VisionPipelineStep producer))
             {
-                if (!PassesInputThrough(NormalizeToolType(producer.ToolType)))
+                if (!PassesInputThrough(producer))
                 {
                     return true;
                 }
@@ -202,14 +203,12 @@ namespace OpenVisionLab
         private static readonly HashSet<string> PassThroughToolTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "blob", "contour", "matching", "templatematching", "edgebasedmatching", "edgebasedtemplatematching", "edgetemplatematching",
-            "featurematching", "feature", "sift", "line", "linegauge", "mean", "corner"
+            "featurematching", "feature", "sift", "line", "linegauge", "mean", "corner", "qrcode"
         };
 
-        /// <summary>출력 레이어가 입력 이미지 사본인 툴인지 확인합니다. <paramref name="normalizedToolType"/>은 <see cref="NormalizeToolType"/> 결과입니다.</summary>
-        public static bool PassesInputThrough(string normalizedToolType)
-        {
-            return !string.IsNullOrEmpty(normalizedToolType) && PassThroughToolTypes.Contains(normalizedToolType);
-        }
+        /// <summary>출력 레이어가 입력 이미지 사본인 툴인지 확인합니다. <paramref name="step"/>은 <see cref="NormalizeToolType"/> 결과입니다.</summary>
+        public static bool PassesInputThrough(VisionPipelineStep step) =>
+            PassThroughToolTypes.Contains(NormalizeToolType(step?.ToolType)) && !IsBlobMaskOutput(step);
 
         private static bool TryFindLatestEnabledProducer(
             VisionPipeline pipeline,
@@ -285,10 +284,14 @@ namespace OpenVisionLab
                 || GetBool(step, "USE_BITWISENOT", defaultValue: false);
         }
 
+        internal static bool IsBranchInputParameter(string key) =>
+            string.Equals(key, AllowBranchInputParameter, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, AllowBranchInputAlias, StringComparison.OrdinalIgnoreCase);
+
         public static bool IsBranchInputAllowed(VisionPipelineStep step)
         {
-            return GetBool(step, AllowBranchInputParameter, defaultValue: false)
-                || GetBool(step, "AllowBranchInput", defaultValue: false);
+            return step != null && step.Parameters.Any(parameter =>
+                IsBranchInputParameter(parameter.Key) && bool.TryParse(parameter.Value, out bool allowed) && allowed);
         }
 
         public static bool IsOpenCvInspectionToolWithInternalThreshold(string normalizedToolType)
@@ -313,9 +316,14 @@ namespace OpenVisionLab
             }
         }
 
-        public static bool IsPreprocessingTool(string normalizedToolType)
+        internal static bool IsBlobMaskOutput(VisionPipelineStep step) =>
+            NormalizeToolType(step?.ToolType) == "blob"
+            && VisionPipelineStepParameterSchema.IsBlobOutputMaskEnabled(step.Parameters);
+
+        public static bool IsPreprocessingTool(VisionPipelineStep step)
         {
-            switch (normalizedToolType)
+            if (IsBlobMaskOutput(step)) return true;
+            switch (NormalizeToolType(step?.ToolType))
             {
                 case "threshold":
                 case "morphology":
@@ -324,6 +332,9 @@ namespace OpenVisionLab
                 case "edge":
                 case "hsv":
                 case "hsvmask":
+                case "hsvrange":
+                case "labcolorrange":
+                case "localspotrange":
                 case "colorhsv":
                 case "colormask":
                 case "arithmetic":

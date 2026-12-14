@@ -44,33 +44,33 @@ namespace OpenVisionLab
         public void SetWorkspaceEmpty()
         {
             displayState = DirectRunDisplayState.WorkspaceEmpty;
-            SetBadgeText(T("Shell.WorkspaceStatus.EmptyBadge", "Start"));
+            SetBadgeText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.EmptyBadge"));
             SetBadgeBrush("OpenVision.Workbench.StaleBrush", Brushes.DarkGoldenrod);
-            SetTitleText(T("Shell.WorkspaceStatus.EmptyTitle", "Load an image"));
-            SetRouteText(T("Shell.WorkspaceStatus.EmptyRoute", "Load image or open sample"));
-            SetStatusText(T("Shell.WorkspaceStatus.EmptyStatus", "Select a tool after image is ready"));
+            SetTitleText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.EmptyTitle"));
+            SetRouteText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.EmptyRoute"));
+            SetStatusText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.EmptyStatus"));
             SetStatusBrush("OpenVision.Workbench.AccentBrush", Brushes.LightBlue);
         }
 
         public void SetImageReady()
         {
             displayState = DirectRunDisplayState.ImageReady;
-            SetBadgeText(T("Shell.MainAction.ReadyBadge", "\uC900\uBE44"));
+            SetBadgeText(OpenVisionLanguageService.T("Shell.MainAction.ReadyBadge"));
             SetBadgeBrush("OpenVision.Workbench.StaleBrush", Brushes.DarkGoldenrod);
-            SetTitleText(T("Shell.MainAction.ImageReadyTitle", "\uC774\uBBF8\uC9C0 \uC900\uBE44\uB428"));
-            SetRouteText(T("Shell.MainAction.ImageReadyRoute", "\uB3C4\uAD6C \uC120\uD0DD -> \uBBF8\uB9AC\uBCF4\uAE30 \uD655\uC778"));
-            SetStatusText(T("Shell.MainAction.ImageReadyStatus", "\uD30C\uC774\uD504\uB77C\uC778 \uCD94\uAC00 \uAC00\uB2A5"));
+            SetTitleText(OpenVisionLanguageService.T("Shell.MainAction.ImageReadyTitle"));
+            SetRouteText(OpenVisionLanguageService.T("Shell.MainAction.ImageReadyRoute"));
+            SetStatusText(OpenVisionLanguageService.T("Shell.MainAction.ImageReadyStatus"));
             SetStatusBrush("OpenVision.Workbench.AccentBrush", Brushes.LightBlue);
         }
 
         public void SetSampleReady()
         {
             displayState = DirectRunDisplayState.SampleReady;
-            SetBadgeText(T("Shell.MainAction.ReadyBadge", "Ready"));
+            SetBadgeText(OpenVisionLanguageService.T("Shell.MainAction.ReadyBadge"));
             SetBadgeBrush("OpenVision.Workbench.OkBrush", Brushes.SeaGreen);
-            SetTitleText(T("Shell.WorkspaceStatus.SampleTitle", "Sample pipeline ready"));
-            SetRouteText(T("Shell.WorkspaceStatus.SampleRoute", "Open Pipeline Review or the first step"));
-            SetStatusText(T("Shell.WorkspaceStatus.SampleStatus", "Preview runs manually"));
+            SetTitleText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.SampleTitle"));
+            SetRouteText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.SampleRoute"));
+            SetStatusText(OpenVisionLanguageService.T("Shell.WorkspaceStatus.SampleStatus"));
             SetStatusBrush("OpenVision.Workbench.OkBrush", Brushes.SeaGreen);
         }
 
@@ -171,13 +171,6 @@ namespace OpenVisionLab
             else { element.SetValue(property, fallback); }
         }
 
-        private static string T(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
-                ? fallbackText
-                : value;
-        }
 
         private enum DirectRunDisplayState
         {

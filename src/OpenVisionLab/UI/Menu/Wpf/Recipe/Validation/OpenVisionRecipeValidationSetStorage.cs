@@ -129,7 +129,7 @@ namespace OpenVisionLab
             if (!SerializeHelper.TryLoadFromXmlFile(path, out document) || document == null)
             {
                 document = CreateEmpty();
-                error = "Validation set XML could not be loaded: " + path;
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationSetXMLCouldNotBe"), path);
                 return false;
             }
 
@@ -137,7 +137,7 @@ namespace OpenVisionLab
             {
                 int version = document.SchemaVersion;
                 document = CreateEmpty();
-                error = "Unsupported validation set schema: " + version;
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.UnsupportedValidationSetSchema"), version);
                 return false;
             }
 
@@ -163,7 +163,7 @@ namespace OpenVisionLab
         {
             if (document == null)
             {
-                error = "Validation set document is missing.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationSetDocumentIsMissing");
                 return false;
             }
 
@@ -180,13 +180,13 @@ namespace OpenVisionLab
 
             if (document.Sets.Count > MaximumSetCount)
             {
-                error = "Validation set limit exceeded: " + MaximumSetCount;
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationSetLimitExceeded"), MaximumSetCount);
                 return false;
             }
 
             if (document.Sets.Sum(set => set.Images.Count) > MaximumImageCount)
             {
-                error = "Validation image limit exceeded: " + MaximumImageCount;
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationImageLimitExceeded"), MaximumImageCount);
                 return false;
             }
 
@@ -326,7 +326,7 @@ namespace OpenVisionLab
         {
             if (set?.IsIdentityLocked == true)
             {
-                error = "Hash-locked validation images cannot be edited.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.HashLockedValidationImagesCannotBe");
                 return false;
             }
 
@@ -334,7 +334,7 @@ namespace OpenVisionLab
                 || image == null
                 || !set.Images.Any(item => ReferenceEquals(item, image)))
             {
-                error = "The selected validation image is no longer available.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.TheSelectedValidationImageIsNo");
                 return false;
             }
 
@@ -362,7 +362,7 @@ namespace OpenVisionLab
             string variantId = NormalizeVariantId(image?.VariantId);
             if (variantId.Length > 80 || variantId.Any(char.IsControl))
             {
-                error = "Variant ID must be 80 characters or fewer and contain no control characters.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.VariantIDMustBeCharactersOr");
                 return false;
             }
 
@@ -371,7 +371,7 @@ namespace OpenVisionLab
             string maximumsText = image?.ExpectedMetricMaximum?.Trim() ?? string.Empty;
             if (metricNamesText.Length > 500 || metricNamesText.Any(char.IsControl))
             {
-                error = "Expected metric names must be 500 characters or fewer and contain no control characters.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricNamesMustBeCharacters");
                 return false;
             }
 
@@ -382,7 +382,7 @@ namespace OpenVisionLab
             {
                 if (minimums.Length > 0 || maximums.Length > 0)
                 {
-                    error = "Expected metric name is required when a minimum or maximum is entered.";
+                    error = OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricNameIsRequiredWhen");
                     return false;
                 }
 
@@ -393,7 +393,7 @@ namespace OpenVisionLab
             if (!IsMetricContractPartCountValid(minimums, metricNames.Length)
                 || !IsMetricContractPartCountValid(maximums, metricNames.Length))
             {
-                error = "Expected metric bounds must contain either one value or one value per metric.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricBoundsMustContainEither");
                 return false;
             }
 
@@ -404,7 +404,7 @@ namespace OpenVisionLab
                     || metricName.Length > 100
                     || metricName.Any(char.IsControl))
                 {
-                    error = "Each expected metric name must be 100 characters or fewer and contain no control characters.";
+                    error = OpenVisionLanguageService.T("Recipe.ValidationSet.EachExpectedMetricNameMustBe");
                     return false;
                 }
 
@@ -414,7 +414,7 @@ namespace OpenVisionLab
                 bool hasMaximum = !string.IsNullOrWhiteSpace(maximum);
                 if (!hasMinimum && !hasMaximum)
                 {
-                    error = "At least one expected metric bound is required for " + metricName + ".";
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.AtLeastOneExpectedMetricBound"), metricName);
                     return false;
                 }
 
@@ -422,19 +422,19 @@ namespace OpenVisionLab
                 double maximumValue = double.NaN;
                 if (hasMinimum && !TryParseFinite(minimum, out minimumValue))
                 {
-                    error = "Expected metric minimum must be a finite number for " + metricName + ".";
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricMinimumMustBeA"), metricName);
                     return false;
                 }
 
                 if (hasMaximum && !TryParseFinite(maximum, out maximumValue))
                 {
-                    error = "Expected metric maximum must be a finite number for " + metricName + ".";
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricMaximumMustBeA"), metricName);
                     return false;
                 }
 
                 if (hasMinimum && hasMaximum && minimumValue > maximumValue)
                 {
-                    error = "Expected metric minimum cannot exceed the maximum for " + metricName + ".";
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ExpectedMetricMinimumCannotExceedThe"), metricName);
                     return false;
                 }
             }
@@ -490,32 +490,32 @@ namespace OpenVisionLab
             error = string.Empty;
             if (set?.IsIdentityLocked == true)
             {
-                error = "Hash-locked validation images cannot be repaired.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.HashLockedValidationImagesCannotBe2");
                 return false;
             }
 
             if (set?.Images == null || image == null || !set.Images.Any(item => ReferenceEquals(item, image)))
             {
-                error = "The selected validation image is no longer available.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.TheSelectedValidationImageIsNo");
                 return false;
             }
 
             if (image.Exists)
             {
-                error = "Only a missing validation image can be repaired.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.OnlyAMissingValidationImageCan");
                 return false;
             }
 
             if (!TryNormalizeImagePath(replacementPath, requireExisting: true, out string normalizedReplacementPath))
             {
-                error = "Select an existing supported image file.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.SelectAnExistingSupportedImageFile");
                 return false;
             }
 
             if (set.Images.Any(item => !ReferenceEquals(item, image)
                 && string.Equals(item?.Path, normalizedReplacementPath, StringComparison.OrdinalIgnoreCase)))
             {
-                error = "The replacement image is already registered in this validation set.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.TheReplacementImageIsAlreadyRegistered");
                 return false;
             }
 
@@ -540,7 +540,7 @@ namespace OpenVisionLab
             error = string.Empty;
             if (string.IsNullOrWhiteSpace(folderPath))
             {
-                error = "Validation image folder is missing.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationImageFolderIsMissing");
                 return false;
             }
 
@@ -557,7 +557,7 @@ namespace OpenVisionLab
 
             if (!Directory.Exists(directory))
             {
-                error = "Validation image folder does not exist: " + directory;
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationImageFolderDoesNotExist"), directory);
                 return false;
             }
 
@@ -574,7 +574,7 @@ namespace OpenVisionLab
                     imagePaths.Add(imagePath);
                     if (imagePaths.Count > MaximumImageCount)
                     {
-                        error = "Validation image folder limit exceeded: " + MaximumImageCount;
+                        error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.ValidationImageFolderLimitExceeded"), MaximumImageCount);
                         return false;
                     }
                 }
@@ -678,7 +678,7 @@ namespace OpenVisionLab
 
             if (!string.Equals(set.PipelineName, pipelineName, StringComparison.Ordinal))
             {
-                error = $"Frozen validation Pipeline mismatch. Expected '{set.PipelineName}', actual '{pipelineName}'.";
+                error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationPipelineMismatchExpectedActual"), set.PipelineName, pipelineName);
                 return false;
             }
 
@@ -688,7 +688,7 @@ namespace OpenVisionLab
                     definitionSha256,
                     StringComparison.OrdinalIgnoreCase))
             {
-                error = "Frozen validation Pipeline definition SHA-256 mismatch.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationPipelineDefinitionSHAMismatch");
                 return false;
             }
 
@@ -699,7 +699,7 @@ namespace OpenVisionLab
                     || !File.Exists(dependency.Path)
                     || !IsFileSha256Match(dependency.Path, dependency.Sha256))
                 {
-                    error = "Frozen validation dependency SHA-256 mismatch: " + (dependency?.Path ?? string.Empty);
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationDependencySHAMismatch"), (dependency?.Path ?? string.Empty));
                     return false;
                 }
             }
@@ -709,13 +709,13 @@ namespace OpenVisionLab
             {
                 if (string.IsNullOrWhiteSpace(image?.Sha256))
                 {
-                    error = "Frozen validation image SHA-256 is missing: " + (image?.Path ?? string.Empty);
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationImageSHAIsMissing"), (image?.Path ?? string.Empty));
                     return false;
                 }
 
                 if (!image.Exists || !IsFileSha256Match(image.Path, image.Sha256))
                 {
-                    error = "Frozen validation image SHA-256 mismatch: " + (image?.Path ?? string.Empty);
+                    error = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationImageSHAMismatch"), (image?.Path ?? string.Empty));
                     return false;
                 }
             }
@@ -723,7 +723,7 @@ namespace OpenVisionLab
             string imageSetSha256 = ComputeImageSetSha256(set.Images);
             if (!string.Equals(set.ImageSetSha256, imageSetSha256, StringComparison.OrdinalIgnoreCase))
             {
-                error = "Frozen validation image-set SHA-256 mismatch.";
+                error = OpenVisionLanguageService.T("Recipe.ValidationSet.FrozenValidationImageSetSHAMismatch");
                 return false;
             }
 
@@ -929,10 +929,10 @@ namespace OpenVisionLab
             + "/"
             + ImageCount
             + (MissingCount > 0
-                ? " | " + OpenVisionRecipeText.Local("누락 ", "Missing ") + MissingCount
+                ? " | " + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Missing") + " ") + MissingCount
                 : string.Empty)
             + (Set.IsIdentityLocked
-                ? " | " + OpenVisionRecipeText.Local("해시 잠금", "Hash locked")
+                ? " | " + OpenVisionLanguageService.T("Recipe.ValidationSetOption.DisplayText.HashLocked")
                 : string.Empty);
     }
 
@@ -950,8 +950,8 @@ namespace OpenVisionLab
         public bool IsMissing => !Image.Exists;
 
         public string StateText => Image.Exists
-            ? OpenVisionRecipeText.Local("준비", "Ready")
-            : OpenVisionRecipeText.Local("누락", "Missing");
+            ? OpenVisionLanguageService.T("Workbench.StatusBar.Ready")
+            : OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Missing");
 
         public string FileName => string.IsNullOrWhiteSpace(Image.Path) ? "-" : System.IO.Path.GetFileName(Image.Path);
 

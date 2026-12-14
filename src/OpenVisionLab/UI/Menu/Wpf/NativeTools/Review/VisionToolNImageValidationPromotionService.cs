@@ -37,7 +37,7 @@ namespace OpenVisionLab
             string targetRecipeName = recipeName?.Trim() ?? string.Empty;
             if (!RecipeWorkspaceService.IsValidRecipeName(targetRecipeName))
             {
-                error = "승격할 Recipe 이름이 올바르지 않습니다.";
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text01");
                 return false;
             }
 
@@ -47,7 +47,7 @@ namespace OpenVisionLab
                 || session.Rows.Count == 0
                 || session.Rows.Any(row => row == null || !row.Success))
             {
-                error = "완료된 locator 성공 세션만 승격할 수 있습니다.";
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text02");
                 return false;
             }
 
@@ -58,7 +58,7 @@ namespace OpenVisionLab
                     session.StepDefinitionSha256,
                     StringComparison.OrdinalIgnoreCase))
             {
-                error = "보존된 Pipeline 정의 SHA-256이 현재 세션과 다릅니다.";
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text03");
                 return false;
             }
 
@@ -70,7 +70,7 @@ namespace OpenVisionLab
                 || pipeline.Steps.Count != 1)
             {
                 error = string.IsNullOrWhiteSpace(parseError)
-                    ? "승격 Pipeline은 정확히 한 Step이어야 합니다."
+                    ? OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text04")
                     : parseError;
                 return false;
             }
@@ -78,13 +78,13 @@ namespace OpenVisionLab
             VisionPipelineStep step = pipeline.Steps[0];
             if (!IsLocatorTool(step.ToolType))
             {
-                error = "Matching, EdgeBasedMatching 또는 FeatureMatching locator만 이 경로로 승격할 수 있습니다.";
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text05");
                 return false;
             }
 
             if (!string.Equals(pipeline.Name, session.PipelineName, StringComparison.Ordinal))
             {
-                error = "보존된 Pipeline 이름이 현재 세션과 다릅니다.";
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text06");
                 return false;
             }
 
@@ -101,7 +101,7 @@ namespace OpenVisionLab
                         row.SourceSha256)
                     || !AreDecodedImagesEqual(row.ImagePath, row.SourceSnapshotPath))
                 {
-                    error = "승격할 이미지가 실행 시점 source 증거와 픽셀 단위로 일치하지 않습니다: " + row.FileName;
+                    error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text07") + " " + row.FileName;
                     return false;
                 }
 
@@ -150,7 +150,7 @@ namespace OpenVisionLab
                     images,
                     dependencies))
             {
-                error = "같은 이름의 Validation Set이 다른 동결 identity를 사용합니다: " + setName;
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text08") + " " + setName;
                 return false;
             }
 
@@ -165,7 +165,7 @@ namespace OpenVisionLab
                     OpenVisionRecipeValidationSetStorage.ComputeTextSha256(existingXml);
                 if (!string.Equals(existingSha256, definitionSha256, StringComparison.OrdinalIgnoreCase))
                 {
-                    error = "같은 이름의 Recipe Manager Pipeline이 다른 정의를 사용합니다: " + session.PipelineName;
+                    error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text09") + " " + session.PipelineName;
                     return false;
                 }
             }
@@ -188,7 +188,7 @@ namespace OpenVisionLab
                     File.Delete(pipelinePath);
                 }
 
-                error = "저장된 Pipeline 재로드 실패: " + loadMessage;
+                error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text10") + " " + loadMessage;
                 return false;
             }
 
@@ -246,7 +246,7 @@ namespace OpenVisionLab
                     out error))
             {
                 error = string.IsNullOrWhiteSpace(error)
-                    ? "승격된 Validation Set 재로드 identity가 일치하지 않습니다."
+                    ? OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text11")
                     : error;
                 return false;
             }
@@ -299,7 +299,7 @@ namespace OpenVisionLab
 
                 if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
                 {
-                    error = "locator 의존 파일을 찾을 수 없습니다: " + parameter.Value;
+                    error = OpenVisionLanguageService.T("VisionTool.VisionToolNImageValidationPromotionService.Text12") + " " + parameter.Value;
                     return null;
                 }
 

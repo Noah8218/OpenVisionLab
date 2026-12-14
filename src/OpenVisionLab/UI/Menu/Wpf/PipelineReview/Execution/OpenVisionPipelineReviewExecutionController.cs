@@ -1,6 +1,7 @@
 using OpenVisionLab.Common;
 using OpenVisionLab.Core;
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Result;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
@@ -40,6 +41,7 @@ namespace OpenVisionLab
         private readonly Dictionary<int, Bitmap> mainStepImages = new Dictionary<int, Bitmap>();
         private readonly Dictionary<int, VisionPipelineStepResultSummary> stepResultSummaries = new Dictionary<int, VisionPipelineStepResultSummary>();
         private readonly Dictionary<int, Bitmap> reviewStepImages = new Dictionary<int, Bitmap>();
+        private readonly Dictionary<int, BlobPixels> reviewBlobPixels = new Dictionary<int, BlobPixels>();
         private readonly Dictionary<int, string> reviewStepOutputLayers = new Dictionary<int, string>();
         private readonly HashSet<string> reviewProducedOutputLayers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly object executionSync = new object();
@@ -222,6 +224,30 @@ namespace OpenVisionLab
                 if (current.HasResultImage && reviewStepOutputLayers.TryGetValue(stepIndex, out string cachedLayer)
                     && string.Equals(cachedLayer, layerName, StringComparison.OrdinalIgnoreCase) && mainStepImages.TryGetValue(stepIndex, out Bitmap image)) { snapshot = new Bitmap(image); }
                 return true;
+            }
+        }
+
+        internal Mat AcquireBlobSelectionMask(int stepIndex, VisionPipelineStepResultSummary expectedSummary, VisionPipelineObjectResult row)
+        {
+            lock (executionSync)
+            {
+                if (disposed || expectedSummary == null || row == null
+                    || !stepResultSummaries.TryGetValue(stepIndex, out VisionPipelineStepResultSummary current)
+                    || !ReferenceEquals(current, expectedSummary)
+                    || !current.ObjectResults.Any(candidate => ReferenceEquals(candidate, row))
+                    || !reviewBlobPixels.TryGetValue(stepIndex, out BlobPixels pixels))
+                {
+                    return null;
+                }
+
+                try
+                {
+                    return pixels.CreateMask(row.CandidateId);
+                }
+                catch (ArgumentException)
+                {
+                    return null;
+                }
             }
         }
 
@@ -431,6 +457,7 @@ namespace OpenVisionLab
                 }
 
                 long runId = ++executionGeneration;
+                reviewBlobPixels.Clear();
                 CancellationTokenSource cancellationSource = new CancellationTokenSource();
                 activeCancellationSource = cancellationSource;
                 activeRunCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -652,7 +679,8 @@ namespace OpenVisionLab
             Bitmap reviewImage;
             try { reviewImage = VisionPipelineRunReportImageRenderer.Render(resultImage, stepResult, stepIndex + 1); }
             catch { mainImage?.Dispose(); throw; }
-            ReplaceReviewStepImage(stepIndex, outputLayer, reviewImage, mainImage, onlyIfMissing);
+            BlobPixels pixels = VisionPipelineNormalizer.IsBlobMaskOutput(stepResult.Step) ? stepResult.ToolResult.BlobPixels : null;
+            ReplaceReviewStepImage(stepIndex, outputLayer, reviewImage, mainImage, pixels, onlyIfMissing);
         }
 
         private static int GetStepIndex(VisionPipelineStep step, VisionPipeline pipeline)
@@ -671,6 +699,7 @@ namespace OpenVisionLab
             string layerName,
             Bitmap image,
             Bitmap mainImage,
+            BlobPixels pixels,
             bool onlyIfMissing = false)
         {
             if (stepIndex < 0 || string.IsNullOrWhiteSpace(layerName) || image == null)
@@ -696,6 +725,8 @@ namespace OpenVisionLab
                 }
 
                 reviewStepImages[stepIndex] = image;
+                if (pixels == null) { reviewBlobPixels.Remove(stepIndex); }
+                else { reviewBlobPixels[stepIndex] = pixels; }
                 reviewStepOutputLayers[stepIndex] = layerName;
                 reviewProducedOutputLayers.Add(layerName.Trim());
             }
@@ -731,6 +762,7 @@ namespace OpenVisionLab
                 foreach (Bitmap image in mainStepImages.Values) { image.Dispose(); }
                 mainStepImages.Clear();
                 reviewStepImages.Clear();
+                reviewBlobPixels.Clear();
                 reviewStepOutputLayers.Clear();
                 sourcePipeline = null;
             }

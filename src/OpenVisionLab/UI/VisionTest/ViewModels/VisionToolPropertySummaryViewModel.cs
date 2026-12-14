@@ -15,30 +15,30 @@ namespace OpenVisionLab.ViewModels
         {
             if (property == null)
             {
-                return "Original";
+                return OpenVisionLanguageService.T("VisionTool.Review.OriginalImage");
             }
 
             if (property.USE_THRESHOLD)
             {
-                return string.Format(CultureInfo.CurrentCulture, "T {0:0.#}", property.THRESHOLD);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Residual.ThresholdSummaryFormat"), property.THRESHOLD);
             }
 
             if (property.USE_ADAPTIVE_THRESHOLD)
             {
-                return string.Format(CultureInfo.CurrentCulture, "Adaptive {0:0.#}", property.ADAPTIVE_THRESHOLD);
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.Verification.AdaptiveThresholdFormat"), property.ADAPTIVE_THRESHOLD);
             }
 
-            return "Original";
+            return OpenVisionLanguageService.T("VisionTool.Review.OriginalImage");
         }
 
         public static string CreateRoiSummary(OpenCvPropertyBase property)
         {
             if (property == null || !property.USE_ROI)
             {
-                return "Full image";
+                return OpenVisionLanguageService.T("VisionTool.Review.FullImage");
             }
 
-            return property.USE_MULTI_ROI ? "Multi ROI" : "ROI";
+            return property.USE_MULTI_ROI ? OpenVisionLanguageService.T("VisionTool.Review.MultiRoi") : "ROI";
         }
 
         public static VisionToolTemplateStatus CreateTemplateStatus(string path, Mat imageTemplate)
@@ -51,7 +51,7 @@ namespace OpenVisionLab.ViewModels
             {
                 string text = string.Format(
                     CultureInfo.CurrentCulture,
-                    "Template ready / {0}x{1} / {2}",
+                    OpenVisionLanguageService.T("VisionTool.Residual.TemplateImageReadyFormat"),
                     imageTemplate.Width,
                     imageTemplate.Height,
                     Path.GetFileName(path));
@@ -59,7 +59,7 @@ namespace OpenVisionLab.ViewModels
             }
 
             return new VisionToolTemplateStatus(
-                hasPath ? "Template file missing / " + path : "Template not selected",
+                hasPath ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("VisionTool.TemplateStatus.MissingFormat"), path) : OpenVisionLanguageService.T("VisionTool.TemplateStatus.NotSelected"),
                 false, path);
         }
 

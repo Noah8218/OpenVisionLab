@@ -77,24 +77,24 @@ namespace OpenVisionLab
                 + saturationMinimum.ToString(CultureInfo.InvariantCulture)
                 + ", V>="
                 + value.ToString(CultureInfo.InvariantCulture)
-                + " -> OutputLayer=HSV_Mask, metric=MaskPixelRatio 또는 후속 ResultCount/Area";
+                + OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text01");
             string meaningText = value < 110
-                ? "Value가 낮으면 색이 어둡습니다. Hue만으로 영역이 불안정하면 Mean/Histogram의 밝기 분포도 함께 확인하세요."
-                : "Hue는 색상 계열, Saturation은 회색 배경과의 차이, Value는 어두운 픽셀을 구분하는 기준입니다.";
-            string vec3bTypeText = "변환된 HSV Mat 픽셀 = Vec3b(H,S,V) = (45,221,185): 0~255의 8비트 채널 값 3개";
+                ? OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text02")
+                : OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text03");
+            string vec3bTypeText = OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text04");
             string scalarBoundsText = "lower = Scalar("
                 + hueMin.ToString(CultureInfo.InvariantCulture)
                 + ",60,"
                 + value.ToString(CultureInfo.InvariantCulture)
                 + ") | upper = Scalar("
                 + hueMax.ToString(CultureInfo.InvariantCulture)
-                + ",255,255); Scalar는 값 4개를 담고 HSV에서는 앞의 3개를 사용합니다.";
+                + OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text05");
             string animationStatusText = visibleStep switch
             {
-                0 => "0 / 4 - BGR 입력: Vec3b(B,G,R)=(25,185,105) 픽셀부터 확인합니다.",
-                1 => "1 / 4 - Cv2.Split: B=25, G=185, R=105인 CV_8UC1 채널 Mat 3개로 분리합니다.",
-                2 => "2 / 4 - Cv2.Merge로 BGR을 복원하고 Cv2.CvtColor(BGR2HSV)로 H=45, S=221, V=185를 얻습니다.",
-                3 => "3 / 4 - 범위 판정: H "
+                0 => OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text06"),
+                1 => OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text07"),
+                2 => OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text08"),
+                3 => OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text09") + " "
                     + (huePass ? "OK" : "NG")
                     + ", S "
                     + (saturationPass ? "OK" : "NG")
@@ -104,7 +104,7 @@ namespace OpenVisionLab
                     + (maskPass ? "IN RANGE" : "OUT OF RANGE"),
                 _ => "4 / 4 - Mask="
                     + (maskPass ? "255" : "0")
-                    + ": MaskPixelRatio와 후속 ResultCount/Area를 Preview/Run 후 검토합니다."
+                    + OpenVisionLanguageService.T("Learn.ColorHsvLearnPresenter.Text10")
             };
 
             return new ColorHsvLearnGuide(

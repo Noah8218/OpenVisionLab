@@ -15,6 +15,7 @@ namespace OpenVisionLab
     public sealed partial class GrayscaleLearnView : UserControl
     {
         private readonly GrayscaleLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer animationTimer;
         private readonly DispatcherTimer arithmeticAnimationTimer;
         private readonly DispatcherTimer brightnessAnimationTimer;
@@ -104,8 +105,22 @@ namespace OpenVisionLab
             filterAnimationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateGuide();
+            UpdateBrightnessGuide();
+            UpdateArithmeticGuide();
+            UpdateFilterGuide();
+            btnAnimate.Content = OpenVisionLanguageService.T(animationTimer.IsEnabled ? "Main.Stop" : "Learn.Binary.Button.Play");
+            btnBrightnessPlay.Content = OpenVisionLanguageService.T(brightnessAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+            btnArithmeticPlay.Content = OpenVisionLanguageService.T(arithmeticAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+            btnFilterPlay.Content = OpenVisionLanguageService.T(filterAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             animationTimer.Tick += AnimationTimer_Tick;
             arithmeticAnimationTimer.Tick += ArithmeticAnimationTimer_Tick;
             brightnessAnimationTimer.Tick += BrightnessAnimationTimer_Tick;
@@ -114,16 +129,18 @@ namespace OpenVisionLab
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // Retire callbacks on removal; rehosting retains settings and stages without starting playback.
             StopAnimations();
             animationTimer.Tick -= AnimationTimer_Tick;
             arithmeticAnimationTimer.Tick -= ArithmeticAnimationTimer_Tick;
             brightnessAnimationTimer.Tick -= BrightnessAnimationTimer_Tick;
             filterAnimationTimer.Tick -= FilterAnimationTimer_Tick;
-            btnAnimate.Content = "Play";
-            btnArithmeticPlay.Content = "Play";
-            btnBrightnessPlay.Content = "Play";
-            btnFilterPlay.Content = "Play";
+            btnAnimate.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+            btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+            btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+            btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         internal double ThresholdValueForTest
@@ -486,7 +503,7 @@ namespace OpenVisionLab
         private void ResetBrightnessAnimation()
         {
             brightnessAnimationTimer.Stop();
-            btnBrightnessPlay.Content = "Play";
+            btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetBrightnessAnimation();
             UpdateBrightnessGuide();
         }
@@ -498,14 +515,14 @@ namespace OpenVisionLab
             if (presenter.IsBrightnessAnimationComplete)
             {
                 brightnessAnimationTimer.Stop();
-                btnBrightnessPlay.Content = "Play";
+                btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
         private void ResetArithmeticAnimation()
         {
             arithmeticAnimationTimer.Stop();
-            btnArithmeticPlay.Content = "Play";
+            btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetArithmeticAnimation();
             UpdateArithmeticGuide();
         }
@@ -517,14 +534,14 @@ namespace OpenVisionLab
             if (presenter.IsArithmeticAnimationComplete)
             {
                 arithmeticAnimationTimer.Stop();
-                btnArithmeticPlay.Content = "Play";
+                btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
         private void ResetFilterAnimation()
         {
             filterAnimationTimer.Stop();
-            btnFilterPlay.Content = "Play";
+            btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetFilterAnimation();
             UpdateFilterGuide();
         }
@@ -536,7 +553,7 @@ namespace OpenVisionLab
             if (presenter.IsFilterAnimationComplete)
             {
                 filterAnimationTimer.Stop();
-                btnFilterPlay.Content = "Play";
+                btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -594,22 +611,22 @@ namespace OpenVisionLab
             if (animationTimer.IsEnabled)
             {
                 animationTimer.Stop();
-                btnAnimate.Content = "Play";
+                btnAnimate.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
             animationTimer.Start();
-            btnAnimate.Content = "Stop";
+            btnAnimate.Content = OpenVisionLanguageService.T("Main.Stop");
         }
 
         private string GetSelectedFilterMode()
         {
-            return (filterModeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Mean blur";
+            return (filterModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Mean blur";
         }
 
         private string GetSelectedArithmeticMode()
         {
-            return (arithmeticModeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "AbsDiff";
+            return (arithmeticModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "AbsDiff";
         }
 
         private void BrightnessPlayButton_Click(object sender, RoutedEventArgs e)
@@ -617,7 +634,7 @@ namespace OpenVisionLab
             if (brightnessAnimationTimer.IsEnabled)
             {
                 brightnessAnimationTimer.Stop();
-                btnBrightnessPlay.Content = "Play";
+                btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -626,14 +643,14 @@ namespace OpenVisionLab
                 ResetBrightnessAnimation();
             }
 
-            btnBrightnessPlay.Content = "Pause";
+            btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             brightnessAnimationTimer.Start();
         }
 
         private void BrightnessStepButton_Click(object sender, RoutedEventArgs e)
         {
             brightnessAnimationTimer.Stop();
-            btnBrightnessPlay.Content = "Play";
+            btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceBrightnessAnimation();
         }
 
@@ -647,7 +664,7 @@ namespace OpenVisionLab
             if (arithmeticAnimationTimer.IsEnabled)
             {
                 arithmeticAnimationTimer.Stop();
-                btnArithmeticPlay.Content = "Play";
+                btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -656,14 +673,14 @@ namespace OpenVisionLab
                 ResetArithmeticAnimation();
             }
 
-            btnArithmeticPlay.Content = "Pause";
+            btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             arithmeticAnimationTimer.Start();
         }
 
         private void ArithmeticStepButton_Click(object sender, RoutedEventArgs e)
         {
             arithmeticAnimationTimer.Stop();
-            btnArithmeticPlay.Content = "Play";
+            btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceArithmeticAnimation();
         }
 
@@ -677,7 +694,7 @@ namespace OpenVisionLab
             if (filterAnimationTimer.IsEnabled)
             {
                 filterAnimationTimer.Stop();
-                btnFilterPlay.Content = "Play";
+                btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -686,14 +703,14 @@ namespace OpenVisionLab
                 ResetFilterAnimation();
             }
 
-            btnFilterPlay.Content = "Pause";
+            btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             filterAnimationTimer.Start();
         }
 
         private void FilterStepButton_Click(object sender, RoutedEventArgs e)
         {
             filterAnimationTimer.Stop();
-            btnFilterPlay.Content = "Play";
+            btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceFilterAnimation();
         }
 
@@ -707,7 +724,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 brightnessAnimationTimer.Stop();
-                btnBrightnessPlay.Content = "Play";
+                btnBrightnessPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.CompleteBrightnessAnimation();
                 UpdateBrightnessGuide();
             }
@@ -718,7 +735,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 arithmeticAnimationTimer.Stop();
-                btnArithmeticPlay.Content = "Play";
+                btnArithmeticPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.CompleteArithmeticAnimation();
                 UpdateArithmeticGuide();
             }
@@ -729,7 +746,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 filterAnimationTimer.Stop();
-                btnFilterPlay.Content = "Play";
+                btnFilterPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 presenter.CompleteFilterAnimation();
                 UpdateFilterGuide();
             }

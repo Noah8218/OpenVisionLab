@@ -31,25 +31,25 @@ namespace OpenVisionLab
 
         internal string FoundationAnimationStatusText => FoundationAnimationStep switch
         {
-            0 => "0 / 5 - Mat: 6행 x 8열의 픽셀 격자입니다.",
-            1 => "1 / 5 - Point(2,1): X=2 열, Y=1 행의 위치입니다.",
-            2 => "2 / 5 - Size(4,3): Width=4 열, Height=3 행이며 위치 정보는 없습니다.",
-            3 => "3 / 5 - Rect(2,1,4,3): Point와 Size를 결합하면 CvROI=2,1,4,3이 됩니다.",
-            4 => "4 / 5 - Mat ROI: CvROI(2,1,4,3)가 선택한 12개 픽셀을 별도 Mat 영역으로 보여줍니다.",
-            _ => "5 / 5 - RotatedRect: Center(4,2.5), Size(4,3), Angle(25°). 점선은 회전 영역 전체를 감싸는 BoundingRect입니다."
+            0 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text01"),
+            1 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text02"),
+            2 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text03"),
+            3 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text04"),
+            4 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text05"),
+            _ => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text06")
         };
 
         internal string MatChannelAnimationStatusText => MatChannelAnimationStep switch
         {
-            0 => "0 / 4 - 한 픽셀은 Mat의 행, 열, 채널 위치에 저장됩니다.",
-            1 => "1 / 4 - BGR 원본: OpenCV 채널 순서는 B, G, R이며 값은 220, 110, 40입니다.",
-            2 => "2 / 4 - 채널 분리: B=220, G=110, R=40이며 BGR Mat 크기는 행 x 열 x 3입니다.",
-            3 => "3 / 4 - Gray 변환: 0.114B + 0.587G + 0.299R = 102이며 Gray Mat 크기는 행 x 열 x 1입니다.",
-            _ => "4 / 4 - Mat 형식: CV_8U는 0~255의 8비트 값이고 C1/C3은 채널 수입니다. Gray=CV_8UC1, BGR=CV_8UC3."
+            0 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text07"),
+            1 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text08"),
+            2 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text09"),
+            3 => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text10"),
+            _ => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text11")
         };
 
-        internal string ToolLocationTitle { get; private set; } = "도구 위치: Blob > ROI | Filter > Kernel | Rotate/Scale > Angle/Scale";
-        internal string ToolLocationDetail { get; private set; } = "도구가 열리면 위 경로에서 같은 값을 찾고, Preview를 눌러 결과 이미지와 비교하세요.";
+        internal string ToolLocationTitle { get; private set; } = OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text12");
+        internal string ToolLocationDetail { get; private set; } = OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text13");
 
         internal void ResetFoundationAnimation() => FoundationAnimationStep = 0;
         internal void ResetMatChannelAnimation() => MatChannelAnimationStep = 0;
@@ -70,17 +70,17 @@ namespace OpenVisionLab
         {
             ToolLocationTitle = menu switch
             {
-                VISION_MENU.Blob => "열림: Blob | 찾을 위치: PropertyGrid > ROI > Use ROI / ROI (CvROI)",
-                VISION_MENU.Filter => "열림: Filter | 찾을 위치: Filter options > Kernel Width / Kernel Height",
-                VISION_MENU.RotateAndScale => "열림: Rotate / Scale | 찾을 위치: Angle / Scale X / Scale Y",
-                VISION_MENU.AffineTransform => "열림: Affine Transform | 찾을 위치: Source/Destination 3 points / Validation Gates",
-                _ => "열림: " + menu + " | 찾을 위치: Parameter panel"
+                VISION_MENU.Blob => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text14"),
+                VISION_MENU.Filter => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text15"),
+                VISION_MENU.RotateAndScale => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text16"),
+                VISION_MENU.AffineTransform => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text17"),
+                _ => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text18") + " " + menu + OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text19")
             };
             ToolLocationDetail = menu switch
             {
-                VISION_MENU.RotateAndScale => "Angle과 Scale X/Y를 설정하고 Preview 결과에서 OutputSize와 영상 방향을 확인하세요.",
-                VISION_MENU.AffineTransform => "세 대응점을 입력하고 Preview에서 destination/frame 드로잉과 valid-pixel ratio를 확인하세요.",
-                _ => "강조된 PropertyGrid 항목과 입력 레이어를 확인하고 Preview에서 값의 영향을 비교하세요."
+                VISION_MENU.RotateAndScale => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text20"),
+                VISION_MENU.AffineTransform => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text21"),
+                _ => OpenVisionLanguageService.T("Learn.FoundationLearnPresenter.Text22")
             };
         }
     }

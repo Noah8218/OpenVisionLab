@@ -16,21 +16,19 @@ namespace OpenVisionLab
         {
             if (step == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "Step을 선택하면 선택 이유, 입력/출력 경로, 다음 검토 순서가 여기에 표시됩니다.",
-                    "Select a step to see why it is under review, its input/output route, and the next review action.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.SelectAStepToSee");
             }
 
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("선택 Step: ", "Selected step: ") + step.DisplayText,
-                OpenVisionRecipeText.Local("경로: ", "Route: ") + step.InputLayer + " -> " + step.OutputLayer
+                (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.SelectedStep") + " ") + step.DisplayText,
+                (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.Route") + " ") + step.InputLayer + " -> " + step.OutputLayer
             };
 
             if (pairResult?.CanOpenFailedStep == true)
             {
                 lines.Add(
-                    OpenVisionRecipeText.Local("Good/Bad 실패 연결: ", "Good/Bad failure link: ")
+                    (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.GoodBadFailureLink") + " ")
                     + pairResult.Role
                     + " / "
                     + pairResult.SampleName
@@ -40,23 +38,21 @@ namespace OpenVisionLab
             else if (!string.IsNullOrWhiteSpace(batchSample?.FailedStep))
             {
                 lines.Add(
-                    OpenVisionRecipeText.Local("실행 이력 실패 연결: ", "Run-history failure link: ")
+                    (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.RunHistoryFailureLink") + " ")
                     + batchSample.DisplayText);
             }
             else if (!string.IsNullOrWhiteSpace(batchComparison?.FailedStep))
             {
                 lines.Add(
-                    OpenVisionRecipeText.Local("비교 이력 실패 연결: ", "Comparison failure link: ")
+                    (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.ComparisonFailureLink") + " ")
                     + batchComparison.DisplayText);
             }
             else
             {
-                lines.Add(OpenVisionRecipeText.Local("실패 연결: 없음", "Failure link: none"));
+                lines.Add(OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.FailureLinkNone"));
             }
 
-            lines.Add(OpenVisionRecipeText.Local(
-                "다음: 출력 보기 -> 입력과 비교 -> PropertyGrid 검토 -> Good/Bad 명시 재검사",
-                "Next: view output -> compare input -> review PropertyGrid -> explicitly rerun Good/Bad."));
+            lines.Add(OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.NextViewOutputCompareInput"));
 
             return string.Join(Environment.NewLine, lines);
         }
@@ -68,24 +64,21 @@ namespace OpenVisionLab
         {
             if (step == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "Good/Bad 역할 또는 실행 이력에서 실패 Step을 선택하면 입력/출력 레이어 비교와 재검사 경로가 여기에 표시됩니다.",
-                    "Select a failed step from Good/Bad roles or run history to see input/output comparison and rerun actions here.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildFailureReviewText.SelectAFailedStepFrom");
             }
 
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("선택 Step: ", "Selected step: ") + step.DisplayText,
-                OpenVisionRecipeText.Local("비교: ", "Compare: ") + step.InputLayer + " -> " + step.OutputLayer,
-                OpenVisionRecipeText.Local("다음: 출력 보기로 결과 레이어를 확인하고, 입력 보기로 원본 기준을 확인한 뒤 Good/Bad 재검사를 실행하세요.",
-                    "Next: view the output layer, compare it against the input layer, then rerun Good/Bad.")
+                (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildOperatorContext.SelectedStep") + " ") + step.DisplayText,
+                (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildFailureReviewText.Compare") + " ") + step.InputLayer + " -> " + step.OutputLayer,
+                OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildFailureReviewText.NextViewTheOutputLayer")
             };
 
             if (pairResult?.CanOpenFailedStep == true)
             {
                 lines.Insert(
                     1,
-                    OpenVisionRecipeText.Local("역할 실패: ", "Role failure: ")
+                    (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildFailureReviewText.RoleFailure") + " ")
                     + pairResult.Role
                     + " / "
                     + pairResult.SampleName);
@@ -94,7 +87,7 @@ namespace OpenVisionLab
             {
                 lines.Insert(
                     1,
-                    OpenVisionRecipeText.Local("이력 실패: ", "History failure: ")
+                    (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildFailureReviewText.HistoryFailure") + " ")
                     + batchSample.DisplayText);
             }
 
@@ -109,42 +102,30 @@ namespace OpenVisionLab
         {
             if (step == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "Step을 선택하면 XML 수정 후 출력 확인 순서가 표시됩니다.",
-                    "Select a step to see the XML edit and corrected-output check sequence.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.SelectAStepToSee");
             }
 
             if (isStepEditDirty)
             {
                 if (rerunValidationSet)
                 {
-                    return OpenVisionRecipeText.Local(
-                        "편집됨: XML 반영 후 출력 보기 또는 동일 세트 재검사로 수정 결과를 확인하세요.",
-                        "Edited: apply to XML, then use View output or Rerun same set to check the correction.");
+                    return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.EditedApplyToXMLThen");
                 }
 
-                return OpenVisionRecipeText.Local(
-                    "편집됨: XML 반영을 누른 뒤 출력 보기 또는 Good/Bad 재검사로 수정 결과를 확인하세요.",
-                    "Edited: apply to XML, then use View output or Rerun Good/Bad to check the correction.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.EditedApplyToXMLThen2");
             }
 
             if (selectedStepEditObject == null)
             {
                 if (rerunValidationSet)
                 {
-                    return OpenVisionRecipeText.Local(
-                        "파라미터 불러오기 -> PropertyGrid 검토 -> XML 반영 -> 출력 보기/동일 세트 재검사 순서로 확인하세요.",
-                        "Load parameters -> review in PropertyGrid -> apply to XML -> view output or rerun the same set.");
+                    return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.LoadParametersReviewInPropertyGrid");
                 }
 
-                return OpenVisionRecipeText.Local(
-                    "파라미터 불러오기 -> PropertyGrid 검토 -> XML 반영 -> 출력 보기/Good-Bad 재검사 순서로 확인하세요.",
-                    "Load parameters -> review in PropertyGrid -> apply to XML -> view output or rerun Good/Bad.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.LoadParametersReviewInPropertyGrid2");
             }
 
-            return OpenVisionRecipeText.Local(
-                "PropertyGrid 값을 검토 중입니다. 변경 후 XML 반영을 눌러야 corrected output 검토가 시작됩니다.",
-                "Reviewing PropertyGrid values. Apply to XML after edits to start corrected-output review.");
+            return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputReviewText.ReviewingPropertyGridValuesApplyTo");
         }
 
         internal static string BuildCorrectedOutputAppliedText(
@@ -160,39 +141,31 @@ namespace OpenVisionLab
 
             if (rerunValidationSet)
             {
-                return OpenVisionRecipeText.Local(
-                        "XML 반영 완료: ",
-                        "Applied to XML: ")
+                return (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.AppliedToXML") + " ")
                     + pipelineName
                     + " / Step "
                     + selectedIndex.ToString(CultureInfo.InvariantCulture)
                     + Environment.NewLine
-                    + OpenVisionRecipeText.Local("확인 경로: ", "Check route: ")
+                    + (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.CheckRoute") + " ")
                     + route
                     + Environment.NewLine
-                    + OpenVisionRecipeText.Local(
-                        "다음: 수정 출력 레이어를 확인한 뒤 동일 검증 세트를 명시적으로 재검사하세요.",
-                        "Next: view the corrected output layer, then explicitly rerun the same validation set.")
+                    + OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.NextViewTheCorrectedOutput")
                     + Environment.NewLine
-                    + OpenVisionRecipeText.Local("검증: ", "Validation: ")
+                    + (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.Validation") + " ")
                     + validationMessage;
             }
 
-            return OpenVisionRecipeText.Local(
-                    "XML 반영 완료: ",
-                    "Applied to XML: ")
+            return (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.AppliedToXML") + " ")
                 + pipelineName
                 + " / Step "
                 + selectedIndex.ToString(CultureInfo.InvariantCulture)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("확인 경로: ", "Check route: ")
+                + (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.CheckRoute") + " ")
                 + route
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local(
-                    "다음: 출력 보기로 corrected output 레이어를 확인하고, Good/Bad 재검사를 명시 실행해 판정 기준을 다시 확인하세요.",
-                    "Next: view the corrected output layer, then explicitly rerun Good/Bad to recheck acceptance gates.")
+                + OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.NextViewTheCorrectedOutput2")
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("검증: ", "Validation: ")
+                + (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildCorrectedOutputAppliedText.Validation") + " ")
                 + validationMessage;
         }
 
@@ -204,29 +177,29 @@ namespace OpenVisionLab
         {
             if (steps == null || steps.Count == 0)
             {
-                return OpenVisionRecipeText.Local("선택한 파이프라인에 검토할 Step이 없습니다.", "The selected pipeline has no steps to review.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildStepFlowReview.TheSelectedPipelineHasNo");
             }
 
             if (selected == null)
             {
-                return OpenVisionRecipeText.Local("Step을 선택하면 입력/출력 흐름과 앞뒤 Step을 여기에서 확인할 수 있습니다.", "Select a step to review its input/output flow and neighboring steps here.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildStepFlowReview.SelectAStepToReview");
             }
 
             string position = selected.Index.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + steps.Count.ToString(CultureInfo.InvariantCulture);
             string flow = selected.InputLayer + " -> " + selected.OutputLayer;
-            return OpenVisionRecipeText.Local("현재 Step ", "Current step ")
+            return (OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildStepFlowReview.CurrentStep") + " ")
                 + position
                 + " | "
                 + selected.ToolType
                 + " | "
                 + flow
                 + " | "
-                + OpenVisionRecipeText.Local("이전: ", "Previous: ")
+                + (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.Previous") + " ")
                 + (previous == null ? "-" : previous.OutputLayer)
                 + " | "
-                + OpenVisionRecipeText.Local("다음: ", "Next: ")
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ")
                 + (next == null ? "-" : next.InputLayer);
         }
 
@@ -237,9 +210,7 @@ namespace OpenVisionLab
             steps ??= Array.Empty<OpenVisionRecipePipelineStepPreview>();
             if (selected == null || steps.Count == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "Step을 선택하면 같은 입력의 출력 후보와 downstream 소비 Step을 비교합니다.",
-                    "Select a step to compare same-input output candidates and downstream consumers.");
+                return OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonText.SelectAStepToCompare");
             }
 
             int sameInputBranches = steps.Count(step =>
@@ -260,9 +231,7 @@ namespace OpenVisionLab
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local(
-                    "분기/출력 비교: 같은 입력 후보 {0}, 출력 소비 Step {1}, 입력 생성 Step {2}",
-                    "Branch/output comparison: same-input candidates {0}, output consumers {1}, input producers {2}"),
+                OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonText.BranchOutputComparisonSameInput"),
                 sameInputBranches,
                 outputConsumers,
                 upstreamProducers);
@@ -278,19 +247,19 @@ namespace OpenVisionLab
                 return new[]
                 {
                     new OpenVisionRecipeBranchOutputComparisonRow(
-                        OpenVisionRecipeText.Local("대기", "Waiting"),
+                        OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmXmlDraftDependencyPlaceholder.Waiting"),
                         "-",
                         "-",
-                        OpenVisionRecipeText.Local("Step 선택 필요", "Select a step"))
+                        OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.SelectAStep"))
                 };
             }
 
             List<OpenVisionRecipeBranchOutputComparisonRow> rows = new List<OpenVisionRecipeBranchOutputComparisonRow>
             {
                 CreateBranchOutputRow(
-                    OpenVisionRecipeText.Local("선택", "Selected"),
+                    OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.Selected"),
                     selected,
-                    OpenVisionRecipeText.Local("수정 대상 출력", "Correction target output"))
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.CorrectionTargetOutput"))
             };
 
             foreach (OpenVisionRecipePipelineStepPreview producer in steps
@@ -300,9 +269,9 @@ namespace OpenVisionLab
                 .OrderBy(step => step.Index))
             {
                 rows.Add(CreateBranchOutputRow(
-                    OpenVisionRecipeText.Local("입력 생성", "Input producer"),
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.InputProducer"),
                     producer,
-                    OpenVisionRecipeText.Local("선택 Step 입력을 만듦", "Feeds selected input")));
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.FeedsSelectedInput")));
             }
 
             foreach (OpenVisionRecipePipelineStepPreview producer in steps
@@ -313,10 +282,10 @@ namespace OpenVisionLab
                 .OrderBy(step => step.Index))
             {
                 rows.Add(CreateBranchOutputRelationRow(
-                    OpenVisionRecipeText.Local("오버레이 소스", "Overlay source"),
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.OverlaySource"),
                     producer,
                     producer.OutputLayer + " -> " + selected.OutputLayer,
-                    OpenVisionRecipeText.Local("선택 검토 출력에 병합", "Merged into selected review")));
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.MergedIntoSelectedReview")));
             }
 
             foreach (OpenVisionRecipePipelineStepPreview consumer in steps
@@ -328,17 +297,17 @@ namespace OpenVisionLab
                 if (UsesDeclaredSourceReference(consumer, selected))
                 {
                     rows.Add(CreateBranchOutputRelationRow(
-                        OpenVisionRecipeText.Local("검토 병합", "Review merge"),
+                        OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.ReviewMerge"),
                         consumer,
                         selected.OutputLayer + " -> " + consumer.OutputLayer,
-                        OpenVisionRecipeText.Local("검토 출력에 병합", "Merged into review output")));
+                        OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.MergedIntoReviewOutput")));
                 }
                 else
                 {
                     rows.Add(CreateBranchOutputRow(
-                        OpenVisionRecipeText.Local("출력 소비", "Output consumer"),
+                        OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.OutputConsumer"),
                         consumer,
-                    OpenVisionRecipeText.Local("선택 출력 이후 영향", "Affected after selected output")));
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.AffectedAfterSelectedOutput")));
                 }
             }
 
@@ -351,18 +320,18 @@ namespace OpenVisionLab
                 .OrderBy(step => step.Index))
             {
                 rows.Add(CreateBranchOutputRow(
-                    OpenVisionRecipeText.Local("같은 입력", "Same input"),
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.SameInput"),
                     branch,
-                    OpenVisionRecipeText.Local("대체 출력 후보", "Alternative output candidate")));
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.AlternativeOutputCandidate")));
             }
 
             if (rows.Count == 1)
             {
                 rows.Add(new OpenVisionRecipeBranchOutputComparisonRow(
-                    OpenVisionRecipeText.Local("단일 경로", "Single path"),
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.SinglePath"),
                     "-",
                     selected.OutputLayer,
-                    OpenVisionRecipeText.Local("분기/소비 Step 없음", "No branch or consumer step")));
+                    OpenVisionLanguageService.T("Recipe.PipelineStepReview.BuildBranchOutputComparisonRows.NoBranchOrConsumerStep")));
             }
 
             return rows;

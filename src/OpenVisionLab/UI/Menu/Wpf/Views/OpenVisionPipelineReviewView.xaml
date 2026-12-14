@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.OpenVisionPipelineReviewView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:pipeline="clr-namespace:OpenVisionLab.Pipeline.Controls;assembly=OpenVisionLab.Pipeline.Controls"
              xmlns:local="clr-namespace:OpenVisionLab"
@@ -170,7 +171,7 @@
                                                     Margin="0,0,4,0"
                                                     VerticalAlignment="Center" />
                         <TextBlock x:Name="txtReturnToRecipeButton"
-                                   Text="Return to Recipe"
+                                   Text="{uiText:ViewText Key=PipelineReview.ReturnToRecipe}"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
                     </StackPanel>
@@ -221,7 +222,7 @@
                                                         Margin="0,0,4,0"
                                                         VerticalAlignment="Center" />
                             <TextBlock x:Name="txtPreviousStepButton"
-                                       Text="Previous"
+                                       Text="{uiText:ViewText Key=PipelineReview.PreviousStep}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -236,7 +237,7 @@
                             Click="BtnNextStep_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="txtNextStepButton"
-                                       Text="Next"
+                                       Text="{uiText:ViewText Key=PipelineReview.NextStep}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                             <iconPacks:PackIconMaterial Kind="ChevronRight"
@@ -261,7 +262,7 @@
                                                         Margin="0,0,4,0"
                                                         VerticalAlignment="Center" />
                             <TextBlock x:Name="txtFirstIssueStepButton"
-                                       Text="NG Step"
+                                       Text="{uiText:ViewText Key=PipelineReview.FirstIssueStep}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                             </StackPanel>
@@ -283,7 +284,7 @@
                                                         Margin="0,0,4,0"
                                                         VerticalAlignment="Center" />
                             <TextBlock x:Name="txtOpenSelectedToolLearnButton"
-                                       Text="Learn Tool"
+                                       Text="{uiText:ViewText Key=PipelineReview.OpenSelectedToolLearnButton}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -325,7 +326,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="4,0,6,0">
                     <TextBlock x:Name="lblReadiness"
-                               Text="Inspection readiness"
+                               Text="{uiText:ViewText Key=PipelineReview.Readiness.Title}"
                                Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock AutomationProperties.AutomationId="PipelineReviewReadinessSummary"
                                Text="{Binding ReadinessSummaryText}"
@@ -419,7 +420,7 @@
                                                 Foreground="{StaticResource PipelineReview.AccentBrush}" />
                     <TextBlock x:Name="txtReviewGuideToggle"
                                Grid.Column="2"
-                               Text="Review guidance"
+                               Text="{uiText:ViewText Key=PipelineReview.Guide.Toggle}"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Column="4"
@@ -492,7 +493,7 @@
                                                     Foreground="{StaticResource PipelineReview.AccentBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideStage"
-                                       Text="Review"
+                                       Text="{uiText:ViewText Key=PipelineReview.Guide.Stage}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock Text="{Binding ReviewGuideStageText}"
                                        FontWeight="SemiBold" />
@@ -514,7 +515,7 @@
                                                     Foreground="{StaticResource PipelineReview.AccentBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideCurrent"
-                                       Text="Current Step"
+                                       Text="{uiText:ViewText Key=PipelineReview.Guide.Current}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock Text="{Binding ReviewGuideCurrentStepText}"
                                        FontWeight="SemiBold"
@@ -537,7 +538,7 @@
                                                     Foreground="{StaticResource PipelineReview.AccentBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideNext"
-                                       Text="Next Check"
+                                       Text="{uiText:ViewText Key=PipelineReview.Guide.Next}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock Text="{Binding ReviewGuideNextActionText}"
                                        FontWeight="SemiBold"
@@ -560,7 +561,7 @@
                                                     Foreground="{StaticResource PipelineReview.OkBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideDecision"
-                                       Text="Decision"
+                                       Text="{uiText:ViewText Key=PipelineReview.Guide.Decision}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock Text="{Binding ReviewGuideResultDecisionText}"
                                        FontWeight="SemiBold"
@@ -611,7 +612,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock x:Name="lblReviewGuideTriageFailure"
-                                               Text="Cause"
+                                               Text="{uiText:ViewText Key=PipelineReview.Guide.TriageFailure}"
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageFailure"
                                                Text="{Binding ReviewGuideTriageFailureText}"
@@ -623,7 +624,7 @@
                                 <Border Grid.Column="1" Background="{StaticResource PipelineReview.LineBrush}" />
                                 <StackPanel Grid.Column="2" Margin="8,0">
                                     <TextBlock x:Name="lblReviewGuideTriageAdjustment"
-                                               Text="Adjust"
+                                               Text="{uiText:ViewText Key=PipelineReview.Guide.TriageAdjustment}"
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageAdjustment"
                                                Text="{Binding ReviewGuideTriageAdjustmentText}"
@@ -635,7 +636,7 @@
                                 <Border Grid.Column="3" Background="{StaticResource PipelineReview.LineBrush}" />
                                 <StackPanel Grid.Column="4" Margin="8,0,0,0">
                                     <TextBlock x:Name="lblReviewGuideTriageRerun"
-                                               Text="Rerun"
+                                               Text="{uiText:ViewText Key=PipelineReview.Guide.TriageRerun}"
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageRerun"
                                                Text="{Binding ReviewGuideTriageRerunText}"
@@ -663,7 +664,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="lblReviewGuidePair"
-                                           Text="Good/Bad Pair"
+                                           Text="{uiText:ViewText Key=PipelineReview.Guide.Pair}"
                                            Style="{StaticResource SummaryLabelStyle}" />
                                 <Button Grid.Column="1"
                                         AutomationProperties.AutomationId="PipelineReviewOpenPairSampleButton"
@@ -696,7 +697,7 @@
                             <StackPanel Margin="0,5,0,0"
                                         Visibility="{Binding HasReviewGuidePairMetricText, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}">
                                 <TextBlock x:Name="lblReviewGuidePairMetric"
-                                           Text="Metric Check"
+                                           Text="{uiText:ViewText Key=PipelineReview.Guide.PairMetric}"
                                            Style="{StaticResource SummaryLabelStyle}" />
                                 <TextBlock AutomationProperties.AutomationId="PipelineReviewGuidePairMetric"
                                            Text="{Binding ReviewGuidePairMetricText}"
@@ -715,7 +716,7 @@
                                                     Foreground="{StaticResource PipelineReview.OkBrush}" />
                         <StackPanel Grid.Row="4" Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideChecklist"
-                                       Text="Review Habit"
+                                       Text="{uiText:ViewText Key=PipelineReview.Guide.Checklist}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideChecklist"
                                        Text="{Binding ReviewGuideChecklistText}"
@@ -752,7 +753,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="lblStepFlow"
-                                   Text="Step Flow"
+                                   Text="{uiText:ViewText Key=PipelineReview.StepFlow}"
                                    Style="{StaticResource SectionTitleStyle}"
                                    VerticalAlignment="Center" />
                         <ToggleButton x:Name="btnStepFlowToggle"
@@ -762,8 +763,8 @@
                                       Padding="0"
                                       Style="{StaticResource StepFlowToggleStyle}"
                                       AutomationProperties.AutomationId="PipelineReviewStepFlowToggle"
-                                      AutomationProperties.Name="Toggle Step Flow"
-                                      ToolTip="Collapse Step Flow"
+                                      AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnStepFlowToggle.AutomationProperties.Name}"
+                                      ToolTip="{uiText:ViewText Key=PipelineReview.StepFlow.HideToolTip}"
                                       IsChecked="True">
                             <iconPacks:PackIconMaterial x:Name="stepFlowToggleIcon"
                                                         Kind="ChevronLeft"
@@ -826,7 +827,7 @@
                                                         Height="16"
                                                         Foreground="{StaticResource PipelineReview.AccentBrush}" />
                             <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="lblStep" Text="Step" Style="{StaticResource SummaryLabelStyle}" />
+                                <TextBlock x:Name="lblStep" Text="{uiText:ViewText Key=PipelineReview.Step}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtSelectedStep"
                                             AutomationProperties.AutomationId="PipelineReviewSelectedStepSummary"
                                             Text="{Binding SelectedStepText}"
@@ -853,7 +854,7 @@
                                                         Height="16"
                                                         Foreground="{StaticResource PipelineReview.AccentBrush}" />
                             <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="lblRoute" Text="Route" Style="{StaticResource SummaryLabelStyle}" />
+                                <TextBlock x:Name="lblRoute" Text="{uiText:ViewText Key=PipelineReview.Route}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtRoute"
                                             AutomationProperties.AutomationId="PipelineReviewSelectedRouteSummary"
                                             Text="{Binding RouteText}"
@@ -878,7 +879,7 @@
                                                         Height="16"
                                                         Foreground="{StaticResource PipelineReview.OkBrush}" />
                             <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="lblState" Text="Validation" Style="{StaticResource SummaryLabelStyle}" />
+                                <TextBlock x:Name="lblState" Text="{uiText:ViewText Key=PipelineReview.Validation}" Style="{StaticResource SummaryLabelStyle}" />
                                 <TextBlock x:Name="txtValidationStatusTop"
                                            Text="{Binding ValidationStatusText}"
                                            Style="{StaticResource SummaryValueStyle}" />
@@ -901,7 +902,7 @@
                                                         Height="16"
                                                         Foreground="{StaticResource PipelineReview.AccentBrush}" />
                             <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="lblTopResult" Text="Result" Style="{StaticResource SummaryLabelStyle}" />
+                                <TextBlock x:Name="lblTopResult" Text="{uiText:ViewText Key=PipelineReview.Result}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtResultSummaryTop"
                                             AutomationProperties.AutomationId="PipelineReviewSelectedResultSummary"
                                             Text="{Binding ResultSummaryText}"
@@ -931,7 +932,7 @@
                                 <RowDefinition Height="8" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="lblInput" Text="Input" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="lblInput" Text="{uiText:ViewText Key=PipelineReview.Input}" Style="{StaticResource SectionTitleStyle}" />
                             <Border Grid.Row="2" Style="{StaticResource PreviewWellStyle}">
                                 <Image x:Name="imgInputPreview"
                                        Stretch="Uniform"
@@ -957,7 +958,7 @@
                                 <RowDefinition Height="8" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="lblOutput" Text="Output" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="lblOutput" Text="{uiText:ViewText Key=PipelineReview.Output}" Style="{StaticResource SectionTitleStyle}" />
                             <Border Grid.Row="2" Style="{StaticResource PreviewWellStyle}">
                                 <Image x:Name="imgOutputPreview"
                                        Stretch="Uniform"
@@ -995,9 +996,9 @@
                     </Grid.RowDefinitions>
                     <ToggleButton x:Name="btnReviewDetailsToggle"
                                   AutomationProperties.AutomationId="PipelineReviewDetailsToggle"
-                                  AutomationProperties.Name="Toggle review details"
+                                  AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnReviewDetailsToggle.AutomationProperties.Name}"
                                   Style="{StaticResource ReviewGuideToggleStyle}"
-                                  ToolTip="Show review details"
+                                  ToolTip="{uiText:ViewText Key=PipelineReview.Details.ShowToolTip}"
                                   IsChecked="False">
                         <Grid Margin="10,0">
                             <Grid.ColumnDefinitions>
@@ -1015,12 +1016,12 @@
                                                         Foreground="{StaticResource PipelineReview.AccentBrush}" />
                             <TextBlock x:Name="txtReviewDetailsToggle"
                                        Grid.Column="2"
-                                       Text="Review details"
+                                       Text="{uiText:ViewText Key=PipelineReview.Details.Toggle}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="txtReviewDetailsSummary"
                                        Grid.Column="4"
-                                       Text="Flow, parameters, result, and run log"
+                                       Text="{uiText:ViewText Key=PipelineReview.Details.Summary}"
                                        Foreground="{StaticResource PipelineReview.MutedTextBrush}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
@@ -1039,7 +1040,7 @@
                     <TabControl x:Name="reviewDetailTabs"
                                 Grid.Row="1"
                                 Visibility="Collapsed">
-                    <TabItem x:Name="stepDetailsTab" Header="Step Details">
+                    <TabItem x:Name="stepDetailsTab" Header="{uiText:ViewText Key=PipelineReview.StepDetails.Title}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*" />
@@ -1051,7 +1052,7 @@
 
                     <Border Grid.Column="0" Style="{StaticResource ReviewPanelStyle}">
                         <StackPanel>
-                            <TextBlock x:Name="lblFlow" Text="Flow" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="lblFlow" Text="{uiText:ViewText Key=PipelineReview.Flow}" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock x:Name="txtFlowSummary"
                                        Text="{Binding FlowSummaryText}"
                                        TextWrapping="Wrap"
@@ -1072,7 +1073,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="lblParameters"
-                                           Text="Parameters"
+                                           Text="{uiText:ViewText Key=PipelineReview.Parameters}"
                                            Style="{StaticResource SectionTitleStyle}"
                                            VerticalAlignment="Center" />
                                 <Button x:Name="btnEditSelectedStep"
@@ -1088,7 +1089,7 @@
                                                                     Height="13"
                                                                     Margin="0,0,4,0" />
                                         <TextBlock x:Name="txtEditSelectedStepButton"
-                                                   Text="Edit Step"
+                                                   Text="{uiText:ViewText Key=PipelineReview.EditSelectedStepButton}"
                                                    FontSize="11"
                                                    FontWeight="SemiBold"
                                                    VerticalAlignment="Center" />
@@ -1129,7 +1130,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <iconPacks:PackIconMaterial Kind="ContentSave" Width="15" Height="15" Margin="0,0,6,0" />
                                             <TextBlock x:Name="txtLegacyUseSelectedMatchingPoseButton"
-                                                       Text="Save as reference"
+                                                       Text="{uiText:ViewText Key=PipelineReview.FixtureTeach.Button}"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
@@ -1169,7 +1170,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="lblValidation" Text="Validation" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="lblValidation" Text="{uiText:ViewText Key=PipelineReview.Validation}" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock x:Name="txtValidationStatus"
                                        Grid.Row="1"
                                        Text="{Binding ValidationStatusText}"
@@ -1187,7 +1188,7 @@
                             </Border>
                             <TextBlock x:Name="lblResult"
                                        Grid.Row="5"
-                                       Text="Result"
+                                       Text="{uiText:ViewText Key=PipelineReview.Result}"
                                        Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock x:Name="txtResultSummary"
                                        Grid.Row="6"
@@ -1206,7 +1207,7 @@
                             </Border>
                             <TextBlock x:Name="lblRunLog"
                                        Grid.Row="10"
-                                       Text="Run Log"
+                                       Text="{uiText:ViewText Key=PipelineReview.RunLog}"
                                        Style="{StaticResource SectionTitleStyle}" />
                             <ScrollViewer Grid.Row="11" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto">
                                 <TextBlock x:Name="txtRunLog"
@@ -1219,7 +1220,7 @@
                 </Grid>
                     </TabItem>
                     <TabItem x:Name="fixtureDesignerTab"
-                             Header="Fixture / Relative ROI"
+                             Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Title}"
                              AutomationProperties.AutomationId="PipelineReviewFixtureDesignerTab"
                              Visibility="{Binding IsFixtureDesignerVisible, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}">
                         <Grid Margin="6">
@@ -1249,7 +1250,7 @@
                                 <DockPanel LastChildFill="True">
                                     <TextBlock x:Name="lblFixtureRelationship"
                                                DockPanel.Dock="Left"
-                                               Text="Fixture relationship"
+                                               Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Relationship}"
                                                FontWeight="SemiBold"
                                                FontSize="10"
                                                Margin="0,0,8,0" />
@@ -1279,12 +1280,12 @@
                                       SelectionChanged="FixtureConsumerGrid_SelectionChanged">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="#" Binding="{Binding StepNumber}" Width="36" />
-                                    <DataGridTextColumn Header="ROI consumer" Binding="{Binding StepName}" Width="1.35*" />
-                                    <DataGridTextColumn Header="Tool" Binding="{Binding ToolType}" Width="0.65*" />
-                                    <DataGridTextColumn Header="Reference ROI" Binding="{Binding RoiText}" Width="0.9*" />
-                                    <DataGridTextColumn Header="Route" Binding="{Binding RouteText}" Width="1.2*" />
-                                    <DataGridTextColumn Header="State" Binding="{Binding StatusText}" Width="55" />
-                                    <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceShortId}" Width="96" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Consumer}" Binding="{Binding StepName}" Width="1.35*" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.Tool}" Binding="{Binding ToolType}" Width="0.65*" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.ReferenceRoi}" Binding="{Binding RoiText}" Width="0.9*" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.Route}" Binding="{Binding RouteText}" Width="1.2*" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.State}" Binding="{Binding StatusText}" Width="55" />
+                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Evidence}" Binding="{Binding EvidenceShortId}" Width="96" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -1295,7 +1296,7 @@
                                            Source="{Binding FixtureSourcePreviewImage}"
                                            Stretch="Uniform" />
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#D51A3038" Padding="5,2">
-                                        <TextBlock x:Name="lblFixtureSource" Text="Source + transformed ROI" Foreground="White" FontSize="10" />
+                                        <TextBlock x:Name="lblFixtureSource" Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Source}" Foreground="White" FontSize="10" />
                                     </Border>
                                     <TextBlock Text="{Binding FixtureSourceText}"
                                                VerticalAlignment="Bottom"
@@ -1314,7 +1315,7 @@
                                            Source="{Binding FixtureNormalizedPreviewImage}"
                                            Stretch="Uniform" />
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#D51A3038" Padding="5,2">
-                                        <TextBlock x:Name="lblFixtureNormalized" Text="Normalized + reference ROI" Foreground="White" FontSize="10" />
+                                        <TextBlock x:Name="lblFixtureNormalized" Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Normalized}" Foreground="White" FontSize="10" />
                                     </Border>
                                     <TextBlock Text="{Binding FixtureNormalizedText}"
                                                VerticalAlignment="Bottom"
@@ -1332,7 +1333,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock x:Name="lblFixtureState" Text="Reference and current state" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock x:Name="lblFixtureState" Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.State}" Style="{StaticResource SectionTitleStyle}" />
                                     <Grid Grid.Row="1" Margin="0,4,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="46" />
@@ -1363,7 +1364,7 @@
                                         Height="27" Padding="8,0">
                                     <StackPanel Orientation="Horizontal">
                                         <iconPacks:PackIconMaterial Kind="ContentSave" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock x:Name="txtUseSelectedMatchingPoseButton" Text="Save as reference" FontSize="10" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="txtUseSelectedMatchingPoseButton" Text="{uiText:ViewText Key=PipelineReview.FixtureTeach.Button}" FontSize="10" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="btnFixtureProducerEdit"
@@ -1373,7 +1374,7 @@
                                         Height="27" Padding="8,0" Margin="0,4,0,0">
                                     <StackPanel Orientation="Horizontal">
                                         <iconPacks:PackIconMaterial Kind="ImageSearchOutline" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock x:Name="txtFixtureProducerEditButton" Text="Edit template / search ROI" FontSize="10" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="txtFixtureProducerEditButton" Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.EditProducer}" FontSize="10" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="btnFixtureMeasurementEdit"
@@ -1383,7 +1384,7 @@
                                         Height="27" Padding="8,0" Margin="0,4,0,0">
                                     <StackPanel Orientation="Horizontal">
                                         <iconPacks:PackIconMaterial Kind="Crop" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock x:Name="txtFixtureMeasurementEditButton" Text="Edit measurement ROI" FontSize="10" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="txtFixtureMeasurementEditButton" Text="{uiText:ViewText Key=PipelineReview.FixtureDesigner.EditMeasurement}" FontSize="10" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="btnFixtureRun"
@@ -1393,14 +1394,14 @@
                                         Height="27" Padding="8,0" Margin="0,4,0,0">
                                     <StackPanel Orientation="Horizontal">
                                         <iconPacks:PackIconMaterial Kind="Play" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock x:Name="txtFixtureRunButton" Text="Run Review" FontSize="10" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="txtFixtureRunButton" Text="{uiText:ViewText Key=PipelineReview.RunReview}" FontSize="10" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
                         </Grid>
                     </TabItem>
                     <TabItem x:Name="objectInspectorTab"
-                             Header="Object Results"
+                             Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.Title}"
                              Visibility="Collapsed">
                         <ScrollViewer x:Name="objectResultsScrollViewer"
                                       VerticalScrollBarVisibility="Auto"
@@ -1429,12 +1430,12 @@
                                                AutomationProperties.AutomationId="PipelineReviewObjectResultCount"
                                                Foreground="{StaticResource PipelineReview.AccentBrush}"
                                                FontWeight="SemiBold"
-                                               Text="Objects 0 / accepted 0 / rejected 0" />
+                                               Text="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectResultCountText.Text}" />
                                     <TextBlock x:Name="objectMetricSummaryText"
                                                AutomationProperties.AutomationId="PipelineReviewObjectMetricSummary"
                                                Foreground="{StaticResource PipelineReview.MutedTextBrush}"
                                                FontSize="10"
-                                               Text="Run Review explicitly to retain object metric distribution evidence."
+                                               Text="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectMetricSummaryText.Text}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1"
@@ -1447,29 +1448,29 @@
                                             Margin="0,0,4,0"
                                             Padding="7,0"
                                             AutomationProperties.AutomationId="PipelineReviewObjectMetricAreaButton"
-                                            AutomationProperties.Name="Show area distribution"
-                                            ToolTip="Show retained object Area with current MIN_AREA and MAX_AREA."
+                                            AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricArea.AutomationProperties.Name}"
+                                            ToolTip="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricArea.ToolTip}"
                                             Click="BtnObjectMetricArea_Click"
-                                            Content="Area" />
+                                            Content="{uiText:ViewText Key=PipelineReview.ObjectInspector.AreaColumn}" />
                                     <Button x:Name="btnObjectMetricWidth"
                                             Height="24"
                                             MinWidth="82"
                                             Margin="0,0,4,0"
                                             Padding="7,0"
                                             AutomationProperties.AutomationId="PipelineReviewObjectMetricWidthButton"
-                                            AutomationProperties.Name="Show bounding width distribution"
-                                            ToolTip="Show retained object Bounds width with current MIN_WIDTH and MAX_WIDTH."
+                                            AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricWidth.AutomationProperties.Name}"
+                                            ToolTip="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricWidth.ToolTip}"
                                             Click="BtnObjectMetricWidth_Click"
-                                            Content="Bounds W" />
+                                            Content="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricWidth.Content}" />
                                     <Button x:Name="btnObjectMetricHeight"
                                             Height="24"
                                             MinWidth="82"
                                             Padding="7,0"
                                             AutomationProperties.AutomationId="PipelineReviewObjectMetricHeightButton"
-                                            AutomationProperties.Name="Show bounding height distribution"
-                                            ToolTip="Show retained object Bounds height with current MIN_HEIGHT and MAX_HEIGHT."
+                                            AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricHeight.AutomationProperties.Name}"
+                                            ToolTip="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricHeight.ToolTip}"
                                             Click="BtnObjectMetricHeight_Click"
-                                            Content="Bounds H" />
+                                            Content="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.btnObjectMetricHeight.Content}" />
                                 </StackPanel>
                             </Grid>
                             <Border Grid.Row="2"
@@ -1487,7 +1488,7 @@
                                             Background="#CC102027"
                                             Padding="5,2">
                                         <TextBlock x:Name="lblObjectHighlight"
-                                                   Text="Selected object highlight"
+                                                   Text="{uiText:ViewText Key=PipelineReview.ObjectInspector.Highlight}"
                                                    Foreground="White"
                                                    FontSize="10" />
                                     </Border>
@@ -1518,15 +1519,15 @@
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="30" />
-                                    <DataGridTextColumn x:Name="objectRegionColumn" Header="영역" Binding="{Binding RegionIndex}" Width="44" />
-                                    <DataGridTextColumn x:Name="objectStateColumn" Header="판정" Binding="{Binding StateText}" Width="60" />
-                                    <DataGridTextColumn x:Name="objectAreaColumn" Header="면적" Binding="{Binding Area, StringFormat={}{0:0.###}}" Width="60" />
+                                    <DataGridTextColumn x:Name="objectRegionColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RegionColumn}" Binding="{Binding RegionIndex}" Width="44" />
+                                    <DataGridTextColumn x:Name="objectStateColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.StateColumn}" Binding="{Binding StateText}" Width="60" />
+                                    <DataGridTextColumn x:Name="objectAreaColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AreaColumn}" Binding="{Binding Area, StringFormat={}{0:0.###}}" Width="60" />
                                     <DataGridTextColumn x:Name="objectCenterXColumn" Header="X" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="50" />
                                     <DataGridTextColumn x:Name="objectCenterYColumn" Header="Y" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="50" />
                                     <DataGridTextColumn Header="W" Binding="{Binding BoundsWidth}" Width="40" />
                                     <DataGridTextColumn Header="H" Binding="{Binding BoundsHeight}" Width="40" />
-                                    <DataGridTextColumn x:Name="objectAngleColumn" Header="각도" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="50" />
-                                    <DataGridTextColumn x:Name="objectRejectReasonColumn" Header="제외 사유" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn x:Name="objectAngleColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AngleColumn}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="50" />
+                                    <DataGridTextColumn x:Name="objectRejectReasonColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RejectReasonColumn}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
@@ -1541,14 +1542,14 @@
                                            FontSize="10"
                                            TextWrapping="Wrap"
                                            AutomationProperties.AutomationId="PipelineReviewObjectCandidateGuide"
-                                           Text="Detection candidates come from segmentation/contours and may differ from the physical object count. Green marks inspection objects; red marks candidates filtered out by the current PropertyGrid ranges." />
+                                           Text="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.txtObjectCandidateGuide.Text}" />
                                 <local:VisionToolSignalPlotSurface x:Name="objectMetricPlot"
                                                                    Grid.Row="1"
                                                                    MinWidth="250"
                                                                    MinHeight="110"
-                                                                   ToolTip="Mouse wheel: zoom. Drag: pan. Click near one metric value to select the nearest retained object."
+                                                                   ToolTip="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectMetricPlot.ToolTip}"
                                                                    AutomationProperties.AutomationId="PipelineReviewObjectMetricPlot"
-                                                                   AutomationProperties.Name="Object metric distribution plot" />
+                                                                   AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectMetricPlot.AutomationProperties.Name}" />
                             </Grid>
                             </Grid>
                         </ScrollViewer>
@@ -1618,15 +1619,15 @@
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn x:Name="localizedDetailColumn0" Header="ID" Binding="{Binding InstanceId}" Width="52" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn1" Header="State" Binding="{Binding StateText}" Width="58" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn2" Header="Score" Binding="{Binding Score, StringFormat={}{0:0.###}}" Width="68" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn3" Header="Center X" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="72" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn4" Header="Center Y" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="72" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn5" Header="Angle" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn6" Header="Scale" Binding="{Binding Scale, StringFormat={}{0:0.###}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn7" Header="Mean" Binding="{Binding MeanValue, StringFormat={}{0:0.###}}" Width="70" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn8" Header="Valid" Binding="{Binding ValidPixelRatio, StringFormat={}{0:P1}}" Width="64" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn9" Header="Reject reason" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn1" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText}" Width="58" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn2" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Score}" Binding="{Binding Score, StringFormat={}{0:0.###}}" Width="68" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn3" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterX}" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="72" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn4" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterY}" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="72" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn5" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="62" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn6" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Scale}" Binding="{Binding Scale, StringFormat={}{0:0.###}}" Width="62" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn7" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Mean}" Binding="{Binding MeanValue, StringFormat={}{0:0.###}}" Width="70" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn8" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Valid}" Binding="{Binding ValidPixelRatio, StringFormat={}{0:P1}}" Width="64" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn9" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.RejectReason}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1664,7 +1665,7 @@
                                 <Grid>
                                     <Image x:Name="imgMatcherModelPreview"
                                            AutomationProperties.AutomationId="PipelineReviewMatcherModelPreview"
-                                           AutomationProperties.Name="Trained edge model visualization"
+                                           AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.imgMatcherModelPreview.AutomationProperties.Name}"
                                            Source="{Binding MatcherModelPreviewImage}"
                                            Stretch="Uniform" />
                                     <Border HorizontalAlignment="Left"
@@ -1684,7 +1685,7 @@
                                 <Grid>
                                     <Image x:Name="imgMatcherCandidatePreview"
                                            AutomationProperties.AutomationId="PipelineReviewMatcherCandidatePreview"
-                                           AutomationProperties.Name="Selected and alternative matcher candidates"
+                                           AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.imgMatcherCandidatePreview.AutomationProperties.Name}"
                                            Source="{Binding MatcherCandidatePreviewImage}"
                                            Stretch="Uniform" />
                                     <Border HorizontalAlignment="Left"
@@ -1711,9 +1712,16 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn10" Header="Group" Binding="{Binding Section}" Width="82" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn11" Header="Diagnostic" Binding="{Binding Name}" Width="132" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn12" Header="Current run evidence" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn10" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Group}" Binding="{Binding Section}" Width="82" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn11" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Diagnostic}" Binding="{Binding Name}" Width="132" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn12" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CurrentEvidence}" Binding="{Binding Value}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Value}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1764,11 +1772,11 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn13" Header="Step / Feature" Binding="{Binding Identity}" Width="150" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn14" Header="Kind" Binding="{Binding Kind}" Width="70" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn15" Header="Geometry" Binding="{Binding GeometryText}" Width="220" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn16" Header="Coordinate layer" Binding="{Binding CoordinateLayer}" Width="110" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn17" Header="Fit evidence" Binding="{Binding QualityText, Converter={StaticResource PipelineReview.DetailTextConverter}, ConverterParameter=GeometryQuality}" Width="*" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn13" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Feature}" Binding="{Binding Identity}" Width="150" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn14" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Kind}" Binding="{Binding Kind}" Width="70" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn15" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Geometry}" Binding="{Binding GeometryText}" Width="220" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn16" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CoordinateLayer}" Binding="{Binding CoordinateLayer}" Width="110" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn17" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.FitEvidence}" Binding="{Binding QualityText, Converter={StaticResource PipelineReview.DetailTextConverter}, ConverterParameter=GeometryQuality}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1864,11 +1872,11 @@
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn x:Name="localizedDetailColumn18" Header="#" Binding="{Binding Number}" Width="38" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn19" Header="Angle" Binding="{Binding AngleDeg, StringFormat={}{0:0.#}}" Width="54" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn20" Header="State" Binding="{Binding StateText, Converter={StaticResource PipelineReview.DetailTextConverter}}" Width="80" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn21" Header="Edge GV" Binding="{Binding EdgeStrengthGv, StringFormat={}{0:0.##}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn22" Header="Residual" Binding="{Binding ResidualText}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn23" Header="Reason" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn19" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding AngleDeg, StringFormat={}{0:0.#}}" Width="54" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn20" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText, Converter={StaticResource PipelineReview.DetailTextConverter}}" Width="80" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn21" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.EdgeGv}" Binding="{Binding EdgeStrengthGv, StringFormat={}{0:0.##}}" Width="62" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn22" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Residual}" Binding="{Binding ResidualText}" Width="62" />
+                                    <DataGridTextColumn x:Name="localizedDetailColumn23" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Reason}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -1888,7 +1896,7 @@
                                                                    MinHeight="110"
                                                                    ToolTip="{DynamicResource PipelineReview.CircleEvidence.PlotHint}"
                                                                    AutomationProperties.AutomationId="PipelineReviewCircleEvidencePlot"
-                                                                   AutomationProperties.Name="Circle radial evidence plot" />
+                                                                   AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.circleEvidencePlot.AutomationProperties.Name}" />
                             </Grid>
                         </Grid>
                     </TabItem>

@@ -62,7 +62,7 @@ namespace OpenVisionLab
 
             if (getBoxWidth != null && getBoxHeight != null)
             {
-                string boxFormat = T("VisionTool.AreaReview.BoxFormat", "Max box {0:0.#}x{1:0.#}.");
+                string boxFormat = OpenVisionLanguageService.T("VisionTool.AreaReview.BoxFormat");
                 parts.Add(string.Format(
                     CultureInfo.CurrentCulture,
                     boxFormat,
@@ -73,9 +73,7 @@ namespace OpenVisionLab
             parts.Add(CreateSuccessHint(toolName));
             if (items.Count > 1)
             {
-                parts.Add(T(
-                    "VisionTool.AreaReview.MultipleCandidateRisk",
-                    "Multiple regions passed; if this is not expected, narrow the ROI or tighten area/threshold limits."));
+                parts.Add(OpenVisionLanguageService.T("VisionTool.AreaReview.MultipleCandidateRisk"));
             }
 
             return string.Join(" / ", parts.Where(item => !string.IsNullOrWhiteSpace(item)));
@@ -85,10 +83,10 @@ namespace OpenVisionLab
         {
             string reason = VisionToolVerificationText.AreaFailureReason;
             string detail = IsContour(toolName)
-                ? T("VisionTool.AreaReview.ContourFailureCause", "Cause candidates: threshold range, ROI, area limits, retrieval mode, or weak object boundary.")
+                ? OpenVisionLanguageService.T("VisionTool.AreaReview.ContourFailureCause")
                 : IsBlob(toolName)
-                    ? T("VisionTool.AreaReview.BlobFailureCause", "Cause candidates: threshold range, ROI, area limits, masking, or morphology size.")
-                    : T("VisionTool.AreaReview.FailureCause", "Cause candidates: threshold range, ROI, area limits, or weak contrast.");
+                    ? OpenVisionLanguageService.T("VisionTool.AreaReview.BlobFailureCause")
+                    : OpenVisionLanguageService.T("VisionTool.AreaReview.FailureCause");
             return reason + " / " + detail;
         }
 
@@ -96,15 +94,15 @@ namespace OpenVisionLab
         {
             if (IsContour(toolName))
             {
-                return T("VisionTool.AreaReview.ContourSuccessHint", "Contour area/threshold/ROI criteria passed; check object outline and count.");
+                return OpenVisionLanguageService.T("VisionTool.AreaReview.ContourSuccessHint");
             }
 
             if (IsBlob(toolName))
             {
-                return T("VisionTool.AreaReview.BlobSuccessHint", "Blob area/threshold/ROI criteria passed; check region count and largest area.");
+                return OpenVisionLanguageService.T("VisionTool.AreaReview.BlobSuccessHint");
             }
 
-            return T("VisionTool.AreaReview.SuccessHint", "Area/threshold/ROI criteria passed; check region count and largest area.");
+            return OpenVisionLanguageService.T("VisionTool.AreaReview.SuccessHint");
         }
 
         private static double SafeValue<TResult>(Func<TResult, double> getter, TResult item)

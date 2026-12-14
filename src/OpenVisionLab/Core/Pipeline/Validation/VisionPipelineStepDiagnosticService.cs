@@ -1,4 +1,5 @@
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using System;
 using System.Collections.Generic;
@@ -310,6 +311,11 @@ namespace OpenVisionLab
 
         private static string ResolveAcceptanceFix(VisionPipelineStep step, VisionToolResult toolResult, string resolvedMessage)
         {
+            if (toolResult?.CaliperMeasurement?.Acceptance == CaliperAcceptance.Rejected)
+            {
+                return "Inspect the caliper scan positions, edge contrast and fit coverage. Review the rejected fit before using its geometry.";
+            }
+
             if (step == null)
             {
                 return "Review the failed acceptance rule and compare it with produced metrics.";

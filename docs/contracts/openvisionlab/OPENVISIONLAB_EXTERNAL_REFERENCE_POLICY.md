@@ -1,6 +1,6 @@
 # OpenVisionLab 외부 DLL 참조 정책
 
-Updated: 2026-11-28
+Updated: 2026-12-14
 
 OpenVisionLab은 GitHub 저장소 하나만 복제해 빌드할 수 있어야 합니다. 별도 SDK 소스 경로나 개발자 PC의 절대 경로를 `ProjectReference` 또는 `HintPath`로 사용하지 않습니다.
 
@@ -45,9 +45,9 @@ dll\
 
 ## SDK 소유권
 
-- 알고리즘, Property 모델, Pipeline 런타임과 결과 모델은 OpenVisionLab Vision SDK 3.3이 소유합니다.
-- OpenVisionLab은 SDK 3.3의 `OpenVisionLab.Core`, `OpenVisionLab.Vision2D`, `OpenVisionLab.Vision2D.Blob` 네임스페이스를 사용합니다. `OpenVisionLab.Compute.dll`은 `OpenVisionLab.Vision2D.dll`이 참조하는 SDK 런타임 의존성이므로 같은 폴더에서 함께 배포합니다. 선택형 CUDA 네이티브 모듈은 번들하지 않으며 SDK는 CPU 경로로 실행합니다.
-- SDK 3.3은 Blob/Contour 라벨링을 SDK 내부에서 구현하고 `OpenCvSharp.Blob.dll`을 참조하지 않습니다. 이 DLL을 번들에 다시 추가하지 않습니다.
+- 알고리즘, Property 모델, Pipeline 런타임과 결과 모델은 OpenVisionLab Vision SDK 3.6.0이 소유합니다.
+- OpenVisionLab은 SDK 3.6.0의 `OpenVisionLab.Core`, `OpenVisionLab.Vision2D`, `OpenVisionLab.Vision2D.Blob` 네임스페이스를 사용합니다. `OpenVisionLab.Compute.dll`은 `OpenVisionLab.Vision2D.dll`이 참조하는 SDK 런타임 의존성이므로 같은 폴더에서 함께 배포합니다. 선택형 CUDA 네이티브 모듈은 번들하지 않으며 SDK는 CPU 경로로 실행합니다.
+- SDK 3.6.0은 Blob/Contour 라벨링을 SDK 내부에서 구현하고 `OpenCvSharp.Blob.dll`을 참조하지 않습니다. 이 DLL을 번들에 다시 추가하지 않습니다.
 - `System.Drawing.Bitmap`과 `OpenCvSharp.Mat` 사이의 UI 변환은 SDK가 아니라 OpenVisionLab의 `Common\Imaging\BitmapImageConverter.cs`가 소유합니다.
 - 구형 `Lib.Common.dll`, `Lib.OpenCV.dll`, `Lib.OpenCV.Blob.dll`, `OpenCvSharp.Extensions.dll`, `dll\Library-Noah` 폴더를 다시 추가하지 않습니다.
 - 네이티브 `OpenCvSharpExtern.dll`은 `dll\OpenCVSharp\`에서 한 번만 공유합니다.

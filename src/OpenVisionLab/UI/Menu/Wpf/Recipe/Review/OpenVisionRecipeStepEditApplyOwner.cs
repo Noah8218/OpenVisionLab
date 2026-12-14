@@ -34,18 +34,39 @@ namespace OpenVisionLab
                 out string originalLoadMessage))
             {
                 return OpenVisionRecipeStepEditApplyResult.Failure(
-                    OpenVisionRecipeText.Local(
-                        "기존 XML 백업을 읽지 못해 적용을 중단했습니다: ",
-                        "Apply was stopped because the existing XML backup could not be read: ")
+                    (OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.ApplyWasStoppedBecauseThe") + " ")
                     + originalLoadMessage);
             }
 
-            if (applyProperty && !VisionPipelineStepPropertyMapper.ApplyProperty(step, editObject))
+            if (applyProperty && editObject is IVisionPipelineEditValidation inputValidation
+                && inputValidation.GetValidationProblem() is string validationProblem)
             {
-                return OpenVisionRecipeStepEditApplyResult.Failure(
-                    OpenVisionRecipeText.Local(
-                        "이 Step 파라미터는 XML로 반영할 수 없습니다.",
-                        "This step property set cannot be applied to XML."));
+                return OpenVisionRecipeStepEditApplyResult.Failure(validationProblem);
+            }
+
+            if (applyProperty)
+            {
+                int stepIndex = pipeline.Steps.IndexOf(step);
+                VisionPipelineStep draft = VisionPipelineStepEditService.CopyStep(step);
+                if (stepIndex < 0 || !VisionPipelineStepPropertyMapper.ApplyProperty(draft, editObject))
+                {
+                    return OpenVisionRecipeStepEditApplyResult.Failure(
+                        OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.ThisStepPropertySetCannot"));
+                }
+
+                VisionPipelineStepEditResult replacement = VisionPipelineStepEditService.Replace(pipeline, stepIndex, draft);
+                if (replacement.Error.Length > 0) { return OpenVisionRecipeStepEditApplyResult.Failure(replacement.Error); }
+                pipeline = replacement.Pipeline;
+            }
+
+            if (!applyProperty || editObject is VisionPipelineCaliperPropertyAdapter)
+            {
+                string problem = VisionPipelineCaliperPropertyAdapter.ValidateForSave(pipeline, originalPipeline);
+                if (!string.IsNullOrEmpty(problem))
+                {
+                    return OpenVisionRecipeStepEditApplyResult.Failure(
+                        (OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.CheckTheCaliperSettings") + " ") + problem);
+                }
             }
 
             try
@@ -62,7 +83,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                string saveFailure = OpenVisionRecipeText.Local("XML 저장 실패: ", "XML save failed: ")
+                string saveFailure = (OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.XMLSaveFailed") + " ")
                     + ex.GetBaseException().Message;
                 TryRestorePipelineAfterFailedApply(
                     recipeName,
@@ -78,9 +99,7 @@ namespace OpenVisionLab
                     ?? new OpenVisionRecipeRoundTripValidationResult
                     {
                         Succeeded = false,
-                        Message = OpenVisionRecipeText.Local(
-                            "왕복 검증 결과가 없습니다.",
-                            "No round-trip validation result was returned.")
+                        Message = OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.NoRoundTripValidationResult")
                     };
             string validationMessage = validation.Message ?? string.Empty;
             if (validation.Succeeded)
@@ -93,9 +112,7 @@ namespace OpenVisionLab
                 originalPipeline,
                 out string validationRestoreMessage);
             return OpenVisionRecipeStepEditApplyResult.RoundTripFailure(
-                OpenVisionRecipeText.Local(
-                    "XML 왕복 검증에 실패하여 전환을 중단했습니다: ",
-                    "Transition was stopped because XML round-trip validation failed: ")
+                (OpenVisionLanguageService.T("Recipe.StepEditApply.Apply.TransitionWasStoppedBecauseXML") + " ")
                 + validationMessage
                 + Environment.NewLine
                 + validationRestoreMessage,
@@ -150,24 +167,18 @@ namespace OpenVisionLab
                     originalPipeline,
                     out string validationMessage))
                 {
-                    message = OpenVisionRecipeText.Local(
-                        "기존 저장 상태를 복원했습니다. ",
-                        "The previous saved state was restored. ")
+                    message = (OpenVisionLanguageService.T("Recipe.StepEditApply.TryRestorePipelineAfterFailedApply.ThePreviousSavedStateWas") + " ")
                         + validationMessage;
                     return true;
                 }
 
-                message = OpenVisionRecipeText.Local(
-                    "기존 XML을 다시 저장했지만 복원 검증에 실패했습니다: ",
-                    "The previous XML was saved again, but restore validation failed: ")
+                message = (OpenVisionLanguageService.T("Recipe.StepEditApply.TryRestorePipelineAfterFailedApply.ThePreviousXMLWasSaved") + " ")
                     + validationMessage;
                 return false;
             }
             catch (Exception ex)
             {
-                message = OpenVisionRecipeText.Local(
-                    "기존 저장 상태 복원 실패: ",
-                    "Failed to restore the previous saved state: ")
+                message = (OpenVisionLanguageService.T("Recipe.StepEditApply.TryRestorePipelineAfterFailedApply.FailedToRestoreThePrevious") + " ")
                     + ex.GetBaseException().Message;
                 return false;
             }

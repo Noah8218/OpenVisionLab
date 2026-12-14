@@ -52,7 +52,7 @@ namespace OpenVisionLab
             string headerText = CreateHeader(criteria);
             string stateText = string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.MatchingGuide.DecisionStateFormat", "State: {0}"),
+                OpenVisionLanguageService.T("VisionTool.MatchingGuide.DecisionStateFormat"),
                 string.IsNullOrWhiteSpace(decision) ? (isSuccess ? VisionToolVerificationText.PreviewOk : VisionToolVerificationText.PreviewNg) : decision);
             string criteriaText = CreateCriteriaText(criteria);
             string nextActionText = string.IsNullOrWhiteSpace(nextAction)
@@ -70,7 +70,7 @@ namespace OpenVisionLab
             {
                 guideView.StateText = string.Format(
                     CultureInfo.CurrentCulture,
-                    T("VisionTool.MatchingGuide.CompactStateFormat", "{0} / {1}"),
+                    OpenVisionLanguageService.T("VisionTool.MatchingGuide.CompactStateFormat"),
                     headerText,
                     stateText);
                 guideView.CriteriaText = criteriaText + " / " + nextActionText;
@@ -87,45 +87,45 @@ namespace OpenVisionLab
         {
             if (criteria.IsEdgeBasedMatching)
             {
-                return T("VisionTool.MatchingGuide.EdgeHeader", "Edge match verification");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeHeader");
             }
 
             if (criteria.IsFeatureMatching)
             {
-                return T("VisionTool.MatchingGuide.FeatureHeader", "Feature match verification");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureHeader");
             }
 
-            return T("VisionTool.MatchingGuide.Header", "Verification flow");
+            return OpenVisionLanguageService.T("VisionTool.MatchingGuide.Header");
         }
 
         private static string CreateReadyState(VisionToolMatchingResultReviewCriteria criteria)
         {
             if (criteria.IsEdgeBasedMatching)
             {
-                return T("VisionTool.MatchingGuide.EdgeReadyState", "State: template ready / waiting for edge candidate verification");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeReadyState");
             }
 
             if (criteria.IsFeatureMatching)
             {
-                return T("VisionTool.MatchingGuide.FeatureReadyState", "State: template ready / waiting for feature candidate verification");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureReadyState");
             }
 
-            return T("VisionTool.MatchingGuide.ReadyState", "State: template ready / preview available");
+            return OpenVisionLanguageService.T("VisionTool.MatchingGuide.ReadyState");
         }
 
         private static string CreateNotReadyState(VisionToolMatchingResultReviewCriteria criteria)
         {
             if (criteria.IsEdgeBasedMatching)
             {
-                return T("VisionTool.MatchingGuide.EdgeNotReadyState", "State: template required / register a pattern path");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeNotReadyState");
             }
 
             if (criteria.IsFeatureMatching)
             {
-                return T("VisionTool.MatchingGuide.FeatureNotReadyState", "State: feature template required / register a pattern path");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureNotReadyState");
             }
 
-            return T("VisionTool.MatchingGuide.NotReadyState", "State: template required / prepare before preview");
+            return OpenVisionLanguageService.T("VisionTool.MatchingGuide.NotReadyState");
         }
 
         private static string CreateCriteriaText(VisionToolMatchingResultReviewCriteria criteria)
@@ -135,20 +135,20 @@ namespace OpenVisionLab
             {
                 if (criteria.IsEdgeBasedMatching)
                 {
-                    return T("VisionTool.MatchingGuide.EdgeCriteriaFallback", "Pass criteria: check edge boxes, score, and output layer");
+                    return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeCriteriaFallback");
                 }
 
                 if (criteria.IsFeatureMatching)
                 {
-                    return T("VisionTool.MatchingGuide.FeatureCriteriaFallback", "Pass criteria: check feature geometry and output layer");
+                    return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureCriteriaFallback");
                 }
 
-                return T("VisionTool.MatchingGuide.CriteriaFallback", "Pass criteria: check result position and overlay");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.CriteriaFallback");
             }
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.MatchingGuide.CriteriaFormat", "Pass criteria: {0}"),
+                OpenVisionLanguageService.T("VisionTool.MatchingGuide.CriteriaFormat"),
                 criteriaSummary);
         }
 
@@ -156,29 +156,29 @@ namespace OpenVisionLab
         {
             if (criteria.IsEdgeBasedMatching)
             {
-                return T("VisionTool.MatchingGuide.EdgeReadyNext", "Run preview, then check edge boxes and the output layer");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeReadyNext");
             }
 
             if (criteria.IsFeatureMatching)
             {
-                return T("VisionTool.MatchingGuide.FeatureReadyNext", "Run preview, then check feature boxes and the output layer");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureReadyNext");
             }
 
-            return T("VisionTool.MatchingGuide.ReadyNext", "Check input/output layers and run preview");
+            return OpenVisionLanguageService.T("VisionTool.MatchingGuide.ReadyNext");
         }
 
         private static string CreateNotReadyNextAction(VisionToolMatchingResultReviewCriteria criteria)
         {
             return criteria.IsFeatureMatching
-                ? T("VisionTool.MatchingGuide.FeatureNotReadyNext", "Register a feature template from the pattern path, then run preview")
-                : T("VisionTool.MatchingGuide.NotReadyNext", "Register a template from the pattern path, then run preview");
+                ? OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureNotReadyNext")
+                : OpenVisionLanguageService.T("VisionTool.MatchingGuide.NotReadyNext");
         }
 
         private static string FormatNextAction(string nextAction)
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("VisionTool.MatchingGuide.NextActionFormat", "Next: {0}"),
+                OpenVisionLanguageService.T("VisionTool.MatchingGuide.NextActionFormat"),
                 string.IsNullOrWhiteSpace(nextAction) ? "-" : nextAction);
         }
 
@@ -190,28 +190,28 @@ namespace OpenVisionLab
             {
                 if (criteria.IsEdgeBasedMatching)
                 {
-                    return T("VisionTool.MatchingGuide.EdgeSuccessNext", "Check edge boxes and the output layer, then add to pipeline");
+                    return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeSuccessNext");
                 }
 
                 if (criteria.IsFeatureMatching)
                 {
-                    return T("VisionTool.MatchingGuide.FeatureSuccessNext", "Check feature boxes and the output layer, then add to pipeline");
+                    return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureSuccessNext");
                 }
 
-                return T("VisionTool.MatchingGuide.SuccessNext", "Check result boxes and the output layer, then add to pipeline");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.SuccessNext");
             }
 
             if (criteria.IsEdgeBasedMatching)
             {
-                return T("VisionTool.MatchingGuide.EdgeFailureNext", "Adjust template ROI, Canny range, min score, and match count, then run preview again");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.EdgeFailureNext");
             }
 
             if (criteria.IsFeatureMatching)
             {
-                return T("VisionTool.MatchingGuide.FeatureFailureNext", "Adjust feature template, ratio, and RANSAC tolerance, then run preview again");
+                return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FeatureFailureNext");
             }
 
-            return T("VisionTool.MatchingGuide.FailureNext", "Adjust template ROI, min score, and match count, then run preview again");
+            return OpenVisionLanguageService.T("VisionTool.MatchingGuide.FailureNext");
         }
 
         private Brush ResolveBrush(bool isSuccess)

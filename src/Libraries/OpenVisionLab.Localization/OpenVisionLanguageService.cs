@@ -195,14 +195,16 @@ namespace OpenVisionLab
                 new DefaultCatalogMigration(
                     "\uCD5C\uC18C \uC18C\uC2A4 \uC0BC\uAC01\uD615 \uBA74\uC801",
                     "Minimum source triangle area",
-                    ("\uC18C\uC2A4 \uC0BC\uAC01\uD615 \uCD5C\uC18C\uAC12", "Source triangle minimum"))
+                    ("\uC18C\uC2A4 \uC0BC\uAC01\uD615 \uCD5C\uC18C\uAC12", "Source triangle minimum"),
+                    ("소스 삼각형 최소값", "Min source triangle"))
             },
             {
                 "PropertyGrid.Property.MinimumDestinationTriangleArea.DisplayName",
                 new DefaultCatalogMigration(
                     "\uCD5C\uC18C \uBAA9\uD45C \uC0BC\uAC01\uD615 \uBA74\uC801",
                     "Minimum destination triangle area",
-                    ("\uBAA9\uD45C \uC0BC\uAC01\uD615 \uCD5C\uC18C\uAC12", "Target triangle minimum"))
+                    ("\uBAA9\uD45C \uC0BC\uAC01\uD615 \uCD5C\uC18C\uAC12", "Target triangle minimum"),
+                    ("목표 삼각형 최소값", "Min target triangle"))
             },
             {
                 "PropertyGrid.Property.USE_AVERAGE_FILTER.DisplayName",
@@ -287,7 +289,8 @@ namespace OpenVisionLab
                 "VisionTest.OutputLayer",
                 new DefaultCatalogMigration(
                     "출력 레이어",
-                    "Output Layer")
+                    "Output Layer",
+                    ("결과 쓰기 레이어", "Result Write Layer"))
             },
             {
                 "VisionTest.CreateOutputLayer",
@@ -425,7 +428,8 @@ namespace OpenVisionLab
                 "Shell.PendingTool.NavStatus",
                 new DefaultCatalogMigration(
                     "\uC804\uD658",
-                    "WPF")
+                    "WPF",
+                    ("준비", "Pending"))
             },
             {
                 "Shell.PendingTool.NavDescription",
@@ -457,7 +461,8 @@ namespace OpenVisionLab
                 "PipelineReview.Guide.OkFinalNext",
                 new DefaultCatalogMigration(
                     "\uCD9C\uB825 \uC774\uBBF8\uC9C0, \uC9C0\uD45C, Good/Bad \uC30D\uC744 \uBE44\uAD50\uD55C \uB4A4 Pipeline \uC2B9\uC778",
-                    "Compare output, metrics, and the Good/Bad pair before accepting the pipeline")
+                    "Compare output, metrics, and the Good/Bad pair before accepting the pipeline",
+                    ("출력/지표/Good-Bad 비교 후 승인", "Compare output/metrics/pair, then accept"))
             },
             {
                 "PipelineReview.Guide.NgNext",
@@ -596,7 +601,8 @@ namespace OpenVisionLab
                 "VisionMenu.Blob",
                 new DefaultCatalogMigration(
                     "\ube14\ub78d",
-                    "Blob")
+                    "Blob",
+                    ("블롭", "Blob"))
             },
             {
                 "VisionMenu.EdgeDetection",
@@ -704,7 +710,8 @@ namespace OpenVisionLab
                 "PropertyGrid.Property.EdgeType.DisplayName",
                 new DefaultCatalogMigration(
                     "\uc5e3\uc9c0 \ud0c0\uc785",
-                    "Edge type")
+                    "Edge type",
+                    ("에지 타입", "Edge type"))
             },
             {
                 "PropertyGrid.Property.Weight.DisplayName",
@@ -752,7 +759,8 @@ namespace OpenVisionLab
                 "PropertyGrid.Category.Blob_Parameter",
                 new DefaultCatalogMigration(
                     "\ube14\ub78d",
-                    "Blob")
+                    "Blob",
+                    ("블롭", "Blob"))
             },
             {
                 "PropertyGrid.Category.Edge",
@@ -844,7 +852,8 @@ namespace OpenVisionLab
                 "Workbench.Product.Identity",
                 new DefaultCatalogMigration(
                     "규칙식 비전 레시피 작업대",
-                    "Rule-based vision recipe workbench")
+                    "Rule-based vision recipe workbench",
+                    ("Rule-based Vision Recipe Workbench", "Rule-based vision recipe workbench"))
             },
             {
                 "Workbench.History.Note",
@@ -935,7 +944,8 @@ namespace OpenVisionLab
                 "VisionTool.ParameterGuide.Matching.Magnification.Summary",
                 new DefaultCatalogMigration(
                     "소스와 각 배율 템플릿의 가로·세로 크기를 이 값으로 나눠 1차 검색하는 작업 해상도 나눗수입니다. 대상 크기 변화 범위가 아니며 내부 이름 MAGNIFIATION은 Recipe/XML 호환을 위해 유지됩니다.",
-                    "The working-resolution divisor used to downsample both the source and every scaled template for the first search. It is not the target-size variation range; the legacy MAGNIFIATION name is retained for Recipe/XML compatibility.")
+                    "The working-resolution divisor used to downsample both the source and every scaled template for the first search. It is not the target-size variation range; the legacy MAGNIFIATION name is retained for Recipe/XML compatibility.",
+                    ("소스와 각 배율 템플릿의 가로·세로 크기를 이 값으로 나눠 1차 검색하는 작업 해상도 나눗수입니다. 대상 크기 변화 범위가 아닙니다. XML 키 이름은 MAGNIFIATION입니다.", "The working-resolution divisor used to downsample both the source and every scaled template for the first search. It is not the target-size variation range. The XML key is named MAGNIFIATION."))
             },
             {
                 "VisionTool.ParameterGuide.Matching.Magnification.Impact",
@@ -1295,7 +1305,8 @@ namespace OpenVisionLab
                 "PipelineReview.MatcherDiagnostics.Label.Noneretained",
                 new DefaultCatalogMigration(
                     "보존 후보 없음",
-                    "None retained")
+                    "None retained",
+                    ("남은 후보 없음", "None retained"))
             },
             {
                 "PipelineReview.MatcherDiagnostics.PreviewCaption",
@@ -1313,7 +1324,8 @@ namespace OpenVisionLab
                 "PipelineReview.Guide.NotRunAfterFailureDetail",
                 new DefaultCatalogMigration(
                     "앞선 Step이 실패하여 이 Step은 실행되지 않았습니다. 이 tail은 추가 NG가 아닙니다.",
-                    "This step was not run because an earlier step failed; its tail is not an additional NG result.")
+                    "This step was not run because an earlier step failed; its tail is not an additional NG result.",
+                    ("앞선 단계가 실패하여 이 단계는 실행되지 않았습니다. 이후 단계는 NG로 따로 세지 않습니다.", "This step was not run because an earlier step failed; its tail is not an additional NG result."))
             },
             {
                 "PipelineSamples.CoverageSummary",
@@ -1331,12 +1343,15 @@ namespace OpenVisionLab
                 "Workbench.Validate.InputMissingFormat",
                 new DefaultCatalogMigration(
                     "입력 이미지 ‘{0}’를 만드는 앞 단계가 없습니다.",
-                    "No earlier step creates input ‘{0}’.")
+                    "No earlier step creates input ‘{0}’.",
+                    ("‘{0}’ 레이어를 만드는 앞 단계가 없습니다.", "No earlier step creates input ‘{0}’."))
             },
             // 2026-11-28 3차: 조사 오류({0}는 → {0} 값은)와 레거시 표기를 고친 행. 이전 기본값은 d8be8bb4 기준입니다.
             {
                 "Workbench.Validate.Detail.08RoiRequired",
-                new DefaultCatalogMigration("USE_ROI=true이면 {0}가 필요합니다.", "{0} is required when USE_ROI=true.")
+                new DefaultCatalogMigration(
+                    "USE_ROI=true이면 {0}가 필요합니다.", "{0} is required when USE_ROI=true.",
+                    ("USE_ROI=true이면 {0} 값이 필요합니다.", "{0} is required when USE_ROI=true."))
             },
             {
                 "Workbench.Validate.Detail.28TwoRequired",
@@ -1417,7 +1432,9 @@ namespace OpenVisionLab
             },
             {
                 "VisionTool.AutoMPoint.RepresentativeSuccessFormat",
-                new DefaultCatalogMigration("대표 이미지 {0}장 중 {1}장 매칭 성공({2:0.0}%). 최적 후보 #{3}을 자동 선택했습니다. 드로잉을 확인한 뒤 적용하십시오.", "Matched {1} of {0} representative images ({2:0.0}%). Automatically selected best candidate #{3}. Review the drawing before applying it.")
+                new DefaultCatalogMigration(
+                    "대표 이미지 {0}장 중 {1}장 매칭 성공({2:0.0}%). 최적 후보 #{3}을 자동 선택했습니다. 드로잉을 확인한 뒤 적용하십시오.", "Matched {1} of {0} representative images ({2:0.0}%). Automatically selected best candidate #{3}. Review the drawing before applying it.",
+                    ("대표 이미지 {0}장 중 {1}장 매칭 성공({2:0.0}%). 최적 후보 #{3}을 자동 선택했습니다. 드로잉을 확인한 뒤 적용하세요.", "Matched {1} of {0} representative images ({2:0.0}%). Automatically selected best candidate #{3}. Review the drawing before applying it."))
             },
             {
                 "VisionTool.AutoMPoint.Changed",
@@ -1553,11 +1570,15 @@ namespace OpenVisionLab
             },
             {
                 "VisionTool.LineReview.IntersectionSuccessHint",
-                new DefaultCatalogMigration("Line A/B 피팅 라인이 교차했습니다. 교차점 위치와 엣지 지지를 확인하세요.", "Line A/B fitted lines crossed; check the point position and edge support.")
+                new DefaultCatalogMigration(
+                    "Line A/B 피팅 라인이 교차했습니다. 교차점 위치와 엣지 지지를 확인하세요.", "Line A/B fitted lines crossed; check the point position and edge support.",
+                    ("Line A/B 피팅 라인이 교차했습니다. 교차점 위치와 에지 지지를 확인하세요.", "Line A/B fitted lines crossed; check the point position and edge support."))
             },
             {
                 "VisionTool.LineReview.IntersectionFailureCause",
-                new DefaultCatalogMigration("원인 후보: Line A/B 엣지 누락, 평행한 피팅 라인, ROI 불일치, 낮은 대비를 확인하세요.", "Cause candidates: missing Line A/B edges, parallel fitted lines, ROI mismatch, or low contrast.")
+                new DefaultCatalogMigration(
+                    "원인 후보: Line A/B 엣지 누락, 평행한 피팅 라인, ROI 불일치, 낮은 대비를 확인하세요.", "Cause candidates: missing Line A/B edges, parallel fitted lines, ROI mismatch, or low contrast.",
+                    ("원인 후보: Line A/B 에지 누락, 평행한 피팅 라인, ROI 불일치, 낮은 대비를 확인하세요.", "Cause candidates: missing Line A/B edges, parallel fitted lines, ROI mismatch, or low contrast."))
             },
             {
                 "VisionTool.Preset.EdgeMatching.Basic.Description",
@@ -1593,7 +1614,9 @@ namespace OpenVisionLab
             },
             {
                 "PipelineReview.Guide.ValidationDetail",
-                new DefaultCatalogMigration("검증 상세를 열어 라우트 또는 파라미터를 먼저 수정하십시오.", "Open the validation detail and fix the route or parameters first.")
+                new DefaultCatalogMigration(
+                    "검증 상세를 열어 라우트 또는 파라미터를 먼저 수정하십시오.", "Open the validation detail and fix the route or parameters first.",
+                    ("검증 상세를 열어 라우트 또는 파라미터를 먼저 수정하세요.", "Open the validation detail and fix the route or parameters first."))
             },
             {
                 "PipelineReview.Guide.DisabledNext",
@@ -1629,7 +1652,9 @@ namespace OpenVisionLab
             },
             {
                 "PipelineReview.Guide.BlobFix",
-                new DefaultCatalogMigration("입력 레이어 연결, threshold 극성, morphology 정리, ROI, 면적 제한, connectivity를 먼저 확인하십시오.", "Check input layer chaining, threshold polarity, morphology cleanup, ROI, area limits, and connectivity.")
+                new DefaultCatalogMigration(
+                    "입력 레이어 연결, threshold 극성, morphology 정리, ROI, 면적 제한, connectivity를 먼저 확인하십시오.", "Check input layer chaining, threshold polarity, morphology cleanup, ROI, area limits, and connectivity.",
+                    ("입력 레이어 연결, threshold 극성, morphology 정리, ROI, 면적 제한, connectivity를 먼저 확인하세요.", "Check input layer chaining, threshold polarity, morphology cleanup, ROI, area limits, and connectivity."))
             },
             {
                 "PipelineReview.Guide.ContourFix",
@@ -1637,7 +1662,9 @@ namespace OpenVisionLab
             },
             {
                 "PipelineReview.Guide.LineFix",
-                new DefaultCatalogMigration("ROI 위치, edge layer, polarity/contrast, sampling interval, projection direction, Pixel/mm를 먼저 확인하십시오.", "Check ROI placement, edge layer selection, polarity/contrast, sampling interval, projection direction, and Pixel/mm.")
+                new DefaultCatalogMigration(
+                    "ROI 위치, edge layer, polarity/contrast, sampling interval, projection direction, Pixel/mm를 먼저 확인하십시오.", "Check ROI placement, edge layer selection, polarity/contrast, sampling interval, projection direction, and Pixel/mm.",
+                    ("ROI 위치, edge layer, polarity/contrast, sampling interval, projection direction, Pixel/mm를 먼저 확인하세요.", "Check ROI placement, edge layer selection, polarity/contrast, sampling interval, projection direction, and Pixel/mm."))
             },
             {
                 "PipelineReview.Guide.MeanFix",
@@ -1645,7 +1672,9 @@ namespace OpenVisionLab
             },
             {
                 "PipelineReview.Guide.MatchingFix",
-                new DefaultCatalogMigration("template 이미지, 입력 레이어, ROI, score threshold, angle search, scale search를 먼저 확인하십시오.", "Check template image, input layer, ROI, score threshold, angle search, and scale search.")
+                new DefaultCatalogMigration(
+                    "template 이미지, 입력 레이어, ROI, score threshold, angle search, scale search를 먼저 확인하십시오.", "Check template image, input layer, ROI, score threshold, angle search, and scale search.",
+                    ("template 이미지, 입력 레이어, ROI, score threshold, angle search, scale search를 먼저 확인하세요.", "Check template image, input layer, ROI, score threshold, angle search, and scale search."))
             },
             {
                 "PipelineReview.Guide.GenericFix",
@@ -1657,11 +1686,15 @@ namespace OpenVisionLab
             },
             {
                 "PipelineReview.Guide.OkContinueDetailFormat",
-                new DefaultCatalogMigration("이 Step은 통과했습니다. Step {0}/{1}로 이동해 다음 출력을 확인하십시오.", "This step passed. Move to Step {0}/{1} and confirm the next output.")
+                new DefaultCatalogMigration(
+                    "이 Step은 통과했습니다. Step {0}/{1}로 이동해 다음 출력을 확인하십시오.", "This step passed. Move to Step {0}/{1} and confirm the next output.",
+                    ("이 단계는 통과했습니다. 단계 {0}/{1}로 이동해 다음 출력을 확인하세요.", "This step passed. Move to Step {0}/{1} and confirm the next output."))
             },
             {
                 "PipelineReview.Guide.OkFinalDetail",
-                new DefaultCatalogMigration("마지막 Step이 통과했습니다. Pipeline 승인 전에 출력 이미지, 지표, 같은 Good/Bad 쌍을 비교하십시오.", "Final step passed. Compare the output image, metrics, and matching Good/Bad pair before accepting the pipeline.")
+                new DefaultCatalogMigration(
+                    "마지막 Step이 통과했습니다. Pipeline 승인 전에 출력 이미지, 지표, 같은 Good/Bad 쌍을 비교하십시오.", "Final step passed. Compare the output image, metrics, and matching Good/Bad pair before accepting the pipeline.",
+                    ("마지막 단계가 통과했습니다. Pipeline 승인 전에 출력 이미지, 지표, 같은 Good/Bad 쌍을 비교하세요.", "Final step passed. Compare the output image, metrics, and matching Good/Bad pair before accepting the pipeline."))
             },
             {
                 "VisionTool.Affine.SuccessGuidance",
@@ -1837,7 +1870,9 @@ namespace OpenVisionLab
             },
             {
                 "ToolView.NoInputImageDetail",
-                new DefaultCatalogMigration("이미지를 로드해 이 도구의 테스트를 시작하십시오.", "Load an image to start testing this tool.")
+                new DefaultCatalogMigration(
+                    "이미지를 로드해 이 도구의 테스트를 시작하십시오.", "Load an image to start testing this tool.",
+                    ("이미지를 로드해 이 툴의 테스트를 시작하세요.", "Load an image to start testing this tool."))
             },
             {
                 "PipelineReview.StepFlow",
@@ -2141,15 +2176,21 @@ namespace OpenVisionLab
             },
             {
                 "PropertyGrid.Property.USE_CANNY.Description",
-                new DefaultCatalogMigration("매칭 전에 Canny 엣지 이미지를 사용할지 결정합니다.", "Use a Canny edge image before matching.")
+                new DefaultCatalogMigration(
+                    "매칭 전에 Canny 엣지 이미지를 사용할지 결정합니다.", "Use a Canny edge image before matching.",
+                    ("매칭 전에 Canny 에지 이미지를 사용할지 결정합니다.", "Use a Canny edge image before matching."))
             },
             {
                 "Shell.ToolRailCollapse",
-                new DefaultCatalogMigration("도구 접기", "Collapse tools")
+                new DefaultCatalogMigration(
+                    "도구 접기", "Collapse tools",
+                    ("툴 접기", "Collapse tools"))
             },
             {
                 "Shell.ToolRailExpand",
-                new DefaultCatalogMigration("도구 펼치기", "Expand tools")
+                new DefaultCatalogMigration(
+                    "도구 펼치기", "Expand tools",
+                    ("툴 펼치기", "Expand tools"))
             },
             {
                 "Shell.ToolSearch.Hint",
@@ -2594,11 +2635,558 @@ namespace OpenVisionLab
             },
             {
                 "Workbench.Command.StopTooltip",
-                new DefaultCatalogMigration("중지 (Shift+F5) — 현재 이미지 처리 후 멈춤", "Stop (Shift+F5) — after the current image")
+                new DefaultCatalogMigration(
+                    "중지 (Shift+F5) — 현재 이미지 처리 후 멈춤", "Stop (Shift+F5) — after the current image",
+                    ("중지 (Shift+F5) — 실행 중인 단계에서 멈춤", "Stop (Shift+F5) — at the running step"))
             },
             {
                 "Workbench.Batch.Stopping",
                 new DefaultCatalogMigration("현재 이미지 처리 후 중지…", "Stopping after the current image…")
+            },
+            // Prior shipped defaults for the operator wording and LineFixture updates.
+            {
+                "VisionTool.AreaReview.BoxFormat",
+                new DefaultCatalogMigration("최대 박스 {0:0.#}x{1:0.#}", "Max box {0:0.#}x{1:0.#}.")
+            },
+            {
+                "VisionTool.Verification.LineDistanceReasonFormat",
+                new DefaultCatalogMigration("거리 {0:0.#} px / 검출 {1:0}개", "Distance {0:0.#} px, count {1:0}.")
+            },
+            {
+                "VisionTool.Review.Label.Count",
+                new DefaultCatalogMigration("검출", "Count")
+            },
+            {
+                "VisionTool.MatchingReview.FeatureSuccessReason",
+                new DefaultCatalogMigration("Ratio/RANSAC 기준과 특징 기하가 통과했습니다.", "Feature geometry passed the Ratio/RANSAC criteria.")
+            },
+            {
+                "VisionTool.LineReview.DistanceSuccessWithMmFormat",
+                new DefaultCatalogMigration("거리 {0:0.#} px / {1:0.###} mm / 검출 {2:0}개", "Distance {0:0.#} px / {1:0.###} mm / detected {2:0}.")
+            },
+            {
+                "PipelineReview.Guide.ValidationDecision",
+                new DefaultCatalogMigration("아직 Pipeline 판정 불가", "Pipeline cannot be judged yet")
+            },
+            {
+                "PipelineReview.Guide.FailedDetailFormat",
+                new DefaultCatalogMigration("NG 원인: {0}", "NG reason: {0}")
+            },
+            {
+                "PipelineReview.Guide.OkDecisionFormat",
+                new DefaultCatalogMigration("{0}: 출력 승인", "{0}: output accepted")
+            },
+            {
+                "Log.Tooltip.Copy",
+                new DefaultCatalogMigration("현재 세션의 모든 로그를 복사합니다.", "Copy all logs in the current session.")
+            },
+            {
+                "Log.FiltersOff",
+                new DefaultCatalogMigration("필터 없음", "Filters off")
+            },
+            {
+                "Log.Tooltip.AllLogs",
+                new DefaultCatalogMigration("모든 로그를 표시합니다. 켜져 있으면 레벨/영역 필터가 비활성화됩니다.", "Show every log line. Level and Area filters are disabled while this is on.")
+            },
+            {
+                "Shell.ToolReadiness.LineScalePixelOnlyDescription",
+                new DefaultCatalogMigration("Line A/B의 Pixel / mm가 0입니다. 픽셀 결과는 설정할 수 있지만 mm 결과를 사용하면 안 됩니다. Preview를 직접 실행하세요.", "Line A/B Pixel / mm is 0. Pixel results can be configured, but mm results must not be used. Run Preview explicitly.")
+            },
+            {
+                "Shell.ToolReadiness.LineScaleReviewDescription",
+                new DefaultCatalogMigration("Line A/B의 Pixel / mm 값이 없거나 유효하지 않거나 서로 다릅니다. mm 결과를 사용하기 전에 두 값을 확인하고 Preview를 직접 실행하세요.", "Line A/B Pixel / mm values are missing, invalid, or inconsistent. Review both values before using mm results, then run Preview explicitly.")
+            },
+            {
+                "Shell.ToolReadiness.LineScaleConfiguredBadgeFormat",
+                new DefaultCatalogMigration("mm {0}", "mm {0}")
+            },
+            {
+                "Shell.ToolReadiness.LineScaleConfiguredDescriptionFormat",
+                new DefaultCatalogMigration("Line A/B의 Pixel / mm 값이 {0} mm/px로 일치합니다. mm 결과를 신뢰하기 전에 실제 교정 근거를 확인하고 Preview를 직접 실행하세요.", "Line A/B Pixel / mm values match at {0} mm/px. Verify the real calibration evidence before trusting mm results, then run Preview explicitly.")
+            },
+            {
+                "VisionTool.ParameterGuide.Matching.ScaleStep.Impact",
+                new DefaultCatalogMigration("작게 하면 더 세밀하지만 느려집니다. 크게 하면 빠르지만 최적 크기 사이를 건너뛸 수 있습니다.", "A smaller step is finer but slower. A larger step is faster but can skip the best target size.")
+            },
+            {
+                "VisionTool.ParameterGuide.Affine.OutputWidth.Check",
+                new DefaultCatalogMigration("ResultImageWidth, 목표 점/프레임의 좌우 잘림, AffineValidPixelRatio, 처리 시간과 후속 ROI가 모두 캔버스 안에 있는지 확인하세요.", "Check ResultImageWidth, left/right clipping of destination points and frame, AffineValidPixelRatio, runtime, and whether all downstream ROIs remain inside the canvas.")
+            },
+            {
+                "Workbench.Failure.Detail.06LineFitInvalid",
+                new DefaultCatalogMigration("Fitting Line을 만들지 못했습니다(#{0}). 에지 점 {1}개, 방향 {2}", "LineGauge fit line is invalid in result #{0}. EdgeCount={1}, Direction={2}.")
+            },
+            {
+                "Workbench.Validate.InputBMissing",
+                new DefaultCatalogMigration("입력 B를 만드는 앞 단계가 없습니다.", "No earlier step creates input B.")
+            },
+            {
+                "Workbench.Metric.LineLengthMax",
+                new DefaultCatalogMigration("직선 길이", "Line length")
+            },
+            {
+                "Workbench.Metric.LineAngleAvg",
+                new DefaultCatalogMigration("직선 각도", "Line angle")
+            },
+            {
+                "Workbench.Metric.DistanceMmRange",
+                new DefaultCatalogMigration("거리 편차", "Distance range")
+            },
+            {
+                "Workbench.Metric.ResultImageWidth",
+                new DefaultCatalogMigration("결과 폭", "Result width")
+            },
+            {
+                "Workbench.Validate.Detail.06Time",
+                new DefaultCatalogMigration("처리 시간 상한은 0 이상이어야 합니다.", "MaxElapsedMilliseconds cannot be negative.")
+            },
+            {
+                "Workbench.Validate.Detail.40Calibration",
+                new DefaultCatalogMigration("mm 판정에는 PIXELPERMM > 0이어야 합니다.", "PIXELPERMM must be greater than 0 when an mm acceptance metric is used.")
+            },
+            {
+                "Workbench.Validate.Detail.51NormalizeRoi",
+                new DefaultCatalogMigration("NormalizeImage는 원본 전체를 사용합니다. ROI와 마스크는 사용할 수 없습니다.", "NormalizeImage works on the complete source image and does not accept ROI or masks.")
+            },
+            {
+                "Workbench.Validate.Detail.56FixtureInput",
+                new DefaultCatalogMigration("입력 이미지 ‘{0}’는 좌표 기준의 원본 이미지 ‘{1}’와 같아야 합니다.", "input layer '{0}' must match fixture source layer '{1}'.")
+            },
+            {
+                "Workbench.Batch.Unlabeled",
+                new DefaultCatalogMigration("양불 미지정", "Labels unspecified")
+            },
+            {
+                "Workbench.ValidationSet.HashMissing",
+                new DefaultCatalogMigration("저장된 이미지 내용 정보가 없습니다: {0}", "Saved image content identity is missing: {0}")
+            },
+            {
+                "Workbench.History.Match",
+                new DefaultCatalogMigration("정합/라벨", "Match/labeled")
+            },
+            {
+                "Workbench.Llm.ContextChanged",
+                new DefaultCatalogMigration("현재 작업 대상이 바뀌었습니다. 창을 닫고 다시 열어 검증하세요.", "The current work context changed. Close and reopen this dialog, then validate again.")
+            },
+            {
+                "PropertyGrid.ProfileCorner.InvalidScale",
+                new DefaultCatalogMigration("배율은 0 이상의 유한한 값이어야 합니다.", "Resolution must be finite and nonnegative.")
+            },
+            {
+                "PropertyGrid.Type.EdgeBasedMatchingProperty.USE_UNIQUE_MATCH_VALIDATION.DisplayName",
+                new DefaultCatalogMigration("고유 매칭 요구", "Require unique match")
+            },
+            {
+                "PropertyGrid.Type.EdgeBasedMatchingProperty.USE_UNIQUE_MATCH_VALIDATION.Description",
+                new DefaultCatalogMigration("공간적으로 분리된 후보가 정확히 하나일 때만 통과합니다. 내부 후보 Top-K를 유지하며 점수 여유 기준을 통과하지 못하면 결과 없이 Ambiguous로 종료합니다.", "Require exactly one spatially distinct candidate. This opt-in mode keeps internal Top-K candidates and returns Ambiguous with no match when the score-margin gate fails.")
+            },
+            {
+                "PropertyGrid.Type.EdgeBasedMatchingProperty.UNIQUE_MATCH_MIN_SCORE_MARGIN.DisplayName",
+                new DefaultCatalogMigration("최소 고유 점수 여유", "Min unique margin")
+            },
+            {
+                "PropertyGrid.Type.EdgeBasedMatchingProperty.UNIQUE_MATCH_MIN_SCORE_MARGIN.Description",
+                new DefaultCatalogMigration("선택 후보와 가장 강한 공간 분리 후보 사이에 요구하는 정규화 0..1 점수 차이입니다. 고유 매칭 요구를 켰을 때만 사용합니다.", "Minimum normalized 0..1 score difference between the selected candidate and the strongest spatially distinct candidate. Used only when Require unique match is enabled.")
+            },
+            {
+                "VisionTool.Verification.CheckResultThenAddPipeline",
+                new DefaultCatalogMigration("결과 확인 후 파이프라인 추가", "Check the result, then add to pipeline")
+            },
+            {
+                "VisionTool.Verification.ResultGuidanceFormat",
+                new DefaultCatalogMigration("{0} / 합격 기준: {1} / {2} / 다음: {3}", "{0} / Criteria: {1} / {2} / Next: {3}")
+            },
+            {
+                "VisionTool.AreaReview.BlobSuccessHint",
+                new DefaultCatalogMigration("블랍 면적/이진화/ROI 기준을 통과했습니다. 영역 개수와 최대 면적을 확인하세요.", "Blob area/threshold/ROI criteria passed; check region count and largest area.")
+            },
+            {
+                "VisionTool.AreaReview.BlobFailureCause",
+                new DefaultCatalogMigration("원인 후보: 이진화 범위, ROI, 면적 제한, 마스킹, 모폴로지 크기를 확인하세요.", "Cause candidates: threshold range, ROI, area limits, masking, or morphology size.")
+            },
+            {
+                "VisionTool.Verification.PreviewNotRunCurrentParameters",
+                new DefaultCatalogMigration("미리보기 전 / 현재 파라미터 확인은 미리보기 실행", "Preview not run / Run Preview to verify current parameters.")
+            },
+            {
+                "VisionTool.Verification.PreviewNotRunCurrentRoute",
+                new DefaultCatalogMigration("미리보기 전 / 현재 입력과 출력 레이어 확인은 미리보기 실행", "Preview not run / Run Preview to verify the current input and output layer.")
+            },
+            {
+                "VisionTool.Review.Label.Tact",
+                new DefaultCatalogMigration("처리", "Tact")
+            },
+            {
+                "VisionTool.MatchingGuide.EdgeNotReadyState",
+                new DefaultCatalogMigration("상태: 템플릿 필요 / 패턴 경로 등록 필요", "State: template required / register a pattern path")
+            },
+            {
+                "VisionTool.MatchingGuide.CriteriaFormat",
+                new DefaultCatalogMigration("합격 기준: {0}", "Pass criteria: {0}")
+            },
+            {
+                "VisionTool.MatchingReview.FeatureNoCandidateCause",
+                new DefaultCatalogMigration("원인 후보: 특징 텍스처, 템플릿 ROI, Ratio, RANSAC 허용 오차, 이미지 블러를 확인하세요.", "Cause candidates: feature texture, template ROI, Ratio, RANSAC tolerance, or image blur.")
+            },
+            {
+                "VisionTool.MatchingReview.PyramidReviewHint",
+                new DefaultCatalogMigration("피라미드 제안은 속도 옵션입니다. 최종 박스는 원본 이미지에서 확인하세요.", "Pyramid proposal is a speed aid; verify final boxes on the original image.")
+            },
+            {
+                "PipelineReview.Guide.NotRunAfterFailureDecision",
+                new DefaultCatalogMigration("앞선 실패 이후 미실행", "Not run after an earlier failure")
+            },
+            {
+                "PipelineReview.Guide.InputPendingNext",
+                new DefaultCatalogMigration("리뷰 실행으로 이전 Step 입력 생성", "Run Review to create this input from the earlier step")
+            },
+            {
+                "PipelineReview.Guide.InputPendingDetail",
+                new DefaultCatalogMigration("이 입력은 이전 활성 Step이 리뷰 실행 중 생성합니다.", "An earlier enabled step will create this input when Review runs.")
+            },
+            {
+                "PipelineReview.Guide.ChecklistText",
+                new DefaultCatalogMigration("검증 순서: Good 먼저 실행 -> 같은 PairGroup의 Bad를 같은 Pipeline으로 실행 -> 출력 이미지, 오버레이, 지표, 로그를 함께 비교합니다.", "Review habit: run Good first -> run Bad in the same PairGroup with the same pipeline -> compare output image, overlay, metrics, and log.")
+            },
+            {
+                "Arithmetic.CopyAByOffset",
+                new DefaultCatalogMigration("A를 오프셋으로 복사", "Copy A by offset")
+            },
+            {
+                "Arithmetic.Gray",
+                new DefaultCatalogMigration("그레이", "Gray")
+            },
+            {
+                "Arithmetic.Type",
+                new DefaultCatalogMigration("산술 연산 타입", "Arithmetic Type")
+            },
+            {
+                "PropertyGrid.DisplayName.High_threshold",
+                new DefaultCatalogMigration("High 기준값", "High threshold")
+            },
+            {
+                "PropertyGrid.DisplayName.Low_threshold",
+                new DefaultCatalogMigration("Low 기준값", "Low threshold")
+            },
+            {
+                "VisionTest.OutputLayerWriteTargetTooltip",
+                new DefaultCatalogMigration("미리보기/실행 결과를 쓸 레이어입니다. 기존 레이어를 선택하면 해당 레이어를 덮어쓰고, 새 이름을 입력하거나 + 버튼을 누르면 새 출력 레이어를 사용합니다.", "Preview/Run writes results to this layer. Select an existing layer to overwrite it, or type a new name / press + to use a new output layer.")
+            },
+            {
+                "VisionTest.Error.ToolReturnedNoResult",
+                new DefaultCatalogMigration("Vision Tool이 결과 객체를 반환하지 않았습니다.", "Vision tool returned no result.")
+            },
+            {
+                "ToolView.NImageVerification",
+                new DefaultCatalogMigration("N장 검증", "N-image verification")
+            },
+            {
+                "Shell.WorkspaceLoadImage",
+                new DefaultCatalogMigration("이미지 로드...", "Load Image...")
+            },
+            {
+                "Shell.WorkspaceLoadImageStatusFormat",
+                new DefaultCatalogMigration("Main 이미지 로드됨: {0}", "Main image loaded: {0}")
+            },
+            {
+                "ToolView.LoadImage",
+                new DefaultCatalogMigration("이미지 로드...", "Load Image...")
+            },
+            {
+                "SimplePreprocess.ClipLimit",
+                new DefaultCatalogMigration("Clip 제한", "Clip limit")
+            },
+            {
+                "SimplePreprocess.MeanType",
+                new DefaultCatalogMigration("평균 타입", "Mean type")
+            },
+            {
+                "VisionTool.SimplePreprocess.MeanFailReasonFormat",
+                new DefaultCatalogMigration("평균 결과가 없거나 설정 범위 {0}을 통과하지 못했습니다. 원인 후보: ROI, 밝기 변화, 범위 기준.", "Mean result is missing or outside the configured range {0}. Cause candidates: ROI, brightness drift, or range limits.")
+            },
+            {
+                "VisionTool.SimplePreprocess.MeanPassNext",
+                new DefaultCatalogMigration("Good/Bad 샘플에서 값을 비교한 뒤 파이프라인에 추가하세요", "Compare the value on Good/Bad samples, then add to pipeline")
+            },
+            {
+                "VisionTool.SimplePreprocess.HsvNext",
+                new DefaultCatalogMigration("배경까지 많이 남으면 H/S/V 범위를 좁히고 Good/Bad 샘플에서 마스크를 비교하세요", "If background remains, narrow H/S/V ranges and compare the mask on Good/Bad samples")
+            },
+            {
+                "VisionMenu.Morphology",
+                new DefaultCatalogMigration("모폴로지", "Morphology")
+            },
+            {
+                "VisionMenu.Contour",
+                new DefaultCatalogMigration("컨투어", "Contour")
+            },
+            {
+                "Log.Tooltip.Clear",
+                new DefaultCatalogMigration("현재 로그 목록을 지웁니다.", "Clear the current log list.")
+            },
+            {
+                "PropertyGrid.Category.Contour",
+                new DefaultCatalogMigration("컨투어", "Contour")
+            },
+            {
+                "PropertyGrid.Category.Fit_Line",
+                new DefaultCatalogMigration("피팅 라인", "Fit Line")
+            },
+            {
+                "PropertyGrid.Property.MaxElapsedMilliseconds.DisplayName",
+                new DefaultCatalogMigration("최대 시간(ms)", "Max Elapsed (ms)")
+            },
+            {
+                "PropertyGrid.Property.BorderType.DisplayName",
+                new DefaultCatalogMigration("외곽 처리", "Border type")
+            },
+            {
+                "PropertyGrid.Property.CANNY_HIGH.Description",
+                new DefaultCatalogMigration("Canny 전처리의 High 임계값입니다.", "High threshold for Canny preprocessing.")
+            },
+            {
+                "PropertyGrid.Property.CANNY_LOW.DisplayName",
+                new DefaultCatalogMigration("Canny Low", "Canny low")
+            },
+            {
+                "PropertyGrid.Property.CANNY_LOW.Description",
+                new DefaultCatalogMigration("Canny 전처리의 Low 임계값입니다.", "Low threshold for Canny preprocessing.")
+            },
+            {
+                "Shell.ToolReadiness.InputBMissingBadge",
+                new DefaultCatalogMigration("B 입력 필요", "B needed")
+            },
+            {
+                "Shell.ToolReadiness.InputBMissingDescription",
+                new DefaultCatalogMigration("이 산술 연산 설정에는 Input B로 사용할 다른 이미지 레이어가 필요합니다. 해당 레이어를 로드하거나 만든 뒤 Preview를 직접 실행하세요.", "This Arithmetic setting needs another image layer for Input B. Load or create that layer, then run Preview explicitly.")
+            },
+            {
+                "VisionTool.ParameterGuide.Matching.Magnification.Check",
+                new DefaultCatalogMigration("같은 대표 OK/NG에서 ResultCount, ScoreMax, 박스·중심 위치와 Tact를 1 기준값과 비교하고 작은 특징이 유지되는지 확대해 확인하세요.", "On the same representative OK/NG samples, compare ResultCount, ScoreMax, box/center position, and Tact against the value-1 baseline, and zoom in to verify small features remain.")
+            },
+            {
+                "VisionTool.ParameterGuide.Matching.PyramidPositionMinScore.Check",
+                new DefaultCatalogMigration("최종 ScoreMax와 혼동하지 말고 proposal 사용/fallback 여부, 최종 물리 위치, ResultCount와 Tact를 함께 비교하세요.", "Do not confuse it with final ScoreMax; compare proposal use/fallback, final physical location, ResultCount, and Tact together.")
+            },
+            {
+                "Workbench.Command.RunToStep",
+                new DefaultCatalogMigration("이 단계까지", "Run to here")
+            },
+            {
+                "Workbench.Action.RunPrevious",
+                new DefaultCatalogMigration("실행 결과가 이전 상태입니다.", "The run result is previous.")
+            },
+            {
+                "Workbench.Pane.NotMade",
+                new DefaultCatalogMigration("‘{0}’ 생성 전", "‘{0}’ has not been produced.")
+            },
+            {
+                "Workbench.Failure.Detail.01BlobNoResult",
+                new DefaultCatalogMigration("조건에 맞는 Blob이 없습니다. Area {0}~{1}, ROI {2}", "Blob found no result. Area={0}..{1}, ROI={2}")
+            },
+            {
+                "Workbench.Failure.Detail.05LineNoEdge",
+                new DefaultCatalogMigration("에지를 찾지 못했습니다(#{0}). 방향 {1}, 극성 {2}, Contrast {3}, ROI {4}", "LineGauge found no stable edge in result #{0}. Direction={1}, Polarity={2}, Contrast={3}, ROI={4}")
+            },
+            {
+                "Workbench.Validate.OutputInvalid",
+                new DefaultCatalogMigration("출력 이름이 없거나 원본(Main)입니다.", "The output name is empty or Main.")
+            },
+            {
+                "Workbench.Metric.MaskPixelCount",
+                new DefaultCatalogMigration("마스크 픽셀", "Mask pixels")
+            },
+            {
+                "Workbench.Validate.Detail.13SourceTriangle",
+                new DefaultCatalogMigration("원본 삼각형 면적 {0} · 기준 {1} 미달", "source point triangle area {0} is below MinimumSourceTriangleArea {1}.")
+            },
+            {
+                "Workbench.Validate.Detail.15InstanceLimits",
+                new DefaultCatalogMigration("MIN_INSTANCES ≤ MAX_INSTANCES ≤ 64이어야 합니다.", "instance limits must satisfy MIN_INSTANCES <= MAX_INSTANCES <= 64.")
+            },
+            {
+                "Workbench.Validate.Detail.16PassCount",
+                new DefaultCatalogMigration("MIN_PASS_COUNT는 MAX_INSTANCES 이하여야 합니다.", "MIN_PASS_COUNT cannot exceed MAX_INSTANCES.")
+            },
+            {
+                "Workbench.Validate.Detail.42UniqueRoi",
+                new DefaultCatalogMigration("{0}에는 USE_MULTI_ROI=false여야 합니다.", "{0} requires USE_MULTI_ROI=false.")
+            },
+            {
+                "Workbench.Validate.Detail.47ReferenceSize",
+                new DefaultCatalogMigration("{0}와 {1}를 모두 지정하거나, 평행 이동 v1에서는 둘 다 비워야 합니다.", "set both {0} and {1}, or leave both unset for translation-only v1.")
+            },
+            {
+                "Workbench.Validate.Detail.49FrameEarlier",
+                new DefaultCatalogMigration("좌표 기준 ‘{0}’를 만드는 앞의 사용 단계가 없습니다.", "fixture frame '{0}' must be published by an earlier enabled fixture producer.")
+            },
+            {
+                "Workbench.Tool.LineEditingFormat",
+                new DefaultCatalogMigration("편집: Line {0}", "Editing: Line {0}")
+            },
+            {
+                "Workbench.Results.ObjectsFormat",
+                new DefaultCatalogMigration("객체 목록 · 검출 {0} · 제외 {1}", "Objects · detected {0} · rejected {1}")
+            },
+            {
+                "Workbench.Results.Time",
+                new DefaultCatalogMigration("시간", "Time")
+            },
+            {
+                "Workbench.Results.No",
+                new DefaultCatalogMigration("No", "No")
+            },
+            {
+                "Workbench.Batch.Times",
+                new DefaultCatalogMigration("처리 시간 평균 {0} · p95 {1} · 최대 {2}", "Processing time average {0} · p95 {1} · Maximum {2}")
+            },
+            {
+                "Workbench.ValidationSet.ImageChanged",
+                new DefaultCatalogMigration("이미지 파일이 저장된 내용과 다릅니다: {0}", "The image file differs from its saved content: {0}")
+            },
+            {
+                "Workbench.History.N",
+                new DefaultCatalogMigration("N", "N")
+            },
+            {
+                "Workbench.History.Average",
+                new DefaultCatalogMigration("평균", "Average")
+            },
+            {
+                "Workbench.History.P95",
+                new DefaultCatalogMigration("p95", "p95")
+            },
+            {
+                "Workbench.Llm.ImageBoundary",
+                new DefaultCatalogMigration("이미지 픽셀은 포함하지 않습니다. 밝기 통계는 현재 제공되지 않습니다.", "No image pixels are included. Brightness statistics are not currently available.")
+            },
+            {
+                "Workbench.Llm.CompareBoundary",
+                new DefaultCatalogMigration("현재 저장된 파이프라인과 비교합니다. 저장하지 않은 편집 내용은 비교에 포함되지 않습니다.", "Compared with the current saved pipeline. Unsaved edits are not included in this comparison.")
+            },
+            {
+                "Workbench.Llm.PendingPromptBoundary",
+                new DefaultCatalogMigration("반영 대기 중인 편집값은 요청문에서 제외됩니다.", "The request excludes pending edits.")
+            },
+            {
+                "Learn.Binary.Morphology.IntroBody1",
+                new DefaultCatalogMigration("Threshold 후에는 작은 흰 점, 끊어진 선, 구멍이 남을 수 있습니다. 모폴로지는 3x3 같은 커널을 움직이며 흰 영역을 줄이거나 키워 Blob과 Contour가 더 안정적으로 보게 만듭니다.", "After Threshold, small white dots, broken lines and holes can remain. Morphology slides a kernel such as 3x3 across the image to shrink or grow white regions, so Blob and Contour see them more reliably.")
+            },
+            {
+                "Learn.Binary.Morphology.LocationTitle",
+                new DefaultCatalogMigration("찾을 위치: Input/Output Layer, Operation, Kernel Width/Height, Shape", "Where to look: Input/Output Layer, Operation, Kernel Width/Height, Shape")
+            },
+            {
+                "Learn.Binary.Blob.PracticeSteps",
+                new DefaultCatalogMigration("상단 실습 샘플 버튼으로 두 장을 연 뒤 Blob Tool에서 MIN_AREA와 MAX_AREA를 확인하고, Preview 또는 Pipeline Review를 직접 실행해 후보 box와 최종 개수를 비교합니다.", "Open both images with the sample buttons at the top. In the Blob Tool, check MIN_AREA and MAX_AREA, then run Preview or Pipeline Review yourself and compare the candidate boxes and the final count.")
+            },
+            {
+                "Learn.Binary.Blob.DecisionCheck",
+                new DefaultCatalogMigration("먼저 볼 것: polarity, ROI, MIN_AREA/MAX_AREA. ResultCount만 보지 말고 AreaMin/AreaMax와 box metric을 같이 확인합니다.", "Check first: polarity, ROI, MIN_AREA/MAX_AREA. Do not look at ResultCount alone; check AreaMin/AreaMax and the box metrics too.")
+            },
+            {
+                "Learn.Binary.Contour.IntroTitle",
+                new DefaultCatalogMigration("Contour는 통과한 영역의 경계선을 따라갑니다", "Contour follows the boundary of the regions that passed")
+            },
+            {
+                "Learn.Binary.Contour.DecisionUse",
+                new DefaultCatalogMigration("쓸 때: 통과한 후보의 경계, 중심, 폭/높이, shape 개수, DrawMode 표시를 확인할 때.", "Use it to check the boundary, center, width/height, shape count and DrawMode display of the accepted candidates.")
+            },
+            {
+                "Workbench.Failure.Detail.12MissingDetection",
+                new DefaultCatalogMigration("앞 단계 ‘{0}’에서 검출된 것이 없어 이 단계를 계산할 수 없습니다.", "No detection from earlier step '{0}'. This step needs that result.")
+            },
+            {
+                "Workbench.Failure.Detail.15LineIntersectionNoCross",
+                new DefaultCatalogMigration("두 Line의 맞춤선이 평행하거나 없어 교점을 구하지 못했습니다. 두 Line의 ROI와 방향을 확인하세요.", "LineIntersection found no intersection point; the fitted lines are parallel or missing.")
+            },
+            {
+                "Workbench.Failure.Detail.18CircleGaugeTooFewEdges",
+                new DefaultCatalogMigration("원을 맞출 에지 점을 {0}개만 찾았습니다({1}). 원을 맞추려면 3개 이상 필요합니다. ROI, 극성, Contrast를 확인하세요.", "CircleGauge found {0} edge points ({1}); at least 3 are needed to fit a circle.")
+            },
+            {
+                "Workbench.Failure.Detail.25MatchingMagnificationTooSmall",
+                new DefaultCatalogMigration("패턴 매칭 배율 {0}이 최솟값 {1}보다 작아 실행하지 않았습니다. 배율은 작업 이미지를 나누는 값이라 1보다 작으면 이미지가 커지고 메모리를 크게 씁니다.", "Matching magnification {0} is below the minimum {1}; native allocation was skipped.")
+            },
+            {
+                "PropertyGrid.Property.CaliperParallel.DisplayName",
+                new DefaultCatalogMigration("평행 오차 (°)", "Parallel limit (°)")
+            },
+            {
+                "PropertyGrid.Property.CaliperSupport.DisplayName",
+                new DefaultCatalogMigration("지지 거리 (px)", "Support limit (px)")
+            },
+            {
+                "PropertyGrid.Property.CaliperEquivalent.DisplayName",
+                new DefaultCatalogMigration("동일 교점 (px)", "Merge radius (px)")
+            },
+            {
+                "PropertyGrid.HsvRange.WrapHelp",
+                new DefaultCatalogMigration("색상(H)은 최소가 최대보다 크면 0을 지나 이어집니다.", "Hue wraps through 0 when Min is greater than Max.")
+            },
+            {
+                "VisionTool.AutoMPoint.CandidateList",
+                new DefaultCatalogMigration("Auto MPoint 제안 후보 목록", "Auto MPoint suggestion list")
+            },
+            {
+                "VisionTest.Error.ResultImageEmpty",
+                new DefaultCatalogMigration("Vision Tool 결과 이미지가 비어 있습니다.", "Vision tool result image is empty.")
+            },
+            {
+                "Workbench.Images.NestedIgnored",
+                new DefaultCatalogMigration("하위 폴더 이미지 {0}장은 목록에 넣지 않았습니다.", "{0} images in subfolders were excluded.")
+            },
+            {
+                "Workbench.Results.Summary",
+                new DefaultCatalogMigration("판정 값 / 요약", "Value / summary")
+            },
+            {
+                "Learn.Binary.Common.RelatedToolView",
+                new DefaultCatalogMigration("관련 Tool View", "Related Tool View")
+            },
+            {
+                "Workbench.Validate.Detail.22LineSource",
+                new DefaultCatalogMigration("LineFixture의 입력 단계 ‘{0}’는 Line 또는 LineGauge여야 합니다.", "LineFixture source '{0}' must use Line or LineGauge.")
+            },
+            {
+                "PropertyGrid.Type.LineFixtureProperty.SourceA.Description",
+                new DefaultCatalogMigration("앞선 Line 단계에서 통과한 Segment입니다. Datum A가 Fixture의 X축을 정합니다.", "Segment from an earlier accepted Line Step. Datum A defines the fixture X axis.")
+            },
+            {
+                "PropertyGrid.Type.LineFixtureProperty.SourceB.Description",
+                new DefaultCatalogMigration("앞선 Line 단계에서 통과한 Segment 중 Datum A와 다른 Segment입니다.", "Segment from an earlier accepted Line Step, different from Datum A.")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.SearchCaption",
+                new DefaultCatalogMigration("검색 / 후보", "Search / candidates")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.Label.Alternative",
+                new DefaultCatalogMigration("대안", "Alternative")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.Label.Score",
+                new DefaultCatalogMigration("점수", "Score")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.Label.Bestobservedbelowgate",
+                new DefaultCatalogMigration("관측 최상위(기준 미달)", "Best observed (below gate)")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.Label.Rejectedprimaryhypothesis",
+                new DefaultCatalogMigration("제외된 주 후보", "Rejected primary hypothesis")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.SummaryFormat",
+                new DefaultCatalogMigration("{0} | 모델 {1}x{2}, {3}점 | {4} {5} | 대안 {6}", "{0} | model {1}x{2}, {3} points | {4} {5} | alternative {6}")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.PoseFormat",
+                new DefaultCatalogMigration("중심 ({0:0.##}, {1:0.##}) / 각도 {2:0.###}° / 배율 {3:0.###}", "center ({0:0.##}, {1:0.##}) / angle {2:0.###}° / scale {3:0.###}")
+            },
+            {
+                "PipelineReview.MatcherDiagnostics.Match.ReportedScore",
+                new DefaultCatalogMigration("보고 점수 (%)", "Reported score (%)")
             }
         };
         private static bool loaded;

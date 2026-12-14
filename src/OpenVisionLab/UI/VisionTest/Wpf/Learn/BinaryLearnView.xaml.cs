@@ -71,6 +71,9 @@ namespace OpenVisionLab
         // Tool 열기 버튼을 누른 뒤에는 Presenter가 만든 안내문이 표시되므로, 언어가 바뀌어도 그 문구를 초기 안내문으로 되돌리지 않는다.
         private void ApplyLocalization()
         {
+            UpdateMorphologyGuide();
+            UpdateBlobGuide();
+            UpdateContourGuide();
             string pauseText = LocalizedText("Learn.Binary.Button.Pause");
             string stepText = LocalizedText("Learn.Binary.Button.Step");
             string resetText = LocalizedText("Learn.Binary.Button.Reset");
@@ -735,12 +738,12 @@ namespace OpenVisionLab
 
         private string GetSelectedMorphologyMode()
         {
-            return (morphologyModeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Erosion";
+            return (morphologyModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Erosion";
         }
 
         private string GetSelectedContourDrawMode()
         {
-            return (contourDrawModeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Contour";
+            return (contourDrawModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Contour";
         }
 
         private void OpenRelatedToolButton_Click(object sender, RoutedEventArgs e)

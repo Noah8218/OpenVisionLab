@@ -26,7 +26,7 @@ namespace OpenVisionLab
         internal string FormulaText => AnimationStep switch
         {
             0 => "Avg 0.45..0.60 | Range <= 0.10 | Max <= 0.65",
-            1 => "Samples=5 | 측정값 5개를 모두 확인합니다.",
+            1 => OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text01"),
             2 => "DistanceMmAvg=" + Average.ToString("0.00", CultureInfo.InvariantCulture) + " -> " + (AverageOk ? "OK" : "NG"),
             _ => "Range=" + Range.ToString("0.00", CultureInfo.InvariantCulture)
                 + " / Max=" + Maximum.ToString("0.00", CultureInfo.InvariantCulture)
@@ -35,11 +35,11 @@ namespace OpenVisionLab
 
         internal string AnimationStatusText => AnimationStep switch
         {
-            0 => "0 / 3 - 평균, 범위, 최대값 판정 기준을 확인합니다.",
-            1 => "1 / 3 - Samples: 5개 측정값을 모두 확인합니다.",
-            2 => "2 / 3 - 평균 판정: " + (AverageOk ? "OK" : "NG") + "; 평균만 보면 통과합니다.",
-            _ => "3 / 3 - 범위/최대값 판정: " + (OutlierGateOk ? "OK" : "NG")
-                + "; 0.82 mm 이상치를 검출합니다."
+            0 => OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text02"),
+            1 => OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text03"),
+            2 => OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text04") + " " + (AverageOk ? "OK" : "NG") + OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text05"),
+            _ => OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text06") + " " + (OutlierGateOk ? "OK" : "NG")
+                + OpenVisionLanguageService.T("Learn.MetricsAcceptanceLearnPresenter.Text07")
         };
 
         internal string GetSampleText(int index)

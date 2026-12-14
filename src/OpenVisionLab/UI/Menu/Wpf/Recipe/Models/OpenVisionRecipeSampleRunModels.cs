@@ -21,8 +21,8 @@ namespace OpenVisionLab
     public sealed class OpenVisionRecipeSampleRunSummary
     {
         public static OpenVisionRecipeSampleRunSummary Empty { get; } = new OpenVisionRecipeSampleRunSummary(
-            OpenVisionRecipeText.Local("아직 실행 안 됨.", "Not run yet."),
-            OpenVisionRecipeText.Local("샘플을 선택한 뒤 명시적으로 검사를 실행하세요.", "Select a sample and run an explicit check."),
+            OpenVisionLanguageService.T("Recipe.SampleRunSummary.Empty.NotRunYet"),
+            OpenVisionLanguageService.T("Recipe.SampleRunSummary.Empty.SelectASampleAndRun"),
             false);
 
         private OpenVisionRecipeSampleRunSummary(
@@ -79,10 +79,10 @@ namespace OpenVisionLab
             }
 
             return new OpenVisionRecipeSampleRunSummary(
-                OpenVisionRecipeText.Local("아직 실행 안 됨.", "Not run yet."),
-                OpenVisionRecipeText.Local("선택 샘플 실행 준비: ", "Ready to run selected sample: ") + sampleOption.SampleName,
+                OpenVisionLanguageService.T("Recipe.SampleRunSummary.Empty.NotRunYet"),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreatePending.ReadyToRunSelectedSample") + " ") + sampleOption.SampleName,
                 false,
-                OpenVisionRecipeText.Local("준비: ", "Ready: ") + sampleOption.SampleName);
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreatePending.Ready") + " ") + sampleOption.SampleName);
         }
 
         public static OpenVisionRecipeSampleRunSummary CreateRunning(
@@ -98,10 +98,10 @@ namespace OpenVisionLab
             string pipelineName)
         {
             return new OpenVisionRecipeSampleRunSummary(
-                OpenVisionRecipeText.Local("샘플 검사 실행 중...", "Running sample check..."),
+                OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreateRunning.RunningSampleCheck"),
                 FormatSampleAndPipeline(sampleOption, pipelineName),
                 false,
-                compactText: OpenVisionRecipeText.Local("실행 중: ", "Running: ") + (string.IsNullOrWhiteSpace(sampleOption?.SampleName) ? "-" : sampleOption.SampleName),
+                compactText: (OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreateRunning.Running") + " ") + (string.IsNullOrWhiteSpace(sampleOption?.SampleName) ? "-" : sampleOption.SampleName),
                 recipeName: recipeName,
                 pipelineName: pipelineName,
                 sampleName: sampleOption?.SampleName);
@@ -116,10 +116,10 @@ namespace OpenVisionLab
             if (result == null)
             {
                 return new OpenVisionRecipeSampleRunSummary(
-                    OpenVisionRecipeText.Local("샘플 검사 ERROR", "Sample check ERROR"),
+                    OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheckERROR"),
                     FormatSampleAndPipeline(sampleOption, pipelineName),
                     true,
-                    compactText: OpenVisionRecipeText.Local("샘플 검사 ERROR", "Sample check ERROR"),
+                    compactText: OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheckERROR"),
                     recipeName: recipeName,
                     pipelineName: pipelineName,
                     sampleName: sampleOption?.SampleName);
@@ -130,22 +130,22 @@ namespace OpenVisionLab
             List<string> lines = new List<string>
             {
                 FormatSampleAndPipeline(sampleOption, pipelineName),
-                OpenVisionRecipeText.Local("지표: ", "Metric: ") + metric,
-                OpenVisionRecipeText.Local("동작: ", "Action: ") + (string.IsNullOrWhiteSpace(result.ActionSummaryText) ? "-" : result.ActionSummaryText),
-                OpenVisionRecipeText.Local("다음: ", "Next: ") + BuildSampleNextAction(result)
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Metric") + " ") + metric,
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Action") + " ") + (string.IsNullOrWhiteSpace(result.ActionSummaryText) ? "-" : result.ActionSummaryText),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + BuildSampleNextAction(result)
             };
 
             if (!string.IsNullOrWhiteSpace(result.FailedStepText))
             {
-                lines.Add(OpenVisionRecipeText.Local("실패 단계: ", "Failed step: ") + result.FailedStepText);
+                lines.Add((OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.FailedStep") + " ") + result.FailedStepText);
             }
 
             if (!string.IsNullOrWhiteSpace(result.Message))
             {
-                lines.Add(OpenVisionRecipeText.Local("메시지: ", "Message: ") + result.Message);
+                lines.Add((OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Message") + " ") + result.Message);
             }
 
-            string compact = OpenVisionRecipeText.Local("샘플 검사 ", "Sample check ") + status + " | " + metric;
+            string compact = (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheck") + " ") + status + " | " + metric;
             if (!result.Success && !string.IsNullOrWhiteSpace(result.FailedStepText))
             {
                 compact += " | " + result.FailedStepText;
@@ -153,11 +153,11 @@ namespace OpenVisionLab
 
             if (!result.Success)
             {
-                compact += OpenVisionRecipeText.Local(" | 다음: ", " | Next: ") + BuildSampleNextAction(result);
+                compact += (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next2") + " ") + BuildSampleNextAction(result);
             }
 
             return new OpenVisionRecipeSampleRunSummary(
-                OpenVisionRecipeText.Local("샘플 검사 ", "Sample check ") + status,
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.SampleCheck") + " ") + status,
                 string.Join(Environment.NewLine, lines),
                 true,
                 compact,
@@ -179,35 +179,35 @@ namespace OpenVisionLab
         {
             if (result?.Success == true)
             {
-                return OpenVisionRecipeText.Local("추가 조치가 필요 없습니다.", "No action needed.");
+                return OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.NoActionNeeded");
             }
 
             string message = result?.Message ?? string.Empty;
             if (message.IndexOf("missing", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return OpenVisionRecipeText.Local("기대 지표 이름과 해당 지표를 생성해야 하는 출력 단계를 확인하세요.", "Check the expected metric name and the output step that should produce it.");
+                return OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.CheckTheExpectedMetricName");
             }
 
             if (!string.IsNullOrWhiteSpace(result?.FailedStepText))
             {
-                return OpenVisionRecipeText.Local("실패 단계를 열어 입력/출력 레이어를 확인한 뒤 해당 도구 파라미터를 조정하세요.", "Open the failed step, review input/output layers, then tune that tool parameter.");
+                return OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.OpenTheFailedStepReview");
             }
 
             if (string.Equals(result?.Status, "ERROR", StringComparison.OrdinalIgnoreCase))
             {
-                return OpenVisionRecipeText.Local("XML, 샘플 이미지 경로, 참조 템플릿 파일을 검증하세요.", "Validate XML, sample image path, and referenced template files.");
+                return OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.ValidateXMLSampleImagePath");
             }
 
-            return OpenVisionRecipeText.Local("지표 기준과 실제값을 비교한 뒤 임계값/ROI/템플릿 파라미터를 조정하세요.", "Compare metric gate versus actual value, then tune threshold/ROI/template parameters.");
+            return OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.CompareMetricGateVersusActual");
         }
 
         private static string FormatSampleAndPipeline(OpenVisionRecipeSampleOption sampleOption, string pipelineName)
         {
             string sample = string.IsNullOrWhiteSpace(sampleOption?.SampleName) ? "-" : sampleOption.SampleName;
             string pipeline = string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName;
-            return OpenVisionRecipeText.Local("샘플: ", "Sample: ") + sample
+            return (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + sample
                 + " / "
-                + OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + pipeline;
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + pipeline;
         }
     }
 
@@ -268,17 +268,17 @@ namespace OpenVisionLab
             + " | " + ResultBadgeText;
 
         public string ReviewText =>
-            OpenVisionRecipeText.Local("샘플: ", "Sample: ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName)
+            (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName)
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("역할/결과: ", "Role/result: ") + Role + " / " + ResultBadgeText
+            + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.RoleResult") + " ") + Role + " / " + ResultBadgeText
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("기대 기준: ", "Expected gate: ") + ExpectedText
+            + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.ExpectedGate") + " ") + ExpectedText
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("현재 지표: ", "Current metric: ") + MetricText
+            + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.CurrentMetric") + " ") + MetricText
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("실패 Step: ", "Failed step: ") + FailedStepDisplayText
+            + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.FailedStep") + " ") + FailedStepDisplayText
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("다음: ", "Next: ") + NextActionText;
+            + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + NextActionText;
 
         internal static OpenVisionRecipeSampleMatrixRow Create(
             VisionPipelineSampleCatalogItem sample,
@@ -292,12 +292,12 @@ namespace OpenVisionLab
             bool hasResult = result != null;
             string role = string.IsNullOrWhiteSpace(sample.PairRole) ? "Sample" : sample.PairRole.Trim();
             string expected = sample.ExpectsFailure
-                ? OpenVisionRecipeText.Local("통제된 NG/no-result 기대", "Expected controlled NG/no-result")
+                ? OpenVisionLanguageService.T("Recipe.SampleMatrixRow.Create.ExpectedControlledNGNoResult")
                 : sample.ExpectedText;
             string metric = hasResult ? result.MetricText : sample.ExpectedText;
             string next = hasResult
                 ? result.NextActionText
-                : OpenVisionRecipeText.Local("명시적으로 Good/Bad 쌍 검사를 실행하세요.", "Run the explicit Good/Bad pair check.");
+                : OpenVisionLanguageService.T("Recipe.SampleMatrixRow.Create.RunTheExplicitGoodBad");
 
             return new OpenVisionRecipeSampleMatrixRow(
                 role,
@@ -316,12 +316,12 @@ namespace OpenVisionLab
         {
             return new OpenVisionRecipeSampleMatrixRow(
                 "-",
-                OpenVisionRecipeText.Local("샘플 없음", "No sample"),
+                OpenVisionLanguageService.T("PipelineSamples.NoSample"),
                 "-",
                 "WAIT",
                 "-",
                 string.Empty,
-                OpenVisionRecipeText.Local("샘플을 선택하세요.", "Select a sample."),
+                OpenVisionLanguageService.T("Recipe.SampleMatrixRow.CreateEmpty.SelectASample"),
                 false,
                 false,
                 true);
@@ -331,8 +331,8 @@ namespace OpenVisionLab
     public sealed class OpenVisionRecipeCatalogBenchmarkSummary
     {
         public static OpenVisionRecipeCatalogBenchmarkSummary Empty { get; } = new OpenVisionRecipeCatalogBenchmarkSummary(
-            OpenVisionRecipeText.Local("카탈로그 벤치마크 미실행", "Catalog benchmark not run."),
-            OpenVisionRecipeText.Local("현재 파이프라인을 Product sample catalog 전체에 대해 명시적으로 실행하면 결과가 여기에 표시됩니다.", "Run the current pipeline against the full Product sample catalog to show the result here."),
+            OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.Empty.CatalogBenchmarkNotRun"),
+            OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.Empty.RunTheCurrentPipelineAgainst"),
             false,
             false,
             string.Empty);
@@ -365,10 +365,10 @@ namespace OpenVisionLab
         {
             string pipeline = string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim();
             return new OpenVisionRecipeCatalogBenchmarkSummary(
-                OpenVisionRecipeText.Local("카탈로그 벤치마크 실행 중", "Catalog benchmark running"),
-                OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + pipeline
+                OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.CreateRunning.CatalogBenchmarkRunning"),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + pipeline
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("대상 Product 샘플: ", "Target Product samples: ") + total.ToString(CultureInfo.InvariantCulture),
+                + (OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.CreateRunning.TargetProductSamples") + " ") + total.ToString(CultureInfo.InvariantCulture),
                 false,
                 false,
                 string.Empty);
@@ -384,7 +384,7 @@ namespace OpenVisionLab
                 (results ?? Array.Empty<VisionPipelineBatchSampleRunResult>()).Where(result => result != null).ToList();
             int pass = resultList.Count(result => result.Success);
             int fail = resultList.Count(result => !result.Success);
-            string compact = OpenVisionRecipeText.Local("진행: ", "Progress: ")
+            string compact = (OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.CreateProgress.Progress") + " ")
                 + completed.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + total.ToString(CultureInfo.InvariantCulture)
@@ -395,7 +395,7 @@ namespace OpenVisionLab
 
             return new OpenVisionRecipeCatalogBenchmarkSummary(
                 compact,
-                OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim())
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim())
                 + Environment.NewLine
                 + compact
                 + FormatFailurePreview(resultList),
@@ -421,16 +421,16 @@ namespace OpenVisionLab
                 + pass.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + total.ToString(CultureInfo.InvariantCulture)
-                + OpenVisionRecipeText.Local(" 통과", " pass");
+                + OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.Pass");
 
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim()),
-                OpenVisionRecipeText.Local("Product 샘플: ", "Product samples: ") + total.ToString(CultureInfo.InvariantCulture),
-                OpenVisionRecipeText.Local("통과/실패: ", "Pass/fail: ") + pass.ToString(CultureInfo.InvariantCulture) + "/" + fail.ToString(CultureInfo.InvariantCulture),
-                OpenVisionRecipeText.Local("다음: ", "Next: ") + (ok
-                    ? OpenVisionRecipeText.Local("대량 샘플에서 회귀가 발견되지 않았습니다. Run History에서 summary.tsv를 보관하거나 비교하세요.", "No regression was found across the catalog. Keep or compare the summary.tsv from Run History.")
-                    : OpenVisionRecipeText.Local("Run History에서 NG 샘플을 선택하고 실패 Step, 입력/출력 레이어, PropertyGrid 파라미터를 확인하세요.", "Select NG samples in Run History and review failed steps, input/output layers, and PropertyGrid parameters."))
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim()),
+                (OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.ProductSamples") + " ") + total.ToString(CultureInfo.InvariantCulture),
+                (OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.PassFail") + " ") + pass.ToString(CultureInfo.InvariantCulture) + "/" + fail.ToString(CultureInfo.InvariantCulture),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + (ok
+                    ? OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.NoRegressionWasFoundAcross")
+                    : OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.SelectNGSamplesInRun"))
             };
             string failurePreview = FormatFailurePreview(resultList);
             if (!string.IsNullOrWhiteSpace(failurePreview))
@@ -440,7 +440,7 @@ namespace OpenVisionLab
 
             if (!string.IsNullOrWhiteSpace(summaryPath))
             {
-                lines.Add(OpenVisionRecipeText.Local("저장된 요약: ", "Saved summary: ") + summaryPath);
+                lines.Add((OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.SavedSummary") + " ") + summaryPath);
             }
 
             return new OpenVisionRecipeCatalogBenchmarkSummary(
@@ -454,10 +454,10 @@ namespace OpenVisionLab
         public static OpenVisionRecipeCatalogBenchmarkSummary FromError(string pipelineName, string message)
         {
             return new OpenVisionRecipeCatalogBenchmarkSummary(
-                OpenVisionRecipeText.Local("카탈로그 벤치마크 ERROR", "Catalog benchmark ERROR"),
-                OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim())
+                OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromError.CatalogBenchmarkERROR"),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName.Trim())
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("메시지: ", "Message: ") + (message ?? string.Empty),
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Message") + " ") + (message ?? string.Empty),
                 true,
                 false,
                 string.Empty);
@@ -475,7 +475,7 @@ namespace OpenVisionLab
             }
 
             return Environment.NewLine
-                + OpenVisionRecipeText.Local("주요 실패: ", "Top failures: ")
+                + (OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FormatFailurePreview.TopFailures") + " ")
                 + string.Join(", ", failures.Select(FormatFailure));
         }
 
@@ -490,8 +490,8 @@ namespace OpenVisionLab
     public sealed class OpenVisionRecipePairRunSummary
     {
         public static OpenVisionRecipePairRunSummary Empty { get; } = new OpenVisionRecipePairRunSummary(
-            OpenVisionRecipeText.Local("쌍 검사 미실행.", "Pair check not run."),
-            OpenVisionRecipeText.Local("Good/Bad 샘플 쌍을 선택한 뒤 명시적으로 쌍 검사를 실행하세요.", "Select a Good/Bad sample pair and run an explicit pair check."),
+            OpenVisionLanguageService.T("Recipe.PairRunSummary.Empty.PairCheckNotRun"),
+            OpenVisionLanguageService.T("Recipe.PairRunSummary.Empty.SelectAGoodBadSample"),
             false);
 
         private OpenVisionRecipePairRunSummary(
@@ -532,10 +532,10 @@ namespace OpenVisionLab
             }
 
             return new OpenVisionRecipePairRunSummary(
-                OpenVisionRecipeText.Local("쌍 검사 미실행.", "Pair check not run."),
-                OpenVisionRecipeText.Local("PairGroup 실행 준비: ", "Ready to run PairGroup: ") + sampleOption.Sample.PairGroup,
+                OpenVisionLanguageService.T("Recipe.PairRunSummary.Empty.PairCheckNotRun"),
+                (OpenVisionLanguageService.T("Recipe.PairRunSummary.CreatePending.ReadyToRunPairGroup") + " ") + sampleOption.Sample.PairGroup,
                 false,
-                OpenVisionRecipeText.Local("준비: ", "Ready: ") + sampleOption.Sample.PairGroup);
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreatePending.Ready") + " ") + sampleOption.Sample.PairGroup);
         }
 
         public static OpenVisionRecipePairRunSummary CreateRunning(
@@ -545,10 +545,10 @@ namespace OpenVisionLab
         {
             string group = string.IsNullOrWhiteSpace(sampleOption?.Sample?.PairGroup) ? "-" : sampleOption.Sample.PairGroup.Trim();
             return new OpenVisionRecipePairRunSummary(
-                OpenVisionRecipeText.Local("Good/Bad 쌍 검사 실행 중...", "Running Good/Bad pair check..."),
-                "PairGroup: " + group + " / " + OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName),
+                OpenVisionLanguageService.T("Recipe.PairRunSummary.CreateRunning.RunningGoodBadPairCheck"),
+                "PairGroup: " + group + " / " + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName),
                 false,
-                OpenVisionRecipeText.Local("실행 중: ", "Running: ") + group + " (" + sampleCount.ToString(CultureInfo.InvariantCulture) + OpenVisionRecipeText.Local("개 샘플", " samples") + ")");
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.CreateRunning.Running") + " ") + group + " (" + sampleCount.ToString(CultureInfo.InvariantCulture) + OpenVisionLanguageService.T("Recipe.PairRunSummary.CreateRunning.Samples") + ")");
         }
 
         internal static OpenVisionRecipePairRunSummary FromResults(
@@ -562,10 +562,10 @@ namespace OpenVisionLab
             int pass = resultList.Count(result => result.Success);
             bool ok = total > 0 && pass == total;
             string group = string.IsNullOrWhiteSpace(sampleOption?.Sample?.PairGroup) ? "-" : sampleOption.Sample.PairGroup.Trim();
-            string compact = OpenVisionRecipeText.Local("쌍 검사 ", "Pair check ") + (ok ? "OK" : "NG")
+            string compact = (OpenVisionLanguageService.T("Recipe.PairRunSummary.FromResults.PairCheck") + " ") + (ok ? "OK" : "NG")
                 + " | " + pass.ToString(CultureInfo.InvariantCulture)
                 + "/" + total.ToString(CultureInfo.InvariantCulture)
-                + OpenVisionRecipeText.Local(" 통과", " pass");
+                + OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.Pass");
 
             if (resultList.Count > 0)
             {
@@ -575,20 +575,20 @@ namespace OpenVisionLab
             List<string> lines = new List<string>
             {
                 "PairGroup: " + group,
-                OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName),
-                OpenVisionRecipeText.Local("통과: ", "Pass: ") + pass.ToString(CultureInfo.InvariantCulture) + "/" + total.ToString(CultureInfo.InvariantCulture),
-                OpenVisionRecipeText.Local("다음: ", "Next: ") + (ok
-                    ? OpenVisionRecipeText.Local("추가 조치가 필요 없습니다.", "No action needed.")
-                    : OpenVisionRecipeText.Local("아래 실패 샘플 역할을 열고 Good/Bad가 모두 기대와 맞을 때까지 활성 파이프라인을 조정하세요.", "Open the failed sample role below and tune the active pipeline until Good and Bad both match expectations."))
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName),
+                (OpenVisionLanguageService.T("Recipe.PairRunSummary.FromResults.Pass") + " ") + pass.ToString(CultureInfo.InvariantCulture) + "/" + total.ToString(CultureInfo.InvariantCulture),
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + (ok
+                    ? OpenVisionLanguageService.T("Recipe.SampleRunSummary.BuildSampleNextAction.NoActionNeeded")
+                    : OpenVisionLanguageService.T("Recipe.PairRunSummary.FromResults.OpenTheFailedSampleRole"))
             };
             lines.AddRange(resultList.Select(result => result.DisplayText));
             if (!string.IsNullOrWhiteSpace(summaryPath))
             {
-                lines.Add(OpenVisionRecipeText.Local("저장된 요약: ", "Saved summary: ") + summaryPath);
+                lines.Add((OpenVisionLanguageService.T("Recipe.CatalogBenchmarkSummary.FromResults.SavedSummary") + " ") + summaryPath);
             }
 
             return new OpenVisionRecipePairRunSummary(
-                OpenVisionRecipeText.Local("쌍 검사 ", "Pair check ") + (ok ? "OK" : "NG"),
+                (OpenVisionLanguageService.T("Recipe.PairRunSummary.FromResults.PairCheck") + " ") + (ok ? "OK" : "NG"),
                 string.Join(Environment.NewLine, lines),
                 true,
                 compact,
@@ -603,14 +603,14 @@ namespace OpenVisionLab
         {
             string group = string.IsNullOrWhiteSpace(sampleOption?.Sample?.PairGroup) ? "-" : sampleOption.Sample.PairGroup.Trim();
             return new OpenVisionRecipePairRunSummary(
-                OpenVisionRecipeText.Local("쌍 검사 ERROR", "Pair check ERROR"),
+                OpenVisionLanguageService.T("Recipe.PairRunSummary.FromError.PairCheckERROR"),
                 "PairGroup: " + group
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("파이프라인: ", "Pipeline: ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName)
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Pipeline") + " ") + (string.IsNullOrWhiteSpace(pipelineName) ? "-" : pipelineName)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("메시지: ", "Message: ") + (message ?? string.Empty),
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Message") + " ") + (message ?? string.Empty),
                 true,
-                OpenVisionRecipeText.Local("쌍 검사 ERROR | ", "Pair check ERROR | ") + group);
+                (OpenVisionLanguageService.T("Recipe.PairRunSummary.FromError.PairCheckERROR2") + " ") + group);
         }
     }
 
@@ -659,8 +659,8 @@ namespace OpenVisionLab
 
         public string ActionText =>
             Success
-                ? OpenVisionRecipeText.Local("기대 결과와 일치", "Matches expected result")
-                : OpenVisionRecipeText.Local("실패 Step과 판정 기준 확인", "Review failed step and gate");
+                ? OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.ActionText.MatchesExpectedResult")
+                : OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.ActionText.ReviewFailedStepAndGate");
 
         public string DisplayText =>
             Role + ": "
@@ -673,8 +673,8 @@ namespace OpenVisionLab
 
         public string OpenFailedStepText =>
             CanOpenFailedStep
-                ? OpenVisionRecipeText.Local("Step 보기", "View step")
-                : OpenVisionRecipeText.Local("검토", "Review");
+                ? OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.OpenFailedStepText.ViewStep")
+                : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineReviewTabText.Review");
 
         public string NextActionText
         {
@@ -682,28 +682,28 @@ namespace OpenVisionLab
             {
                 if (Success)
                 {
-                    return OpenVisionRecipeText.Local("예상 결과와 일치합니다. 반대 역할도 OK인지 확인하세요.", "Matches the expected result. Confirm the counterpart role is also OK.");
+                    return OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.NextActionText.MatchesTheExpectedResultConfirm");
                 }
 
                 if (CanOpenFailedStep)
                 {
-                    return OpenVisionRecipeText.Local("실패 Step을 선택한 뒤 입력/출력 레이어, 판정 기준, PropertyGrid 파라미터를 조정하세요.", "Select the failed step, then tune input/output layers, gates, and PropertyGrid parameters.");
+                    return OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.NextActionText.SelectTheFailedStepThen");
                 }
 
-                return OpenVisionRecipeText.Local("실패 Step 기록이 없습니다. 실행 로그와 XML 경로를 먼저 확인하세요.", "No failed step was recorded. Check the run log and XML route first.");
+                return OpenVisionLanguageService.T("Recipe.PairSampleRunSummary.NextActionText.NoFailedStepWasRecorded");
             }
         }
 
         public string ReviewText =>
             Role + " / " + ResultText
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("샘플: ", "Sample: ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName)
+            + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName)
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("지표: ", "Metric: ") + (string.IsNullOrWhiteSpace(MetricText) ? "-" : MetricText)
+            + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Metric") + " ") + (string.IsNullOrWhiteSpace(MetricText) ? "-" : MetricText)
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("실패 Step: ", "Failed step: ") + (string.IsNullOrWhiteSpace(FailedStepText) ? "-" : FailedStepText)
+            + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.FailedStep") + " ") + (string.IsNullOrWhiteSpace(FailedStepText) ? "-" : FailedStepText)
             + Environment.NewLine
-            + OpenVisionRecipeText.Local("다음: ", "Next: ") + NextActionText;
+            + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + NextActionText;
 
         internal static OpenVisionRecipePairSampleRunSummary FromResult(
             VisionPipelineSampleCatalogItem sample,
@@ -764,7 +764,7 @@ namespace OpenVisionLab
                 + toolType;
             int timingCount = statistics?.TimingCount ?? 0;
             int reportCount = statistics?.ReportCount ?? 0;
-            string coverage = OpenVisionRecipeText.Local("측정 ", "coverage ")
+            string coverage = (OpenVisionLanguageService.T("Recipe.BatchStepTimingRow.Create.Coverage") + " ")
                 + timingCount.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + reportCount.ToString(CultureInfo.InvariantCulture);
@@ -772,7 +772,7 @@ namespace OpenVisionLab
             {
                 return new OpenVisionRecipeBatchStepTimingRow(
                     display,
-                    coverage + " · " + OpenVisionRecipeText.Local("실행 시간 없음", "no timing"));
+                    coverage + " · " + OpenVisionLanguageService.T("Recipe.BatchStepTimingRow.Create.NoTiming"));
             }
 
             string timing = coverage
@@ -859,12 +859,12 @@ namespace OpenVisionLab
 
         public int ReviewQueueCount => SampleResults.Count(result => result?.IsInReviewQueue == true);
 
-        private static string HistoryUnknown => OpenVisionRecipeText.Local("미기록", "Not recorded");
+        private static string HistoryUnknown => OpenVisionLanguageService.T("Workbench.LayerManager.UnknownOrigin");
         public string HistoryStarted => DateTime.TryParse(RunSummary?.StartedAt, out DateTime started) ? started.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture) : HistoryUnknown;
         public string HistoryPipeline => RunSummary?.PipelineName ?? HistoryUnknown;
-        public string HistorySource => OpenVisionRecipeText.Local("저장 버전 · 저장본/작업본 구분 미기록", "Revision · source kind not recorded");
+        public string HistorySource => OpenVisionLanguageService.T("Recipe.BatchRunOption.HistorySource.RevisionSourceKindNotRecorded");
         public string HistorySnapshot => string.IsNullOrWhiteSpace(RunSummary?.ExecutionProvenance?.OriginalPipelineSha256)
-            ? OpenVisionRecipeText.Local("과거 설정 SHA 미기록", "Historical snapshot SHA not recorded")
+            ? OpenVisionLanguageService.T("Recipe.BatchRunOption.HistorySnapshot.HistoricalSnapshotSHANotRecorded")
             : "SHA " + RunSummary.ExecutionProvenance.OriginalPipelineSha256;
         public int HistoryCount => RunSummary?.InputSampleCount > 0 ? RunSummary.InputSampleCount : RunSummary?.TotalCount ?? 0;
         private bool HasHistoryOutcomes => RunSummary?.Results?.Count > 0 && RunSummary.Results.All(result =>
@@ -879,8 +879,8 @@ namespace OpenVisionLab
         public string HistoryFalseReject => HasHistoryOutcomes && IsJudgmentSuite ? FalseRejectCount.ToString(CultureInfo.InvariantCulture) : HistoryUnknown;
         public string HistoryAverage => Statistics.TimingCount > 0 ? Statistics.AverageMilliseconds.ToString("0.00", CultureInfo.CurrentCulture) + " ms" : HistoryUnknown;
         public string HistoryP95 => Statistics.TimingCount > 0 ? Statistics.P95Milliseconds.ToString("0.00", CultureInfo.CurrentCulture) + " ms" : HistoryUnknown;
-        public string HistoryCoverage => OpenVisionRecipeText.Local("기록된 결과 ", "Recorded results ") + (RunSummary?.Results?.Count ?? 0) + "/" + HistoryCount
-            + OpenVisionRecipeText.Local(" · 시간 ", " · Timing ") + Statistics.TimingCount + "/" + (RunSummary?.Results?.Count ?? 0);
+        public string HistoryCoverage => (OpenVisionLanguageService.T("Recipe.BatchRunOption.HistoryCoverage.RecordedResults") + " ") + (RunSummary?.Results?.Count ?? 0) + "/" + HistoryCount
+            + (OpenVisionLanguageService.T("Recipe.BatchRunOption.HistoryCoverage.Timing") + " ") + Statistics.TimingCount + "/" + (RunSummary?.Results?.Count ?? 0);
 
         public string ReviewQueuePolicy => RunSummary?.ReviewQueuePolicy ?? string.Empty;
 
@@ -906,7 +906,7 @@ namespace OpenVisionLab
                 result != null && result.HasExpectedOutcome && !result.JudgmentCorrect);
             bool partial = string.Equals(runSummary?.SuiteKind, "LocalValidationSetPartial", StringComparison.OrdinalIgnoreCase);
             string status = partial
-                ? OpenVisionRecipeText.Local("중단", "PARTIAL")
+                ? OpenVisionLanguageService.T("Recipe.BatchRunOption.Create.PARTIAL")
                 : (judgmentSuite ? misclassified == 0 : summary.FailCount == 0) && summary.TotalCount > 0
                     ? "OK"
                     : "NG";
@@ -917,7 +917,7 @@ namespace OpenVisionLab
                 + "/" + summary.TotalCount.ToString(CultureInfo.InvariantCulture);
             string detail = FormatBatchRunDetail(summary, runSummary, sampleResults)
                 + " | "
-                + OpenVisionRecipeText.Local("요약: ", "Summary: ")
+                + (OpenVisionLanguageService.T("Recipe.BatchRunOption.Create.Summary") + " ")
                 + summary.SummaryPath;
             VisionPipelineBatchRunSummaryStorage.BatchRunStatistics statistics =
                 VisionPipelineBatchRunSummaryStorage.CalculateStatistics(runSummary?.Results);
@@ -938,10 +938,10 @@ namespace OpenVisionLab
         {
             if (analysis == null || analysis.SampleCount <= 0)
             {
-                return OpenVisionRecipeText.Local("저장된 샘플 결과가 없습니다.", "No saved sample results.");
+                return OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.NoSavedSampleResults");
             }
 
-            string coverage = OpenVisionRecipeText.Local("리포트 ", "Reports ")
+            string coverage = (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.Reports") + " ")
                 + analysis.ReportCount.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + analysis.SampleCount.ToString(CultureInfo.InvariantCulture);
@@ -949,7 +949,7 @@ namespace OpenVisionLab
             {
                 return coverage
                     + " · p95 "
-                    + OpenVisionRecipeText.Local("내림차순 · Step ", "descending · Steps ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.DescendingSteps") + " ")
                     + analysis.Steps.Count.ToString(CultureInfo.InvariantCulture);
             }
 
@@ -957,28 +957,28 @@ namespace OpenVisionLab
             switch (analysis.Availability)
             {
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.MissingReportPath:
-                    reason = OpenVisionRecipeText.Local("연결 리포트 경로 누락", "linked report path missing");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.LinkedReportPathMissing");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.MissingReportFile:
-                    reason = OpenVisionRecipeText.Local("연결 리포트 파일 없음", "linked report file missing");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.LinkedReportFileMissing");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.InvalidReport:
-                    reason = OpenVisionRecipeText.Local("연결 리포트를 읽을 수 없음", "linked report cannot be read");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.LinkedReportCannotBeRead");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.ReportIdentityMismatch:
-                    reason = OpenVisionRecipeText.Local("레시피 또는 파이프라인 불일치", "recipe or pipeline mismatch");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.RecipeOrPipelineMismatch");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.StepDefinitionMismatch:
-                    reason = OpenVisionRecipeText.Local("Step 정의 불일치", "Step definitions differ");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.StepDefinitionsDiffer");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.NoEnabledSteps:
-                    reason = OpenVisionRecipeText.Local("활성 Step 없음", "no enabled Steps");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.NoEnabledSteps");
                     break;
                 case VisionPipelineBatchRunSummaryStorage.StepTimingAvailability.NoStepTimings:
-                    reason = OpenVisionRecipeText.Local("Step 실행 시간 없음", "no Step timing");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.NoStepTiming");
                     break;
                 default:
-                    reason = OpenVisionRecipeText.Local("Step 분석 불가", "Step analysis unavailable");
+                    reason = OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatStepTimingStatusText.StepAnalysisUnavailable");
                     break;
             }
 
@@ -1003,25 +1003,25 @@ namespace OpenVisionLab
             double failureRate = judgedCount > 0
                 ? misclassified * 100.0 / judgedCount
                 : statistics.FailureRatePercent;
-            string correctness = OpenVisionRecipeText.Local("판정 실패율 ", "Judgment failure ")
+            string correctness = (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatAnalyticsText.JudgmentFailure") + " ")
                 + failureRate.ToString("0.0", CultureInfo.CurrentCulture)
                 + "%";
             if (statistics.TimingCount <= 0)
             {
-                return correctness + " | " + OpenVisionRecipeText.Local("성능 기록 없음", "No performance timing");
+                return correctness + " | " + OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatAnalyticsText.NoPerformanceTiming");
             }
 
             return correctness
                 + " | "
-                + OpenVisionRecipeText.Local("성능 평균 ", "Performance avg ")
+                + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatAnalyticsText.PerformanceAvg") + " ")
                 + statistics.AverageMilliseconds.ToString("0.0", CultureInfo.CurrentCulture)
                 + " ms · "
-                + OpenVisionRecipeText.Local("중앙 ", "median ")
+                + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatAnalyticsText.Median") + " ")
                 + statistics.MedianMilliseconds.ToString("0.0", CultureInfo.CurrentCulture)
                 + " ms · p95 "
                 + statistics.P95Milliseconds.ToString("0.0", CultureInfo.CurrentCulture)
                 + " ms · "
-                + OpenVisionRecipeText.Local("최대 ", "max ")
+                + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatAnalyticsText.Max") + " ")
                 + statistics.MaximumMilliseconds.ToString("0.0", CultureInfo.CurrentCulture)
                 + " ms";
         }
@@ -1043,28 +1043,28 @@ namespace OpenVisionLab
                     runSummary?.SuiteKind,
                     "LocalValidationSetPartial",
                     StringComparison.OrdinalIgnoreCase)
-                    ? OpenVisionRecipeText.Local("부분 결과 · ", "Partial result · ")
+                    ? (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.PartialResult") + " ")
                     : string.Empty;
                 return partial
                     + (judgmentFailures == 0
-                        ? OpenVisionRecipeText.Local("오판 없음", "No misclassifications")
-                        : OpenVisionRecipeText.Local("판정 실패 ", "Judgment failures ")
+                        ? OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.NoMisclassifications")
+                        : (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.JudgmentFailures") + " ")
                             + judgmentFailures.ToString(CultureInfo.InvariantCulture)
                             + " ("
-                            + OpenVisionRecipeText.Local("미검 ", "false accept ")
+                            + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.FalseAccept") + " ")
                             + falseAccepts.ToString(CultureInfo.InvariantCulture)
                             + ", "
-                            + OpenVisionRecipeText.Local("과검 ", "false reject ")
+                            + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.FalseReject") + " ")
                             + falseRejects.ToString(CultureInfo.InvariantCulture)
                             + ", "
-                            + OpenVisionRecipeText.Local("실행 오류 ", "execution error ")
+                            + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.ExecutionError") + " ")
                             + executionErrors.ToString(CultureInfo.InvariantCulture)
                             + ")");
             }
 
             if (summary.FailCount <= 0)
             {
-                return OpenVisionRecipeText.Local("모든 샘플 통과", "All samples passed");
+                return OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.AllSamplesPassed");
             }
 
             List<VisionPipelineBatchSampleRunResult> failures = runSummary?.Results?
@@ -1074,7 +1074,7 @@ namespace OpenVisionLab
 
             if (failures.Count == 0)
             {
-                return OpenVisionRecipeText.Local("실패: ", "Fail: ")
+                return (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.Fail") + " ")
                     + summary.FailCount.ToString(CultureInfo.InvariantCulture);
             }
 
@@ -1085,7 +1085,7 @@ namespace OpenVisionLab
                 failedSamples += " +" + remaining.ToString(CultureInfo.InvariantCulture);
             }
 
-            return OpenVisionRecipeText.Local("실패 샘플: ", "Failed: ") + failedSamples;
+            return (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.Failed") + " ") + failedSamples;
         }
 
         private static string FormatFailure(VisionPipelineBatchSampleRunResult result)
@@ -1123,8 +1123,8 @@ namespace OpenVisionLab
         public static OpenVisionRecipeBatchRunOption CreateEmpty()
         {
             return new OpenVisionRecipeBatchRunOption(
-                OpenVisionRecipeText.Local("저장된 쌍 검사 이력이 없습니다.", "No saved pair check runs."),
-                OpenVisionRecipeText.Local("쌍 검사를 실행하면 최근 3건이 여기에 표시됩니다.", "Run a pair check to show the latest three runs here."),
+                OpenVisionLanguageService.T("Recipe.BatchRunOption.CreateEmpty.NoSavedPairCheckRuns"),
+                OpenVisionLanguageService.T("Recipe.BatchRunOption.CreateEmpty.RunAPairCheckTo"),
                 string.Empty,
                 new[] { OpenVisionRecipeBatchSampleResultOption.CreateEmpty() },
                 new VisionPipelineBatchRunSummaryStorage.BatchRunStatistics(),
@@ -1260,13 +1260,13 @@ namespace OpenVisionLab
         public static OpenVisionRecipeBatchRunComparisonRow CreateEmpty()
         {
             return new OpenVisionRecipeBatchRunComparisonRow(
-                OpenVisionRecipeText.Local("비교 결과 없음", "No comparison results"),
+                OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.CreateEmpty.NoComparisonResults"),
                 "-",
                 "-",
                 "-",
                 string.Empty,
                 string.Empty,
-                OpenVisionRecipeText.Local("비교할 benchmark 결과가 없습니다.", "No benchmark comparison result is available."),
+                OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.CreateEmpty.NoBenchmarkComparisonResultIs"),
                 false,
                 false,
                 false,
@@ -1276,13 +1276,13 @@ namespace OpenVisionLab
         public static OpenVisionRecipeBatchRunComparisonRow CreateNoBaseline(string currentRun)
         {
             return new OpenVisionRecipeBatchRunComparisonRow(
-                OpenVisionRecipeText.Local("기준 이력 없음", "No baseline run"),
+                OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.CreateNoBaseline.NoBaselineRun"),
                 "NO BASELINE",
                 "-",
                 string.IsNullOrWhiteSpace(currentRun) ? "-" : currentRun,
                 string.Empty,
                 string.Empty,
-                OpenVisionRecipeText.Local("동일한 검증 세트를 다시 실행한 뒤, 이전 저장 실행을 기준 실행으로 선택하세요.", "Run the same validation suite again, then select an earlier saved run as the baseline."),
+                OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.CreateNoBaseline.RunTheSameValidationSuite"),
                 false,
                 false,
                 false,
@@ -1301,10 +1301,10 @@ namespace OpenVisionLab
             {
                 status = OpenVisionRecipeBatchSampleResultOption.FormatJudgmentText(expectedSuccess, result.Success)
                     + " ("
-                    + OpenVisionRecipeText.Local("기대 ", "expected ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.FormatResult.Expected") + " ")
                     + (expectedSuccess ? "OK" : "NG")
                     + " → "
-                    + OpenVisionRecipeText.Local("실제 ", "actual ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.FormatResult.Actual") + " ")
                     + (result.Success ? "OK" : "NG")
                     + ")";
             }
@@ -1344,32 +1344,32 @@ namespace OpenVisionLab
             if (string.Equals(state, "REGRESSION", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(state, "NEW NG", StringComparison.OrdinalIgnoreCase))
             {
-                next = OpenVisionRecipeText.Local("신규 실패입니다. 실패 Step과 현재 XML 파라미터를 먼저 확인하세요.", "New failure. Review the failed step and current XML parameters first.");
+                next = OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.NewFailureReviewTheFailed");
             }
             else if (string.Equals(state, "STILL NG", StringComparison.OrdinalIgnoreCase))
             {
-                next = OpenVisionRecipeText.Local("지속 실패입니다. 기준/현재 실패 Step이 같은지 확인하고 파라미터 조정을 이어가세요.", "Persistent failure. Check whether the failed step is unchanged and continue parameter tuning.");
+                next = OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.PersistentFailureCheckWhetherThe");
             }
             else if (string.Equals(state, "RECOVERED", StringComparison.OrdinalIgnoreCase))
             {
-                next = OpenVisionRecipeText.Local("복구된 샘플입니다. 변경한 파라미터를 유지하고 다른 NG만 확인하세요.", "Recovered sample. Keep the change and focus on remaining NG samples.");
+                next = OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.RecoveredSampleKeepTheChange");
             }
             else
             {
-                next = OpenVisionRecipeText.Local("회귀 없음. 다른 Regression/Still NG 항목을 우선 확인하세요.", "No regression. Prioritize Regression or Still NG rows.");
+                next = OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.NoRegressionPrioritizeRegressionOr");
             }
 
-            return OpenVisionRecipeText.Local("샘플: ", "Sample: ") + (string.IsNullOrWhiteSpace(sampleName) ? "-" : sampleName)
+            return (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + (string.IsNullOrWhiteSpace(sampleName) ? "-" : sampleName)
                 + Environment.NewLine
                 + "Diff: " + state
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("이전: ", "Previous: ") + FormatResult(previous)
+                + (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.Previous") + " ") + FormatResult(previous)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("현재: ", "Current: ") + FormatResult(current)
+                + (OpenVisionLanguageService.T("Recipe.BatchRunComparisonRow.BuildReviewText.Current") + " ") + FormatResult(current)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("실패 Step: ", "Failed step: ") + (string.IsNullOrWhiteSpace(failedStep) ? "-" : failedStep)
+                + (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.FailedStep") + " ") + (string.IsNullOrWhiteSpace(failedStep) ? "-" : failedStep)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("다음: ", "Next: ") + next;
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + next;
         }
     }
 
@@ -1484,10 +1484,10 @@ namespace OpenVisionLab
                     ? FormatJudgmentText(expectedSuccess, actualSuccess)
                     : (displaySuccess ? "OK" : "NG");
             string expectedActual = hasExpectedOutcome
-                ? OpenVisionRecipeText.Local("기대 ", "Expected ")
+                ? (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.Expected") + " ")
                     + (expectedSuccess ? "OK" : "NG")
                     + " → "
-                    + OpenVisionRecipeText.Local("실제 ", "Actual ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.Actual") + " ")
                     + actualStatus
                     + " | "
                 : string.Empty;
@@ -1502,8 +1502,8 @@ namespace OpenVisionLab
                 + result.TotalMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)
                 + " ms";
             string detail = string.IsNullOrWhiteSpace(result.FailedStep)
-                ? OpenVisionRecipeText.Local("실패 Step 없음", "No failed step")
-                : OpenVisionRecipeText.Local("실패 Step: ", "Failed step: ") + result.FailedStep.Trim();
+                ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.NoFailedStep")
+                : (OpenVisionLanguageService.T("Recipe.SampleMatrixRow.ReviewText.FailedStep") + " ") + result.FailedStep.Trim();
             if (!string.IsNullOrWhiteSpace(result.Message))
             {
                 detail += " | " + result.Message.Trim();
@@ -1531,20 +1531,18 @@ namespace OpenVisionLab
 
             if (!string.IsNullOrWhiteSpace(result.FinalLayer))
             {
-                detail += " | " + OpenVisionRecipeText.Local("최종: ", "Final: ") + result.FinalLayer.Trim();
+                detail += " | " + (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.Final") + " ") + result.FinalLayer.Trim();
             }
 
             string review = !executionCompleted
-                ? OpenVisionRecipeText.Local(
-                    "판독: 실행이 완료되지 않았습니다. 저장된 오류와 실행 리포트를 확인하세요.",
-                    "Review: Execution did not complete. Check the saved error and run report.")
+                ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.ReviewExecutionDidNotComplete")
                 : hasExpectedOutcome
                     ? BuildJudgmentReview(expectedSuccess, actualSuccess, result.FailedStep)
                     : result.Success
-                    ? OpenVisionRecipeText.Local("판독: 통과. NG 샘플을 선택하면 실패 Step을 연결합니다.", "Review: Passed. Select an NG sample to link the failed step.")
+                    ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.ReviewPassedSelectAnNG")
                     : string.IsNullOrWhiteSpace(result.FailedStep)
-                        ? OpenVisionRecipeText.Local("판독: 실패했지만 실패 Step이 기록되지 않았습니다. 실행 로그와 XML 경로를 확인하세요.", "Review: Failed, but no failed step was recorded. Check the run log and XML route.")
-                        : OpenVisionRecipeText.Local("판독: 실패 Step을 선택했습니다. 입력/출력 레이어와 파라미터를 XML/Step 탭에서 확인하세요.", "Review: Failed step selected. Check input/output layers and parameters in XML/Steps.");
+                        ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.ReviewFailedButNoFailed")
+                        : OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.ReviewFailedStepSelectedCheck");
             if (!string.IsNullOrWhiteSpace(result.MetricReviewText))
             {
                 review += Environment.NewLine + result.MetricReviewText.Trim();
@@ -1552,7 +1550,7 @@ namespace OpenVisionLab
 
             if (!string.IsNullOrWhiteSpace(result.ActionSummary))
             {
-                review += Environment.NewLine + OpenVisionRecipeText.Local("실행 요약: ", "Action summary: ") + result.ActionSummary.Trim();
+                review += Environment.NewLine + (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.ActionSummary") + " ") + result.ActionSummary.Trim();
             }
 
             return new OpenVisionRecipeBatchSampleResultOption(
@@ -1575,9 +1573,9 @@ namespace OpenVisionLab
         public static OpenVisionRecipeBatchSampleResultOption CreateEmpty()
         {
             return new OpenVisionRecipeBatchSampleResultOption(
-                OpenVisionRecipeText.Local("샘플 결과 없음", "No sample results."),
-                OpenVisionRecipeText.Local("쌍 검사 이력을 선택하세요.", "Select a pair check run."),
-                OpenVisionRecipeText.Local("판독: 저장된 이력을 선택하세요.", "Review: Select a saved run."),
+                OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.CreateEmpty.NoSampleResults"),
+                OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.CreateEmpty.SelectAPairCheckRun"),
+                OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.CreateEmpty.ReviewSelectASavedRun"),
                 true,
                 true,
                 false,
@@ -1602,7 +1600,7 @@ namespace OpenVisionLab
             string suffix = compact && reasons.Count > 3
                 ? " +" + (reasons.Count - 3).ToString(CultureInfo.InvariantCulture)
                 : string.Empty;
-            return OpenVisionRecipeText.Local("검토 큐: ", "Review queue: ")
+            return (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReasons.ReviewQueue") + " ")
                 + string.Join(" · ", visibleReasons.Select(FormatReviewReason))
                 + suffix;
         }
@@ -1611,42 +1609,42 @@ namespace OpenVisionLab
         {
             if (string.Equals(reason, "execution-error", StringComparison.Ordinal))
             {
-                return OpenVisionRecipeText.Local("실행 오류", "execution error");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.ExecutionError");
             }
 
             if (string.Equals(reason, "runtime-failure", StringComparison.Ordinal))
             {
-                return OpenVisionRecipeText.Local("실행 실패", "runtime failure");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.RuntimeFailure");
             }
 
             if (string.Equals(reason, "false-accept", StringComparison.Ordinal))
             {
-                return OpenVisionRecipeText.Local("미검출", "false accept");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.FalseAccept");
             }
 
             if (string.Equals(reason, "false-reject", StringComparison.Ordinal))
             {
-                return OpenVisionRecipeText.Local("과검출", "false reject");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.FalseReject");
             }
 
             if (string.Equals(reason, "evidence-gap", StringComparison.Ordinal))
             {
-                return OpenVisionRecipeText.Local("도면 증거 없음", "drawing evidence missing");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.DrawingEvidenceMissing");
             }
 
             if (reason?.StartsWith("metric-min:", StringComparison.Ordinal) == true)
             {
-                return OpenVisionRecipeText.Local("최솟값 ", "minimum ") + reason.Substring("metric-min:".Length);
+                return (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.Minimum") + " ") + reason.Substring("metric-min:".Length);
             }
 
             if (reason?.StartsWith("metric-max:", StringComparison.Ordinal) == true)
             {
-                return OpenVisionRecipeText.Local("최댓값 ", "maximum ") + reason.Substring("metric-max:".Length);
+                return (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.Maximum") + " ") + reason.Substring("metric-max:".Length);
             }
 
             if (reason?.StartsWith("hash-audit:", StringComparison.Ordinal) == true)
             {
-                return OpenVisionRecipeText.Local("해시 표본 ", "hash audit ") + reason.Substring("hash-audit:".Length);
+                return (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatReviewReason.HashAudit") + " ") + reason.Substring("hash-audit:".Length);
             }
 
             return reason ?? string.Empty;
@@ -1666,13 +1664,13 @@ namespace OpenVisionLab
             if (expectedSuccess)
             {
                 return actualSuccess
-                    ? OpenVisionRecipeText.Local("정상 수용", "Correct accept")
-                    : OpenVisionRecipeText.Local("과검", "False reject");
+                    ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatJudgmentText.CorrectAccept")
+                    : OpenVisionLanguageService.T("Workbench.History.FalseReject");
             }
 
             return actualSuccess
-                ? OpenVisionRecipeText.Local("미검", "False accept")
-                : OpenVisionRecipeText.Local("정상 거부", "Correct reject");
+                ? OpenVisionLanguageService.T("Workbench.History.FalseAccept")
+                : OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.FormatJudgmentText.CorrectReject");
         }
 
         private static string BuildJudgmentReview(
@@ -1682,25 +1680,17 @@ namespace OpenVisionLab
         {
             if (expectedSuccess == actualSuccess)
             {
-                return OpenVisionRecipeText.Local(
-                    "판독: 기대 결과와 실제 Pipeline 판정이 일치합니다.",
-                    "Review: Expected outcome matches the actual Pipeline decision.");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.BuildJudgmentReview.ReviewExpectedOutcomeMatchesThe");
             }
 
             if (!expectedSuccess)
             {
-                return OpenVisionRecipeText.Local(
-                    "판독: 미검입니다. 기대 NG를 실제 OK로 수용했습니다. 판정 기준과 결함 검출 지표를 확인하세요.",
-                    "Review: False accept. Expected NG was accepted as actual OK. Review the gate and defect metrics.");
+                return OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.BuildJudgmentReview.ReviewFalseAcceptExpectedNG");
             }
 
             return string.IsNullOrWhiteSpace(failedStep)
-                ? OpenVisionRecipeText.Local(
-                    "판독: 과검입니다. 기대 OK를 실제 NG로 거부했지만 실패 Step이 기록되지 않았습니다.",
-                    "Review: False reject. Expected OK was rejected as actual NG, but no failed Step was recorded.")
-                : OpenVisionRecipeText.Local(
-                    "판독: 과검입니다. 기대 OK를 거부한 실패 Step의 판정 기준을 확인하세요.",
-                    "Review: False reject. Review the failed Step gate that rejected expected OK.");
+                ? OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.BuildJudgmentReview.ReviewFalseRejectExpectedOK")
+                : OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.BuildJudgmentReview.ReviewFalseRejectReviewThe");
         }
     }
 
@@ -1748,14 +1738,14 @@ namespace OpenVisionLab
 
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("샘플: ", "Sample: ") + Shorten(sample.SampleName, 48),
-                OpenVisionRecipeText.Local("모드: ", "Mode: ") + (string.IsNullOrWhiteSpace(sample.ValidationMode) ? "-" : sample.ValidationMode.Trim()),
-                OpenVisionRecipeText.Local("기대값: ", "Expected: ") + (string.IsNullOrWhiteSpace(sample.ExpectedText) ? "-" : sample.ExpectedText)
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + Shorten(sample.SampleName, 48),
+                (OpenVisionLanguageService.T("Recipe.SampleOption.FormatAcceptanceSummary.Mode") + " ") + (string.IsNullOrWhiteSpace(sample.ValidationMode) ? "-" : sample.ValidationMode.Trim()),
+                (OpenVisionLanguageService.T("Recipe.SampleOption.FormatAcceptanceSummary.Expected") + " ") + (string.IsNullOrWhiteSpace(sample.ExpectedText) ? "-" : sample.ExpectedText)
             };
 
             if (sample.HasPair)
             {
-                lines.Add(OpenVisionRecipeText.Local("쌍: ", "Pair: ") + sample.PairText);
+                lines.Add((OpenVisionLanguageService.T("Recipe.SampleOption.FormatAcceptanceSummary.Pair") + " ") + sample.PairText);
             }
 
             string checkGuide = sample.CheckGuideText;

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Controls.WpfPropertyGrid;
 using static OpenVisionLab.PropertyGridEditorFactory;
 
@@ -91,6 +92,36 @@ namespace OpenVisionLab
         public static bool IsProperty(object property)
         {
             return property is ReferenceDifferenceProperty;
+        }
+
+        internal static void PreserveImportedReferencePaths(VisionPipelineStep original, VisionPipelineStep captured)
+        {
+            string legacyKey = original.Parameters.Keys.FirstOrDefault(
+                key => string.Equals(key, "ReferencePaths", StringComparison.OrdinalIgnoreCase));
+            if (legacyKey == null) { return; }
+
+            string originalPaths = original.Parameters[legacyKey];
+            string[] parts = (originalPaths ?? string.Empty).Split(';');
+            int[] slots = Enumerable.Range(0, parts.Length).Where(index => parts[index].Length != 0).ToArray();
+            for (int i = 0; i < Math.Min(4, slots.Length); i++)
+            {
+                string key = "ReferencePath" + (i + 1).ToString(CultureInfo.InvariantCulture);
+                string indexedPath = GetValue(original.Parameters, key);
+                if (!string.IsNullOrWhiteSpace(indexedPath)) { continue; }
+
+                int slot = slots[i];
+                string edited = captured.Parameters[key];
+                if (!string.Equals(edited, parts[slot].Trim(), StringComparison.Ordinal))
+                {
+                    // A path containing a literal separator can only be represented by an indexed field.
+                    parts[slot] = edited.Contains(';') ? string.Empty : edited;
+                    if (edited.Contains(';')) { continue; }
+                }
+
+                captured.Parameters.Remove(key);
+                if (indexedPath != null) { captured.Parameters[key] = indexedPath; }
+            }
+            captured.Parameters[legacyKey] = string.Join(";", parts);
         }
 
         private static T AttachStepMetadata<T>(

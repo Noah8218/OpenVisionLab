@@ -17,6 +17,7 @@ namespace OpenVisionLab
     {
         private readonly MatchingLearnPresenter matchingPresenter = new();
         private readonly FeatureMatchingLearnPresenter featureMatchingPresenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer matchingAnimationTimer;
         private readonly DispatcherTimer featureMatchingAnimationTimer;
         private readonly List<Border> matchingSearchCells = new();
@@ -87,20 +88,32 @@ namespace OpenVisionLab
             featureMatchingAnimationTimer.Stop();
         }
 
+        private void RefreshLanguage()
+        {
+            UpdateMatchingGuide();
+            UpdateFeatureMatchingGuide();
+            btnMatchingPlay.Content = OpenVisionLanguageService.T(matchingAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+            btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T(featureMatchingAnimationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             matchingAnimationTimer.Tick += MatchingAnimationTimer_Tick;
             featureMatchingAnimationTimer.Tick += FeatureMatchingAnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // Removing/rehosting the View retires callbacks; loading it again never starts playback.
             StopAnimations();
             matchingAnimationTimer.Tick -= MatchingAnimationTimer_Tick;
             featureMatchingAnimationTimer.Tick -= FeatureMatchingAnimationTimer_Tick;
-            btnMatchingPlay.Content = "Play";
-            btnFeatureMatchingPlay.Content = "Play";
+            btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
+            btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         internal bool AreMatchingFamilyDecisionsCollapsedForTest =>
@@ -359,7 +372,7 @@ namespace OpenVisionLab
         private void ResetMatchingAnimation()
         {
             matchingAnimationTimer.Stop();
-            btnMatchingPlay.Content = "Play";
+            btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             matchingPresenter.ResetAnimation();
             PaintMatchingAnimationFrame();
         }
@@ -371,7 +384,7 @@ namespace OpenVisionLab
             if (matchingPresenter.IsAnimationComplete)
             {
                 matchingAnimationTimer.Stop();
-                btnMatchingPlay.Content = "Play";
+                btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -462,7 +475,7 @@ namespace OpenVisionLab
         private void ResetFeatureMatchingAnimation()
         {
             featureMatchingAnimationTimer.Stop();
-            btnFeatureMatchingPlay.Content = "Play";
+            btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             featureMatchingPresenter.ResetAnimation();
             PaintFeatureMatchingAnimationFrame();
         }
@@ -474,7 +487,7 @@ namespace OpenVisionLab
             if (featureMatchingPresenter.IsAnimationComplete)
             {
                 featureMatchingAnimationTimer.Stop();
-                btnFeatureMatchingPlay.Content = "Play";
+                btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -581,7 +594,7 @@ namespace OpenVisionLab
             if (matchingAnimationTimer.IsEnabled)
             {
                 matchingAnimationTimer.Stop();
-                btnMatchingPlay.Content = "Play";
+                btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -591,13 +604,13 @@ namespace OpenVisionLab
             }
 
             matchingAnimationTimer.Start();
-            btnMatchingPlay.Content = "Pause";
+            btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
         }
 
         private void MatchingStepButton_Click(object sender, RoutedEventArgs e)
         {
             matchingAnimationTimer.Stop();
-            btnMatchingPlay.Content = "Play";
+            btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceMatchingAnimation();
         }
 
@@ -611,7 +624,7 @@ namespace OpenVisionLab
             if (featureMatchingAnimationTimer.IsEnabled)
             {
                 featureMatchingAnimationTimer.Stop();
-                btnFeatureMatchingPlay.Content = "Play";
+                btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
 
@@ -620,14 +633,14 @@ namespace OpenVisionLab
                 ResetFeatureMatchingAnimation();
             }
 
-            btnFeatureMatchingPlay.Content = "Pause";
+            btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             featureMatchingAnimationTimer.Start();
         }
 
         private void FeatureMatchingStepButton_Click(object sender, RoutedEventArgs e)
         {
             featureMatchingAnimationTimer.Stop();
-            btnFeatureMatchingPlay.Content = "Play";
+            btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceFeatureMatchingAnimation();
         }
 
@@ -641,7 +654,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 matchingAnimationTimer.Stop();
-                btnMatchingPlay.Content = "Play";
+                btnMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 matchingPresenter.ShowResult();
                 UpdateMatchingGuide();
             }
@@ -652,7 +665,7 @@ namespace OpenVisionLab
             if (IsLoaded)
             {
                 featureMatchingAnimationTimer.Stop();
-                btnFeatureMatchingPlay.Content = "Play";
+                btnFeatureMatchingPlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 featureMatchingPresenter.ShowResult();
                 UpdateFeatureMatchingGuide();
             }
@@ -660,11 +673,11 @@ namespace OpenVisionLab
 
         private void ConfigureMatchingToolLink(bool edgeBased)
         {
-            btnMatchingOpenTool.Content = edgeBased ? "EdgeBasedMatching Tool 열기" : "Matching Tool 열기";
+            btnMatchingOpenTool.Content = edgeBased ? OpenVisionLanguageService.T("Learn.MatchingLearnView.Text01") : OpenVisionLanguageService.T("Learn.MatchingLearnView.Text02");
             btnMatchingOpenTool.Tag = edgeBased ? nameof(VISION_MENU.EdgeBasedMatching) : nameof(VISION_MENU.Matching);
             btnMatchingOpenTool.ToolTip = edgeBased
-                ? "EdgeBasedMatching 파라미터에서 edge Template, 검색 ROI, Score 기준을 확인합니다."
-                : "Matching 파라미터에서 Template, 검색 ROI, Score 기준을 확인합니다.";
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnView.Text03")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnView.Text04");
             AutomationProperties.SetAutomationId(
                 btnMatchingOpenTool,
                 edgeBased ? "OpenVisionLearnEdgeBasedMatchingOpenToolButton" : "OpenVisionLearnMatchingOpenToolButton");
@@ -672,8 +685,8 @@ namespace OpenVisionLab
                 ? "EdgeBasedMatching Tool: Template Ready / Pattern path, Matching > Min score / Match count, Edge Model > Canny range / Max template points, Search > Search step, ROI"
                 : "Matching Tool: Template Ready / Pattern path, Matching > Min score / Match count, ROI";
             txtMatchingToolLocationDetail.Text = edgeBased
-                ? "edge Template과 검색 ROI를 정하고 필요한 angle/scale search를 설정합니다. Preview 또는 Run Review에서 overlay 위치, ScoreMax, ResultCount를 함께 확인합니다."
-                : "Template과 검색 ROI, 필요한 angle/scale을 설정합니다. Preview 또는 Run Review에서 overlay 위치, ScoreMax, ResultCount를 함께 확인합니다.";
+                ? OpenVisionLanguageService.T("Learn.MatchingLearnView.Text05")
+                : OpenVisionLanguageService.T("Learn.MatchingLearnView.Text06");
         }
 
         private void OpenRelatedToolButton_Click(object sender, RoutedEventArgs e)
@@ -685,27 +698,27 @@ namespace OpenVisionLab
                 if (menu == VISION_MENU.Matching && ReferenceEquals(button, btnMatchingOpenTool))
                 {
                     txtMatchingToolLocationTitle.Text =
-                        "열림: Matching | 찾을 위치: Template Ready / Pattern path, Matching > Min score / Match count, ROI";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text07");
                     txtMatchingToolLocationDetail.Text =
-                        "Matching에서 Template과 검색 ROI, 필요한 angle/scale을 설정하고 Preview 또는 Run Review에서 overlay 위치, ScoreMax, ResultCount를 함께 확인하세요.";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text08");
                     return;
                 }
 
                 if (menu == VISION_MENU.EdgeBasedMatching && ReferenceEquals(button, btnMatchingOpenTool))
                 {
                     txtMatchingToolLocationTitle.Text =
-                        "열림: EdgeBasedMatching | 찾을 위치: Template Ready / Pattern path, Matching > Min score / Match count, Edge Model > Canny range / Max template points, Search > Search step, ROI";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text09");
                     txtMatchingToolLocationDetail.Text =
-                        "EdgeBasedMatching에서 edge Template과 검색 ROI를 설정하고 Preview 또는 Run Review에서 overlay 위치, ScoreMax, ResultCount를 함께 확인하세요.";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text10");
                     return;
                 }
 
                 if (menu == VISION_MENU.FeatureMatching && ReferenceEquals(button, btnFeatureMatchingOpenTool))
                 {
                     txtFeatureMatchingToolLocationTitle.Text =
-                        "열림: FeatureMatching | 찾을 위치: Template Ready / Feature template path, Matching > Ratio threshold / RANSAC tolerance, ROI";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text11");
                     txtFeatureMatchingToolLocationDetail.Text =
-                        "FeatureMatching에서 특징점이 충분한 Template과 검색 ROI, Ratio 기준과 RANSAC 허용 오차를 설정하고 Preview 또는 Run Review에서 overlay 위치, ScoreMax, ResultCount를 확인하세요.";
+                        OpenVisionLanguageService.T("Learn.MatchingLearnView.Text12");
                     return;
                 }
             }

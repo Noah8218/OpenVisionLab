@@ -1002,8 +1002,8 @@ namespace OpenVisionLab
                 RecipeCommands.SelectedStepEditObject,
                 (_, __) => RecipeCommands?.MarkSelectedStepEditDirtyCommand.Execute(null));
             recipeStepPropertyGridHostController.SetCompactDensity(true);
-            recipeStepPropertyGridHostController.SetThemeVariant(
-                System.Windows.Controls.WpfPropertyGrid.PropertyGridThemeVariant.Dark);
+            recipeStepPropertyGridHostController.Grid.SetFullWidthEditor(
+                nameof(VisionPipelineHsvRangeProperty.RangeValues), VisionPipelineHsvRangeEditor.CreateTemplate());
             lifecycle.Track(
                 () => recipeStepPropertyGridHost.PreviewKeyDown += OnRecipeStepPropertyGridPreviewKeyDown,
                 () => recipeStepPropertyGridHost.PreviewKeyDown -= OnRecipeStepPropertyGridPreviewKeyDown);
@@ -1102,9 +1102,7 @@ namespace OpenVisionLab
             catch (Exception error) when (error is FormatException or NotSupportedException or ArgumentException or OverflowException)
             {
                 recipeStepInvalidNumericEditor = editor;
-                string message = OpenVisionRecipeText.Local(
-                    $"{descriptor.DisplayName}: 숫자 형식이 아닙니다. 값을 고치거나 Esc로 입력을 취소하세요.",
-                    $"{descriptor.DisplayName}: Enter a number, or press Esc to cancel this edit.");
+                string message = string.Format(System.Globalization.CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.StepEditor.InvalidNumericFormat"), descriptor.DisplayName);
                 recipeStepNumericInputErrorText.Text = message;
                 recipeStepNumericInputErrorPopup.PlacementTarget = editor;
                 recipeStepNumericInputErrorPopup.IsOpen = true;
@@ -1761,7 +1759,7 @@ namespace OpenVisionLab
 
             DrawingBitmap image = displayManager.GetLayerImage(layerName);
             string status = image == null
-                ? LocalText("?대?吏 ?놁쓬", "No image")
+                ? OpenVisionLanguageService.T("Shell.LayerDetailNoImage")
                 : string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0}x{1}", image.Width, image.Height);
             return new OpenVisionRecipeLayerCard(
                 layerName,
@@ -1830,12 +1828,6 @@ namespace OpenVisionLab
                 : value;
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English
-                ? english ?? korean ?? string.Empty
-                : korean ?? english ?? string.Empty;
-        }
 
         #endregion
 

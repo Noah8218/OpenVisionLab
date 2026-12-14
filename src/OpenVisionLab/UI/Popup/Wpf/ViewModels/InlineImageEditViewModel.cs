@@ -23,15 +23,15 @@ namespace OpenVisionLab
         internal event Action<string> Requested;
         public bool IsMulti { get; }
         public bool IsTemplate { get; }
-        public string Title => IsTemplate ? Text("템플릿 영역", "Template region") : IsMulti ? string.Format(Text("영역 {0}개", "Regions: {0}"), regionCount()) : "ROI";
+        public string Title => IsTemplate ? OpenVisionLanguageService.T("InlineImageEdit.TemplateRegion") : IsMulti ? string.Format(OpenVisionLanguageService.T("InlineImageEdit.RegionsFormat"), regionCount()) : "ROI";
         internal void RefreshTitle() => OnPropertyChanged(nameof(Title));
-        public string Notice => Text("드래그하거나 좌표를 수정하세요. Enter 적용 · Esc 취소", "Drag or edit coordinates. Enter applies · Esc cancels");
-        public string ApplyText => IsTemplate ? Text("템플릿 등록", "Register template") : Text("적용", "Apply");
-        public string CancelText => Text("취소", "Cancel");
-        public string WholeText => Text("전체 영역", "Whole image");
-        public string AddText => Text("추가", "Add");
-        public string DeleteText => Text("선택 삭제", "Delete selected");
-        public string LargeText => Text("크게 편집", "Edit larger");
+        public string Notice => OpenVisionLanguageService.T("InlineImageEdit.Notice");
+        public string ApplyText => IsTemplate ? OpenVisionLanguageService.T("InlineImageEdit.RegisterTemplate") : OpenVisionLanguageService.T("InlineImageEdit.Apply");
+        public string CancelText => OpenVisionLanguageService.T("Common.Cancel");
+        public string WholeText => OpenVisionLanguageService.T("InlineImageEdit.WholeImage");
+        public string AddText => OpenVisionLanguageService.T("InlineImageEdit.Add");
+        public string DeleteText => OpenVisionLanguageService.T("InlineImageEdit.DeleteSelected");
+        public string LargeText => OpenVisionLanguageService.T("InlineImageEdit.EditLarger");
         public string Status { get => status; internal set => SetProperty(ref status, value); }
         public ICommand ApplyCommand { get; }
         public ICommand CancelCommand { get; }
@@ -40,6 +40,5 @@ namespace OpenVisionLab
         public ICommand DeleteCommand { get; }
         public ICommand LargeCommand { get; }
 
-        private static string Text(string ko, string en) => OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English ? en : ko;
     }
 }

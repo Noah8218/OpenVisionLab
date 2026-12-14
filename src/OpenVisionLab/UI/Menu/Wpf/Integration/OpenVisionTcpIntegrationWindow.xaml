@@ -1,6 +1,7 @@
 <Window x:Class="OpenVisionLab.OpenVisionTcpIntegrationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         xmlns:local="clr-namespace:OpenVisionLab"
         Title="{Binding WindowTitle}"
@@ -180,7 +181,7 @@
                         </StackPanel>
                     </GroupBox>
 
-                    <GroupBox Margin="0,10,0,0" Header="TCP Session" Padding="10">
+                    <GroupBox Margin="0,10,0,0" Header="{uiText:ViewText Key=View.OpenVisionTcpIntegrationWindow.TcpSession.Header}" Padding="10">
                         <WrapPanel>
                             <Button AutomationProperties.AutomationId="TcpIntegrationStartButton"
                                     AutomationProperties.Name="{Binding StartText}"
@@ -322,13 +323,13 @@
                             </Grid.RowDefinitions>
                             <TextBlock Text="ACK" FontWeight="SemiBold" />
                             <TextBlock Grid.Column="2" AutomationProperties.AutomationId="TcpIntegrationAckStatus" Text="{Binding AcknowledgementStatusText}" />
-                            <TextBlock Grid.Column="4" Text="Status" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="4" Text="{uiText:ViewText Key=Pipeline.ResultRow.Status}" FontWeight="SemiBold" />
                             <TextBlock Grid.Column="6" AutomationProperties.AutomationId="TcpIntegrationResultStatus" Text="{Binding ResultStatusText}" />
-                            <TextBlock Grid.Row="2" Text="Outcome" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="2" Text="{uiText:ViewText Key=View.OpenVisionTcpIntegrationWindow.Outcome.Text}" FontWeight="SemiBold" />
                             <TextBlock Grid.Row="2" Grid.Column="2" AutomationProperties.AutomationId="TcpIntegrationResultOutcome" Text="{Binding ResultOutcomeText}" />
-                            <TextBlock Grid.Row="2" Grid.Column="4" Text="Run ID" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="2" Grid.Column="4" Text="{uiText:ViewText Key=View.OpenVisionTcpIntegrationWindow.RunId.Text}" FontWeight="SemiBold" />
                             <TextBlock Grid.Row="2" Grid.Column="6" AutomationProperties.AutomationId="TcpIntegrationResultRunId" Text="{Binding ResultRunIdText}" TextWrapping="Wrap" TextTrimming="None" />
-                            <TextBlock Grid.Row="4" Text="Error" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="4" Text="{uiText:ViewText Key=PipelineBatch.Filter.Error}" FontWeight="SemiBold" />
                             <TextBlock Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="5" AutomationProperties.AutomationId="TcpIntegrationResultError" Text="{Binding ResultErrorText}" TextWrapping="Wrap" TextTrimming="None" />
                         </Grid>
                     </GroupBox>

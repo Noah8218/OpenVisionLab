@@ -12,6 +12,7 @@ namespace OpenVisionLab
     public sealed partial class MetricsAcceptanceLearnView : UserControl
     {
         private readonly MetricsAcceptanceLearnPresenter presenter = new();
+        private VisionToolLanguageChangeController languageChangeController;
         private readonly DispatcherTimer animationTimer;
         private readonly List<Border> sampleCells = new();
         private readonly List<TextBlock> sampleTexts = new();
@@ -65,7 +66,7 @@ namespace OpenVisionLab
         internal void ResetAnimation()
         {
             StopAnimation();
-            btnMetricsAcceptancePlay.Content = "Play";
+            btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             presenter.ResetAnimation();
             RefreshFrame();
         }
@@ -77,7 +78,7 @@ namespace OpenVisionLab
             if (presenter.IsAnimationComplete)
             {
                 StopAnimation();
-                btnMetricsAcceptancePlay.Content = "Play";
+                btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             }
         }
 
@@ -86,28 +87,38 @@ namespace OpenVisionLab
             if (animationTimer.IsEnabled)
             {
                 StopAnimation();
-                btnMetricsAcceptancePlay.Content = "Play";
+                btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
                 return;
             }
             if (presenter.IsAnimationComplete)
             {
                 ResetAnimation();
             }
-            btnMetricsAcceptancePlay.Content = "Pause";
+            btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Pause");
             animationTimer.Start();
+        }
+
+        private void RefreshLanguage()
+        {
+            RefreshFrame();
+            btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T(animationTimer.IsEnabled ? "Learn.Binary.Button.Pause" : "Learn.Binary.Button.Play");
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController ??= VisionToolLanguageChangeController.Attach(RefreshLanguage);
+            RefreshLanguage();
             animationTimer.Tick += AnimationTimer_Tick;
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            languageChangeController?.Dispose();
+            languageChangeController = null;
             // Rehosting retains the lesson stage but must not retain playback or duplicate timer callbacks.
             StopAnimation();
             animationTimer.Tick -= AnimationTimer_Tick;
-            btnMetricsAcceptancePlay.Content = "Play";
+            btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
         }
 
         private void AnimationTimer_Tick(object sender, EventArgs e)
@@ -123,7 +134,7 @@ namespace OpenVisionLab
         private void MetricsAcceptanceStepButton_Click(object sender, RoutedEventArgs e)
         {
             StopAnimation();
-            btnMetricsAcceptancePlay.Content = "Play";
+            btnMetricsAcceptancePlay.Content = OpenVisionLanguageService.T("Learn.Binary.Button.Play");
             AdvanceAnimation();
         }
 

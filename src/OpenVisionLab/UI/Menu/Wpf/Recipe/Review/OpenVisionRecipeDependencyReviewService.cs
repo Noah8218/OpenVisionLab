@@ -37,17 +37,13 @@ namespace OpenVisionLab
         {
             if (pipeline?.Steps == null || pipeline.Steps.Count == 0)
             {
-                string action = OpenVisionRecipeText.Local(
-                    "Step이 없어 검사할 의존 경로가 없습니다.",
-                    "No steps are available for dependency path review.");
+                string action = OpenVisionLanguageService.T("Recipe.DependencyReview.Review.NoStepsAreAvailableFor");
                 return new OpenVisionRecipeDependencyReviewResult(
-                    OpenVisionRecipeText.Local(
-                        "의존 파일 스캔 건너뜀: 파이프라인 단계가 없습니다.",
-                        "Dependency scan skipped: pipeline has no steps."),
+                    OpenVisionLanguageService.T("Recipe.DependencyReview.Review.DependencyScanSkippedPipelineHas"),
                     new[]
                     {
                         new OpenVisionRecipeDependencyReviewRow(
-                            OpenVisionRecipeText.Local("대기", "Waiting"),
+                            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmXmlDraftDependencyPlaceholder.Waiting"),
                             "-",
                             "-",
                             "-",
@@ -60,8 +56,8 @@ namespace OpenVisionLab
             List<string> lines = new List<string>
             {
                 copyDependencies
-                    ? OpenVisionRecipeText.Local("의존 파일 복사 보고서", "Dependency copy report")
-                    : OpenVisionRecipeText.Local("의존 파일 스캔 보고서", "Dependency scan report")
+                    ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDependencyReportText.DependencyCopyReport")
+                    : OpenVisionLanguageService.T("Recipe.DependencyReview.Review.DependencyScanReport")
             };
             int detected = 0;
             int copied = 0;
@@ -100,37 +96,37 @@ namespace OpenVisionLab
                         {
                             missing++;
                             rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                                OpenVisionRecipeText.Local("재배치 후보", "Relocation"),
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Relocation"),
                                 step.Name,
                                 key,
                                 bundleReview.ReviewedPath,
-                                OpenVisionRecipeText.Local("SHA 일치 후보. XML 경로를 명시적으로 수정", "SHA-matched candidate. Explicitly update the XML path")));
-                            lines.Add(OpenVisionRecipeText.Local("재배치 후보: ", "Relocation candidate: ") + bundleReview.ReviewedPath);
-                            lines.Add(OpenVisionRecipeText.Local("원본 XML 경로: ", "Original XML path: ") + value);
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.SHAMatchedCandidateExplicitlyUpdate")));
+                            lines.Add((OpenVisionLanguageService.T("Recipe.DependencyReview.Review.RelocationCandidate") + " ") + bundleReview.ReviewedPath);
+                            lines.Add((OpenVisionLanguageService.T("Recipe.DependencyReview.Review.OriginalXMLPath") + " ") + value);
                         }
                         else if (bundleReview?.IsContentMismatch == true)
                         {
                             changed++;
                             rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                                OpenVisionRecipeText.Local("내용 변경", "Changed"),
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Changed"),
                                 step.Name,
                                 key,
                                 bundleReview.ReviewedPath,
                                 bundleReview.Detail));
-                            lines.Add(OpenVisionRecipeText.Local("내용 변경 후보: ", "Changed candidate: ") + bundleReview.ReviewedPath);
+                            lines.Add((OpenVisionLanguageService.T("Recipe.DependencyReview.Review.ChangedCandidate") + " ") + bundleReview.ReviewedPath);
                         }
                         else
                         {
                             missing++;
                             rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                                OpenVisionRecipeText.Local("누락", "Missing"),
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Missing"),
                                 step.Name,
                                 key,
                                 value,
-                                OpenVisionRecipeText.Local("파일 연결 또는 XML 경로 수정", "Attach file or fix XML path")));
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.AttachFileOrFixXML")));
                             lines.Add(string.Format(
                                 CultureInfo.CurrentCulture,
-                                OpenVisionRecipeText.Local("누락: {0}.{1} -> {2}", "Missing: {0}.{1} -> {2}"),
+                                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Missing2"),
                                 step.Name,
                                 key,
                                 value));
@@ -143,29 +139,27 @@ namespace OpenVisionLab
                     {
                         changed++;
                         rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                            OpenVisionRecipeText.Local("내용 변경", "Changed"),
+                            OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Changed"),
                             step.Name,
                             key,
                             sourcePath,
                             bundleReview.Detail));
-                        lines.Add(OpenVisionRecipeText.Local("내용 변경: ", "Content changed: ") + sourcePath);
-                        lines.Add(OpenVisionRecipeText.Local(
-                            "조치: 내보내기 증거와 다른 파일은 복사하지 않습니다.",
-                            "Action: a file that differs from export evidence is not copied."));
+                        lines.Add((OpenVisionLanguageService.T("Recipe.DependencyReview.Review.ContentChanged") + " ") + sourcePath);
+                        lines.Add(OpenVisionLanguageService.T("Recipe.DependencyReview.Review.ActionAFileThatDiffers"));
                         continue;
                     }
 
                     if (!copyDependencies)
                     {
                         rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                            OpenVisionRecipeText.Local("확인", "Found"),
+                            OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Found"),
                             step.Name,
                             key,
                             sourcePath,
-                            OpenVisionRecipeText.Local("가져오기 시 레시피로 복사", "Copy into recipe on import")));
+                            OpenVisionLanguageService.T("Recipe.DependencyReview.Review.CopyIntoRecipeOnImport")));
                         lines.Add(string.Format(
                             CultureInfo.CurrentCulture,
-                            OpenVisionRecipeText.Local("찾음: {0}.{1} -> {2}", "Found: {0}.{1} -> {2}"),
+                            OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Found2"),
                             step.Name,
                             key,
                             sourcePath));
@@ -176,18 +170,18 @@ namespace OpenVisionLab
                     step.Parameters[key] = copiedPath;
                     copied++;
                     rows.Add(new OpenVisionRecipeDependencyReviewRow(
-                        OpenVisionRecipeText.Local("복사됨", "Copied"),
+                        OpenVisionLanguageService.T("MessageBox.Copied"),
                         step.Name,
                         key,
                         copiedPath,
-                        OpenVisionRecipeText.Local("XML 경로를 복사본으로 갱신", "XML path updated to copied file")));
+                        OpenVisionLanguageService.T("Recipe.DependencyReview.Review.XMLPathUpdatedToCopied")));
                     lines.Add(string.Format(
                         CultureInfo.CurrentCulture,
-                        OpenVisionRecipeText.Local("복사됨: {0}.{1} -> {2}", "Copied: {0}.{1} -> {2}"),
+                        OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Copied"),
                         step.Name,
                         key,
                         copiedPath));
-                    lines.Add(OpenVisionRecipeText.Local("원본: ", "Source: ") + sourcePath);
+                    lines.Add((OpenVisionLanguageService.T("Recipe.DependencyReview.Review.Source") + " ") + sourcePath);
                 }
             }
 
@@ -211,12 +205,12 @@ namespace OpenVisionLab
                         "No external dependency paths"));
                 }
 
-                lines.Add(OpenVisionRecipeText.Local("외부 이미지/템플릿 의존 파일이 없습니다.", "No external image/template dependencies detected."));
+                lines.Add(OpenVisionLanguageService.T("Recipe.DependencyReview.Review.NoExternalImageTemplateDependencies"));
             }
 
             lines.Add(string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local("요약: 감지={0}, 복사={1}, 누락/재배치={2}, 내용 변경={3}", "Summary: detected={0}, copied={1}, missing/relocation={2}, changed={3}"),
+                OpenVisionLanguageService.T("Recipe.DependencyReview.Review.SummaryDetectedCopiedMissingRelocation"),
                 detected,
                 copied,
                 missing,
@@ -287,26 +281,26 @@ namespace OpenVisionLab
             switch (review.State)
             {
                 case OpenVisionRecipeReviewBundlePathState.Found:
-                    status = OpenVisionRecipeText.Local("참조 확인", "Reference");
-                    action = OpenVisionRecipeText.Local("검토 전용. 자동 복사/가져오기 없음", "Review only. No automatic copy/import");
+                    status = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.Reference");
+                    action = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.ReviewOnlyNoAutomaticCopy");
                     break;
                 case OpenVisionRecipeReviewBundlePathState.RelocationCandidate:
-                    status = OpenVisionRecipeText.Local("참조 후보", "Ref candidate");
-                    action = OpenVisionRecipeText.Local("SHA 일치 후보. 검토 전용", "SHA-matched candidate. Review only");
+                    status = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.RefCandidate");
+                    action = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.SHAMatchedCandidateReviewOnly");
                     break;
                 case OpenVisionRecipeReviewBundlePathState.ContentMismatch:
-                    status = OpenVisionRecipeText.Local("참조 변경", "Ref changed");
+                    status = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.RefChanged");
                     action = review.Detail;
                     break;
                 default:
-                    status = OpenVisionRecipeText.Local("참조 누락", "Ref missing");
-                    action = OpenVisionRecipeText.Local("선택 검토 자료 누락. 파이프라인 경로는 변경 안 함", "Optional review evidence missing. Pipeline path unchanged");
+                    status = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.RefMissing");
+                    action = OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.OptionalReviewEvidenceMissingPipeline");
                     break;
             }
 
             return new OpenVisionRecipeDependencyReviewRow(
                 status,
-                OpenVisionRecipeText.Local("검토 참조", "Review reference"),
+                OpenVisionLanguageService.T("Recipe.DependencyReview.BuildReviewBundleReferenceRow.ReviewReference"),
                 review.Name,
                 review.ReviewedPath,
                 action);

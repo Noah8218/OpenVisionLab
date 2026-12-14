@@ -19,18 +19,18 @@ namespace OpenVisionLab
             List<VisionPipelineStep> enabledSteps = (pipeline?.Steps ?? new List<VisionPipelineStep>())
                 .Where(step => step != null && step.Enabled)
                 .ToList();
-            validationLines.Add(OpenVisionRecipeText.Local("판정 출력 채널: Inspection.Status / Inspection.FailedStep / Inspection.Evidence / Inspection.Benchmark / Inspection.NextAction", "Result channels: Inspection.Status / Inspection.FailedStep / Inspection.Evidence / Inspection.Benchmark / Inspection.NextAction"));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.ResultChannelsInspectionStatusInspection"));
 
             if (enabledSteps.Count == 0)
             {
-                validationLines.Add(OpenVisionRecipeText.Local("오류: Inspection.Status를 만들 수 없습니다. 사용 중인 Step이 없습니다.", "Error: Inspection.Status cannot be derived because there are no enabled steps."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.ErrorInspectionStatusCannotBe"));
                 return false;
             }
 
             bool hasOutputLayer = enabledSteps.Any(step => !string.IsNullOrWhiteSpace(step.OutputLayer));
             if (!hasOutputLayer)
             {
-                validationLines.Add(OpenVisionRecipeText.Local("오류: Inspection.Evidence를 만들 수 없습니다. 사용 중인 Step의 OutputLayer가 없습니다.", "Error: Inspection.Evidence cannot be derived because enabled steps have no OutputLayer."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.ErrorInspectionEvidenceCannotBe"));
                 return false;
             }
 
@@ -39,7 +39,7 @@ namespace OpenVisionLab
                 && !string.Equals(step.InputLayer, step.OutputLayer, StringComparison.OrdinalIgnoreCase));
             if (!hasSeparateOutput)
             {
-                validationLines.Add(OpenVisionRecipeText.Local("경고: 모든 출력이 입력과 같습니다. 입력 보존과 Evidence 추적을 위해 별도 OutputLayer를 권장합니다.", "Warning: all outputs match their inputs. Prefer separate OutputLayer values for input preservation and evidence tracing."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.WarningAllOutputsMatchTheir"));
             }
 
             bool pinArrayGapMeasurementOnly = enabledSteps.All(step =>
@@ -63,21 +63,21 @@ namespace OpenVisionLab
                 : pinArrayGapMeasurementOnly || darkBandGapMeasurementOnly
                     ? "Inspection.Evidence: MEASURE ONLY / NOT JUDGED - detection parameters are not product acceptance criteria."
                 : hasGateParameter
-                    ? OpenVisionRecipeText.Local("Inspection.Evidence: OK - 명시적 판정 기준이 있습니다.", "Inspection.Evidence: OK - explicit judgement criteria are present.")
-                    : OpenVisionRecipeText.Local("경고: 판정 기준이 명확하지 않습니다. Acceptance metric/range 또는 SCORE_MIN, MIN/MAX, THRESHOLD, AREA, DISTANCE, MEAN 계열 값을 추가하세요.", "Warning: judgement criteria are not explicit. Add an acceptance metric/range or SCORE_MIN, MIN/MAX, THRESHOLD, AREA, DISTANCE, or MEAN style values."));
+                    ? OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.InspectionEvidenceOKExplicitJudgement")
+                    : OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.WarningJudgementCriteriaAreNot"));
 
             AppendOuterCornerReviewRequirement(enabledSteps, validationLines);
 
             if ((xmlText ?? string.Empty).IndexOf("Inspection.", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                validationLines.Add(OpenVisionRecipeText.Local("오류: Inspection.* 이름은 XML 노드가 아니라 OpenVisionLab 리뷰 채널입니다. 사용자 정의 XML 노드나 파라미터를 제거하세요.", "Error: Inspection.* names are review channels, not XML nodes. Remove custom XML nodes or parameters."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.ErrorInspectionNamesAreReview"));
                 return false;
             }
 
-            validationLines.Add(OpenVisionRecipeText.Local("Inspection.Status: OK - XML 검증과 명시적 샘플/Good-Bad 실행 결과에서 파생됩니다.", "Inspection.Status: OK - derived from XML validation and explicit sample/Good-Bad runs."));
-            validationLines.Add(OpenVisionRecipeText.Local("Inspection.FailedStep: OK - Step 이름과 경로로 실패 위치를 추적할 수 있습니다.", "Inspection.FailedStep: OK - failures can be traced through step names and routes."));
-            validationLines.Add(OpenVisionRecipeText.Local("Inspection.Benchmark: WAIT - 가져오기 후 카탈로그/이력 비교 실행이 필요합니다.", "Inspection.Benchmark: WAIT - run catalog/history comparison after import."));
-            validationLines.Add(OpenVisionRecipeText.Local("Inspection.NextAction: OK - 검증 리포트와 작업자 리포트에 다음 조치가 표시됩니다.", "Inspection.NextAction: OK - validation and operator reports expose the next action."));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.InspectionStatusOKDerivedFrom"));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.InspectionFailedStepOKFailuresCan"));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.InspectionBenchmarkWAITRunCatalog"));
+            validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.AppendResultChannelValidation.InspectionNextActionOKValidationAnd"));
             return true;
         }
 
@@ -898,20 +898,20 @@ namespace OpenVisionLab
             try
             {
                 XDocument.Parse(xmlText, LoadOptions.SetLineInfo);
-                validationLines.Add(OpenVisionRecipeText.Local("XML 구문: OK", "XML syntax: OK"));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.XMLSyntaxOK"));
                 return true;
             }
             catch (XmlException ex)
             {
                 validationLines.Clear();
-                validationLines.Add(OpenVisionRecipeText.Local("LLM 초안 검증: NG", "LLM draft validation: NG"));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.LLMDraftValidationNG"));
                 validationLines.Add(string.Format(
                     CultureInfo.CurrentCulture,
-                    OpenVisionRecipeText.Local("XML 구문: NG, 줄 {0}, 위치 {1}: {2}", "XML syntax: NG at line {0}, position {1}: {2}"),
+                    OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.XMLSyntaxNGAtLine"),
                     ex.LineNumber,
                     ex.LinePosition,
                     ex.Message));
-                validationLines.Add(OpenVisionRecipeText.Local("다음: 보고된 줄/위치의 잘못된 XML을 수정한 뒤 다시 검증하세요.", "Next: Fix malformed XML at the reported line/position, then validate again."));
+                validationLines.Add(OpenVisionLanguageService.T("Recipe.LlmDraftValidationRules.TryValidateXmlSyntax.NextFixMalformedXMLAt"));
                 return false;
             }
         }

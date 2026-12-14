@@ -320,7 +320,8 @@ namespace OpenVisionLab
             Mat resultImage,
             Mat source,
             IEnumerable<MatchingResult> results,
-            bool drawResultBoxes = true)
+            bool drawResultBoxes = true,
+            bool usesProjectedMatchBounds = false)
         {
             bool useResultImage = !OpenCvHelper.IsImageEmpty(resultImage) && !ReferenceEquals(resultImage, source);
             Mat canvas = useResultImage
@@ -364,11 +365,12 @@ namespace OpenVisionLab
                 }
 
                 index++;
-                OpenCvSharp.Rect box = new OpenCvSharp.Rect(
-                    Math.Max(0, (int)Math.Round(match.Bounding.X)),
-                    Math.Max(0, (int)Math.Round(match.Bounding.Y)),
-                    Math.Max(1, (int)Math.Round(match.Bounding.Width)),
-                    Math.Max(1, (int)Math.Round(match.Bounding.Height)));
+                int x = (int)Math.Round(match.Bounding.X);
+                int y = (int)Math.Round(match.Bounding.Y);
+                OpenCvSharp.Rect box = usesProjectedMatchBounds
+                    ? new OpenCvSharp.Rect(x, y, (int)Math.Round(match.Bounding.Right) - x, (int)Math.Round(match.Bounding.Bottom) - y)
+                    : new OpenCvSharp.Rect(Math.Max(0, x), Math.Max(0, y),
+                        Math.Max(1, (int)Math.Round(match.Bounding.Width)), Math.Max(1, (int)Math.Round(match.Bounding.Height)));
                 box = ClampRect(box, canvas.Width, canvas.Height);
                 if (box.Width <= 0 || box.Height <= 0)
                 {
@@ -376,7 +378,23 @@ namespace OpenVisionLab
                 }
 
                 Scalar color = index == 1 ? new Scalar(0, 230, 255) : new Scalar(60, 200, 120);
-                DrawMatchingBox(canvas, match, box, color);
+                if (usesProjectedMatchBounds)
+                {
+                    Cv2.Rectangle(canvas, box, color, 2, LineTypes.AntiAlias);
+                    if (IsFinite(match.Angle) && Math.Abs(match.Angle) >= 0.001D)
+                    {
+                        double radians = match.Angle * Math.PI / 180D;
+                        double length = Math.Clamp(box.Width * 0.2D, 18D, 52D);
+                        Point2f heading = new Point2f(
+                            (float)(match.Center.X + length * Math.Cos(radians)),
+                            (float)(match.Center.Y - length * Math.Sin(radians)));
+                        Cv2.Line(canvas, ToPoint(match.Center), ToPoint(heading), color, 2, LineTypes.AntiAlias);
+                    }
+                }
+                else
+                {
+                    DrawMatchingBox(canvas, match, box, color);
+                }
                 Cv2.DrawMarker(
                     canvas,
                     new OpenCvSharp.Point((int)Math.Round(match.Center.X), (int)Math.Round(match.Center.Y)),

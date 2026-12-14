@@ -1,6 +1,6 @@
 # OpenVisionLab Release and Version Policy
 
-Updated: 2026-11-28
+Updated: 2026-12-14
 
 이 문서는 OpenVisionLab과 외부 런타임의 버전·출처·호환성 검증 기준을 정의합니다.
 
@@ -10,7 +10,7 @@ Updated: 2026-11-28
 | --- | --- | --- |
 | `OpenVisionLab` | WPF UI, Pipeline, Recipe Runner, Tool View, Tutorial, Sample Catalog | application version |
 | `dll\OpenCVSharp` | shared OpenCVSharp native runtime, including OpenCvSharpExtern.dll | vendored native runtime |
-| `dll\OpenVisionLab-Vision-SDK` | OpenVisionLab.Core/OpenVisionLab.Compute/OpenVisionLab.Vision2D/OpenVisionLab.Vision2D.Blob 및 OpenCvSharp 관리 DLL | manifest-verified vendored SDK 3.3 set |
+| `dll\OpenVisionLab-Vision-SDK` | OpenVisionLab.Core/OpenVisionLab.Compute/OpenVisionLab.Vision2D/OpenVisionLab.Vision2D.Blob 및 OpenCvSharp 관리 DLL | manifest-verified vendored SDK 3.6.0 set |
 | `dll\System.Windows.Controls.WpfPropertyGrid.dll` | WPF PropertyGrid runtime | prepared DLL |
 | `OpenVisionLab.ImageCompare` | Image Compare standalone tool | standalone executable |
 
@@ -26,9 +26,10 @@ MAJOR for incompatible Recipe, API or file-format changes. Development versions
 plain release; `2.2.0-dev.13` and earlier `-dev`/`-rc` identities were
 published under the previous scheme and remain unchanged.
 
-`AssemblyVersion` and `FileVersion` are separate properties. The current project
-keeps both at `2.2.0.0`; do not infer the product prerelease suffix from assembly
-binding identity. Changing assembly identity requires checking binary consumers.
+`AssemblyVersion` is the CLR binding identity and remains `2.2.0.0`.
+`FileVersion` records the release number with a fourth numeric component,
+for example `2.3.0.0` for release `2.3.0`. Check binary consumers if the CLR
+binding identity changes.
 Do not change dependency package versions or vendored DLL hashes merely to match
 the application version. SDK provenance is recorded by
 `dll/OpenVisionLab-Vision-SDK/sdk-manifest.json`; integration package identities

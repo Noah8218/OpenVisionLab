@@ -374,7 +374,8 @@ namespace OpenVisionLab
                 }).ToArray();
                 if (result?.Success == true)
                 {
-                    Mat drawn = OpenVisionNativeToolPreviewOverlayRenderer.CreateMatchingOverlayImage(result.ResultImage, source, review, drawResultBoxes);
+                    Mat drawn = OpenVisionNativeToolPreviewOverlayRenderer.CreateMatchingOverlayImage(
+                        result.ResultImage, source, review, drawResultBoxes, usesProjectedMatchBounds: tool is SiftTool);
                     if (!ReferenceEquals(drawn, result.ResultImage)) result.ResultImage?.Dispose();
                     result.ResultImage = drawn;
                 }

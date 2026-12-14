@@ -42,9 +42,7 @@ namespace OpenVisionLab
             if (hasPendingEdit)
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "저장하지 않은 Step 편집이 있습니다. 먼저 적용하거나 취소하세요.",
-                        "There is a pending Step edit. Apply or discard it first."));
+                    OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Evaluate.ThereIsAPendingStep"));
                 return evaluation;
             }
 
@@ -54,9 +52,7 @@ namespace OpenVisionLab
                 || string.IsNullOrWhiteSpace(selectedRun?.SummaryPath))
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "저장된 검증 실행을 선택하세요.",
-                        "Select a saved validation run."));
+                    OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Evaluate.SelectASavedValidationRun"));
                 return evaluation;
             }
 
@@ -66,9 +62,7 @@ namespace OpenVisionLab
                     StringComparison.OrdinalIgnoreCase))
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "완료된 Local Validation Set 실행만 자격화할 수 있습니다.",
-                        "Only a completed Local Validation Set run can be qualified."));
+                    OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Evaluate.OnlyACompletedLocalValidation"));
             }
 
             if (set == null
@@ -83,25 +77,19 @@ namespace OpenVisionLab
                     StringComparison.Ordinal))
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "선택한 Validation Set이 실행의 Set/Pipeline과 일치하지 않습니다.",
-                        "The selected Validation Set does not match the run Set/Pipeline."));
+                    OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Evaluate.TheSelectedValidationSetDoes"));
             }
 
             if (scope == null)
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "자격 범위를 선택하세요.",
-                        "Select a qualification scope."));
+                    OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualificationScopeClaimText.SelectAQualificationScope"));
             }
 
             if (string.IsNullOrWhiteSpace(qualificationNote))
             {
                 evaluation.Errors.Add(
-                    OpenVisionRecipeText.Local(
-                        "운영자가 확인한 자격 메모를 입력하세요.",
-                        "Enter the operator qualification note."));
+                    OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Evaluate.EnterTheOperatorQualificationNote"));
             }
 
             if (evaluation.Errors.Count > 0)
@@ -163,13 +151,9 @@ namespace OpenVisionLab
                 Success = true,
                 SnapshotId = created.SnapshotId,
                 Message = created.ReusedExisting
-                    ? OpenVisionRecipeText.Local(
-                        "동일한 불변 자격 Snapshot을 재사용했습니다: ",
-                        "Reused the identical immutable qualified Snapshot: ")
+                    ? (OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Create.ReusedTheIdenticalImmutableQualified") + " ")
                         + ShortId(created.SnapshotId)
-                    : OpenVisionRecipeText.Local(
-                        "자격 Snapshot을 생성하고 재검증했습니다: ",
-                        "Created and reverified qualified Snapshot: ")
+                    : (OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Create.CreatedAndReverifiedQualifiedSnapshot") + " ")
                         + ShortId(created.SnapshotId)
             };
         }
@@ -224,9 +208,7 @@ namespace OpenVisionLab
             {
                 Success = true,
                 SnapshotId = successor.SnapshotId,
-                Message = OpenVisionRecipeText.Local(
-                    "새 Snapshot을 만든 뒤 기존 Snapshot을 대체 상태로 기록했습니다: ",
-                    "Created the successor, then recorded the prior Snapshot as superseded: ")
+                Message = (OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Supersede.CreatedTheSuccessorThenRecorded") + " ")
                     + ShortId(successor.SnapshotId)
             };
         }
@@ -251,9 +233,7 @@ namespace OpenVisionLab
             {
                 Success = true,
                 SnapshotId = snapshotId ?? string.Empty,
-                Message = OpenVisionRecipeText.Local(
-                    "Snapshot을 폐기 상태로 기록했습니다. 증거 payload는 유지됩니다.",
-                    "Recorded the Snapshot as revoked. Its evidence payload remains.")
+                Message = OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Revoke.RecordedTheSnapshotAsRevoked")
             };
         }
 
@@ -300,9 +280,7 @@ namespace OpenVisionLab
             if (!current.Success)
             {
                 return Failure(
-                    OpenVisionRecipeText.Local(
-                        "기존 자격 결과가 stale입니다. 현재 Recipe/입력/runtime을 다시 평가하세요: ",
-                        "The existing qualification is stale. Re-evaluate the current Recipe/input/runtime: ")
+                    (OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Verify.TheExistingQualificationIsStale") + " ")
                     + string.Join(" | ", current.Errors));
             }
 
@@ -312,9 +290,7 @@ namespace OpenVisionLab
                 SnapshotId = snapshotId ?? string.Empty,
                 Message = lifecycleState.State
                     + " | "
-                    + OpenVisionRecipeText.Local(
-                        "현재 검증 구성 일치",
-                        "current verification identity matches")
+                    + OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.Verify.CurrentVerificationIdentityMatches")
             };
         }
 
@@ -420,9 +396,7 @@ namespace OpenVisionLab
                 Success = true,
                 SnapshotId = snapshotId ?? string.Empty,
                 RecipeName = result.RecipeName,
-                Message = OpenVisionRecipeText.Local(
-                    "자격 상태를 상속하지 않는 작업 Recipe를 만들었습니다: ",
-                    "Created an editable working Recipe without inherited qualification: ")
+                Message = (OpenVisionLanguageService.T("Recipe.QualifiedSnapshotController.CreateWorkingCopy.CreatedAnEditableWorkingRecipe") + " ")
                     + result.RecipeName
                     + " / "
                     + result.PipelineName
@@ -988,20 +962,12 @@ namespace OpenVisionLab
             {
                 new OpenVisionRecipeQualificationScopeOption(
                     QualifiedRecipeSnapshotScope.InspectionJudgment,
-                    OpenVisionRecipeText.Local(
-                        "검사 판정",
-                        "Inspection judgment"),
-                    OpenVisionRecipeText.Local(
-                        "이 고정 OK/NG Validation Set에 대해서만 자격화합니다.",
-                        "Qualified only for this frozen OK/NG Validation Set.")),
+                    OpenVisionLanguageService.T("Recipe.QualificationScopeOption.CreateDefaults.InspectionJudgment"),
+                    OpenVisionLanguageService.T("Recipe.QualificationScopeOption.CreateDefaults.QualifiedOnlyForThisFrozen")),
                 new OpenVisionRecipeQualificationScopeOption(
                     QualifiedRecipeSnapshotScope.LocatorStability,
-                    OpenVisionRecipeText.Local(
-                        "Locator 안정성",
-                        "Locator stability"),
-                    OpenVisionRecipeText.Local(
-                        "이 고정 Expected-OK Set의 Locator 실행에 대해서만 자격화합니다.",
-                        "Qualified only for locator execution on this frozen Expected-OK Set."))
+                    OpenVisionLanguageService.T("Recipe.QualificationScopeOption.CreateDefaults.LocatorStability"),
+                    OpenVisionLanguageService.T("Recipe.QualificationScopeOption.CreateDefaults.QualifiedOnlyForLocatorExecution"))
             };
         }
     }

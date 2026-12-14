@@ -46,17 +46,13 @@ namespace OpenVisionLab
 
         internal static string BuildFolderImageRegistrationError(string error)
         {
-            return OpenVisionRecipeText.Local(
-                    "폴더 이미지 등록 ERROR: ",
-                    "Folder image registration ERROR: ")
+            return (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildFolderImageRegistrationError.FolderImageRegistrationERROR") + " ")
                 + (error ?? string.Empty);
         }
 
         internal static string BuildEmptyFolderImageRegistrationStatus()
         {
-            return OpenVisionRecipeText.Local(
-                "선택한 폴더의 바로 아래에서 지원 이미지 파일을 찾지 못했습니다.",
-                "No supported images were found directly in the selected folder.");
+            return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildEmptyFolderImageRegistrationStatus.NoSupportedImagesWereFound");
         }
 
         internal static string BuildImageRegistrationStatus(
@@ -67,9 +63,7 @@ namespace OpenVisionLab
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                OpenVisionRecipeText.Local(
-                    "{0} 이미지: 추가 {1}, 갱신 {2}, 건너뜀 {3}",
-                    "{0} images: added {1}, updated {2}, skipped {3}"),
+                OpenVisionLanguageService.T("Recipe.ValidationSet.BuildImageRegistrationStatus.ImagesAddedUpdatedSkipped"),
                 expected,
                 added,
                 updated,
@@ -87,38 +81,34 @@ namespace OpenVisionLab
         {
             if (!storageReady)
             {
-                return OpenVisionRecipeText.Local(
-                    "검증 세트 파일을 읽지 못했습니다.",
-                    "The validation set file could not be read.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.TheValidationSetFileCould");
             }
 
             if (option == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "저장된 로컬 검증 세트가 없습니다.",
-                    "No local validation set is selected.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.NoLocalValidationSetIs");
             }
 
             string summary = "OK " + option.OkCount.ToString(CultureInfo.InvariantCulture)
                 + " / NG " + option.NgCount.ToString(CultureInfo.InvariantCulture)
-                + " | " + OpenVisionRecipeText.Local("준비 ", "Ready ")
+                + " | " + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Ready") + " ")
                 + option.ReadyCount.ToString(CultureInfo.InvariantCulture)
                 + "/" + option.ImageCount.ToString(CultureInfo.InvariantCulture);
             if (option.IsIdentityLocked)
             {
-                return OpenVisionRecipeText.Local("위치검출 기대 성공 ", "Locator expected success ")
+                return (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.LocatorExpectedSuccess") + " ")
                     + option.OkCount.ToString(CultureInfo.InvariantCulture)
                     + "/"
                     + option.ImageCount.ToString(CultureInfo.InvariantCulture)
                     + " | "
-                    + OpenVisionRecipeText.Local("파이프라인 ", "Pipeline ")
+                    + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Pipeline") + " ")
                     + option.PipelineName
                     + " | SHA "
                     + ShortHash(option.PipelineDefinitionSha256);
             }
 
             return option.MissingCount > 0
-                ? summary + " | " + OpenVisionRecipeText.Local("누락 ", "Missing ") + option.MissingCount.ToString(CultureInfo.InvariantCulture)
+                ? summary + " | " + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Missing") + " ") + option.MissingCount.ToString(CultureInfo.InvariantCulture)
                 : summary;
         }
 
@@ -130,79 +120,57 @@ namespace OpenVisionLab
         {
             if (isValidationSuiteRunning)
             {
-                return OpenVisionRecipeText.Local(
-                    "현재 세트를 실행 중입니다. 저장 상태가 표시될 때까지 기다리세요.",
-                    "The local set is running. Wait for the saved status.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.TheLocalSetIsRunning");
             }
 
             if (!storageReady)
             {
-                return OpenVisionRecipeText.Local(
-                    "validation-sets.xml 오류를 원본을 보존한 채 수정하세요.",
-                    "Fix the validation-sets.xml error without overwriting the original file.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.FixTheValidationSetsXml");
             }
 
             if (option == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "세트 이름을 입력하고 만들기를 누른 뒤 예상 OK/NG 이미지를 추가하세요.",
-                    "Enter a set name, click Create, then add expected OK and NG images.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.EnterASetNameClick");
             }
 
             if (option.IsIdentityLocked)
             {
                 if (option.MissingCount > 0)
                 {
-                    return OpenVisionRecipeText.Local(
-                        "해시 잠금 세트의 이미지가 누락되었습니다. 원본 N장 증거를 복원하거나 세트를 다시 승격하세요.",
-                        "A hash-locked image is missing. Restore the original N-image evidence or promote the set again.");
+                    return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.AHashLockedImageIs");
                 }
 
                 if (!hasSelectedPipeline)
                 {
-                    return OpenVisionRecipeText.Local(
-                        "연결된 위치검출 파이프라인을 선택하세요: ",
-                        "Select the linked locator pipeline: ")
+                    return (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.SelectTheLinkedLocatorPipeline") + " ")
                         + option.PipelineName;
                 }
 
-                return OpenVisionRecipeText.Local(
-                    "연결된 파이프라인을 선택한 뒤 명시적으로 Suite 실행을 누르세요. 실행 직전에 파이프라인·템플릿·이미지 해시를 다시 확인합니다: ",
-                    "Select the linked pipeline, then explicitly click Run suite. Pipeline, template, and image hashes are checked immediately before execution: ")
+                return (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.SelectTheLinkedPipelineThen") + " ")
                     + option.PipelineName;
             }
 
             if (option.MissingCount > 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "누락 행을 선택하고 누락 경로 복구를 누른 뒤 Suite 실행을 누르세요.",
-                    "Select a missing row, click Repair missing, then click Run suite.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.SelectAMissingRowClick");
             }
 
             if (option.ImageCount == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "예상 OK와 예상 NG 이미지를 각각 하나 이상 추가한 뒤 Suite 실행을 누르세요.",
-                    "Add at least one expected OK and one expected NG image, then click Run suite.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.AddAtLeastOneExpected");
             }
 
             if (option.OkCount == 0 || option.NgCount == 0)
             {
-                return OpenVisionRecipeText.Local(
-                    "비어 있는 예상 역할을 추가해 OK와 NG를 모두 준비한 뒤 Suite 실행을 누르세요.",
-                    "Add the missing expected role so both OK and NG are represented, then click Run suite.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.AddTheMissingExpectedRole");
             }
 
             if (!hasSelectedPipeline)
             {
-                return OpenVisionRecipeText.Local(
-                    "평가할 파이프라인을 선택한 뒤 Suite 실행을 누르세요.",
-                    "Select the pipeline to evaluate, then click Run suite.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.SelectThePipelineToEvaluate");
             }
 
-            return OpenVisionRecipeText.Local(
-                "위의 판정 기준과 보정 적용 여부를 확인한 뒤 Suite 실행을 누르세요. 결과는 아래 이력에 저장됩니다.",
-                "Review the gate and calibration above, then click Run suite. Results are saved in the history below.");
+            return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildNextActionText.ReviewTheGateAndCalibration");
         }
 
         internal static string BuildSelectionSummaryText(
@@ -212,36 +180,32 @@ namespace OpenVisionLab
         {
             if (!storageReady)
             {
-                return OpenVisionRecipeText.Local(
-                    "validation-sets.xml을 읽을 수 없습니다. 원본 파일을 보존한 채 오류를 수정하세요.",
-                    "validation-sets.xml could not be read. Fix the error without overwriting the original file.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildSelectionSummaryText.ValidationSetsXmlCouldNot");
             }
 
             if (option == null)
             {
-                return OpenVisionRecipeText.Local(
-                    "저장된 로컬 세트가 없습니다. 새 이름을 입력하고 만들기를 선택하세요.",
-                    "No local set is saved. Enter a new name and select Create.");
+                return OpenVisionLanguageService.T("Recipe.ValidationSet.BuildSelectionSummaryText.NoLocalSetIsSaved");
             }
 
             string summary = option.Name
                 + " | "
-                + OpenVisionRecipeText.Local("이미지 ", "Images ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildSelectionSummaryText.Images") + " ")
                 + option.ImageCount.ToString(CultureInfo.InvariantCulture)
                 + " | OK "
                 + option.OkCount.ToString(CultureInfo.InvariantCulture)
                 + " / NG "
                 + option.NgCount.ToString(CultureInfo.InvariantCulture)
                 + " | "
-                + OpenVisionRecipeText.Local("준비 ", "Ready ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Ready") + " ")
                 + option.ReadyCount.ToString(CultureInfo.InvariantCulture)
                 + " / "
-                + OpenVisionRecipeText.Local("누락 ", "Missing ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildExpectedText.Missing") + " ")
                 + option.MissingCount.ToString(CultureInfo.InvariantCulture);
             if (option.IsIdentityLocked)
             {
                 summary += " | "
-                    + OpenVisionRecipeText.Local("위치검출 기대 성공 · 해시 잠금", "Locator expected success · Hash locked")
+                    + OpenVisionLanguageService.T("Recipe.ValidationSet.BuildSelectionSummaryText.LocatorExpectedSuccessHashLocked")
                     + " | "
                     + option.PipelineName
                     + " | Step "
@@ -263,7 +227,7 @@ namespace OpenVisionLab
                     .Select(row => row.FileName));
             return summary
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("누락 파일을 복구해야 실행할 수 있습니다: ", "Repair missing files before running: ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildSelectionSummaryText.RepairMissingFilesBeforeRunning") + " ")
                 + missing;
         }
 
@@ -286,7 +250,7 @@ namespace OpenVisionLab
                 + " / "
                 + pipeline
                 + " | "
-                + OpenVisionRecipeText.Local("범위: ", "Scope: ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildValidationSuiteSummaryText.Scope") + " ")
                 + scope;
             if (isLocalValidationSetSelected)
             {
@@ -297,10 +261,10 @@ namespace OpenVisionLab
 
             return header
                 + " | "
-                + OpenVisionRecipeText.Local("샘플: ", "Sample: ")
+                + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ")
                 + Normalize(sampleName)
                 + Environment.NewLine
-                + OpenVisionRecipeText.Local("최근: ", "Latest: ")
+                + (OpenVisionLanguageService.T("Recipe.ValidationSet.BuildValidationSuiteSummaryText.Latest") + " ")
                 + Normalize(latestSampleSummary)
                 + " / "
                 + Normalize(latestPairSummary)

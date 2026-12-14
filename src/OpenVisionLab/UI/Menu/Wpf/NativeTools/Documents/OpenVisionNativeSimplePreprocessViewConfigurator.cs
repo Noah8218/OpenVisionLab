@@ -79,8 +79,10 @@ namespace OpenVisionLab
                 Enum.GetValues(typeof(MeanType)).Cast<object>(),
                 property.MEAN_TYPES,
                 "SimplePreprocess.MeanType");
-            view.Parameters.AddSlider("MeanMin", "Min Mean", 0, 255, property.MEAN_MIN, 1, "SimplePreprocess.MeanMin");
-            view.Parameters.AddSlider("MeanMax", "Max Mean", 0, 255, property.MEAN_MAX, 1, "SimplePreprocess.MeanMax");
+            view.Parameters.AddRangeSliderPair(
+                "MeanRange", "Mean Brightness", "MeanMin", "Min Mean", "MeanMax", "Max Mean",
+                0, 255, property.MEAN_MIN, property.MEAN_MAX, 1,
+                "VisionMenu.Mean", "SimplePreprocess.MeanMin", "SimplePreprocess.MeanMax");
             view.AttachParameterGuide(
                 () => OpenVisionNativeSimplePreprocessPropertyFactory.CreateMeanProperty(view),
                 new Dictionary<string, string>(StringComparer.Ordinal)

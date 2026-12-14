@@ -13,11 +13,15 @@ namespace OpenVisionLab.Docking.Controls
         public OpenVisionLayerDockingGuideOverlayView()
         {
             InitializeComponent();
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
         }
 
         public FrameworkElement PaneGuideOverlay => paneDockingGuideOverlay;
 
-        public int GuideZoneCount => new FrameworkElement[]
+        public int GuideZoneCount => GuideZones.Count(element => element != null);
+
+        private IEnumerable<Border> GuideZones => new[]
         {
             dockGuideGlobalLeftZone,
             dockGuideGlobalRightZone,
@@ -28,7 +32,29 @@ namespace OpenVisionLab.Docking.Controls
             dockGuideTopZone,
             dockGuideBottomZone,
             dockGuideCenterZone
-        }.Count(element => element != null);
+        };
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            OpenVisionLanguageService.LanguageChanged += OnLanguageChanged;
+            RefreshLocalization();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            OpenVisionLanguageService.LanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e) => Dispatcher.Invoke(RefreshLocalization);
+
+        private void RefreshLocalization()
+        {
+            foreach (Border zone in GuideZones)
+            {
+                if (zone.Child is ContentControl { Content: OpenVisionDockingGuideZoneContent content })
+                    content.RefreshLocalization();
+            }
+        }
 
         public void ApplyActiveZone(DockingGuideZone activeZone)
         {

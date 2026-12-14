@@ -1,4 +1,5 @@
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
@@ -101,9 +102,21 @@ namespace OpenVisionLab
         }
 
         internal Task<VisionRecipeRunResult> RunAsync(VisionPipeline pipeline, Mat sourceImage, string inputLayerName,
-            int stepTimeoutMilliseconds, CancellationToken cancellationToken, IReadOnlyDictionary<string, Mat> additionalSources)
+            int stepTimeoutMilliseconds, CancellationToken cancellationToken, IReadOnlyDictionary<string, Mat> additionalSources,
+            bool pipelineIsNormalized = false)
         {
-            return RunAsync(pipeline, sourceImage, inputLayerName, stepTimeoutMilliseconds, cancellationToken, null, null, additionalSources);
+            return RunAsync(pipeline, sourceImage, inputLayerName, stepTimeoutMilliseconds, cancellationToken, null, null,
+                additionalSources, pipelineIsNormalized: pipelineIsNormalized);
+        }
+
+        internal Task<VisionRecipeRunResult> RunPlanarMeasurementAsync(
+            VisionPipeline pipeline, Mat sourceImage, string sourceLayer,
+            VisionPlanarMeasurementBinding planarBinding, CancellationToken cancellationToken = default)
+        {
+            if (planarBinding == null) { throw new ArgumentNullException(nameof(planarBinding)); }
+
+            return RunAsync(pipeline, sourceImage, sourceLayer, DefaultStepTimeoutMilliseconds, cancellationToken,
+                null, null, planarBinding: planarBinding);
         }
 
         private async Task<VisionRecipeRunResult> RunAsync(
@@ -113,7 +126,8 @@ namespace OpenVisionLab
             int stepTimeoutMilliseconds,
             CancellationToken cancellationToken,
             string originalXmlText,
-            byte[] originalXmlBytes, IReadOnlyDictionary<string, Mat> additionalSources = null)
+            byte[] originalXmlBytes, IReadOnlyDictionary<string, Mat> additionalSources = null,
+            VisionPlanarMeasurementBinding planarBinding = null, bool pipelineIsNormalized = false)
         {
             if (pipeline == null)
             {
@@ -134,10 +148,17 @@ namespace OpenVisionLab
             VisionPipelineExecutionPlan executionPlan = VisionPipelineExecutionPlan.Create(
                 pipeline,
                 originalXmlText,
-                originalXmlBytes);
+                originalXmlBytes,
+                pipelineIsNormalized);
             VisionPipelineValidationResult validation = VisionPipelineValidator.Validate(
                 executionPlan.EffectivePipeline,
-                new[] { sourceLayer }.Concat(additionalSources?.Keys ?? Enumerable.Empty<string>()));
+                new[] { sourceLayer }.Concat(additionalSources?.Keys ?? Enumerable.Empty<string>()),
+                sourceLayer);
+            if (planarBinding != null
+                && VisionPipelinePlanarMeasurementRun.FindTargetError(executionPlan.EffectivePipeline, planarBinding) is string targetError)
+            {
+                validation.Errors.Add(targetError);
+            }
             if (!validation.Success)
             {
                 throw new VisionPipelineValidationException(validation);
@@ -157,6 +178,13 @@ namespace OpenVisionLab
                     if (string.IsNullOrWhiteSpace(source.Key) || string.Equals(source.Key, DefaultInputLayer, StringComparison.OrdinalIgnoreCase) || string.Equals(source.Key, sourceLayer, StringComparison.OrdinalIgnoreCase) || source.Value == null || source.Value.Empty()) { throw new ArgumentException("Invalid additional input snapshot: " + source.Key); }
                     context.SetLayer(source.Key, source.Value);
                 }
+                VisionPipelinePlanarMeasurementRun planarRun = null;
+                if (planarBinding != null)
+                {
+                    using Mat nativeSnapshot = context.GetLayer(sourceLayer);
+                    planarRun = new VisionPipelinePlanarMeasurementRun(planarBinding, sourceLayer, nativeSnapshot);
+                }
+
                 VisionPipelineRunResult runResult = null;
                 try
                 {
@@ -166,9 +194,11 @@ namespace OpenVisionLab
                         stepTimeoutMilliseconds,
                         cancellationToken,
                         null,
-                        executionPlan.NormalizationChanges).ConfigureAwait(false);
+                        executionPlan.NormalizationChanges,
+                        planarRun,
+                        sourceLayer).ConfigureAwait(false);
 
-                    VisionRecipeRunResult created = CreateResult(executionPlan, context, runResult, normalizationMessages);
+                    VisionRecipeRunResult created = CreateResult(executionPlan, context, runResult, normalizationMessages, planarRun);
                     created.ValidationWarnings = validation.Warnings.ToList();
                     return created;
                 }
@@ -183,11 +213,13 @@ namespace OpenVisionLab
             VisionPipelineExecutionPlan executionPlan,
             VisionPipelineContext context,
             VisionPipelineRunResult runResult,
-            IEnumerable<string> normalizationMessages)
+            IEnumerable<string> normalizationMessages,
+            VisionPipelinePlanarMeasurementRun planarRun)
         {
             List<VisionRecipeStepRunSummary> steps = CreateStepSummaries(
                 executionPlan?.EffectivePipeline,
-                runResult);
+                runResult,
+                planarRun);
             VisionRecipeStepRunSummary lastOutputStep = steps
                 .LastOrDefault(step => step.HasResultImage && !string.IsNullOrWhiteSpace(step.OutputLayer));
 
@@ -228,7 +260,8 @@ namespace OpenVisionLab
 
         private static List<VisionRecipeStepRunSummary> CreateStepSummaries(
             VisionPipeline pipeline,
-            VisionPipelineRunResult runResult)
+            VisionPipelineRunResult runResult,
+            VisionPipelinePlanarMeasurementRun planarRun)
         {
             List<VisionPipelineStepResult> stepResults = runResult?.StepResults ?? new List<VisionPipelineStepResult>();
             List<VisionRecipeStepRunSummary> summaries = new List<VisionRecipeStepRunSummary>();
@@ -247,7 +280,7 @@ namespace OpenVisionLab
                 Dictionary<string, double> metrics = VisionPipelineMetricEnrichmentService.CreateEnrichedMetrics(
                     stepResult?.ToolResult?.Metrics,
                     stepResult?.ToolResult?.Overlays,
-                    step);
+                    planarRun?.AppliesTo(step) == true ? VisionPipelinePlanarMeasurementRun.WithoutScalarScale(step) : step);
                 summaries.Add(new VisionRecipeStepRunSummary
                 {
                     Index = i + 1,
@@ -259,6 +292,7 @@ namespace OpenVisionLab
                     Status = resultSummary.Status,
                     ToolSuccess = resultSummary.IsToolError == false && stepResult?.ToolResult?.Success == true,
                     Success = resultSummary.Success,
+                    IsNoDetection = resultSummary.IsNoDetection,
                     Skipped = resultSummary.Skipped,
                     Executed = resultSummary.Executed,
                     ExecutionState = resultSummary.ExecutionState,
@@ -301,7 +335,17 @@ namespace OpenVisionLab
                     InstanceResults = VisionPipelineInstanceResultStore.Get(stepResult?.ToolResult)
                         .Select(item => item.Clone())
                         .ToList(),
-                    GeometryFeatures = VisionPipelineGeometryFeatureStore.Get(stepResult?.ToolResult).Select(item => item.Clone()).ToList()
+                    MatchResults = Array.AsReadOnly(VisionPipelineMatchResultStore.Get(stepResult?.ToolResult)
+                        .Select(item => item.Clone())
+                        .ToArray()),
+                    QrCodeReading = stepResult?.ToolResult?.QrCodeReading,
+                    QrCodeReadingCode = VisionPipelineQrObservation.GetReadingCode(stepResult?.ToolResult),
+                    GeometryFeatures = VisionPipelineGeometryFeatureStore.Get(stepResult?.ToolResult).Select(item => item.Clone()).ToList(),
+                    PointFit = (stepResult?.ToolResult as VisionPipelinePointFixtureService.Result)?.Fit,
+                    LineGaugeSubpixelObservations = resultSummary.LineGaugeSubpixelObservations,
+                    ContourRefinementChains = resultSummary.ContourRefinementChains,
+                    CaliperTrackStations = resultSummary.CaliperPairTrack?.Stations ?? Array.Empty<CaliperProfilePairs>(),
+                    CaliperTrackSamples = resultSummary.CaliperPairTrack?.Samples ?? Array.Empty<CaliperTrackSample>()
                 });
             }
 
@@ -375,6 +419,8 @@ namespace OpenVisionLab
 
     public sealed class VisionRecipeRunResult : IDisposable
     {
+        internal const string NoDetectionActionSummaryKey = "Recipe.Runner.ActionSummary.NoDetection";
+
         public string SchemaVersion { get; set; } = "1.2";
         public string PipelineName { get; set; } = string.Empty;
         public bool Success { get; set; }
@@ -474,6 +520,11 @@ namespace OpenVisionLab
             {
                 if (Success)
                 {
+                    if (FinalStepSummary?.IsNoDetection == true)
+                    {
+                        return OpenVisionLanguageService.T(NoDetectionActionSummaryKey);
+                    }
+
                     string finalText = string.IsNullOrWhiteSpace(FinalLayer)
                         ? "final result"
                         : $"final layer '{FinalLayer}'";
@@ -539,6 +590,7 @@ namespace OpenVisionLab
         public string Status { get; set; } = string.Empty;
         public bool ToolSuccess { get; set; }
         public bool Success { get; set; }
+        public bool IsNoDetection { get; set; }
         public bool Skipped { get; set; }
         public bool Executed { get; set; } = true;
         public string ExecutionState { get; set; } = string.Empty;
@@ -566,7 +618,25 @@ namespace OpenVisionLab
         public List<VisionRecipeOverlaySummary> Overlays { get; set; } = new List<VisionRecipeOverlaySummary>();
         public List<VisionPipelineObjectResult> ObjectResults { get; set; } = new List<VisionPipelineObjectResult>();
         public List<VisionPipelineInstanceResult> InstanceResults { get; set; } = new List<VisionPipelineInstanceResult>();
+        [System.Xml.Serialization.XmlIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<VisionPipelineMatchResultEvidence> MatchResults { get; internal set; } = Array.Empty<VisionPipelineMatchResultEvidence>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public QrCodeReadingEvidence QrCodeReading { get; internal set; }
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public VisionToolErrorCode? QrCodeReadingCode { get; internal set; }
         public List<VisionPipelineGeometryFeatureResult> GeometryFeatures { get; set; } = new List<VisionPipelineGeometryFeatureResult>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public MatchingPointFit PointFit { get; internal set; }
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<LineGaugeObservation> LineGaugeSubpixelObservations { get; internal set; } = Array.Empty<LineGaugeObservation>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<CaliperProfilePairs> CaliperTrackStations { get; internal set; } = Array.Empty<CaliperProfilePairs>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<CaliperTrackSample> CaliperTrackSamples { get; internal set; } = Array.Empty<CaliperTrackSample>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<VisionPipelineContourRefinementChain> ContourRefinementChains { get; internal set; }
+            = Array.Empty<VisionPipelineContourRefinementChain>();
         public string ResultImageSizeText => ResultImageWidth > 0 && ResultImageHeight > 0
             ? $"{ResultImageWidth} x {ResultImageHeight}"
             : string.Empty;

@@ -23,22 +23,18 @@ namespace OpenVisionLab
         public void Refresh()
         {
             OpenVisionRecipeContext context = contextProvider();
-            labelText.Text = T("RecipeContext.Label", LocalText("레시피", "Recipe"));
+            labelText.Text = OpenVisionLanguageService.T("RecipeContext.Label");
             valueText.Text = FormatScopeText(context);
             valueText.ToolTip = string.Format(
                 CultureInfo.CurrentCulture,
                 "{0}: {1}\n{2}: {3}\n{4}: {5}\n{6}",
-                T("RecipeContext.Recipe", LocalText("레시피", "Recipe")),
+                OpenVisionLanguageService.T("RecipeContext.Recipe"),
                 context.Name,
-                T("RecipeContext.Pipeline", LocalText("파이프라인", "Pipeline")),
+                OpenVisionLanguageService.T("RecipeContext.Pipeline"),
                 context.PipelineName,
-                T("RecipeContext.ActiveLayer", LocalText("활성 레이어", "Active Layer")),
+                OpenVisionLanguageService.T("RecipeContext.ActiveLayer"),
                 context.ActiveLayerName,
-                T(
-                    "RecipeContext.ScopeHint",
-                    LocalText(
-                        "Add Pipeline은 이 레시피/파이프라인에만 저장되며 Preview는 수동 실행입니다.",
-                        "Add Pipeline writes only to this recipe/pipeline; Preview runs manually.")));
+                OpenVisionLanguageService.T("RecipeContext.ScopeHint"));
         }
 
         private static string FormatScopeText(OpenVisionRecipeContext context)
@@ -46,24 +42,11 @@ namespace OpenVisionLab
             string dirtySuffix = context.IsDirty ? " *" : string.Empty;
             return string.Format(
                 CultureInfo.CurrentCulture,
-                T("RecipeContext.ScopeFormat", LocalText("범위: {0}{1}", "Scope: {0}{1}")),
+                OpenVisionLanguageService.T("RecipeContext.ScopeFormat"),
                 context.PipelineName,
                 dirtySuffix);
         }
 
-        private static string T(string key, string fallbackText)
-        {
-            string value = OpenVisionLanguageService.T(key);
-            return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
-                ? fallbackText
-                : value;
-        }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.Korean
-                ? korean
-                : english;
-        }
     }
 }

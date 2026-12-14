@@ -16,28 +16,28 @@ namespace OpenVisionLab
             sample = sample ?? OpenVisionRecipeSampleRunSummary.Empty;
             pair = pair ?? OpenVisionRecipePairRunSummary.Empty;
             string sampleState = hasSelectedSample
-                ? OpenVisionRecipeText.Local("샘플 준비", "Sample ready")
-                : OpenVisionRecipeText.Local("샘플 선택", "Select sample");
+                ? OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.SampleReady")
+                : OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.SelectSample");
             string xmlState = summary.XmlValid
-                ? OpenVisionRecipeText.Local("XML OK", "XML OK")
-                : OpenVisionRecipeText.Local("XML 검증", "Validate XML");
+                ? OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.XMLOK")
+                : OpenVisionLanguageService.T("Workbench.Llm.Validate");
             string stepState = summary.StepCount > 0
-                ? OpenVisionRecipeText.Local("Step ", "Steps ") + summary.StepCount.ToString(CultureInfo.InvariantCulture)
-                : OpenVisionRecipeText.Local("Step 없음", "No steps");
+                ? (OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.Steps") + " ") + summary.StepCount.ToString(CultureInfo.InvariantCulture)
+                : OpenVisionLanguageService.T("PipelineReview.Execution.NoSteps");
             string sampleRunState = sample.HasResult
-                ? (sample.Succeeded ? OpenVisionRecipeText.Local("샘플 OK", "Sample OK") : OpenVisionRecipeText.Local("샘플 NG", "Sample NG"))
-                : OpenVisionRecipeText.Local("샘플 실행", "Run sample");
+                ? (sample.Succeeded ? OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.SampleOK") : OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.SampleNG"))
+                : OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.RunSample");
             string pairRunState = pair.HasResult
-                ? (pair.Succeeded ? OpenVisionRecipeText.Local("Good/Bad OK", "Good/Bad OK") : OpenVisionRecipeText.Local("Good/Bad NG", "Good/Bad NG"))
-                : OpenVisionRecipeText.Local("Good/Bad 실행", "Run Good/Bad");
+                ? (pair.Succeeded ? OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.GoodBadOK") : OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.GoodBadNG"))
+                : OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.RunGoodBad");
             string next = OpenVisionRecipeRunReviewPresenter.BuildNextAction(summary, sample, pair);
-            return OpenVisionRecipeText.Local("가이드", "Guide")
+            return OpenVisionLanguageService.T("Menu.Guide")
                 + ": 1 " + sampleState
                 + " -> 2 " + xmlState
                 + " -> 3 " + stepState
                 + " -> 4 " + sampleRunState
                 + " -> 5 " + pairRunState
-                + " | " + OpenVisionRecipeText.Local("다음: ", "Next: ") + next;
+                + " | " + (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FromResult.Next") + " ") + next;
         }
 
         internal static OpenVisionRecipeGuidedWorkflowAction ResolveNextAction(OpenVisionRecipeGuidedWorkflowActionRequest request)
@@ -91,21 +91,21 @@ namespace OpenVisionLab
             switch (ResolveNextAction(request))
             {
                 case OpenVisionRecipeGuidedWorkflowAction.ValidateLlmXmlDraft:
-                    return OpenVisionRecipeText.Local("XML 검증", "Validate XML");
+                    return OpenVisionLanguageService.T("Workbench.Llm.Validate");
                 case OpenVisionRecipeGuidedWorkflowAction.DuplicatePipelineFromSample:
-                    return OpenVisionRecipeText.Local("샘플 복제", "Duplicate sample");
+                    return OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildNextActionText.DuplicateSample");
                 case OpenVisionRecipeGuidedWorkflowAction.ActivateSelectedPipeline:
-                    return OpenVisionRecipeText.Local("활성화", "Activate");
+                    return OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildNextActionText.Activate");
                 case OpenVisionRecipeGuidedWorkflowAction.RunSelectedSampleCheck:
-                    return OpenVisionRecipeText.Local("검사 실행", "Run check");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunSelectedSampleCheckText.RunCheck");
                 case OpenVisionRecipeGuidedWorkflowAction.LoadSelectedStepParameters:
-                    return OpenVisionRecipeText.Local("파라미터 열기", "Load params");
+                    return OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildNextActionText.LoadParams");
                 case OpenVisionRecipeGuidedWorkflowAction.RunSelectedSamplePairCheck:
-                    return OpenVisionRecipeText.Local("Good/Bad 실행", "Run Good/Bad");
+                    return OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildSetupText.RunGoodBad");
                 case OpenVisionRecipeGuidedWorkflowAction.OpenSelectedStepTool:
-                    return OpenVisionRecipeText.Local("도구 열기", "Open tool");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedStepToolText.OpenTool");
                 default:
-                    return OpenVisionRecipeText.Local("완료", "Complete");
+                    return OpenVisionLanguageService.T("Recipe.GuidedWorkflow.BuildNextActionText.Complete");
             }
         }
     }

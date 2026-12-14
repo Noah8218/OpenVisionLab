@@ -66,7 +66,7 @@ namespace OpenVisionLab
                 verificationGuidePresenter,
                 executedProperty,
                 "Contour",
-                VisionToolVerificationText.T("VisionTool.Review.NoContour", "no contour"),
+                OpenVisionLanguageService.T("VisionTool.Review.NoContour"),
                 results,
                 item => item.Area,
                 item => item.Center.X,

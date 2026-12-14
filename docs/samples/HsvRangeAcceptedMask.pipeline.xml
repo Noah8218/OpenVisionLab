@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<VisionPipeline
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+	schemaVersion="2">
+	<Name />
+	<Steps>
+		<Step>
+			<Name>color</Name>
+			<ToolType>hsvRange</ToolType>
+			<Enabled>true</Enabled>
+			<InputLayer>Main</InputLayer>
+			<OutputLayer>mask</OutputLayer>
+			<UseAcceptance>false</UseAcceptance>
+			<ExpectedSuccess>true</ExpectedSuccess>
+			<MaxElapsedMilliseconds>0</MaxElapsedMilliseconds>
+			<RequiredMessageText />
+			<AcceptanceMetricName />
+			<UseAcceptanceMetricMinimum>false</UseAcceptanceMetricMinimum>
+			<AcceptanceMetricMinimum>0</AcceptanceMetricMinimum>
+			<UseAcceptanceMetricMaximum>false</UseAcceptanceMetricMaximum>
+			<AcceptanceMetricMaximum>0</AcceptanceMetricMaximum>
+			<Artifacts />
+			<Parameters>
+				<Parameter>
+					<Key>ChannelOrder</Key>
+					<Value>Bgr</Value>
+				</Parameter>
+				<Parameter>
+					<Key>HueMin</Key>
+					<Value>35</Value>
+				</Parameter>
+				<Parameter>
+					<Key>HueMax</Key>
+					<Value>85</Value>
+				</Parameter>
+				<Parameter>
+					<Key>SaturationMin</Key>
+					<Value>60</Value>
+				</Parameter>
+				<Parameter>
+					<Key>ValueMin</Key>
+					<Value>40</Value>
+				</Parameter>
+			</Parameters>
+		</Step>
+		<Step>
+			<Name>components</Name>
+			<ToolType>blob</ToolType>
+			<Enabled>true</Enabled>
+			<InputLayer>mask</InputLayer>
+			<OutputLayer>components</OutputLayer>
+			<UseAcceptance>false</UseAcceptance>
+			<ExpectedSuccess>true</ExpectedSuccess>
+			<MaxElapsedMilliseconds>0</MaxElapsedMilliseconds>
+			<RequiredMessageText />
+			<AcceptanceMetricName />
+			<UseAcceptanceMetricMinimum>false</UseAcceptanceMetricMinimum>
+			<AcceptanceMetricMinimum>0</AcceptanceMetricMinimum>
+			<UseAcceptanceMetricMaximum>false</UseAcceptanceMetricMaximum>
+			<AcceptanceMetricMaximum>0</AcceptanceMetricMaximum>
+			<Artifacts />
+			<Parameters>
+				<Parameter>
+					<Key>USE_THRESHOLD</Key>
+					<Value>false</Value>
+				</Parameter>
+				<Parameter>
+					<Key>MIN_AREA</Key>
+					<Value>100</Value>
+				</Parameter>
+				<Parameter>
+					<Key>OutputAcceptedMask</Key>
+					<Value>true</Value>
+				</Parameter>
+			</Parameters>
+		</Step>
+	</Steps>
+</VisionPipeline>

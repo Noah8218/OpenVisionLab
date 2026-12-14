@@ -3,6 +3,7 @@ using OpenVisionLab.Vision2D;
 using OpenVisionLab.Vision2D.Blob;
 using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Vision2D.Property;
+using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using OpenVisionLab.Vision._1._Tools.OpenCV;
@@ -58,6 +59,16 @@ namespace OpenVisionLab
                     return CreateLineIntersectionTool(step.Parameters);
                 case "circlegauge":
                     return new VisionPipelineCircleGaugeTool(step);
+                case "grayregionstatistics":
+                case "rotatedcaliper":
+                    return VisionPipelineGrayMeasurement.CreateTool(step);
+                case "caliperedgepair":
+                    return new VisionPipelineCaliperEdgePairTool(step);
+                case "caliperpairtrack":
+                    return new VisionPipelineCaliperPairTrackTool(step);
+                case "labcolorrange":
+                case "localspotrange":
+                    return new VisionPipelineMeasurementRangeTool(step);
                 case "matching":
                 case "templatematching":
                     return CreateMatchingTool(step.Parameters);
@@ -85,8 +96,47 @@ namespace OpenVisionLab
                 case "referencedifference":
                     return CreateReferenceDifferenceTool(step.Parameters);
                 default:
-                    return VisionPipelineToolFactory.Create(step);
+                    return CreateSdkTool(step);
             }
+        }
+
+        private static IVisionTool CreateSdkTool(VisionPipelineStep step)
+        {
+            if (!step.Parameters.Keys.Any(VisionPipelineNormalizer.IsBranchInputParameter))
+            {
+                return VisionPipelineToolFactory.Create(step);
+            }
+
+            // The Workbench uses branch metadata for routing; the SDK validates tool parameters.
+            VisionPipelineStep sdkStep = new VisionPipelineStep
+            {
+                Name = step.Name,
+                ToolType = step.ToolType,
+                Enabled = step.Enabled,
+                InputLayer = step.InputLayer,
+                OutputLayer = step.OutputLayer,
+                InputDisplayOnly = step.InputDisplayOnly,
+                OutputDisplayOnly = step.OutputDisplayOnly,
+                UseAcceptance = step.UseAcceptance,
+                ExpectedSuccess = step.ExpectedSuccess,
+                MaxElapsedMilliseconds = step.MaxElapsedMilliseconds,
+                RequiredMessageText = step.RequiredMessageText,
+                AcceptanceMetricName = step.AcceptanceMetricName,
+                UseAcceptanceMetricMinimum = step.UseAcceptanceMetricMinimum,
+                AcceptanceMetricMinimum = step.AcceptanceMetricMinimum,
+                UseAcceptanceMetricMaximum = step.UseAcceptanceMetricMaximum,
+                AcceptanceMetricMaximum = step.AcceptanceMetricMaximum
+            };
+            sdkStep.Artifacts.AddRange(step.Artifacts);
+            foreach (KeyValuePair<string, string> parameter in step.Parameters)
+            {
+                if (!VisionPipelineNormalizer.IsBranchInputParameter(parameter.Key))
+                {
+                    sdkStep.Parameters.Add(parameter.Key, parameter.Value);
+                }
+            }
+
+            return VisionPipelineToolFactory.Create(sdkStep);
         }
 
         private static IVisionTool CreateBlobTool(IDictionary<string, string> parameters)
@@ -102,8 +152,35 @@ namespace OpenVisionLab
             };
 
             ApplyCommonOpenCvProperty(property, parameters);
+            bool capturePixels = VisionPipelineStepParameterSchema.IsBlobOutputMaskEnabled(parameters);
 
-            BlobTool tool = new BlobTool();
+            foreach (string key in parameters.Keys)
+            {
+                if (!VisionPipelineStepParameterSchema.TryValidateBlobShapeKey(key, out string message))
+                {
+                    throw new ArgumentException(message);
+                }
+            }
+
+            if (parameters.Keys.Any(VisionPipelineStepParameterSchema.IsBlobShapeParameter))
+            {
+                // Carry the Workbench defaults and parsed rectangles into the SDK descriptor.
+                VisionPipelineStep sdkStep = VisionPipelineStepBuilder.FromProperty(property, null, null);
+                sdkStep.Parameters.Remove(nameof(property.USE_MASKING));
+                foreach (KeyValuePair<string, string> parameter in parameters)
+                {
+                    if (VisionPipelineStepParameterSchema.IsBlobShapeParameter(parameter.Key))
+                    {
+                        sdkStep.Parameters.Add(parameter.Key, parameter.Value);
+                    }
+                }
+
+                BlobTool sdkTool = (BlobTool)VisionPipelineBlobToolFactory.Create(sdkStep);
+                sdkTool.CaptureComponentPixels = capturePixels;
+                return sdkTool;
+            }
+
+            BlobTool tool = new BlobTool { CaptureComponentPixels = capturePixels };
             tool.SetProperty(property);
             return tool;
         }
@@ -161,8 +238,52 @@ namespace OpenVisionLab
 
             ApplyCommonOpenCvProperty(property, parameters);
 
+            IOpenCvPropertyLineGauge settings = property;
+            if (GetBool(parameters, nameof(LineGaugeToolProperty.UseSubpixelMeasurement), false))
+            {
+                LineGaugeToolProperty subpixel = new LineGaugeToolProperty
+                {
+                    NAME = property.NAME,
+                    PIXELPERMM = property.PIXELPERMM,
+                    USE_THRESHOLD = property.USE_THRESHOLD,
+                    USE_BITWISENOT = property.USE_BITWISENOT,
+                    THRESHOLD_TYPES = property.THRESHOLD_TYPES,
+                    THRESHOLD = property.THRESHOLD,
+                    USE_ADAPTIVE_THRESHOLD = property.USE_ADAPTIVE_THRESHOLD,
+                    ADAPTIVE_THRESHOLD = property.ADAPTIVE_THRESHOLD,
+                    ADAPTIVE_THRESHOLD_TYPES = property.ADAPTIVE_THRESHOLD_TYPES,
+                    ADAPTIVE_THRESHOLD_ALGORITHM = property.ADAPTIVE_THRESHOLD_ALGORITHM,
+                    BlockSize = property.BlockSize,
+                    Weight = property.Weight,
+                    USE_ROI = property.USE_ROI,
+                    USE_MULTI_ROI = property.USE_MULTI_ROI,
+                    CvROI = property.CvROI,
+                    CvROIS = property.CvROIS,
+                    CvMASKS = property.CvMASKS,
+                    PRJ_PORALITY = property.PRJ_PORALITY,
+                    PRJ_DIR = property.PRJ_DIR,
+                    CONTRAST = property.CONTRAST,
+                    THICKNESS = property.THICKNESS,
+                    SAMPLING_STEP = property.SAMPLING_STEP,
+                    VER_PRJ_DIR = property.VER_PRJ_DIR,
+                    POINT_RANGE = property.POINT_RANGE,
+                    USE_MANUAL_ANGLE = property.USE_MANUAL_ANGLE,
+                    MANUAL_ANGLE_VALUE = property.MANUAL_ANGLE_VALUE,
+                    USE_EXTEND_FIT_LINE = property.USE_EXTEND_FIT_LINE,
+                    EXTEND_FIT_LINE_VALUE = property.EXTEND_FIT_LINE_VALUE,
+                    SHOW_VERTICAL_LINE = property.SHOW_VERTICAL_LINE,
+                    SHOW_EDGE = property.SHOW_EDGE,
+                    SHOW_CONTOUR = property.SHOW_CONTOUR,
+                    SHOW_FITLINE = property.SHOW_FITLINE,
+                    UseSubpixelMeasurement = true
+                };
+                subpixel.UseSubpixelPeakMeasurement = GetBool(parameters, nameof(subpixel.UseSubpixelPeakMeasurement), subpixel.UseSubpixelPeakMeasurement);
+                subpixel.SubpixelProfileRadius = GetInt(parameters, nameof(subpixel.SubpixelProfileRadius), subpixel.SubpixelProfileRadius);
+                settings = subpixel;
+            }
+
             LineGaugeTool tool = new LineGaugeTool();
-            tool.SetProperty(property);
+            tool.SetProperty(settings);
             return tool;
         }
 
@@ -279,6 +400,25 @@ namespace OpenVisionLab
 
         private static IVisionTool CreateEdgeBasedMatchingTool(IDictionary<string, string> parameters)
         {
+            foreach (var parameter in parameters)
+            {
+                if (VisionPipelineStepParameterSchema.IsEdgeMatchingSdkParameter(parameter.Key)
+                    && !VisionPipelineStepParameterSchema.TryValidateValue(parameter.Key, parameter.Value, out string message))
+                {
+                    throw new ArgumentException(message, nameof(parameters));
+                }
+            }
+
+            int gridSize = GetInt(parameters, nameof(EdgeBasedTemplateMatchingTool.TeachingGridSize), 1);
+            int minimumCells = GetInt(parameters, nameof(EdgeBasedTemplateMatchingTool.MinimumOccupiedTeachingCells), 1);
+            if (minimumCells > (long)gridSize * gridSize)
+            {
+                throw new ArgumentException("MinimumOccupiedTeachingCells cannot exceed the square of TeachingGridSize.", nameof(parameters));
+            }
+
+            string budgetKey = nameof(EdgeBasedTemplateMatchingTool.TimeBudgetMilliseconds);
+            int? timeBudget = GetString(parameters, budgetKey, null) == null ? null : GetInt(parameters, budgetKey, 0);
+            EdgeInstanceOverlap overlap = ReadEdgeOverlap(parameters);
             EdgeBasedMatchingProperty property = new EdgeBasedMatchingProperty(GetString(parameters, "Name", "PipelineEdgeBasedMatching"))
             {
                 SCORE_MIN = GetDouble(parameters, nameof(EdgeBasedMatchingProperty.SCORE_MIN), 0.75),
@@ -322,17 +462,50 @@ namespace OpenVisionLab
             ApplyCommonOpenCvProperty(property, parameters);
 
             EdgeBasedTemplateMatchingTool tool = new EdgeBasedTemplateMatchingTool();
-            tool.SetProperty(property);
-
-            string templatePath = ResolveTemplatePath(GetString(parameters, "TemplatePath", property.PATTERN_PATH));
-            if (!string.IsNullOrWhiteSpace(templatePath) && File.Exists(templatePath))
+            try
             {
-                property.PATTERN_PATH = templatePath;
-                property.ImageTemplate = Cv2.ImRead(templatePath);
-                tool.SetTemplateImage(property.ImageTemplate);
+                tool.TeachingGridSize = gridSize;
+                tool.MinimumOccupiedTeachingCells = minimumCells;
+                tool.MultiRoiInstanceOverlap = overlap;
+                tool.TimeBudgetMilliseconds = timeBudget;
+                tool.UsePoseRefinement = GetBool(parameters, nameof(tool.UsePoseRefinement), tool.UsePoseRefinement);
+                tool.SetProperty(property);
+
+                string templatePath = ResolveTemplatePath(GetString(parameters, "TemplatePath", property.PATTERN_PATH));
+                if (!string.IsNullOrWhiteSpace(templatePath) && File.Exists(templatePath))
+                {
+                    property.PATTERN_PATH = templatePath;
+                    property.ImageTemplate = Cv2.ImRead(templatePath);
+                    tool.SetTemplateImage(property.ImageTemplate);
+                }
+
+                return tool;
+            }
+            catch
+            {
+                tool.Dispose();
+                throw;
+            }
+        }
+
+        private static EdgeInstanceOverlap ReadEdgeOverlap(IDictionary<string, string> parameters)
+        {
+            var keys = VisionPipelineStepParameterSchema.EdgeOverlapParameters;
+            string[] missing = keys.Where(key => GetString(parameters, key, null) == null).ToArray();
+            if (missing.Length == keys.Count)
+            {
+                return null;
             }
 
-            return tool;
+            if (missing.Length != 0)
+            {
+                throw new ArgumentException("Missing edge overlap parameters: " + string.Join(", ", missing), nameof(parameters));
+            }
+
+            double Read(string name) => GetDouble(parameters, VisionPipelineStepParameterSchema.EdgeOverlapPrefix + name, double.NaN);
+            return new EdgeInstanceOverlap(Read(nameof(EdgeInstanceOverlap.SupportRadiusPx)),
+                Read(nameof(EdgeInstanceOverlap.MinimumSharedFraction)), Read(nameof(EdgeInstanceOverlap.MaximumAngleDifferenceDegrees)),
+                Read(nameof(EdgeInstanceOverlap.MinimumAlignedCosine)), Read(nameof(EdgeInstanceOverlap.MinimumMagnitude)));
         }
 
         private static IVisionTool CreateEdgeDetectionTool(IDictionary<string, string> parameters)

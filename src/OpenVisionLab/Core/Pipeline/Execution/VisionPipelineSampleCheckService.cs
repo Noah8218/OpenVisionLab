@@ -60,14 +60,14 @@ namespace OpenVisionLab
             string recipeName,
             bool normalizeInputToGray = false,
             CancellationToken cancellationToken = default(CancellationToken),
-            string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null)
+            string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null, bool pipelineIsNormalized = false)
         {
             return Task.Run(() => RunSampleCheckSafeCoreAsync(
                 sample,
                 pipelineXmlText,
                 recipeName,
                 normalizeInputToGray,
-                cancellationToken, reportRoot, inputSnapshots));
+                cancellationToken, reportRoot, inputSnapshots, pipelineIsNormalized));
         }
 
         public static VisionPipelineSampleCheckResult RunSampleCheckSafe(
@@ -111,7 +111,8 @@ namespace OpenVisionLab
             string pipelineXmlText,
             string reportRecipeName,
             bool normalizeInputToGray,
-            CancellationToken cancellationToken, string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null)
+            CancellationToken cancellationToken, string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null,
+            bool pipelineIsNormalized = false)
         {
             try
             {
@@ -131,7 +132,7 @@ namespace OpenVisionLab
                     pipelineXmlText,
                     reportRecipeName,
                     normalizeInputToGray,
-                    cancellationToken, reportRoot, inputSnapshots).ConfigureAwait(false);
+                    cancellationToken, reportRoot, inputSnapshots, pipelineIsNormalized).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -232,7 +233,8 @@ namespace OpenVisionLab
             string pipelineXmlText,
             string reportRecipeName,
             bool normalizeInputToGray,
-            CancellationToken cancellationToken, string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null)
+            CancellationToken cancellationToken, string reportRoot = null, IReadOnlyDictionary<string, string> inputSnapshots = null,
+            bool pipelineIsNormalized = false)
         {
             DateTime checkedAt = DateTime.Now;
             ValidateInspectionImageFormat(sample.ImageFullPath);
@@ -244,7 +246,7 @@ namespace OpenVisionLab
                     sample,
                     PrepareExecutionSource(source, executionSource, normalizeInputToGray),
                     pipelineXmlText,
-                    cancellationToken, inputSnapshots).ConfigureAwait(false);
+                    cancellationToken, inputSnapshots, pipelineIsNormalized).ConfigureAwait(false);
                 using (result)
                 {
                     DateTime finishedAt = DateTime.Now;
@@ -347,7 +349,7 @@ namespace OpenVisionLab
                             : "Metric review:" + Environment.NewLine + " - " + string.Join(Environment.NewLine + " - ", metricReviewLines);
                     }
 
-                    bool hasToolError = result.Steps.Any(step => step != null && !step.Skipped && !step.ToolSuccess);
+                    bool hasToolError = result.HasToolError;
                     bool executionCompleted = !hasToolError
                         || expectedFailureEvaluation?.IsValid == true && expectedFailureEvaluation.IsControlledNoResult;
                     success = success && messages.Count == 0;
@@ -413,7 +415,7 @@ namespace OpenVisionLab
             VisionPipelineSampleCatalogItem sample,
             Mat source,
             string pipelineXmlText,
-            CancellationToken cancellationToken, IReadOnlyDictionary<string, string> inputSnapshots = null)
+            CancellationToken cancellationToken, IReadOnlyDictionary<string, string> inputSnapshots, bool pipelineIsNormalized)
         {
             VisionRecipeRunner runner = new VisionRecipeRunner();
             var sources = new Dictionary<string, Mat>(StringComparer.OrdinalIgnoreCase);
@@ -440,7 +442,7 @@ namespace OpenVisionLab
                         source,
                         "Main",
                         VisionRecipeRunner.DefaultStepTimeoutMilliseconds,
-                        cancellationToken, sources).ConfigureAwait(false);
+                        cancellationToken, sources, pipelineIsNormalized).ConfigureAwait(false);
                     return (result, pipeline);
                 }
 

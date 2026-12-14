@@ -58,6 +58,9 @@ namespace OpenVisionLab
         public string SourceSnapshotPath { get; init; } = string.Empty;
         public string DrawingPath { get; init; } = string.Empty;
         public string SourceSha256 { get; init; } = string.Empty;
+        public string DrawingSha256 { get; init; } = string.Empty;
+        public VisionToolNImageVerificationStep TargetStep { get; init; }
+        public VisionToolNImageVerificationStep DrawingStep { get; init; }
         public string FailedStep { get; init; } = string.Empty;
         public string ReviewReasonText { get; set; } = string.Empty;
         public bool IsCompleted { get; init; }
@@ -69,9 +72,96 @@ namespace OpenVisionLab
         public bool HasDrawing => !string.IsNullOrWhiteSpace(DrawingPath) && File.Exists(DrawingPath);
     }
 
+    internal sealed class VisionToolNImageVerificationStep
+    {
+        public int Index { get; init; }
+        public string Name { get; init; }
+        public string InputLayer { get; init; }
+        public string OutputLayer { get; init; }
+        public string ConfiguredRoi { get; init; }
+        public string TargetLabelKey { get; init; }
+
+        public static VisionToolNImageVerificationStep FromReport(VisionPipelineStepRunReport step)
+        {
+            if (step == null) { return null; }
+
+            string targetLabelKey = "VisionTool.NImage.Report.TargetStep";
+            if (step.Status == "NOT RUN" || step.ExecutionState == VisionPipelineResultSummaryService.NotRunAfterFailureState
+                || (!step.Executed && step.ExecutionState == VisionPipelineResultSummaryService.CancelledState))
+            {
+                targetLabelKey = "VisionTool.NImage.Report.TargetStepNotRun";
+            }
+            else if (step.Skipped || step.Status == "SKIP")
+            {
+                targetLabelKey = "VisionTool.NImage.Report.TargetStepSkipped";
+            }
+
+            return new VisionToolNImageVerificationStep
+            {
+                Index = step.Index,
+                Name = step.Name,
+                InputLayer = step.InputLayer,
+                OutputLayer = step.OutputLayer,
+                ConfiguredRoi = step.Executed ? ReadConfiguredRoi(step) : string.Empty,
+                TargetLabelKey = targetLabelKey
+            };
+        }
+
+        private static string ReadConfiguredRoi(VisionPipelineStepRunReport step)
+        {
+            string Value(string key) => step.Parameters?.FirstOrDefault(parameter =>
+                string.Equals(parameter?.Key, key, StringComparison.OrdinalIgnoreCase))?.Value;
+            bool Enabled(string key) => bool.TryParse(Value(key), out bool enabled) && enabled;
+
+            bool grayStatistics = VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "grayregionstatistics";
+            if (!Enabled(grayStatistics ? "UseRoi" : "USE_ROI")) { return string.Empty; }
+
+            bool multiRoi = !grayStatistics && Enabled("USE_MULTI_ROI");
+            string configured = Value(grayStatistics ? "Roi" : multiRoi ? "CvROIS" : "CvROI");
+            if (string.IsNullOrWhiteSpace(configured)) { return string.Empty; }
+
+            bool known = configured.Split(';').All(region =>
+            {
+                string[] parts = region.Split(',');
+                return parts.Length == 4
+                    && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int x) && x >= 0
+                    && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int y) && y >= 0
+                    && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width) && width > 0
+                    && int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) && height > 0;
+            });
+            return known ? configured : string.Empty;
+        }
+    }
+
     internal static class VisionToolNImageVerificationService
     {
         public const int MaximumImageCount = 5000;
+
+        internal static FileStream TryOpenVerifiedImage(string path, string expectedSha256)
+        {
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(expectedSha256)) { return null; }
+
+            FileStream stream = null;
+            bool verified = false;
+            try
+            {
+                stream = File.OpenRead(path);
+                string actualSha256 = Convert.ToHexString(SHA256.HashData(stream));
+                if (!string.Equals(actualSha256, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase)) { return null; }
+
+                stream.Position = 0;
+                verified = true;
+                return stream;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return null;
+            }
+            finally
+            {
+                if (!verified) { stream?.Dispose(); }
+            }
+        }
 
         public static async Task<VisionToolNImageVerificationSession> RunAsync(
             string toolName,
@@ -83,7 +173,8 @@ namespace OpenVisionLab
             CancellationToken cancellationToken,
             VisionPipeline executionPipeline = null, string evidenceDirectory = null,
             IReadOnlyDictionary<string, (string Path, string Name)> imageIdentities = null,
-            IReadOnlyDictionary<string, string> inputSnapshots = null, string inputIdentity = null)
+            IReadOnlyDictionary<string, string> inputSnapshots = null, string inputIdentity = null,
+            bool executionPipelineIsNormalized = false)
         {
             if (createStep == null)
             {
@@ -93,7 +184,7 @@ namespace OpenVisionLab
             List<string> paths = NormalizeImagePaths(imagePaths, includeMissing: executionPipeline != null);
             if (paths.Count == 0)
             {
-                throw new InvalidOperationException("검증할 이미지가 없습니다.");
+                throw new InvalidOperationException(OpenVisionLanguageService.T("VisionTool.VisionToolNImageVerificationService.Text01"));
             }
 
             bool mainTrial = executionPipeline != null;
@@ -110,8 +201,8 @@ namespace OpenVisionLab
                 step.OutputLayer = "NImageResult";
                 pipeline.Steps.Add(step);
             }
-            // 평균 밝기 단계는 파이프라인 실행(F5)처럼 평균 범위를 판정 기준으로 씁니다. 이 사본에만 적용합니다.
-            foreach (VisionPipelineStep candidate in pipeline.Steps) { VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(candidate); }
+            // 테스트 대상만 평균 범위로 판정합니다. 앞 단계는 입력과 결과를 준비합니다.
+            VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(step);
             int prefixCount = pipeline.Steps.Count - 1;
             string pipelineXml = SerializePipeline(pipeline);
             string definitionSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(pipelineXml)));
@@ -149,7 +240,8 @@ namespace OpenVisionLab
                         resolvedRecipeName,
                         mainTrial && prefixCount > 0 ? false : normalizeInputToGray,
                         mainTrial ? CancellationToken.None : cancellationToken,
-                        evidenceDirectory == null ? null : Path.Combine(evidenceDirectory, "reports"), inputSnapshots);
+                        evidenceDirectory == null ? null : Path.Combine(evidenceDirectory, "reports"), inputSnapshots,
+                        pipelineIsNormalized: mainTrial && executionPipelineIsNormalized);
                 VisionToolNImageVerificationRow row = CreateRow(index + 1, path, check, step, prefixCount,
                     imageIdentities?.TryGetValue(path, out var identity) == true ? identity : (path, string.Empty));
                 rows.Add(row);
@@ -232,7 +324,7 @@ namespace OpenVisionLab
                 if (normalized.Count > MaximumImageCount)
                 {
                     throw new InvalidOperationException(
-                        "검증 이미지 제한을 초과했습니다: " + MaximumImageCount.ToString(CultureInfo.InvariantCulture));
+                        OpenVisionLanguageService.T("VisionTool.VisionToolNImageVerificationService.Text02") + " " + MaximumImageCount.ToString(CultureInfo.InvariantCulture));
                 }
             }
 
@@ -251,7 +343,7 @@ namespace OpenVisionLab
             bool sequenceNg = report?.Steps?.Any(item => item != null && item.Executed && item.ToolSuccess
                 && item.AcceptanceEvaluated && !item.AcceptancePassed) == true;
             bool hasAcceptance = target.UseAcceptance || sequenceNg;
-            VisionPipelineStepRunReport targetReport = report?.Steps?.LastOrDefault(item => item.Name == target.Name);
+            VisionPipelineStepRunReport targetReport = report?.Steps?.LastOrDefault(item => item?.Name == target.Name);
             VisionPipelineStepResultSummary targetSummary = targetReport == null ? null : new VisionPipelineStepResultSummary
             {
                 ToolType = target.ToolType,
@@ -272,8 +364,7 @@ namespace OpenVisionLab
             VisionPipelineStepRunReport evidenceStep = report?.Steps?
                 .LastOrDefault(item =>
                     !string.IsNullOrWhiteSpace(item?.OverlayImageFile)
-                    || !string.IsNullOrWhiteSpace(item?.ResultImageFile))
-                ?? report?.Steps?.LastOrDefault();
+                    || !string.IsNullOrWhiteSpace(item?.ResultImageFile));
             string drawingPath = ResolveExistingPath(
                 reportDirectory,
                 !string.IsNullOrWhiteSpace(evidenceStep?.OverlayImageFile)
@@ -299,6 +390,9 @@ namespace OpenVisionLab
                 SourceSnapshotPath = sourcePath,
                 DrawingPath = drawingPath,
                 SourceSha256 = report?.SourceImageSha256 ?? string.Empty,
+                DrawingSha256 = VisionPipelineRunReportStorage.ComputeFileSha256(drawingPath),
+                TargetStep = VisionToolNImageVerificationStep.FromReport(targetReport),
+                DrawingStep = VisionToolNImageVerificationStep.FromReport(evidenceStep),
                 FailedStep = check?.FailedStepText ?? string.Empty,
                 IsCompleted = true
             };

@@ -23,7 +23,8 @@ namespace OpenVisionLab
                 summary?.CircleEvidence,
                 SupportsMatcherDiagnostics(step),
                 summary?.EdgeBasedMatchingDiagnostics,
-                summary?.Metrics);
+                summary?.Metrics,
+                summary?.EdgeMatchingPoses);
         }
 
         private static bool SupportsObjectResults(VisionPipelineStep step)
@@ -102,7 +103,8 @@ namespace OpenVisionLab
             VisionPipelineCircleEvidence circleEvidence,
             bool supportsMatcherDiagnostics,
             EdgeBasedMatchingDiagnosticEvidence matcherDiagnostics,
-            IReadOnlyDictionary<string, double> metrics)
+            IReadOnlyDictionary<string, double> metrics,
+            IReadOnlyList<MatchingPose> matcherPoses)
         {
             SupportsObjectResults = supportsObjectResults;
             ObjectResults = objectResults;
@@ -115,6 +117,7 @@ namespace OpenVisionLab
             SupportsMatcherDiagnostics = supportsMatcherDiagnostics;
             MatcherDiagnostics = matcherDiagnostics;
             Metrics = metrics;
+            MatcherPoses = supportsMatcherDiagnostics ? matcherPoses : null;
         }
 
         internal bool SupportsObjectResults { get; }
@@ -138,5 +141,6 @@ namespace OpenVisionLab
         internal EdgeBasedMatchingDiagnosticEvidence MatcherDiagnostics { get; }
 
         internal IReadOnlyDictionary<string, double> Metrics { get; }
+        internal IReadOnlyList<MatchingPose> MatcherPoses { get; }
     }
 }

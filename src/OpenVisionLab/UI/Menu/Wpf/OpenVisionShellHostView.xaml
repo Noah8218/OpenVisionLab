@@ -1,6 +1,7 @@
 <UserControl x:Class="OpenVisionLab.OpenVisionShellHostView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiText="clr-namespace:OpenVisionLab"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:docking="clr-namespace:OpenVisionLab.Docking.Controls;assembly=OpenVisionLab.Docking.Controls"
@@ -819,7 +820,7 @@
                         <Setter TargetName="navItemGuidedSetupButton" Property="Visibility" Value="Visible" />
                     </MultiDataTrigger>
                     <DataTrigger Binding="{Binding IsToolRailCompact, RelativeSource={RelativeSource AncestorType={x:Type local:OpenVisionShellHostView}}}" Value="True">
-                        <Setter TargetName="navItemChrome" Property="Padding" Value="8,8" />
+                        <Setter TargetName="navItemChrome" Property="Padding" Value="0,5" />
                         <Setter TargetName="navItemGrid" Property="HorizontalAlignment" Value="Center" />
                         <Setter TargetName="navItemTitleGapColumn" Property="Width" Value="0" />
                         <Setter TargetName="navItemStatusGapColumn" Property="Width" Value="0" />
@@ -855,6 +856,9 @@
                                         <Style TargetType="UniformGrid">
                                             <Setter Property="Columns" Value="2" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsToolRailCompact, RelativeSource={RelativeSource AncestorType={x:Type local:OpenVisionShellHostView}}}" Value="True">
+                                                    <Setter Property="Columns" Value="1" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding DataContext.IsToolSearchActive, RelativeSource={RelativeSource AncestorType={x:Type local:OpenVisionShellHostView}}}" Value="True">
                                                     <Setter Property="Columns" Value="1" />
                                                 </DataTrigger>
@@ -1345,7 +1349,17 @@
       </Grid>
     </Grid>
   </Border>
-  <Border x:Name="toolRailBorder" Grid.Row="1" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" Padding="8" MaxHeight="{Binding Workbench.ToolPaletteMaximum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+  <Border x:Name="toolRailBorder" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" Padding="8" MaxHeight="{Binding Workbench.ToolPaletteMaximum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+    <Border.Style>
+      <Style TargetType="Border">
+        <Setter Property="Grid.Row" Value="1"/>
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Workbench.IsLeftCollapsed, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True">
+            <Setter Property="Grid.Row" Value="0"/>
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1694,7 +1708,7 @@
                           MinWidth="110"
                           Width="120"
                           AutomationProperties.AutomationId="HostLayerNameCombo"
-                          AutomationProperties.Name="Layer input"
+                          AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionShellHostView.cbHostLayer.AutomationProperties.Name}"
                           ItemsSource="{Binding LayerOptions}"
                           SelectedItem="{Binding SelectedLayerOption, Mode=TwoWay}"
                           Margin="8,0,4,0"
@@ -1714,7 +1728,7 @@
                          CaretBrush="{DynamicResource OpenVision.Workbench.AccentBrush}"
                          BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
                          Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
-                         AutomationProperties.Name="Layer name"
+                         AutomationProperties.Name="{uiText:ViewText Key=View.OpenVisionShellHostView.txtHostTopLayerNameEditor.AutomationProperties.Name}"
                          ToolTip="{Binding Tag.RenameLayerText, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
 <Button x:Name="btnHostRenameLayer"
                         Style="{StaticResource TopLayerIconButtonStyle}"
@@ -1808,7 +1822,7 @@
                         <Grid.ContextMenu>
                             <ContextMenu>
                                 <MenuItem x:Name="miWorkspaceLoadImage"
-                                          Header="이미지 로드..."
+                                          Header="{uiText:ViewText Key=Shell.WorkspaceLoadImage}"
                                           Command="{Binding PlacementTarget.Tag.LayerCommands.LoadImageIntoCurrentLayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
                                         <iconPacks:PackIconMaterial Kind="ImagePlusOutline"
@@ -1818,7 +1832,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="miWorkspaceFitImage"
-                                          Header="이미지 맞춤"
+                                          Header="{uiText:ViewText Key=Shell.WorkspaceFitImage}"
                                           Command="{Binding PlacementTarget.Tag.WorkspaceCommands.FitImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
                                         <iconPacks:PackIconMaterial Kind="Check"
@@ -1828,7 +1842,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="miWorkspaceSaveImage"
-                                          Header="이미지 저장"
+                                          Header="{uiText:ViewText Key=Shell.WorkspaceSaveImage}"
                                           Command="{Binding PlacementTarget.Tag.WorkspaceCommands.SaveImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
                                         <iconPacks:PackIconMaterial Kind="ContentSave"
@@ -1871,7 +1885,7 @@
                                 </MenuItem>
                                 <Separator Style="{StaticResource OpenVision.Workbench.MenuSeparatorStyle}"/>
                                 <MenuItem x:Name="miWorkspaceOpenLayerWindow"
-                                          Header="Open Layer in New Window"
+                                          Header="{uiText:ViewText Key=Shell.OpenLayerWindow}"
                                           Command="{Binding PlacementTarget.Tag.LayerCommands.OpenCurrentLayerWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
                                         <iconPacks:PackIconMaterial Kind="ImagePlusOutline"
@@ -1881,7 +1895,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="miWorkspaceDockLayer"
-                                          Header="Dock Layer"
+                                          Header="{uiText:ViewText Key=Shell.DockLayer}"
                                           Visibility="Collapsed"
                                           Command="{Binding PlacementTarget.Tag.LayerCommands.DockCurrentLayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
@@ -1892,7 +1906,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="miWorkspaceClearDockedLayers"
-                                          Header="Clear Docked Layers"
+                                          Header="{uiText:ViewText Key=Shell.ClearDockedLayers}"
                                           Visibility="Collapsed"
                                           Command="{Binding PlacementTarget.Tag.LayerCommands.ClearDockedLayersCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                                     <MenuItem.Icon>
@@ -1935,17 +1949,17 @@
                                 <ScrollViewer x:Name="workspaceEmptyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" Focusable="False">
                                     <StackPanel>
                                         <iconPacks:PackIconMaterial Kind="ImagePlusOutline" Width="24" Height="24" HorizontalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/>
-                                        <TextBlock x:Name="txtHostWorkspaceEmptyTitle" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Text="이미지 없음" FontWeight="SemiBold" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,4"/>
-                                        <TextBlock x:Name="txtHostWorkspaceEmptyDetail" Text="이미지 파일을 여세요." Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" FontSize="12.5" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="txtHostWorkspaceEmptyTitle" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Text="{uiText:ViewText Key=Shell.WorkspaceEmptyTitle}" FontWeight="SemiBold" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                                        <TextBlock x:Name="txtHostWorkspaceEmptyDetail" Text="{uiText:ViewText Key=Workbench.Viewer.EmptyDetail}" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" FontSize="12.5" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <WrapPanel HorizontalAlignment="Center" AutomationProperties.AutomationId="WorkspaceEmptyImageActions">
                                             <Button x:Name="btnWorkspaceLoadImage" Style="{StaticResource OpenVision.Workbench.PrimaryButtonStyle}" Height="28" Padding="8,0" Margin="3" AutomationProperties.AutomationId="WorkspaceEmptyOpenImage" Command="{Binding WorkspaceCommands.LoadImageCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
-                                                <StackPanel Orientation="Horizontal"><iconPacks:PackIconMaterial Kind="ImagePlusOutline" Width="14" Height="14" Margin="0,0,5,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" x:Name="txtWorkspaceLoadImageButtonText" Text="이미지 열기" VerticalAlignment="Center"/></StackPanel>
+                                                <StackPanel Orientation="Horizontal"><iconPacks:PackIconMaterial Kind="ImagePlusOutline" Width="14" Height="14" Margin="0,0,5,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" x:Name="txtWorkspaceLoadImageButtonText" Text="{uiText:ViewText Key=Workbench.Viewer.OpenImage}" VerticalAlignment="Center"/></StackPanel>
                                             </Button>
                                             <Button Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Height="28" Padding="8,0" Margin="3" AutomationProperties.AutomationId="WorkspaceEmptyOpenFolder" Command="{Binding WorkspaceCommands.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                                 <StackPanel Orientation="Horizontal"><iconPacks:PackIconMaterial Kind="FolderImage" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Text="{Binding Workbench[Workbench.Viewer.OpenFolder], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" VerticalAlignment="Center"/></StackPanel>
                                             </Button>
                                             <Button Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Height="28" Padding="8,0" Margin="3" AutomationProperties.AutomationId="WorkspaceEmptySampleButton" Command="{Binding WorkspaceCommands.OpenSampleCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
-                                                <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" x:Name="txtWorkspaceEmptySampleButtonText" Text="예제 이미지" VerticalAlignment="Center"/>
+                                                <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" x:Name="txtWorkspaceEmptySampleButtonText" Text="{uiText:ViewText Key=Workbench.Viewer.OpenSamples}" VerticalAlignment="Center"/>
                                             </Button>
                                         </WrapPanel>
                                     </StackPanel>
@@ -2018,7 +2032,7 @@
                                                             VerticalAlignment="Center" />
                                 <TextBlock x:Name="txtWorkspaceSampleWorkflowTitle"
                                            Grid.Column="0"
-                                           Text="Sample pipeline ready"
+                                           Text="{uiText:ViewText Key=Shell.WorkspaceStatus.SampleTitle}"
                                            Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
@@ -2059,7 +2073,7 @@
                                                                         Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                                         Margin="0,0,6,0" />
                                             <TextBlock x:Name="txtWorkspaceSampleCounterpartButtonText"
-                                                       Text="Counterpart"
+                                                       Text="{uiText:ViewText Key=View.OpenVisionShellHostView.txtWorkspaceSampleCounterpartButtonText.Text}"
                                                        Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                        FontWeight="SemiBold"
                                                        FontSize="12" />
@@ -2079,7 +2093,7 @@
                                                                         Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                                         Margin="0,0,6,0" />
                                             <TextBlock x:Name="txtWorkspaceSamplePipelineButtonText"
-                                                       Text="Pipeline 보기"
+                                                       Text="{uiText:ViewText Key=View.OpenVisionShellHostView.txtWorkspaceSamplePipelineButtonText.Text}"
                                                        Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                        FontWeight="SemiBold"
                                                        FontSize="12" />
@@ -2099,7 +2113,7 @@
                                                                         Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                                         Margin="0,0,6,0" />
                                             <TextBlock x:Name="txtWorkspaceSampleFirstStepButtonText"
-                                                       Text="첫 단계 도구 열기"
+                                                       Text="{uiText:ViewText Key=View.OpenVisionShellHostView.txtWorkspaceSampleFirstStepButtonText.Text}"
                                                        Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                        FontWeight="SemiBold"
                                                        FontSize="12" />
@@ -2180,9 +2194,9 @@
                                     Style="{StaticResource TopLayerIconButtonStyle}"
                                     Width="34"
                                     Height="30"
-                                    ToolTip="Float tool window"
+                                    ToolTip="{uiText:ViewText Key=Shell.FloatDockedTool}"
                                     AutomationProperties.AutomationId="OpenVisionDockedDocumentFloatButton"
-                                    AutomationProperties.Name="Float tool window"
+                                    AutomationProperties.Name="{uiText:ViewText Key=Shell.FloatDockedTool}"
                                     Command="{Binding ChromeCommands.FloatDockedToolCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                 <iconPacks:PackIconMaterial Kind="OpenInNew"
                                                             Width="15"
@@ -2194,9 +2208,9 @@
                                     Style="{StaticResource TopLayerIconButtonStyle}"
                                     Width="34"
                                     Height="30"
-                                    ToolTip="Close tool"
+                                    ToolTip="{uiText:ViewText Key=Shell.CloseDockedTool}"
                                     AutomationProperties.AutomationId="OpenVisionDockedDocumentCloseButton"
-                                    AutomationProperties.Name="Close tool"
+                                    AutomationProperties.Name="{uiText:ViewText Key=Shell.CloseDockedTool}"
                                     Command="{Binding ChromeCommands.CloseDockedToolCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                 <iconPacks:PackIconMaterial Kind="Close"
                                                             Width="15"
@@ -2577,9 +2591,9 @@
                                     Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
                                     BorderBrush="{DynamicResource OpenVision.Workbench.AccentLineBrush}"
                                     Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
-                                    ToolTip="Float tool window"
+                                    ToolTip="{uiText:ViewText Key=Shell.FloatDockedTool}"
                                     AutomationProperties.AutomationId="OpenVisionDockedToolFloatButton"
-                                    AutomationProperties.Name="Float tool window"
+                                    AutomationProperties.Name="{uiText:ViewText Key=Shell.FloatDockedTool}"
                                     Command="{Binding ChromeCommands.FloatDockedToolCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                 <iconPacks:PackIconMaterial Kind="OpenInNew"
                                                             Width="15"
@@ -2625,9 +2639,9 @@
                                     Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
                                     BorderBrush="{DynamicResource OpenVision.Workbench.AccentLineBrush}"
                                     Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
-                                    ToolTip="Close tool"
+                                    ToolTip="{uiText:ViewText Key=Shell.CloseDockedTool}"
                                     AutomationProperties.AutomationId="OpenVisionDockedToolCloseButton"
-                                    AutomationProperties.Name="Close tool"
+                                    AutomationProperties.Name="{uiText:ViewText Key=Shell.CloseDockedTool}"
                                     Command="{Binding ChromeCommands.CloseDockedToolCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                 <iconPacks:PackIconMaterial Kind="Close"
                                                             Width="15"
@@ -2877,7 +2891,7 @@
                                                                 Margin="0,0,5,0"
                                                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                     <TextBlock x:Name="txtOpenSelectedLayerWindowButton"
-                                               Text="팝업"
+                                               Text="{uiText:ViewText Key=Shell.OpenLayerWindowShort}"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                FontWeight="SemiBold" />
                                 </StackPanel>
@@ -2894,7 +2908,7 @@
                                                                 Margin="0,0,5,0"
                                                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                     <TextBlock x:Name="txtDockSelectedLayerButton"
-                                               Text="도킹"
+                                               Text="{uiText:ViewText Key=Shell.DockLayerShort}"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                FontWeight="SemiBold" />
                                 </StackPanel>
@@ -2903,7 +2917,7 @@
                                     Grid.Column="8"
                                     Style="{StaticResource LayerDetailActionButtonStyle}"
                                     Visibility="Collapsed"
-                                    ToolTip="도킹 해제"
+                                    ToolTip="{uiText:ViewText Key=Shell.UndockLayer}"
                                     Command="{Binding LayerCommands.ClearDockedLayersCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
                                 <iconPacks:PackIconMaterial Kind="LayersOffOutline"
                                                             Width="15"
@@ -3150,7 +3164,7 @@
                             Cursor="Hand"
                             AutomationProperties.AutomationId="HostRecipeManagerCloseButton"
                             IsCancel="{Binding IsChecked, ElementName=recipeAdvancedReviewToggle}"
-                            ToolTip="Close"
+                            ToolTip="{uiText:ViewText Key=Common.Close}"
                             Click="HandleRecipeManagerCloseClick">
                         <iconPacks:PackIconMaterial Kind="WindowClose"
                                                     Width="14"
@@ -3914,7 +3928,7 @@
                                                     <TextBox Grid.Column="1" Height="24" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupHybridLocatorTemplatePath"
                                                              Text="{Binding RecipeCommands.LlmReferenceImagePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="Cropped distinctive locator template path" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.CroppedDistinctiveLocatorTempl.ToolTip}" />
                                                 </Grid>
                                                 <Grid Grid.Row="1" Margin="0,6,0,0">
                                                     <Grid.ColumnDefinitions>
@@ -3928,14 +3942,14 @@
                                                     <TextBox Grid.Column="1" Height="24" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupHybridSearchRoiText"
                                                              Text="{Binding RecipeCommands.MatchingIntentSearchRoiText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="x,y,w,h in the reference image" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.XYWHInTheReferenceImage.ToolTip}" />
                                                     <TextBlock Grid.Column="2" Margin="10,0,0,0"
                                                                Text="{Binding RecipeCommands.HybridReferencePoseLabelText}"
                                                                Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center" />
                                                     <TextBox Grid.Column="3" Height="24" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupHybridReferencePoseText"
                                                              Text="{Binding RecipeCommands.HybridReferencePoseText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="x,y,angle,scale,imageWidth,imageHeight" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.XYAngleScaleImagewidthImagehei.ToolTip}" />
                                                 </Grid>
                                                 <Grid Grid.Row="2" Margin="0,6,0,0">
                                                     <Grid.ColumnDefinitions>
@@ -3951,7 +3965,7 @@
                                                     <TextBox Grid.Column="1" Height="24" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupHybridMeasurementRoiText"
                                                              Text="{Binding RecipeCommands.HybridRelativeRoiText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="x,y,w,h after NormalizeImage" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.XYWHAfterNormalizeimage.ToolTip}" />
                                                     <TextBlock Grid.Column="2" Margin="10,0,0,0"
                                                                Text="{Binding RecipeCommands.HybridScoreMinimumLabelText}"
                                                                Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center" />
@@ -3964,7 +3978,7 @@
                                                     <TextBox Grid.Column="5" Height="24" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupHybridScoreMarginText"
                                                              Text="{Binding RecipeCommands.HybridScoreMarginText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="percentage points" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.PercentagePoints.ToolTip}" />
                                                 </Grid>
                                                 <WrapPanel Grid.Row="3" Margin="100,6,0,0">
                                                     <TextBlock Text="{Binding RecipeCommands.HybridAngleRangeLabelText}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center" />
@@ -4025,7 +4039,7 @@
                                                              Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupPinArrayGapRoiText"
                                                              Text="{Binding RecipeCommands.PinArrayGapRoiText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="x,y,w,h; x,y,w,h" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.XYWHXYWH.ToolTip}" />
                                                 </Grid>
                                                 <WrapPanel Grid.Row="1" Margin="78,6,0,0">
                                                     <TextBlock Text="{Binding RecipeCommands.PinArrayGapPolarityLabelText}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center" />
@@ -4042,7 +4056,7 @@
                                                     <TextBox Width="82" Height="24" Margin="5,0,0,0" Padding="5,1"
                                                              AutomationProperties.AutomationId="HostRecipeGuidedSetupPinArrayGapRangeMaxText"
                                                              Text="{Binding RecipeCommands.PinArrayGapRangeMaxText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="Blank = measurement only; positive = judged" />
+                                                             ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.BlankMeasurementOnlyPositiveJu.ToolTip}" />
                                                 </WrapPanel>
                                                 <WrapPanel Grid.Row="2" Margin="78,6,0,0">
                                                     <TextBlock Text="{Binding RecipeCommands.PinArrayGapDarkThresholdLabelText}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" FontSize="10" VerticalAlignment="Center" />
@@ -4246,7 +4260,7 @@
                                                               Padding="5,1"
                                                               AutomationProperties.AutomationId="HostRecipeGuidedSetupLocatorEvidencePacketPath"
                                                               Text="{Binding RecipeCommands.LocatorEvidencePacketPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                              ToolTip="Hash-verified *.packet.json file" />
+                                                              ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.HashVerifiedPacketJsonFile.ToolTip}" />
                                                      <Button Grid.Column="2"
                                                              Height="26"
                                                              Margin="7,0,0,0"
@@ -4284,7 +4298,7 @@
                                                               Padding="5,1"
                                                               AutomationProperties.AutomationId="HostRecipeGuidedSetupLocatorEvidenceReviewDecisionPath"
                                                               Text="{Binding RecipeCommands.LocatorEvidenceReviewDecisionPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                              ToolTip="Hash- and Plan-bound review decision JSON" />
+                                                              ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.HashAndPlanBoundReviewDecision.ToolTip}" />
                                                      <Button Grid.Column="2"
                                                              Height="26"
                                                              Margin="7,0,0,0"
@@ -4310,7 +4324,7 @@
                                                                AutomationProperties.AutomationId="HostRecipeGuidedSetupLocatorEvidenceVisualCorrespondence"
                                                                SelectedValuePath="Content"
                                                                SelectedValue="{Binding RecipeCommands.LocatorEvidenceVisualCorrespondence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                               ToolTip="PASS is required before approval; FAIL records a rejected visual correspondence.">
+                                                               ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.PassIsRequiredBeforeApprovalFa.ToolTip}">
                                                          <ComboBoxItem Content="NOT_REVIEWED" />
                                                          <ComboBoxItem Content="PASS" />
                                                          <ComboBoxItem Content="FAIL" />
@@ -4345,7 +4359,7 @@
                                                               TextWrapping="Wrap"
                                                               AcceptsReturn="True"
                                                               VerticalScrollBarVisibility="Auto"
-                                                              ToolTip="Required for every recorded decision." />
+                                                              ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.RequiredForEveryRecordedDecisi.ToolTip}" />
                                                  </Grid>
                                                  <TextBlock Grid.Row="5"
                                                             Margin="118,6,0,0"
@@ -6219,7 +6233,7 @@
                                                             MinWidth="88"
                                                             Height="24"
                                                             Margin="6,6,0,0"
-                                                            ToolTip="Create a new immutable Snapshot, then record the selected one as superseded."
+                                                            ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.CreateANewImmutableSnapshotThe.ToolTip}"
                                                             AutomationProperties.AutomationId="HostRecipeSupersedeQualifiedSnapshotButton"
                                                             Command="{Binding RecipeCommands.SupersedeQualifiedSnapshotCommand}">
                                                         <StackPanel Orientation="Horizontal">
@@ -6232,7 +6246,7 @@
                                                             MinWidth="82"
                                                             Height="24"
                                                             Margin="6,6,0,0"
-                                                            ToolTip="Append a revoke record. The immutable evidence payload remains."
+                                                            ToolTip="{uiText:ViewText Key=View.OpenVisionShellHostView.AppendARevokeRecordTheImmutabl.ToolTip}"
                                                             AutomationProperties.AutomationId="HostRecipeRevokeQualifiedSnapshotButton"
                                                             Command="{Binding RecipeCommands.RevokeQualifiedSnapshotCommand}">
                                                         <StackPanel Orientation="Horizontal">
@@ -7248,8 +7262,8 @@
                                             </DataGrid.CellStyle>
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="36" />
-                                                <DataGridTextColumn Header="도구/Tool" Binding="{Binding ToolType}" Width="116" />
-                                                <DataGridTemplateColumn Header="레이어/Layer" Width="1.05*">
+                                                <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Tool}" Binding="{Binding ToolType}" Width="116" />
+                                                <DataGridTemplateColumn Header="{uiText:ViewText Key=Main.Layer}" Width="1.05*">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding TableRouteText}"
@@ -7259,7 +7273,7 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="판정/Accept" Width="1.35*">
+                                                <DataGridTemplateColumn Header="{uiText:ViewText Key=PropertyGrid.Category.Acceptance}" Width="1.35*">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding TableAcceptanceText}"
@@ -7269,7 +7283,7 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTemplateColumn Header="파라미터/Params" Width="2.65*">
+                                                <DataGridTemplateColumn Header="{uiText:ViewText Key=Pipeline.ResultRow.Parameters}" Width="2.65*">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding ParameterPreviewText}"

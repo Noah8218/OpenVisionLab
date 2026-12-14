@@ -27,7 +27,7 @@ namespace OpenVisionLab
             }
 
             OpenVisionFloatingToolWindow window = new OpenVisionFloatingToolWindow(
-                OpenVisionRecipeText.Local("배치 검출 도면", "Batch detection drawing"),
+                OpenVisionLanguageService.T("Recipe.RunEvidenceViewerController.Open.BatchDetectionDrawing"),
                 viewer)
             {
                 Width = 1420,

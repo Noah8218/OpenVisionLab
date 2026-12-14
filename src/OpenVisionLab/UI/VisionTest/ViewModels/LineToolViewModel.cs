@@ -49,11 +49,11 @@ namespace OpenVisionLab.ViewModels
             string threshold = VisionToolPropertySummaryViewModel.CreateThresholdSummary(property);
             string roi = property.CvROI.Width > 0 && property.CvROI.Height > 0
                 ? string.Format(CultureInfo.CurrentCulture, "ROI {0}x{1}", property.CvROI.Width, property.CvROI.Height)
-                : "ROI not set";
+                : OpenVisionLanguageService.T("VisionTool.Residual.RoiNotSet");
 
             return string.Format(
                 CultureInfo.CurrentCulture,
-                "{0} / {1} / {2} / {3} / C {4:0.#} / Step {5:0.#} / {6}",
+                OpenVisionLanguageService.T("VisionTool.Residual.LineSummaryFormat"),
                 purposeText,
                 lineText,
                 property.PRJ_DIR,
@@ -68,11 +68,11 @@ namespace OpenVisionLab.ViewModels
             switch (purpose)
             {
                 case LineToolPurpose.Measure:
-                    return "Line A scan lines to Line B edge intersections";
+                    return OpenVisionLanguageService.T("VisionTool.Line.Purpose.MeasureHint");
                 case LineToolPurpose.Intersection:
-                    return "Intersection point from Line A and Line B fit-line crossing";
+                    return OpenVisionLanguageService.T("VisionTool.Line.Purpose.IntersectionHint");
                 default:
-                    return "Edge points and fitted line stability for the selected line";
+                    return OpenVisionLanguageService.T("VisionTool.Line.Purpose.EdgeHint");
             }
         }
 

@@ -138,7 +138,7 @@ namespace OpenVisionLab
             else if (action == "apply")
             {
                 if (presentation.AcceptInline()) { accepted = true; frame.Continue = false; }
-                else { model.Status = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English ? "Check the region coordinates." : "영역 좌표를 확인하세요."; }
+                else { model.Status = OpenVisionLanguageService.T("InlineImageEdit.InvalidCoordinates"); }
             }
             else if (action == "whole") { presentation.WholeInline(); }
             else if (action == "add") { presentation.AddInline(); }

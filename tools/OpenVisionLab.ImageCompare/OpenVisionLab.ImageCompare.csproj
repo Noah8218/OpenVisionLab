@@ -25,6 +25,7 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Compile Include="..\..\src\OpenVisionLab\UI\Wpf\ViewTextExtension.cs" Link="ViewTextExtension.cs" />
     <Compile Include="..\..\src\OpenVisionLab\UI\Popup\Wpf\ImageCompareWindow.xaml.cs">
       <Link>ImageCompareWindow.xaml.cs</Link>
       <DependentUpon>ImageCompareWindow.xaml</DependentUpon>

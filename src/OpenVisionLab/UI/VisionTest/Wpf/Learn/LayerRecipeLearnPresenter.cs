@@ -34,19 +34,19 @@ namespace OpenVisionLab
 
         internal string MeaningText => SelectedStep switch
         {
-            1 => "첫 Step은 Main을 읽어 이진 결과 레이어를 만듭니다.",
-            2 => "두 번째 Step은 앞 단계의 Binary_Output을 InputLayer로 사용해 거리를 측정합니다.",
-            3 => "OverlayMerge는 Main과 Pin_Gap을 합쳐 측정 위치가 보이는 Pin_Review를 만듭니다.",
-            _ => "Recipe는 Step 연결과 acceptance 기준을 함께 저장해 같은 검사를 다시 실행할 수 있게 합니다."
+            1 => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text01"),
+            2 => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text02"),
+            3 => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text03"),
+            _ => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text04")
         };
 
         internal string AnimationStatusText => AnimationStep switch
         {
-            0 => "0 / 4 - Main 입력부터 Layer 경로를 따라가 보세요.",
+            0 => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text05"),
             1 => "1 / 4 - Main -> Threshold -> Pin_Binary",
             2 => "2 / 4 - Pin_Binary -> LineDistance -> Pin_Gap",
             3 => "3 / 4 - Main + Pin_Gap -> Overlay -> Pin_Review",
-            _ => "4 / 4 - Pin_Gap 결과를 Acceptance 기준과 비교해 최종 OK/NG를 판단합니다."
+            _ => OpenVisionLanguageService.T("Learn.LayerRecipeLearnPresenter.Text06")
         };
 
         internal void SelectStep(double value)

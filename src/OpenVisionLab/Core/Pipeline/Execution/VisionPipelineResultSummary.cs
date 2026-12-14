@@ -62,6 +62,16 @@ namespace OpenVisionLab
         public int GeometryFeatureCount => GeometryFeatures?.Count ?? 0;
         public VisionPipelineCircleEvidence CircleEvidence { get; set; }
         public EdgeBasedMatchingDiagnosticEvidence EdgeBasedMatchingDiagnostics { get; set; }
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<MatchingPose> EdgeMatchingPoses { get; set; } = Array.Empty<MatchingPose>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<LineGaugeObservation> LineGaugeSubpixelObservations { get; set; } = Array.Empty<LineGaugeObservation>();
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        internal VisionPipelineCaliperPairTrackEvidence CaliperPairTrack { get; set; }
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<VisionPipelineContourRefinementChain> ContourRefinementChains { get; internal set; }
+            = Array.Empty<VisionPipelineContourRefinementChain>();
+
         internal VisionPipelineStepResultSummary CopyForMainRetention(bool judged)
         {
             VisionPipelineStepResultSummary copy = (VisionPipelineStepResultSummary)MemberwiseClone();
@@ -70,6 +80,9 @@ namespace OpenVisionLab
             copy.Overlays = judged ? Overlays.Select(VisionPipelineOverlayMergeService.CloneOverlay).Where(item => item != null).ToArray() : Array.Empty<VisionToolOverlay>();
             copy.ObjectResults = judged ? ObjectResults.ToArray() : Array.Empty<VisionPipelineObjectResult>();
             copy.MatchResults = judged ? MatchResults.ToArray() : Array.Empty<VisionPipelineMatchResultEvidence>();
+            copy.EdgeMatchingPoses = judged ? EdgeMatchingPoses : Array.Empty<MatchingPose>();
+            copy.CaliperPairTrack = judged ? CaliperPairTrack : null;
+            copy.ContourRefinementChains = judged ? ContourRefinementChains : Array.Empty<VisionPipelineContourRefinementChain>();
             if (!judged) { copy.HasResultImage = false; copy.OutputMean = null; copy.OutputMinimum = null; copy.OutputMaximum = null; }
             return copy;
         }
@@ -213,7 +226,15 @@ namespace OpenVisionLab
                 MatchResults = VisionPipelineMatchResultStore.Get(toolResult).Select(item => item.Clone()).ToList(),
                 GeometryFeatures = VisionPipelineGeometryFeatureStore.Get(toolResult).Select(item => item.Clone()).ToList(),
                 CircleEvidence = VisionPipelineCircleEvidenceStore.Get(toolResult),
-                EdgeBasedMatchingDiagnostics = toolResult?.EdgeBasedMatchingDiagnostics?.Clone()
+                EdgeBasedMatchingDiagnostics = toolResult?.EdgeBasedMatchingDiagnostics?.Clone(),
+                EdgeMatchingPoses = toolResult?.EdgeBasedMatchingDiagnostics != null && toolResult.Matches.Count > 0
+                    ? Array.AsReadOnly(toolResult.Matches.ToArray())
+                    : Array.Empty<MatchingPose>(),
+                LineGaugeSubpixelObservations = toolResult?.LineGauges.Any(item => item.SubpixelEvidence != null) == true
+                    ? toolResult.LineGauges
+                    : Array.Empty<LineGaugeObservation>(),
+                CaliperPairTrack = VisionPipelineCaliperPairTrackTool.GetEvidence(toolResult),
+                ContourRefinementChains = VisionPipelineContourRefinement.GetEvidence(toolResult)
             };
             if (summary.HasResultImage && toolResult.ResultImage.Channels() is 1 or 3 or 4)
             {

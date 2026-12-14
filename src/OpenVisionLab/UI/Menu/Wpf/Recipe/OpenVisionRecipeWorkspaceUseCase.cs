@@ -72,14 +72,14 @@ namespace OpenVisionLab
                 ownsTarget = true;
                 if (sourceRecipeName != null)
                 {
-                    if (!RecipeWorkspaceService.DuplicateVisionWorkspace(sourceRecipeName, name)) { ownsTarget = false; return OpenVisionRecipeWorkspaceResult.Failure("Recipe copy failed."); }
-                    if (saveRuntimeCopy == null || !saveRuntimeCopy(name)) { throw new InvalidOperationException("Recipe runtime copy failed."); }
+                    if (!RecipeWorkspaceService.DuplicateVisionWorkspace(sourceRecipeName, name)) { ownsTarget = false; return OpenVisionRecipeWorkspaceResult.Failure(OpenVisionLanguageService.T("Recipe.Workspace.CopyFailed")); }
+                    if (saveRuntimeCopy == null || !saveRuntimeCopy(name)) { throw new InvalidOperationException(OpenVisionLanguageService.T("Recipe.Workspace.RuntimeCopyFailed")); }
                 }
                 else
                 {
                     RecipeWorkspaceService.EnsureVisionWorkspace(name);
                     if (saveRuntimeCopy == null) { VisionToolStorage.InitializeWorkspace(name); }
-                    if (saveRuntimeCopy != null && !saveRuntimeCopy(name)) { throw new InvalidOperationException("Recipe runtime copy failed."); }
+                    if (saveRuntimeCopy != null && !saveRuntimeCopy(name)) { throw new InvalidOperationException(OpenVisionLanguageService.T("Recipe.Workspace.RuntimeCopyFailed")); }
                 }
                 VisionPipelineStorage.Save(name, pipeline);
                 VisionPipelineStorage.SaveActivePipelineName(name, pipeline.Name);

@@ -102,7 +102,7 @@ namespace OpenVisionLab
             OpenFileDialog dialog = new OpenFileDialog
             {
                 Title = title,
-                Filter = "Image files|*.bmp;*.png;*.jpg;*.jpeg;*.tif;*.tiff|Bitmap (*.bmp)|*.bmp|PNG (*.png)|*.png|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|TIFF (*.tif;*.tiff)|*.tif;*.tiff|All files|*.*",
+                Filter = OpenVisionLanguageService.T("Shell.Dialog.Filter.WorkspaceImages"),
                 Multiselect = false,
                 InitialDirectory = OpenVisionPreviewImageFileService.ResolveOpenImageDirectory(null)
             };

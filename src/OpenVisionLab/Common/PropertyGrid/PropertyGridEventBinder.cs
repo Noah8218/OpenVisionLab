@@ -5,6 +5,7 @@ using OpenCvSharp;
 using System;
 using System.ComponentModel;
 using System.Reflection;
+using ArithmeticRecipeProperty = OpenVisionLab.VisionPipelineArithmeticAdapter.ArithmeticRecipeProperty;
 
 namespace OpenVisionLab.Common
 {
@@ -23,9 +24,15 @@ namespace OpenVisionLab.Common
 
         public void Wpg_PropertyValueChanged(object sender, PropertyGridPropertyValueChangedEventArgs e)
         {
-            if (ShouldReapplyVisibility(e?.PropertyName))
+            var grid = sender as IPropertyGridView;
+            string propertyName = e?.PropertyName;
+            if (ShouldReapplyVisibility(propertyName)
+                || VisionPipelineGeometryPropertyAdapter.IsMeasurementModeProperty(grid?.SelectedObject, propertyName)
+                || (grid?.SelectedObject is ArithmeticRecipeProperty && propertyName is
+                    nameof(ArithmeticRecipeProperty.Mode) or nameof(ArithmeticRecipeProperty.Operation)
+                    or nameof(ArithmeticRecipeProperty.UseConstantInput) or nameof(ArithmeticRecipeProperty.UseColorConstant)))
             {
-                ApplyVisibilityRules(sender as IPropertyGridView);
+                ApplyVisibilityRules(grid);
             }
         }
 
@@ -68,7 +75,14 @@ namespace OpenVisionLab.Common
             foreach (PropertyInfo property in selected.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
                 BrowsableAttribute browsable = property.GetCustomAttribute<BrowsableAttribute>(true);
-                changed |= SetBrowsableIfExists(propertyGrid, selected, property.Name, browsable?.Browsable ?? true);
+                bool isBrowsable = browsable?.Browsable ?? true;
+                if (selected is ArithmeticRecipeProperty arithmetic)
+                {
+                    isBrowsable &= arithmetic.IsParameterActive(property.Name);
+                }
+
+                isBrowsable &= VisionPipelineGeometryPropertyAdapter.IsParameterVisible(selected, property.Name);
+                changed |= SetBrowsableIfExists(propertyGrid, selected, property.Name, isBrowsable);
             }
 
             changed |= ApplyOpenCvBaseVisibility(propertyGrid, selected);

@@ -170,7 +170,11 @@ namespace OpenVisionLab
             FeatureMatching,
             Pipeline,
             Threshold,
-            AffineTransform
+            AffineTransform,
+            HsvRange,
+            GrayRegionStatistics,
+            LabColorRange,
+            LocalSpotRange
         }
 
         public enum PROCESS_TYPES

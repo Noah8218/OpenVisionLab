@@ -246,17 +246,17 @@ namespace OpenVisionLab
                 case HistogramPreviewType.clahe:
                     return string.Format(
                         CultureInfo.CurrentCulture,
-                        "CLAHE / Clip {0:0.###} / Tile {1}",
+                        OpenVisionLanguageService.T("VisionTool.Residual.ClaheFormat"),
                         clipLimit,
                         tileSize);
                 case HistogramPreviewType.Normalize:
                     return string.Format(
                         CultureInfo.CurrentCulture,
-                        "Normalize / Alpha {0} / Beta {1}",
+                        OpenVisionLanguageService.T("VisionTool.Residual.HistogramNormalizeFormat"),
                         alpha,
                         beta);
                 default:
-                    return "Global equalize";
+                    return OpenVisionLanguageService.T("VisionTool.Residual.GlobalEqualize");
             }
         }
 

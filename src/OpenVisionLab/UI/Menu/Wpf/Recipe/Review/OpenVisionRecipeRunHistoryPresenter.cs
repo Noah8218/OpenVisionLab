@@ -116,23 +116,19 @@ namespace OpenVisionLab
             int total = option?.SampleResults?.Count(result => result != null) ?? 0;
             if (option == null || string.IsNullOrWhiteSpace(option.SummaryPath))
             {
-                return OpenVisionRecipeText.Local(
-                    "저장된 실행을 선택하면 검토 큐를 표시합니다.",
-                    "Select a saved run to show its review queue.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildReviewQueueSummaryText.SelectASavedRunTo");
             }
 
             if (!option.HasPersistedReviewQueue)
             {
-                return OpenVisionRecipeText.Local(
-                    "이 과거 실행에는 저장된 검토 큐가 없습니다. 새 Suite 실행부터 생성됩니다.",
-                    "This older run has no saved review queue. New suite runs create one.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildReviewQueueSummaryText.ThisOlderRunHasNo");
             }
 
             string shortHash = option.ReviewQueueSha256.Length <= 12
                 ? option.ReviewQueueSha256
                 : option.ReviewQueueSha256.Substring(0, 12);
             string policyVersion = option.ReviewQueuePolicy.Split('|').FirstOrDefault() ?? "v1";
-            return OpenVisionRecipeText.Local("검토 큐 ", "Review queue ")
+            return (OpenVisionLanguageService.T("Recipe.RunHistory.BuildReviewQueueSummaryText.ReviewQueue") + " ")
                 + option.ReviewQueueCount.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + total.ToString(CultureInfo.InvariantCulture)
@@ -144,38 +140,36 @@ namespace OpenVisionLab
         {
             if (option == null || string.IsNullOrWhiteSpace(option.SummaryPath))
             {
-                return OpenVisionRecipeText.Local(
-                    "저장된 실행을 선택하면 혼동행렬을 표시합니다.",
-                    "Select a saved run to show the confusion matrix.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.SelectASavedRunTo");
             }
 
             VisionPipelineBatchConfusionMatrix matrix = option.ConfusionMatrix;
-            return OpenVisionRecipeText.Local("혼동행렬(Positive=OK): ", "Confusion matrix (positive=OK): ")
+            return (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.ConfusionMatrixPositiveOK") + " ")
                 + "TP " + matrix.TruePositiveCount.ToString(CultureInfo.InvariantCulture)
                 + " · TN " + matrix.TrueNegativeCount.ToString(CultureInfo.InvariantCulture)
                 + " · FP " + matrix.FalsePositiveCount.ToString(CultureInfo.InvariantCulture)
                 + " · FN " + matrix.FalseNegativeCount.ToString(CultureInfo.InvariantCulture)
                 + " | "
-                + OpenVisionRecipeText.Local("평가 ", "evaluated ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.Evaluated") + " ")
                 + matrix.EvaluatedCount.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + matrix.InputSampleCount.ToString(CultureInfo.InvariantCulture)
                 + " · "
-                + OpenVisionRecipeText.Local("실행 오류 ", "execution errors ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.ExecutionErrors") + " ")
                 + matrix.ExecutionErrorCount.ToString(CultureInfo.InvariantCulture)
                 + " · "
-                + OpenVisionRecipeText.Local("미실행 ", "not run ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.NotRun") + " ")
                 + matrix.NotRunCount.ToString(CultureInfo.InvariantCulture)
                 + " · unknown "
                 + matrix.UnknownLabelCount.ToString(CultureInfo.InvariantCulture)
                 + " | "
-                + OpenVisionRecipeText.Local("정확도 ", "accuracy ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.Accuracy") + " ")
                 + matrix.AccuracyText
                 + " · "
-                + OpenVisionRecipeText.Local("미검률 ", "false-accept rate ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.FalseAcceptRate") + " ")
                 + matrix.FalseAcceptRateText
                 + " · "
-                + OpenVisionRecipeText.Local("과검률 ", "false-reject rate ")
+                + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildConfusionMatrixText.FalseRejectRate") + " ")
                 + matrix.FalseRejectRateText;
         }
 
@@ -188,9 +182,7 @@ namespace OpenVisionLab
             int total = results.Count(result => result != null);
             if (total == 0 || string.IsNullOrWhiteSpace(option?.SummaryPath))
             {
-                return OpenVisionRecipeText.Local(
-                    "저장된 실행을 선택하면 NG 원인을 요약합니다.",
-                    "Select a saved run to summarize NG causes.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.SelectASavedRunTo");
             }
 
             List<OpenVisionRecipeBatchSampleResultOption> failures = results
@@ -199,20 +191,20 @@ namespace OpenVisionLab
             bool judgmentSuite = option?.IsJudgmentSuite == true;
             string prefix = showNgOnly
                 ? judgmentSuite
-                    ? OpenVisionRecipeText.Local("오판 필터: ", "Misclassification filter: ")
-                    : OpenVisionRecipeText.Local("NG 필터: ", "NG filter: ")
-                : OpenVisionRecipeText.Local("샘플: ", "Samples: ");
+                    ? (OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.MisclassificationFilter") + " ")
+                    : (OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.NGFilter") + " ")
+                : (OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.Samples") + " ");
             string counts = showNgOnly
                 ? failures.Count.ToString(CultureInfo.InvariantCulture) + "/" + total.ToString(CultureInfo.InvariantCulture)
                 : total.ToString(CultureInfo.InvariantCulture)
-                    + (judgmentSuite ? OpenVisionRecipeText.Local(" / 오판 ", " / misclassified ") : " / NG ")
+                    + (judgmentSuite ? (OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.Misclassified") + " ") : " / NG ")
                     + failures.Count.ToString(CultureInfo.InvariantCulture);
 
             if (failures.Count == 0)
             {
                 return prefix + counts + " | " + (judgmentSuite
-                    ? OpenVisionRecipeText.Local("오판 없음", "No misclassifications")
-                    : OpenVisionRecipeText.Local("NG 없음", "No NG samples"));
+                    ? OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.NoMisclassifications")
+                    : OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.NoNGSamples"));
             }
 
             if (judgmentSuite)
@@ -220,13 +212,13 @@ namespace OpenVisionLab
                 return prefix
                     + counts
                     + " | "
-                    + OpenVisionRecipeText.Local("미검 ", "false accept ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.FalseAccept") + " ")
                     + failures.Count(result => result.IsFalseAccept).ToString(CultureInfo.InvariantCulture)
                     + " · "
-                    + OpenVisionRecipeText.Local("과검 ", "false reject ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.FalseReject") + " ")
                     + failures.Count(result => result.IsFalseReject).ToString(CultureInfo.InvariantCulture)
                     + " · "
-                    + OpenVisionRecipeText.Local("실행 오류 ", "execution error ")
+                    + (OpenVisionLanguageService.T("Recipe.BatchRunOption.FormatBatchRunDetail.ExecutionError") + " ")
                     + failures.Count(result => !result.ExecutionCompleted).ToString(CultureInfo.InvariantCulture);
             }
 
@@ -236,7 +228,7 @@ namespace OpenVisionLab
                     .GroupBy(result => string.IsNullOrWhiteSpace(result.FailedStep) ? "No failed step" : result.FailedStep.Trim())
                     .Select(group => group.Key + " x" + group.Count().ToString(CultureInfo.InvariantCulture))
                     .Take(3));
-            return prefix + counts + " | " + OpenVisionRecipeText.Local("NG 원인: ", "NG causes: ") + causes;
+            return prefix + counts + " | " + (OpenVisionLanguageService.T("Recipe.RunHistory.BuildNgFilterSummaryText.NGCauses") + " ") + causes;
         }
 
         private static bool IsFilteredFailure(
@@ -312,9 +304,7 @@ namespace OpenVisionLab
                 return new[]
                 {
                     OpenVisionRecipeBatchRunComparisonRow.CreateNoBaseline(
-                        OpenVisionRecipeText.Local(
-                            "Variant/판정 계약이 다른 실행",
-                            "Run with a different Variant/judgment contract"))
+                        OpenVisionLanguageService.T("Recipe.RunHistory.BuildComparisonRows.RunWithADifferentVariant"))
                 };
             }
 
@@ -374,7 +364,7 @@ namespace OpenVisionLab
             if (comparable == 0)
             {
                 return analyticsPrefix
-                    + OpenVisionRecipeText.Local("비교할 이전 benchmark 실행이 없습니다.", "No previous benchmark run is available for comparison.");
+                    + OpenVisionLanguageService.T("Recipe.RunHistory.BuildComparisonSummaryText.NoPreviousBenchmarkRunIs");
             }
 
             int regression = rows.Count(row => row != null && row.IsRegression);
@@ -383,7 +373,7 @@ namespace OpenVisionLab
             string baseline = selectedBaseline?.DisplayText;
             string prefix = string.IsNullOrWhiteSpace(baseline)
                 ? string.Empty
-                : OpenVisionRecipeText.Local("기준 ", "Baseline ") + baseline + " | ";
+                : (OpenVisionLanguageService.T("Recipe.RunHistory.BuildComparisonSummaryText.Baseline") + " ") + baseline + " | ";
             return analyticsPrefix + prefix + "Compared "
                 + comparable.ToString(CultureInfo.InvariantCulture)
                 + " | Regression "
@@ -419,9 +409,7 @@ namespace OpenVisionLab
 
             if (!HaveEquivalentSampleSets(current.RunSummary, baseline.RunSummary))
             {
-                return OpenVisionRecipeText.Local(
-                    "성능 비교 안 함: 기준과 현재 검증 샘플 세트가 다릅니다.",
-                    "Performance comparison skipped: the baseline and current validation sample sets differ.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildPerformanceComparisonText.PerformanceComparisonSkippedTheBaseline");
             }
 
             VisionPipelineBatchRunSummaryStorage.BatchRunStatistics currentStatistics = current.Statistics;
@@ -429,14 +417,12 @@ namespace OpenVisionLab
             if (currentStatistics.TimingCount != currentStatistics.ResultCount
                 || baselineStatistics.TimingCount != baselineStatistics.ResultCount)
             {
-                return OpenVisionRecipeText.Local(
-                    "성능 비교 안 함: 기준 또는 현재 실행의 시간 기록이 완전하지 않습니다.",
-                    "Performance comparison skipped: baseline or current timing data is incomplete.");
+                return OpenVisionLanguageService.T("Recipe.RunHistory.BuildPerformanceComparisonText.PerformanceComparisonSkippedBaselineOr");
             }
 
             double averageDelta = currentStatistics.AverageMilliseconds - baselineStatistics.AverageMilliseconds;
             double p95Delta = currentStatistics.P95Milliseconds - baselineStatistics.P95Milliseconds;
-            return OpenVisionRecipeText.Local("성능 비교: 평균 ", "Performance comparison: avg ")
+            return (OpenVisionLanguageService.T("Recipe.RunHistory.BuildPerformanceComparisonText.PerformanceComparisonAvg") + " ")
                 + baselineStatistics.AverageMilliseconds.ToString("0.0", CultureInfo.CurrentCulture)
                 + " -> "
                 + currentStatistics.AverageMilliseconds.ToString("0.0", CultureInfo.CurrentCulture)

@@ -69,14 +69,10 @@ namespace OpenVisionLab
             shell.PresetHost.Visibility = showBody ? Visibility.Visible : Visibility.Collapsed;
             shell.PresetGap.Visibility = showBody ? Visibility.Visible : Visibility.Collapsed;
             shell.PresetMenuButton.Visibility = showMenu ? Visibility.Visible : Visibility.Collapsed;
-            string menuToolTip = VisionToolVerificationText.T(
-                "VisionTool.Preset.MenuToolTip",
-                "Choose recommended preset");
+            string menuToolTip = OpenVisionLanguageService.T("VisionTool.Preset.MenuToolTip");
             shell.PresetMenuButton.ToolTip = menuToolTip;
             AutomationProperties.SetName(shell.PresetMenuButton, menuToolTip);
-            AutomationProperties.SetHelpText(shell.PresetMenuButton, VisionToolVerificationText.T(
-                "VisionTool.Preset.Detail",
-                "Choose a starting point. It updates PropertyGrid values only; run Preview to verify."));
+            AutomationProperties.SetHelpText(shell.PresetMenuButton, OpenVisionLanguageService.T("VisionTool.Preset.Detail"));
             ApplyMenuItems();
             if (!showBody)
             {
@@ -84,7 +80,7 @@ namespace OpenVisionLab
             }
 
             shell.PresetTitleText.Text = workbench ? OpenVisionLanguageService.T("Workbench.Tool.Presets")
-                : VisionToolVerificationText.T("VisionTool.Preset.Title", "Recommended presets");
+                : OpenVisionLanguageService.T("VisionTool.Preset.Title");
             shell.PresetDetailText.Visibility = workbench ? Visibility.Collapsed : Visibility.Visible;
             if (shell.PresetHost.Child is Grid layout)
             {
@@ -100,14 +96,10 @@ namespace OpenVisionLab
                 shell.PresetHost.BorderThickness = new Thickness(0D);
             }
             shell.PresetDetailText.Text = lastAppliedPreset == null
-                ? VisionToolVerificationText.T(
-                    "VisionTool.Preset.Detail",
-                    "Basic = first check / Fast = quick screening / Precise = final tuning. Select one to see why.")
+                ? OpenVisionLanguageService.T("VisionTool.Preset.Detail")
                 : string.Format(
                     CultureInfo.CurrentCulture,
-                    VisionToolVerificationText.T(
-                        "VisionTool.Preset.AppliedDetailFormat",
-                        "{0}: {1} Values only; run Preview to verify."),
+                    OpenVisionLanguageService.T("VisionTool.Preset.AppliedDetailFormat"),
                     lastAppliedPreset.DisplayName,
                     lastAppliedPreset.Description);
 

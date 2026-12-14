@@ -397,21 +397,11 @@ namespace OpenVisionLab
             executionSession.BatchRunSaved += OnExecutionBatchRunSaved;
             executionSession.CommandStateChanged += OnExecutionCommandStateChanged;
             selectedValidationSuiteScopeOption = validationSuiteScopeOptions.FirstOrDefault();
-            executionSession.SetStatus(OpenVisionRecipeText.Local(
-                "Suite 범위를 선택한 뒤 명시적으로 Run suite를 실행하세요.",
-                "Select a suite scope, then run the explicit suite."));
-            SetLlmXmlDraftDependencyPlaceholder(LocalText(
-                "XML 초안을 붙여넣거나 로드한 뒤 검증을 실행하세요.",
-                "Paste or load an XML draft, then run validation."));
-            LocatorEvidencePacketStatusText = LocalText(
-                "Evidence Packet을 선택하면 해시·Candidate·overlay를 검토합니다. 실행은 별도 명령입니다.",
-                "Select an Evidence Packet to review its hashes, candidate, and overlay. Execution is a separate command.");
-            LocatorEvidenceReviewText = LocalText(
-                "대기 중: 해시 검증된 locator-relative-blob-v1 Evidence Packet을 로드하세요.",
-                "Waiting: load a hash-verified locator-relative-blob-v1 Evidence Packet.");
-            LocatorEvidenceReviewDecisionStatusText = LocalText(
-                "대기 중: Evidence Packet을 로드한 뒤 review decision 파일을 선택하세요.",
-                "Waiting: load an Evidence Packet, then select its review decision file.");
+            executionSession.SetStatus(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.SelectASuiteScopeThen"));
+            SetLlmXmlDraftDependencyPlaceholder(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.PasteOrLoadAnXML"));
+            LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.SelectAnEvidencePacketTo");
+            LocatorEvidenceReviewText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.WaitingLoadAHashVerified");
+            LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.WaitingLoadAnEvidencePacket");
             LlmBrowserAssistStatusText = CreateLlmBrowserAssistReadyText();
 
             CreateRecipeCommand = new RelayCommand(CreateRecipe);
@@ -694,9 +684,7 @@ namespace OpenVisionLab
         public string PinArrayGapValidationStatusText
         {
             get => string.IsNullOrWhiteSpace(pinArrayGapValidationStatusText)
-                ? LocalText(
-                    "2단계 미고정 | 판정용 PinArrayGap 파이프라인과 서로 겹치지 않는 Train/Validation/Test 세트를 선택하세요.",
-                    "PHASE 2 NOT FROZEN | Select a judged PinArrayGap pipeline and disjoint Train/Validation/Test sets.")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapValidationStatusText.PHASENOTFROZENSelectA")
                 : pinArrayGapValidationStatusText;
             private set => SetProperty(ref pinArrayGapValidationStatusText, value ?? string.Empty);
         }
@@ -1079,7 +1067,7 @@ namespace OpenVisionLab
 
         public string SelectedStepEditStatusText =>
             string.IsNullOrWhiteSpace(selectedStepEditSession.StatusText)
-                ? LocalText("Step 파라미터를 불러온 뒤 PropertyGrid에서 검토하고 XML 반영을 누르세요.", "Load step parameters, review them in the PropertyGrid, then apply to XML.")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedStepEditStatusText.LoadStepParametersReviewThem")
                 : selectedStepEditSession.StatusText;
 
         public string SaveActionKey => saveActionKey;
@@ -2470,29 +2458,25 @@ namespace OpenVisionLab
 
         #endregion
 
-        public string NewRecipeButtonText => LocalText("새 레시피", "New recipe");
+        public string NewRecipeButtonText => OpenVisionLanguageService.T("Workbench.Recipe.NewTitle");
 
-        public string RecipeSelectorToolTipText => LocalText("레시피 선택 / 전환", "Select or switch recipe");
+        public string RecipeSelectorToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeSelectorToolTipText.SelectOrSwitchRecipe");
 
-        public string ManagerButtonText => LocalText("레시피 관리", "Manage recipes");
+        public string ManagerButtonText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManagerButtonText.ManageRecipes");
 
-        public string MainRecipeWorkText => LocalText("검사 작업", "Inspection work");
+        public string MainRecipeWorkText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MainRecipeWorkText.InspectionWork");
 
-        public string MainRecipeValidationText => LocalText("검증·기록", "Validation and history");
+        public string MainRecipeValidationText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MainRecipeValidationText.ValidationAndHistory");
 
-        public string MainRecipeBuilderText => LocalText("검사 만들기", "Build inspection");
+        public string MainRecipeBuilderText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MainRecipeBuilderText.BuildInspection");
 
-        public string MainRecipeLlmText => LocalText("LLM 보조", "LLM assist");
+        public string MainRecipeLlmText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MainRecipeLlmText.LLMAssist");
 
-        public string SaveRecipeText => LocalText("레시피 저장", "Save recipe");
+        public string SaveRecipeText => OpenVisionLanguageService.T("Workbench.Menu.SaveRecipe");
 
-        public string SaveRecipeToolTipText => LocalText(
-            "현재 레시피 설정을 저장합니다. 단축키: Ctrl+S",
-            "Save the current recipe settings. Shortcut: Ctrl+S");
+        public string SaveRecipeToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SaveRecipeToolTipText.SaveTheCurrentRecipeSettings");
 
-        public string RecipeSwitchingTitleText => LocalText(
-            "레시피 불러오는 중",
-            "Loading recipe");
+        public string RecipeSwitchingTitleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeSwitchingTitleText.LoadingRecipe");
 
         public bool IsSwitchingRecipe
         {
@@ -2506,57 +2490,51 @@ namespace OpenVisionLab
             }
         }
 
-        public string ManagerButtonShortText => LocalText("관리", "Manage");
+        public string ManagerButtonShortText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManagerButtonShortText.Manage");
 
-        public string ManagerTitleText => LocalText("레시피 관리", "Recipe manager");
+        public string ManagerTitleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManagerTitleText.RecipeManager");
 
-        public string RecipeOverviewTabText => LocalText("요약", "Summary");
+        public string RecipeOverviewTabText => OpenVisionLanguageService.T("Log.SummaryMode");
 
-        public string RecipeAdvancedReviewText => LocalText("고급 검토", "Advanced review");
+        public string RecipeAdvancedReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeAdvancedReviewText.AdvancedReview");
 
-        public string RecipeReturnToSummaryText => LocalText("요약으로 돌아가기", "Back to summary");
+        public string RecipeReturnToSummaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeReturnToSummaryText.BackToSummary");
 
-        public string RecipeTechnicalReviewText => LocalText("선택 레시피 기술 검토", "Selected recipe technical review");
+        public string RecipeTechnicalReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeTechnicalReviewText.SelectedRecipeTechnicalReview");
 
-        public string RecipeOverviewTitleText => LocalText("선택한 레시피", "Selected recipe");
+        public string RecipeOverviewTitleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewTitleText.SelectedRecipe");
 
-        public string RecipeOverviewPipelineText => LocalText("파이프라인 구성", "Pipeline");
+        public string RecipeOverviewPipelineText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewPipelineText.Pipeline");
 
-        public string RecipeOverviewValidationText => LocalText("검증 상태", "Validation");
+        public string RecipeOverviewValidationText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewValidationText.Validation");
 
-        public string RecipeManagerApplyToMainText => LocalText("선택 검사로 작업 열기", "Open work with selected inspection");
+        public string RecipeManagerApplyToMainText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerApplyToMainText.OpenWorkWithSelectedInspection");
 
-        public string RecipeManagerNameEditHintText => LocalText("이름 변경: F2 · Enter 저장 · Esc 취소", "Rename: F2 · Enter to save · Esc to cancel");
+        public string RecipeManagerNameEditHintText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerNameEditHintText.RenameF2EnterToSave");
 
-        public string RecipeManagerActivateInspectionText => LocalText("활성 검사로 지정", "Set active inspection");
+        public string RecipeManagerActivateInspectionText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerActivateInspectionText.SetActiveInspection");
 
-        public string RecipeManagerBrowseHintText => LocalText("선택하면 저장된 내용을 확인합니다.", "Select to inspect saved contents.");
+        public string RecipeManagerBrowseHintText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerBrowseHintText.SelectToInspectSavedContents");
 
-        public string RecipeManagerEmptyStepsText => LocalText("작업을 열고 메인에서 도구를 추가하세요.", "Open the work and add tools in the main workspace.");
+        public string RecipeManagerEmptyStepsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerEmptyStepsText.OpenTheWorkAndAdd");
 
-        public string RecipeManagerInspectionLabelText => LocalText("저장된 검사", "Saved inspection");
+        public string RecipeManagerInspectionLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerInspectionLabelText.SavedInspection");
 
-        public string RecipeManagerMainContextLabelText => LocalText("현재 메인 작업", "Current main work");
+        public string RecipeManagerMainContextLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerMainContextLabelText.CurrentMainWork");
 
-        public string RecipeManagerStepsLabelText => LocalText("저장된 단계와 값", "Saved steps and values");
+        public string RecipeManagerStepsLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerStepsLabelText.SavedStepsAndValues");
 
-        public string RecipeManagerStoredParametersLabelText => LocalText(
-            "저장된 값 / 단위(정의된 항목)",
-            "Saved values / units (where defined)");
+        public string RecipeManagerStoredParametersLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerStoredParametersLabelText.SavedValuesUnitsWhereDefined");
 
-        public string RecipeManagerEditStepSettingsText => LocalText("설정 편집", "Edit settings");
+        public string RecipeManagerEditStepSettingsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerEditStepSettingsText.EditSettings");
 
-        public string RecipeManagerInspectionSelectorToolTipText => LocalText(
-            "저장된 검사를 선택합니다. 메인 적용과는 별도입니다.",
-            "Select a saved inspection. This does not apply it to the main workspace.");
+        public string RecipeManagerInspectionSelectorToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerInspectionSelectorToolTipText.SelectASavedInspectionThis");
 
-        public string RecipeOverviewSelectedSampleText => LocalText("현재 작업 샘플", "Current work sample");
+        public string RecipeOverviewSelectedSampleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewSelectedSampleText.CurrentWorkSample");
 
-        public string RecipeOverviewSelectedSampleContextText => LocalText(
-            "샘플 검사 실행 후 이 레시피의 결과로 표시됩니다.",
-            "Run a sample check to show its result for this recipe.");
+        public string RecipeOverviewSelectedSampleContextText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewSelectedSampleContextText.RunASampleCheckTo");
 
-        public string RecipeOverviewLastResultText => LocalText("현재 레시피 검사 결과", "Current recipe check result");
+        public string RecipeOverviewLastResultText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewLastResultText.CurrentRecipeCheckResult");
 
         public bool HasCurrentRecipeSampleExecution =>
             LatestSampleRunSummary?.IsForRecipePipeline(
@@ -2565,34 +2543,30 @@ namespace OpenVisionLab
 
         public string RecipeOverviewLastResultValueText => HasCurrentRecipeSampleExecution
             ? LatestSampleRunSummary.CompactText
-            : LocalText("아직 검사하지 않음", "Not checked yet");
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewLastResultValueText.NotCheckedYet");
 
         public string RecipeOverviewLastResultToolTipText => HasCurrentRecipeSampleExecution
             ? LatestSampleRunSummary.DisplayText
-            : LocalText(
-                "현재 선택한 레시피와 파이프라인으로 샘플 검사를 실행하면 결과가 표시됩니다.",
-                "Run a sample check with the selected recipe and pipeline to show its result here.");
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeOverviewLastResultToolTipText.RunASampleCheckWith");
 
-        public string OpenPipelineReviewText => LocalText("다음: 파이프라인 열기", "Next: Open Pipeline");
+        public string OpenPipelineReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenPipelineReviewText.NextOpenPipeline");
 
-        public string OpenImageListValidationText => LocalText("이미지 목록 검증", "Image list validation");
+        public string OpenImageListValidationText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenImageListValidationText.ImageListValidation");
 
-        public string OpenImageListValidationToolTipText => LocalText(
-            "저장한 파이프라인으로 OK/NG 이미지 목록을 순차 검증하는 화면을 엽니다. 열기만 하며 실행하지 않습니다.",
-            "Opens sequential OK/NG image-list validation for the saved Pipeline. Opening does not run it.");
+        public string OpenImageListValidationToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenImageListValidationToolTipText.OpensSequentialOKNGImage");
 
-        public string ManagerWorkbenchText => LocalText("라이브러리", "Library");
+        public string ManagerWorkbenchText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManagerWorkbenchText.Library");
 
-        public string RecipeListText => LocalText("레시피 목록", "Recipe list");
+        public string RecipeListText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeListText.RecipeList");
 
-        public string RecipeLibraryText => LocalText("레시피 라이브러리", "Recipe library");
+        public string RecipeLibraryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeLibraryText.RecipeLibrary");
 
         public string RecipeLibrarySummaryText => recipeManagerSummaryProjectionOwner.ProjectLibrarySummary(
             RecipeLibraryText,
             RecipeOptions?.Count ?? 0,
             FilteredRecipeOptions?.Count ?? 0);
 
-        public string ReviewWorkspaceText => LocalText("선택 레시피", "Selected recipe");
+        public string ReviewWorkspaceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReviewWorkspaceText.SelectedRecipe");
 
         public string RecipeGuidedSetupText =>
             OpenVisionRecipeGuidedWorkflowPresenter.BuildSetupText(
@@ -2604,83 +2578,79 @@ namespace OpenVisionLab
         public string RecipeGuidedNextActionText =>
             OpenVisionRecipeGuidedWorkflowPresenter.BuildNextActionText(CreateRecipeGuidedWorkflowActionRequest());
 
-        public string RecipeFilterLabelText => LocalText("검색", "Search");
+        public string RecipeFilterLabelText => OpenVisionLanguageService.T("Localization.Search");
 
-        public string EditRecipeNameLabelText => LocalText("선택/새 이름", "Selected/new name");
+        public string EditRecipeNameLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.EditRecipeNameLabelText.SelectedNewName");
 
-        public string CreateNamedRecipeText => LocalText("새로 만들기", "Create");
+        public string CreateNamedRecipeText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateNamedRecipeText.Create");
 
-        public string DuplicateRecipeText => LocalText("복제", "Duplicate");
+        public string DuplicateRecipeText => OpenVisionLanguageService.T("Workbench.Menu.DuplicateStep");
 
-        public string RenameRecipeText => LocalText("이름 변경", "Rename");
+        public string RenameRecipeText => OpenVisionLanguageService.T("Shell.RenameLayerShort");
 
-        public string DeleteRecipeText => LocalText("삭제", "Delete");
+        public string DeleteRecipeText => OpenVisionLanguageService.T("Workbench.Menu.DeleteStep");
 
-        public string ImportPipelineXmlText => LocalText("XML 가져오기", "Import XML");
+        public string ImportPipelineXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportPipelineXmlText.ImportXML");
 
-        public string ExportPipelineXmlText => LocalText("XML 내보내기", "Export XML");
+        public string ExportPipelineXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportPipelineXmlText.ExportXML");
 
-        public string ExportRecipeReviewBundleText => LocalText("검토 묶음", "Review bundle");
+        public string ExportRecipeReviewBundleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportRecipeReviewBundleText.ReviewBundle");
 
-        public string RecipeManagerFileActionsText => LocalText("파일 작업", "File actions");
+        public string RecipeManagerFileActionsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerFileActionsText.FileActions");
 
-        public string RecipeManagerActiveInspectionText => LocalText("활성 검사", "Active inspection");
+        public string RecipeManagerActiveInspectionText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerActiveInspectionText.ActiveInspection");
 
-        public string RecipeManagerBrowsedInspectionText => LocalText("조회 검사", "Browsed inspection");
+        public string RecipeManagerBrowsedInspectionText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerBrowsedInspectionText.BrowsedInspection");
 
-        public string RecipeManagerFileTargetText => LocalText("대상: ", "Target: ")
+        public string RecipeManagerFileTargetText => (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerFileTargetText.Target") + " ")
             + RecipeManagerSelectedRecipeName + " / " + RecipeManagerSelectedPipelineName;
 
-        public string RecipeManagerImportImpactText => LocalText(
-            "가져온 XML은 선택 레시피의 활성 검사로 저장됩니다.",
-            "Imported XML becomes the selected recipe's active inspection.");
+        public string RecipeManagerImportImpactText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeManagerImportImpactText.ImportedXMLBecomesTheSelected");
 
-        public string ExportRecipeReviewBundleToolTipText => LocalText(
-            "XML과 검토 manifest만 내보냅니다. 참조 파일 복사, Import, Preview, Run은 실행하지 않습니다.",
-            "Exports XML and a review manifest only. It does not copy referenced files or run Import, Preview, or Run.");
+        public string ExportRecipeReviewBundleToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportRecipeReviewBundleToolTipText.ExportsXMLAndAReview");
 
-        public string RecipeDetailText => LocalText("레시피 상세", "Recipe details");
+        public string RecipeDetailText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeDetailText.RecipeDetails");
 
-        public string RecipePipelineTabText => LocalText("검사 구성", "Inspection setup");
+        public string RecipePipelineTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipePipelineTabText.InspectionSetup");
 
-        public string RecipeGuidedSetupTabText => LocalText("검사 만들기", "Build inspection");
+        public string RecipeGuidedSetupTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MainRecipeBuilderText.BuildInspection");
 
-        public string RecipeLlmXmlTabText => LocalText("LLM XML", "LLM XML");
+        public string RecipeLlmXmlTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeLlmXmlTabText.LLMXML");
 
-        public string RecipeLlmBrowserAssistTabText => LocalText("웹 보조", "Web assist");
+        public string RecipeLlmBrowserAssistTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeLlmBrowserAssistTabText.WebAssist");
 
-        public string RecipePreviewTabText => LocalText("단계 미리보기", "Step preview");
+        public string RecipePreviewTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipePreviewTabText.StepPreview");
 
-        public string DuplicateFromSampleText => LocalText("샘플 복제", "Sample copy");
+        public string DuplicateFromSampleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DuplicateFromSampleText.SampleCopy");
 
-        public string PipelineListText => LocalText("파이프라인", "Pipelines");
+        public string PipelineListText => OpenVisionLanguageService.T("Workbench.Manager.Pipelines");
 
         public string PipelineListSummaryText => recipePipelineOptionProjectionOwner.ProjectListSummary(
             PipelineListText,
             PipelineOptions?.Count ?? 0,
             FilteredPipelineOptions?.Count ?? 0);
 
-        public string PipelineFilterLabelText => LocalText("검색", "Search");
+        public string PipelineFilterLabelText => OpenVisionLanguageService.T("Localization.Search");
 
-        public string PipelineNameText => LocalText("파이프라인 이름", "Pipeline name");
+        public string PipelineNameText => OpenVisionLanguageService.T("Workbench.Pipeline.Name");
 
-        public string ActivatePipelineText => LocalText("활성화", "Active");
+        public string ActivatePipelineText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ActivatePipelineText.Active");
 
-        public string DuplicatePipelineText => LocalText("복제", "Duplicate");
+        public string DuplicatePipelineText => OpenVisionLanguageService.T("Workbench.Menu.DuplicateStep");
 
-        public string RenamePipelineText => LocalText("이름 변경", "Rename");
+        public string RenamePipelineText => OpenVisionLanguageService.T("Shell.RenameLayerShort");
 
-        public string DeletePipelineText => LocalText("삭제", "Delete");
+        public string DeletePipelineText => OpenVisionLanguageService.T("Workbench.Menu.DeleteStep");
 
-        public string SampleSourceText => LocalText("샘플 소스", "Sample source");
+        public string SampleSourceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SampleSourceText.SampleSource");
 
-        public string SampleAcceptanceText => LocalText("샘플 판정 기준", "Sample acceptance");
+        public string SampleAcceptanceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SampleAcceptanceText.SampleAcceptance");
 
-        public string SampleCheckResultText => LocalText("샘플 검사 결과", "Sample check result");
+        public string SampleCheckResultText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SampleCheckResultText.SampleCheckResult");
 
-        public string PairCheckResultText => LocalText("Good/Bad 쌍 검사", "Good/Bad pair check");
+        public string PairCheckResultText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PairCheckResultText.GoodBadPairCheck");
 
-        public string SampleMatrixText => LocalText("샘플 매트릭스", "Sample matrix");
+        public string SampleMatrixText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SampleMatrixText.SampleMatrix");
 
         public string SampleMatrixSummaryText =>
             OpenVisionRecipeSampleMatrixPresenter.BuildSummaryText(
@@ -2689,31 +2659,31 @@ namespace OpenVisionLab
 
         public string SelectedSampleMatrixReviewText =>
             SelectedSampleMatrixRow?.ReviewText
-            ?? LocalText("샘플 매트릭스 행을 선택하면 기대 기준, 현재 결과, 다음 조치가 표시됩니다.", "Select a sample matrix row to see its expected gate, current result, and next action.");
+            ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedSampleMatrixReviewText.SelectASampleMatrixRow");
 
-        public string RecentBatchRunsText => LocalText("최근 쌍 검사 이력", "Recent pair check runs");
+        public string RecentBatchRunsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunsText.RecentPairCheckRuns");
 
-        public string RecentBatchRunSampleResultsText => LocalText("선택 이력 샘플 결과", "Selected run sample results");
+        public string RecentBatchRunSampleResultsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunSampleResultsText.SelectedRunSampleResults");
 
         public string RecentBatchRunNgOnlyText => SelectedRecentBatchRunOption?.IsJudgmentSuite == true
-            ? LocalText("오판만 보기", "Misclassified only")
-            : LocalText("NG만 보기", "NG only");
+            ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunNgOnlyText.MisclassifiedOnly")
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunNgOnlyText.NGOnly");
 
         public string RecentBatchRunNgFilterSummaryText =>
             OpenVisionRecipeRunHistoryPresenter.BuildNgFilterSummaryText(
                 SelectedRecentBatchRunOption,
                 ShowRecentBatchNgOnly);
 
-        public string RecentBatchRunReviewQueueOnlyText => LocalText("검토 큐만", "Review queue");
+        public string RecentBatchRunReviewQueueOnlyText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunReviewQueueOnlyText.ReviewQueue");
 
         public string RecentBatchRunReviewQueueSummaryText =>
             OpenVisionRecipeRunHistoryPresenter.BuildReviewQueueSummaryText(SelectedRecentBatchRunOption);
 
-        public string RecentBatchRunComparisonText => LocalText("Benchmark 회귀 비교", "Benchmark regression diff");
+        public string RecentBatchRunComparisonText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunComparisonText.BenchmarkRegressionDiff");
 
-        public string RecentBatchRunStepTimingText => LocalText("Step 병목", "Step bottlenecks");
+        public string RecentBatchRunStepTimingText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecentBatchRunStepTimingText.StepBottlenecks");
 
-        public string BenchmarkBaselineRunText => LocalText("기준 실행", "Baseline run");
+        public string BenchmarkBaselineRunText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BenchmarkBaselineRunText.BaselineRun");
 
         public string RecentBatchRunComparisonSummaryText =>
             OpenVisionRecipeRunHistoryPresenter.BuildComparisonSummaryText(
@@ -2727,9 +2697,9 @@ namespace OpenVisionLab
 
         public string SelectedRecentBatchRunComparisonReviewText =>
             SelectedRecentBatchRunComparisonRow?.ReviewText
-            ?? LocalText("비교 행을 선택하면 이전 실행 대비 변화와 다음 조치가 표시됩니다.", "Select a diff row to see the change from the previous run and next action.");
+            ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedRecentBatchRunComparisonReviewText.SelectADiffRowTo");
 
-        public string SelectedRecentBatchRunReviewLabelText => LocalText("선택 이력 판독", "Selected run review");
+        public string SelectedRecentBatchRunReviewLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedRecentBatchRunReviewLabelText.SelectedRunReview");
 
         public string SelectedRecentBatchRunReviewText =>
             OpenVisionRecipeRunReviewPresenter.BuildSelectedBatchRunReviewText(
@@ -2737,17 +2707,17 @@ namespace OpenVisionLab
                 SelectedRecentBatchSampleResultOption,
                 FindPipelinePreviewStep(SelectedRecentBatchSampleResultOption?.FailedStep));
 
-        public string CopySelectedRecentBatchRunReviewText => LocalText("판독 복사", "Copy review");
+        public string CopySelectedRecentBatchRunReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopySelectedRecentBatchRunReviewText.CopyReview");
 
-        public string OpenSelectedRecentBatchRunEvidenceText => LocalText("Pipeline Review에서 결과 확인", "Review result in Pipeline Review");
+        public string OpenSelectedRecentBatchRunEvidenceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedRecentBatchRunEvidenceText.ReviewResultInPipelineReview");
 
-        public string CatalogBenchmarkText => LocalText("카탈로그 벤치마크", "Catalog benchmark");
+        public string CatalogBenchmarkText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CatalogBenchmarkText.CatalogBenchmark");
 
         public string RunCatalogBenchmarkText =>
-            executionSession.IsCatalogBenchmarkRunning ? LocalText("실행 중...", "Running...") : LocalText("전체 샘플 검사", "Run catalog");
+            executionSession.IsCatalogBenchmarkRunning ? OpenVisionLanguageService.T("PipelineReview.Progress.Running") : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunCatalogBenchmarkText.RunCatalog");
 
         public string RunCatalogBenchmarkShortText =>
-            executionSession.IsCatalogBenchmarkRunning ? LocalText("실행 중", "Running") : LocalText("카탈로그", "Catalog");
+            executionSession.IsCatalogBenchmarkRunning ? OpenVisionLanguageService.T("Workbench.Status.Running") : OpenVisionLanguageService.T("AiRecipe.Catalog");
 
         public string CatalogBenchmarkSummaryText =>
             LatestCatalogBenchmarkSummary?.CompactText
@@ -2757,20 +2727,20 @@ namespace OpenVisionLab
             LatestCatalogBenchmarkSummary?.DetailText
             ?? OpenVisionRecipeCatalogBenchmarkSummary.Empty.DetailText;
 
-        public string ValidationSuiteText => "Validation Suite";
+        public string ValidationSuiteText => OpenVisionLanguageService.T("Recipe.Fields.Suite");
 
-        public string ValidationSuiteScopeLabelText => LocalText("범위", "Scope");
+        public string ValidationSuiteScopeLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSuiteScopeLabelText.Scope");
 
         public string RunValidationSuiteText =>
             executionSession.IsValidationSuiteRunning
-                ? LocalText("실행 중...", "Running...")
+                ? OpenVisionLanguageService.T("PipelineReview.Progress.Running")
                 : IsLocalValidationSetSelected
-                    ? LocalText("목록 검증 실행", "Run image list")
-                    : LocalText("Suite 실행", "Run suite");
+                    ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunValidationSuiteText.RunImageList")
+                    : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunValidationSuiteText.RunSuite");
 
         public string StopValidationSuiteText => executionSession.StopRequested
-            ? LocalText("중지 대기", "Stopping")
-            : LocalText("실행 중지", "Stop");
+            ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.StopValidationSuiteText.Stopping")
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.StopValidationSuiteText.Stop");
 
         public bool IsLocalValidationSetRunning => executionSession.IsLocalValidationSetRunning;
 
@@ -2786,55 +2756,49 @@ namespace OpenVisionLab
                 LatestPairRunSummary?.CompactText,
                 LatestCatalogBenchmarkSummary?.CompactText);
 
-        public string ValidationSetText => LocalText("로컬 검증 세트", "Local validation set");
+        public string ValidationSetText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetText.LocalValidationSet");
 
-        public string ValidationSetSelectionLabelText => LocalText("세트", "Set");
+        public string ValidationSetSelectionLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetSelectionLabelText.Set");
 
-        public string NewValidationSetNameLabelText => LocalText("새 이름", "New name");
+        public string NewValidationSetNameLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.NewValidationSetNameLabelText.NewName");
 
-        public string CreateValidationSetText => LocalText("만들기", "Create");
+        public string CreateValidationSetText => OpenVisionLanguageService.T("Workbench.Recipe.Create");
 
-        public string DeleteValidationSetText => LocalText("세트 삭제", "Delete set");
+        public string DeleteValidationSetText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteValidationSetText.DeleteSet");
 
-        public string ValidationSetPendingNotesLabelText => LocalText("추가 파일 메모", "New image notes");
+        public string ValidationSetPendingNotesLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetPendingNotesLabelText.NewImageNotes");
 
-        public string ValidationSetVariantIdLabelText => LocalText("Variant", "Variant");
+        public string ValidationSetVariantIdLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetVariantIdLabelText.Variant");
 
-        public string ValidationSetMetricNameLabelText => LocalText("판정 Metric", "Expected metric");
+        public string ValidationSetMetricNameLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetMetricNameLabelText.ExpectedMetric");
 
-        public string ValidationSetMetricMinimumLabelText => LocalText("최소", "Min");
+        public string ValidationSetMetricMinimumLabelText => OpenVisionLanguageService.T("PropertyGrid.HsvRange.Minimum");
 
-        public string ValidationSetMetricMaximumLabelText => LocalText("최대", "Max");
+        public string ValidationSetMetricMaximumLabelText => OpenVisionLanguageService.T("PropertyGrid.HsvRange.Maximum");
 
-        public string ApplyValidationSetVariantContractText => LocalText("선택 항목 적용", "Apply selected");
+        public string ApplyValidationSetVariantContractText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ApplyValidationSetVariantContractText.ApplySelected");
 
-        public string ResetValidationSetVariantContractText => LocalText("기본값", "Reset");
+        public string ResetValidationSetVariantContractText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ResetValidationSetVariantContractText.Reset");
 
-        public string ValidationSetVariantContractToolTipText => LocalText(
-            "선택한 이미지의 Variant와 기대 Metric 범위를 표시·편집합니다. 적용 또는 기본값 버튼은 Preview/Run을 실행하지 않습니다.",
-            "Shows and edits the selected image Variant and expected metric range. Apply and Reset never Preview or Run.");
+        public string ValidationSetVariantContractToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetVariantContractToolTipText.ShowsAndEditsTheSelected");
 
-        public string AddValidationSetOkImagesText => LocalText("OK 이미지 추가", "Add OK images");
+        public string AddValidationSetOkImagesText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetOkImagesText.AddOKImages");
 
-        public string AddValidationSetNgImagesText => LocalText("NG 이미지 추가", "Add NG images");
+        public string AddValidationSetNgImagesText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetNgImagesText.AddNGImages");
 
-        public string ValidationSetFolderBatchLabelText => LocalText("폴더 일괄", "Folder batch");
+        public string ValidationSetFolderBatchLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetFolderBatchLabelText.FolderBatch");
 
-        public string AddValidationSetOkFolderText => LocalText("OK 폴더 불러오기", "Load OK folder");
+        public string AddValidationSetOkFolderText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetOkFolderText.LoadOKFolder");
 
-        public string AddValidationSetNgFolderText => LocalText("NG 폴더 불러오기", "Load NG folder");
+        public string AddValidationSetNgFolderText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetNgFolderText.LoadNGFolder");
 
-        public string AddValidationSetFolderToolTipText => LocalText(
-            "선택한 폴더의 바로 아래 지원 이미지 파일만 추가합니다. 하위 폴더는 포함하지 않습니다.",
-            "Adds supported images directly in the selected folder. Subfolders are excluded.");
+        public string AddValidationSetFolderToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetFolderToolTipText.AddsSupportedImagesDirectlyIn");
 
-        public string RepairValidationSetImagePathText => LocalText("누락 경로 복구", "Repair missing");
+        public string RepairValidationSetImagePathText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePathText.RepairMissing");
 
-        public string RepairValidationSetImagePathToolTipText => LocalText(
-            "선택한 누락 이미지 1건을 사용자가 지정한 새 이미지 파일로 연결합니다.",
-            "Connects the selected missing image to one replacement image chosen by the operator.");
+        public string RepairValidationSetImagePathToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePathToolTipText.ConnectsTheSelectedMissingImage");
 
-        public string RemoveValidationSetImageText => LocalText("선택 제거", "Remove selected");
+        public string RemoveValidationSetImageText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RemoveValidationSetImageText.RemoveSelected");
 
         public string ValidationSetSelectionSummaryText =>
             OpenVisionRecipeValidationSetPresenter.BuildSelectionSummaryText(
@@ -2842,15 +2806,15 @@ namespace OpenVisionLab
                 SelectedValidationSetOption,
                 ValidationSetImageRows);
 
-        public string ValidationSetEvidenceText => LocalText("검증 근거", "Validation evidence");
+        public string ValidationSetEvidenceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetEvidenceText.ValidationEvidence");
 
-        public string ValidationSetExpectedLabelText => LocalText("기대 OK/NG", "Expected OK/NG");
+        public string ValidationSetExpectedLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetExpectedLabelText.ExpectedOKNG");
 
-        public string ValidationSetAcceptanceLabelText => LocalText("판정 기준", "Acceptance gate");
+        public string ValidationSetAcceptanceLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetAcceptanceLabelText.AcceptanceGate");
 
-        public string ValidationSetCalibrationLabelText => LocalText("보정 적용", "Calibration");
+        public string ValidationSetCalibrationLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetCalibrationLabelText.Calibration");
 
-        public string ValidationSetNextActionLabelText => LocalText("다음 작업", "Next action");
+        public string ValidationSetNextActionLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetNextActionLabelText.NextAction");
 
         public string ValidationSetExpectedText =>
             OpenVisionRecipeValidationSetPresenter.BuildExpectedText(
@@ -2880,38 +2844,36 @@ namespace OpenVisionLab
             private set => executionSession.SetStatus(value);
         }
 
-        public string RunSelectedSampleCheckText => executionSession.IsSampleCheckRunning ? LocalText("실행 중...", "Running...") : LocalText("검사 실행", "Run check");
+        public string RunSelectedSampleCheckText => executionSession.IsSampleCheckRunning ? OpenVisionLanguageService.T("PipelineReview.Progress.Running") : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunSelectedSampleCheckText.RunCheck");
 
-        public string RunSelectedSamplePairCheckText => executionSession.IsPairCheckRunning ? LocalText("실행 중...", "Running...") : LocalText("쌍 검사", "Run pair");
+        public string RunSelectedSamplePairCheckText => executionSession.IsPairCheckRunning ? OpenVisionLanguageService.T("PipelineReview.Progress.Running") : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunSelectedSamplePairCheckText.RunPair");
 
         public string CreateValidationSetFromSelectedPairText =>
-            LocalText("쌍을 검증 세트로", "Save pair as set");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairText.SavePairAsSet");
 
         public string CreateValidationSetFromSelectedPairToolTipText =>
-            LocalText(
-                "선택한 카탈로그 OK/NG 쌍의 역할, 기대 지표, 이미지 SHA-256을 현재 레시피의 로컬 검증 세트로 저장합니다. Preview/Run은 실행하지 않습니다.",
-                "Save the selected catalog OK/NG pair, expected metrics, and image SHA-256 values as a recipe-local validation set. Preview/Run is not executed.");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairToolTipText.SaveTheSelectedCatalogOK");
 
         public string SelectedSampleAcceptanceSummaryText =>
-            SelectedSampleOption?.AcceptanceSummaryText ?? LocalText("기대 지표 기준을 확인할 샘플을 선택하세요.", "Select a sample to review expected metric gates.");
+            SelectedSampleOption?.AcceptanceSummaryText ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedSampleAcceptanceSummaryText.SelectASampleToReview");
 
-        public string OperatorReviewText => LocalText("작업자 검토", "Operator review");
+        public string OperatorReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OperatorReviewText.OperatorReview");
 
-        public string PipelineVariantComparisonText => LocalText("파이프라인 변형 비교", "Pipeline variant comparison");
+        public string PipelineVariantComparisonText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineVariantComparisonText.PipelineVariantComparison");
 
         public string PipelineVariantComparisonReport => BuildPipelineVariantComparisonReport();
 
-        public string PipelineReviewTabText => LocalText("검토", "Review");
+        public string PipelineReviewTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineReviewTabText.Review");
 
-        public string PipelineReportTabText => LocalText("리포트", "Report");
+        public string PipelineReportTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineReportTabText.Report");
 
-        public string PipelineRunHistoryTabText => LocalText("이력", "Runs");
+        public string PipelineRunHistoryTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineRunHistoryTabText.Runs");
 
-        public string PipelineStepSettingsTabText => LocalText("현재 단계", "Current Step");
+        public string PipelineStepSettingsTabText => OpenVisionLanguageService.T("PipelineReview.Guide.Current");
 
-        public string PipelineXmlStepTabText => LocalText("기술/XML", "Technical/XML");
+        public string PipelineXmlStepTabText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineXmlStepTabText.TechnicalXML");
 
-        public string OperatorRunReviewLabelText => LocalText("실행 판정 요약", "Run review summary");
+        public string OperatorRunReviewLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OperatorRunReviewLabelText.RunReviewSummary");
 
         public string OperatorRunReviewText =>
             OpenVisionRecipeRunReviewPresenter.BuildOperatorRunReviewText(
@@ -2920,13 +2882,13 @@ namespace OpenVisionLab
                 LatestPairRunSummary)
             + OpenVisionRecipeRunReviewPresenter.BuildSelectedPairRoleSuffix(SelectedPairSampleResult);
 
-        public string OperatorDecisionBoardText => LocalText("작업자 판정 보드", "Operator decision board");
+        public string OperatorDecisionBoardText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OperatorDecisionBoardText.OperatorDecisionBoard");
 
-        public string OperatorValidationChecklistText => LocalText("검증 체크리스트", "Validation checklist");
+        public string OperatorValidationChecklistText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OperatorValidationChecklistText.ValidationChecklist");
 
         public IReadOnlyList<OpenVisionRecipeOperatorValidationRow> OperatorValidationChecklistRows => BuildOperatorDecisionPresentation().ValidationRows;
 
-        public string OperatorResultChannelsText => LocalText("판정 출력 정의", "Judgement outputs");
+        public string OperatorResultChannelsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OperatorResultChannelsText.JudgementOutputs");
 
         public IReadOnlyList<OpenVisionRecipeOperatorResultChannelRow> OperatorResultChannelRows => BuildOperatorDecisionPresentation().ResultChannels;
 
@@ -2946,7 +2908,7 @@ namespace OpenVisionLab
 
         public string OperatorHandoffReportText => BuildOperatorDecisionPresentation().HandoffReportText;
 
-        public string CopyOperatorHandoffReportText => LocalText("리포트 복사", "Copy report");
+        public string CopyOperatorHandoffReportText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyOperatorHandoffReportText.CopyReport");
 
         public string OperatorHandoffReportStatusText
         {
@@ -2954,33 +2916,31 @@ namespace OpenVisionLab
             private set => SetProperty(ref operatorHandoffReportStatusText, value ?? string.Empty);
         }
 
-        public string FailureReviewLabelText => LocalText("실패 Step 재검사 / 비교", "Failed step rerun / comparison");
+        public string FailureReviewLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FailureReviewLabelText.FailedStepRerunComparison");
 
         public string FailureReviewText => OpenVisionRecipePipelineStepReviewPresenter.BuildFailureReviewText(
             SelectedPipelinePreviewStep,
             SelectedPairSampleResult,
             SelectedRecentBatchSampleResultOption);
 
-        public string ViewFailureInputLayerText => LocalText("입력 보기", "View input");
+        public string ViewFailureInputLayerText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ViewFailureInputLayerText.ViewInput");
 
-        public string ViewFailureOutputLayerText => LocalText("출력 보기", "View output");
+        public string ViewFailureOutputLayerText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ViewFailureOutputLayerText.ViewOutput");
 
-        public string FocusSelectedRunFailureStepText => LocalText("실패 Step", "Failed step");
+        public string FocusSelectedRunFailureStepText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusSelectedRunFailureStepText.FailedStep");
 
-        public string LoadSelectedRunSampleImageToInputLayerText => LocalText("샘플->입력", "Sample -> input");
+        public string LoadSelectedRunSampleImageToInputLayerText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedRunSampleImageToInputLayerText.SampleInput");
 
-        public string PrepareSelectedRunFailureCorrectionText => LocalText("실패 수정 준비", "Prepare correction");
+        public string PrepareSelectedRunFailureCorrectionText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrectionText.PrepareCorrection");
 
-        public string PrepareSelectedRunFailureCorrectionToolTipText => LocalText(
-            "실패 Step과 보존된 샘플을 불러와 PropertyGrid 수정을 준비합니다. Preview/Run은 실행하지 않습니다.",
-            "Load the failed Step and retained sample for PropertyGrid correction. This does not run Preview/Run.");
+        public string PrepareSelectedRunFailureCorrectionToolTipText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrectionToolTipText.LoadTheFailedStepAnd");
 
-        public string RerunFailurePairCheckText => LocalText("Good/Bad 재검사", "Rerun Good/Bad");
+        public string RerunFailurePairCheckText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RerunFailurePairCheckText.RerunGoodBad");
 
         public string CorrectedOutputRerunText => IsSelectedStepEditDirty
-            ? LocalText("XML 반영 후 재검사", "Apply before rerun")
+            ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputRerunText.ApplyBeforeRerun")
             : IsSelectedRunLocalValidationSet()
-                ? LocalText("동일 세트 재검사", "Rerun same set")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputRerunText.RerunSameSet")
                 : RerunFailurePairCheckText;
 
         public string CorrectedOutputRerunToolTipText
@@ -2989,58 +2949,52 @@ namespace OpenVisionLab
             {
                 if (IsSelectedStepEditDirty)
                 {
-                    return LocalText(
-                        "저장하지 않은 Step 편집이 있습니다. XML 반영 또는 취소 후 재검사하세요.",
-                        "A pending Step edit must be applied or discarded before rerunning.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputRerunToolTipText.APendingStepEditMust");
                 }
 
                 if (!IsSelectedRunLocalValidationSet())
                 {
-                    return LocalText(
-                        "현재 카탈로그 Good/Bad 쌍을 명시적으로 재검사합니다.",
-                        "Explicitly rerun the current catalog Good/Bad pair.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputRerunToolTipText.ExplicitlyRerunTheCurrentCatalog");
                 }
 
                 return TryResolveSelectedRunValidationSet(
                         out OpenVisionRecipeValidationSetOption option,
                         out string reason)
-                    ? LocalText(
-                        "실패가 기록된 동일 검증 세트를 현재 수정된 파이프라인으로 명시적으로 재실행합니다: ",
-                        "Explicitly rerun the same validation set with the corrected current pipeline: ")
+                    ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputRerunToolTipText.ExplicitlyRerunTheSameValidation") + " ")
                         + option.Name
                     : reason;
             }
         }
 
-        public string LoadFailureStepParametersText => LocalText("파라미터 검토", "Review parameters");
+        public string LoadFailureStepParametersText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadFailureStepParametersText.ReviewParameters");
 
-        public string LlmXmlValidationReportText => LocalText("LLM XML 검증 보고서", "LLM XML validation report");
+        public string LlmXmlValidationReportText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmXmlValidationReportText.LLMXMLValidationReport");
 
-        public string PipelinePreviewStepListText => LocalText("파이프라인 미리보기 단계 목록", "Pipeline preview step list");
+        public string PipelinePreviewStepListText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelinePreviewStepListText.PipelinePreviewStepList");
 
-        public string PipelineStepComparisonText => LocalText("Step 비교표", "Step comparison");
+        public string PipelineStepComparisonText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineStepComparisonText.StepComparison");
 
-        public string PipelineSelectedStepDetailText => LocalText("현재 단계 선택", "Select current step");
+        public string PipelineSelectedStepDetailText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepDetailText.SelectCurrentStep");
 
-        public string PipelineWidenImageText => LocalText("영상 넓게 보기", "Widen image");
+        public string PipelineWidenImageText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineWidenImageText.WidenImage");
 
-        public string PipelineExpandToolRailText => LocalText("도구 펼치기", "Expand tools");
+        public string PipelineExpandToolRailText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineExpandToolRailText.ExpandTools");
 
-        public string PipelineSelectedStepRouteText => LocalText("입출력 레이어", "Input/output layers");
+        public string PipelineSelectedStepRouteText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepRouteText.InputOutputLayers");
 
-        public string PipelineSelectedStepInputLayerText => LocalText("입력 레이어", "Input layer");
+        public string PipelineSelectedStepInputLayerText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepInputLayerText.InputLayer");
 
-        public string PipelineSelectedStepOutputLayerText => LocalText("결과 레이어", "Output layer");
+        public string PipelineSelectedStepOutputLayerText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepOutputLayerText.OutputLayer");
 
-        public string PipelineSelectedStepAcceptanceText => LocalText("판정 기준", "Acceptance gate");
+        public string PipelineSelectedStepAcceptanceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidationSetAcceptanceLabelText.AcceptanceGate");
 
-        public string PipelineSelectedStepParametersText => LocalText("전체 파라미터", "Full parameters");
+        public string PipelineSelectedStepParametersText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepParametersText.FullParameters");
 
-        public string PipelineSelectedStepRoiTemplateText => LocalText("ROI / 템플릿", "ROI / template");
+        public string PipelineSelectedStepRoiTemplateText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepRoiTemplateText.ROITemplate");
 
-        public string PipelineSelectedStepPropertyGridText => LocalText("현재 단계 설정", "Current step settings");
+        public string PipelineSelectedStepPropertyGridText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineSelectedStepPropertyGridText.CurrentStepSettings");
 
-        public string PipelineStepFlowText => LocalText("Step 흐름 포커스", "Step flow focus");
+        public string PipelineStepFlowText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineStepFlowText.StepFlowFocus");
 
         public string PipelineSelectedStepOperatorContextText => OpenVisionRecipePipelineStepReviewPresenter.BuildOperatorContext(
             SelectedPipelinePreviewStep,
@@ -3065,27 +3019,27 @@ namespace OpenVisionLab
 
         public string PreviousPipelineStepText => OpenVisionRecipePipelineStepReviewPresenter.BuildStepSlotText(
             GetPipelinePreviewStepByOffset(-1),
-            LocalText("이전 Step 없음", "No previous step"));
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PreviousPipelineStepText.NoPreviousStep"));
 
         public string CurrentPipelineStepText => OpenVisionRecipePipelineStepReviewPresenter.BuildStepSlotText(
             SelectedPipelinePreviewStep,
-            LocalText("선택 Step 없음", "No selected step"));
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CurrentPipelineStepText.NoSelectedStep"));
 
         public string NextPipelineStepText => OpenVisionRecipePipelineStepReviewPresenter.BuildStepSlotText(
             GetPipelinePreviewStepByOffset(1),
-            LocalText("다음 Step 없음", "No next step"));
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.NextPipelineStepText.NoNextStep"));
 
-        public string SelectPreviousPipelineStepText => LocalText("이전", "Previous");
+        public string SelectPreviousPipelineStepText => OpenVisionLanguageService.T("PipelineReview.PreviousStep");
 
-        public string SelectNextPipelineStepText => LocalText("다음", "Next");
+        public string SelectNextPipelineStepText => OpenVisionLanguageService.T("Workbench.Llm.Next");
 
-        public string LoadSelectedStepParametersText => LocalText("파라미터 불러오기", "Load parameters");
+        public string LoadSelectedStepParametersText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedStepParametersText.LoadParameters");
 
-        public string ResetSelectedStepDisplayDefaultsText => LocalText("표시 기본값", "Display defaults");
+        public string ResetSelectedStepDisplayDefaultsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ResetSelectedStepDisplayDefaultsText.DisplayDefaults");
 
-        public string ApplySelectedStepParametersText => LocalText("XML 반영", "Apply to XML");
+        public string ApplySelectedStepParametersText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ApplySelectedStepParametersText.ApplyToXML");
 
-        public string CorrectedOutputReviewLabelText => LocalText("수정 출력 확인", "Corrected output review");
+        public string CorrectedOutputReviewLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CorrectedOutputReviewLabelText.CorrectedOutputReview");
 
         public string CorrectedOutputReviewText =>
             string.IsNullOrWhiteSpace(selectedStepEditSession.CorrectedOutputReviewText)
@@ -3098,50 +3052,38 @@ namespace OpenVisionLab
 
         public string OpenSelectedStepToolText =>
             SelectedPipelinePreviewStep?.EditorActionText
-            ?? LocalText("도구 열기", "Open tool");
+            ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedStepToolText.OpenTool");
 
-        public string LlmAssistantText => LocalText("검사 만들기 / LLM 보조", "Guided setup / LLM assistant");
+        public string LlmAssistantText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmAssistantText.GuidedSetupLLMAssistant");
 
-        public string GuidedSetupNoLlmText => LocalText(
-            "LLM 없이도 검사 의도에서 XML 초안을 만들 수 있습니다. LLM은 선택 사항입니다.",
-            "Create a draft XML from an inspection intent without an LLM. LLM assistance is optional.");
+        public string GuidedSetupNoLlmText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupNoLlmText.CreateADraftXMLFrom");
 
-        public string GuidedSetupIntentLabelText => LocalText("검사 의도", "Inspection intent");
+        public string GuidedSetupIntentLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupIntentLabelText.InspectionIntent");
 
-        public string GuidedSetupSelectedSampleLabelText => LocalText("선택 샘플", "Selected sample");
+        public string GuidedSetupSelectedSampleLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupSelectedSampleLabelText.SelectedSample");
 
-        public string GuidedSetupCreateStarterText => LocalText("초안 XML 만들기", "Create draft XML");
+        public string GuidedSetupCreateStarterText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupCreateStarterText.CreateDraftXML");
 
         public bool IsGuidedSetupDraftStale => isGuidedSetupDraftStale;
 
-        public string GuidedSetupDraftLabelText => LocalText(
-            "생성된 XML 초안 (LLM 선택 사항)",
-            "Generated draft XML (LLM optional)")
+        public string GuidedSetupDraftLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupDraftLabelText.GeneratedDraftXMLLLMOptional")
             + (IsGuidedSetupDraftStale
-                ? LocalText(
-                    " · 설정이 변경되었습니다. XML 초안을 다시 만들어 주세요.",
-                    " · Settings changed. Create the draft XML again.")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupDraftLabelText.SettingsChangedCreateTheDraft")
                 : string.Empty);
 
-        public string GuidedSetupNextText => LocalText(
-            "다음: 생성 결과를 확인한 뒤 LLM XML 탭에서 XML을 검증하고 가져오세요.",
-            "Next: review the generated draft, then validate and import the XML from the LLM XML tab.");
+        public string GuidedSetupNextText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupNextText.NextReviewTheGeneratedDraft");
 
-        public string GuidedSetupActionBoundaryText => LocalText(
-            "초안 XML 만들기는 현재 검사 설정을 바탕으로 XML 초안을 생성합니다. 생성 후 XML을 검증하고 가져오세요.",
-            "Create draft XML generates an XML draft from the current inspection settings. Validate and import it after creation.");
+        public string GuidedSetupActionBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupActionBoundaryText.CreateDraftXMLGeneratesAn");
 
         private const string GuidedSetupStarterXmlNoAutoRunContract =
             "Starter XML creation only updates the draft; it does not create layers, import a recipe, Preview, or Run.";
 
-        public string GuidedSetupSummaryText => LocalText(
-            "검사 의도와 필요한 값을 입력한 뒤 XML 초안 또는 프롬프트를 만드세요. XML을 검증한 뒤 가져옵니다.",
-            "Choose an inspection intent and required values, then create a draft XML or prompt. Validate the XML before importing it.");
+        public string GuidedSetupSummaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupSummaryText.ChooseAnInspectionIntentAnd");
 
         public string GuidedSetupReadinessText =>
             OpenVisionRecipeGuidedSetupReadinessPresenter.BuildReadinessText(SelectedLlmToolTemplate);
 
-        public string OpenLlmGuidedSetupText => LocalText("검사 설정", "Set up inspection");
+        public string OpenLlmGuidedSetupText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenLlmGuidedSetupText.SetUpInspection");
 
         public bool IsGuidedSetupIntentInputReady =>
             OpenVisionRecipeGuidedSetupReadinessPresenter.Evaluate(CreateGuidedSetupReadinessInput()).IsReady;
@@ -3149,64 +3091,58 @@ namespace OpenVisionLab
         public string GuidedSetupIntentInputStatusText =>
             OpenVisionRecipeGuidedSetupReadinessPresenter.Evaluate(CreateGuidedSetupReadinessInput()).Text;
 
-        public string LlmToolTemplateText => LocalText("검사 의도", "Inspection intent");
+        public string LlmToolTemplateText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupIntentLabelText.InspectionIntent");
 
-        public string LlmInspectionGoalLabelText => LocalText("검사 목표", "Inspection goal");
+        public string LlmInspectionGoalLabelText => OpenVisionLanguageService.T("Workbench.Llm.Goal");
 
-        public string LlmDetectionPointLabelText => LocalText("검출 포인트", "Detection points");
+        public string LlmDetectionPointLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDetectionPointLabelText.DetectionPoints");
 
-        public string PinGapIntentSkillText => LocalText("핀 간격 skill", "Pin gap skill");
+        public string PinGapIntentSkillText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentSkillText.PinGapSkill");
 
-        public string PinGapIntentRoiLabelText => LocalText("ROI 샘플", "ROI samples");
+        public string PinGapIntentRoiLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentRoiLabelText.ROISamples");
 
-        public string PinGapIntentDistanceMinLabelText => "Min " + PinGapIntentUnitText;
+        public string PinGapIntentDistanceMinLabelText => OpenVisionLanguageService.T("Recipe.Fields.Min") + " " + PinGapIntentUnitText;
 
-        public string PinGapIntentDistanceMaxLabelText => "Max " + PinGapIntentUnitText;
+        public string PinGapIntentDistanceMaxLabelText => OpenVisionLanguageService.T("Recipe.Fields.Max") + " " + PinGapIntentUnitText;
 
-        public string PinGapIntentRangeMaxLabelText => LocalText("Range", "Range");
+        public string PinGapIntentRangeMaxLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentRangeMaxLabelText.Range");
 
-        public string PinGapIntentScaleLabelText => LocalText("mm/px", "mm/px");
+        public string PinGapIntentScaleLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentScaleLabelText.MmPx");
 
-        public string CreatePinGapIntentXmlText => LocalText("초안 XML 만들기", "Create draft XML");
+        public string CreatePinGapIntentXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupCreateStarterText.CreateDraftXML");
 
-        public string SuggestPinGapIntentRoiSamplesText => LocalText("샘플 ROI", "Sample ROI");
+        public string SuggestPinGapIntentRoiSamplesText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SuggestPinGapIntentRoiSamplesText.SampleROI");
 
-        public string DarkBandGapIntentSkillText => LocalText("검은 띠 Gap 측정", "Dark-band Gap measurement");
+        public string DarkBandGapIntentSkillText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DarkBandGapIntentSkillText.DarkBandGapMeasurement");
 
-        public string DarkBandGapIntentRoiLabelText => "Coarse ROI";
+        public string DarkBandGapIntentRoiLabelText => OpenVisionLanguageService.T("Recipe.Fields.CoarseRoi");
 
-        public string DarkBandGapIntentBoundaryText => LocalText(
-            "PX 측정 전용 · 파란색=상단, 자홍색=하단, 빨간색=Gap · 공차/mm 판정 없음",
-            "PX measurement only · blue=upper, magenta=lower, red=Gap · no tolerance/mm judgement");
+        public string DarkBandGapIntentBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DarkBandGapIntentBoundaryText.PXMeasurementOnlyBlueUpper");
 
-        public string HybridRelativeRoiIntentSkillText => LocalText(
-            "위치 보정 후 상대 ROI Gap 측정",
-            "Locator-aligned relative-ROI Gap measurement");
+        public string HybridRelativeRoiIntentSkillText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridRelativeRoiIntentSkillText.LocatorAlignedRelativeROIGap");
 
-        public string HybridLocatorTemplateLabelText => LocalText("Locator 템플릿", "Locator template");
+        public string HybridLocatorTemplateLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridLocatorTemplateLabelText.LocatorTemplate");
 
-        public string HybridSearchRoiLabelText => LocalText("검색 ROI", "Search ROI");
+        public string HybridSearchRoiLabelText => OpenVisionLanguageService.T("PipelineReview.MatcherDiagnostics.Label.SearchROI");
 
-        public string HybridReferencePoseLabelText => LocalText("기준 자세", "Reference pose");
+        public string HybridReferencePoseLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridReferencePoseLabelText.ReferencePose");
 
-        public string HybridRelativeRoiLabelText => LocalText("검사 ROI", "Measurement ROI");
+        public string HybridRelativeRoiLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridRelativeRoiLabelText.MeasurementROI");
 
         public string HybridScoreMinimumLabelText => "SCORE_MIN";
 
-        public string HybridScoreMarginLabelText => LocalText("점수 차", "Score margin");
+        public string HybridScoreMarginLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridScoreMarginLabelText.ScoreMargin");
 
-        public string HybridAngleRangeLabelText => LocalText("각도 범위", "Angle range");
+        public string HybridAngleRangeLabelText => OpenVisionLanguageService.T("PropertyGrid.Type.MatchingProperty.FIND_ANGLE_MIN.DisplayName");
 
-        public string HybridScaleRatioRangeLabelText => LocalText("배율 비율", "Scale ratio");
+        public string HybridScaleRatioRangeLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridScaleRatioRangeLabelText.ScaleRatio");
 
-        public string HybridMinimumValidPixelRatioLabelText => LocalText("최소 유효 비율", "Min valid ratio");
+        public string HybridMinimumValidPixelRatioLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridMinimumValidPixelRatioLabelText.MinValidRatio");
 
-        public string HybridRelativeRoiBoundaryText => LocalText(
-            "Matching이 위치·각도·배율을 찾고 NormalizeImage가 기준 좌표로 보정한 뒤, 고정 검사 ROI에서 px Gap만 측정합니다. 위치검출 실패는 NG 판정이 아니라 검사 불가로 차단됩니다.",
-            "Matching finds position/angle/scale, NormalizeImage restores reference coordinates, then the fixed measurement ROI reports px Gap only. Locator failure is inspection-unavailable, not an NG part judgement.");
+        public string HybridRelativeRoiBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.HybridRelativeRoiBoundaryText.MatchingFindsPositionAngleScale");
 
         public string PinGapIntentWorkflowText =>
-            LocalText("판정: ", "Gates: ")
+            (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentWorkflowText.Gates") + " ")
             + PinGapIntentAverageMetricName
             + " "
             + PinGapIntentDistanceMinText
@@ -3220,10 +3156,8 @@ namespace OpenVisionLab
             + PinGapIntentRangeMaxText
             + " "
             + PinGapIntentUnitText
-            + LocalText(" / PIXELPERMM = mm/px", " / PIXELPERMM = mm/px")
-            + LocalText(
-                " / 기본: 전체 핀 배열 샘플 / 다음: Pin gap XML -> 검증 -> 가져오기 -> 샘플 실행",
-                " / Default: whole pin-array samples / Next: Pin gap XML -> Validate -> Import -> run sample");
+            + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentWorkflowText.PIXELPERMMMmPx")
+            + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinGapIntentWorkflowText.DefaultWholePinArraySamples");
 
         public string PinGapIntentCalibrationReviewText =>
             OpenVisionRecipeIntentFeedbackPresenter.BuildPinGapCalibrationReviewText(
@@ -3234,13 +3168,9 @@ namespace OpenVisionLab
                 PinGapIntentScaleText);
 
         public string PinGapIntentFeedbackText =>
-            LocalText(
-                "Feedback: 표시 영역이 없으면 전체 핀 배열을 좌/중/우 샘플로 봅니다. 특정 두 핀만 보려면 ROI 샘플을 하나로 줄이세요. Avg NG는 기준값"
-                    + (IsPinGapPixelOnly ? string.Empty : "/mm/px")
-                    + ", Range NG/긴 선은 ROI/contrast/sampling을 조정합니다.",
-                "Feedback: without a marked region, inspect whole-array left/center/right samples. Use one ROI only for a marked pair. Avg NG tunes the gate"
-                    + (IsPinGapPixelOnly ? string.Empty : "/mm-per-pixel scale")
-                    + "; Range NG/long lines tune ROI/contrast/sampling.");
+            OpenVisionLanguageService.T(IsPinGapPixelOnly
+                ? "Recipe.PinGap.FeedbackPixels"
+                : "Recipe.PinGap.FeedbackCalibrated");
 
         public string PinGapIntentLatestRunText =>
             OpenVisionRecipeIntentFeedbackPresenter.BuildPinGapLatestRunText(
@@ -3250,29 +3180,27 @@ namespace OpenVisionLab
                 PinGapIntentDistanceMaxText,
                 PinGapIntentRangeMaxText);
 
-        public string PinArrayGapRoiLabelText => LocalText("행 ROI", "Row ROI(s)");
+        public string PinArrayGapRoiLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapRoiLabelText.RowROIS");
 
-        public string PinArrayGapPolarityLabelText => LocalText("핀 극성", "Pin polarity");
+        public string PinArrayGapPolarityLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapPolarityLabelText.PinPolarity");
 
-        public string PinArrayGapMeasurementLabelText => LocalText("측정 정의", "Measurement");
+        public string PinArrayGapMeasurementLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapMeasurementLabelText.Measurement");
 
-        public string PinArrayGapRangeMaxLabelText => LocalText("Range 최대 px", "Range max px");
+        public string PinArrayGapRangeMaxLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapRangeMaxLabelText.RangeMaxPx");
 
         public string PinArrayGapDarkThresholdLabelText => "DarkThreshold";
 
-        public string PinArrayGapMinDarkCoverageRatioLabelText => "Min dark ratio";
+        public string PinArrayGapMinDarkCoverageRatioLabelText => OpenVisionLanguageService.T("Recipe.Fields.DarkRatio");
 
-        public string PinArrayGapMinPinWidthLabelText => "Min pin width";
+        public string PinArrayGapMinPinWidthLabelText => OpenVisionLanguageService.T("Recipe.Fields.PinWidth");
 
-        public string PinArrayGapMaxPinBreakWidthLabelText => "Max break width";
+        public string PinArrayGapMaxPinBreakWidthLabelText => OpenVisionLanguageService.T("Recipe.Fields.Break");
 
-        public string PinArrayGapMinGapWidthLabelText => "Min gap width";
+        public string PinArrayGapMinGapWidthLabelText => OpenVisionLanguageService.T("Recipe.Fields.Gap");
 
-        public string PinArrayGapIntentContractText => LocalText(
-            "각 ROI에는 어두운 세로 핀 한 행만 포함해야 합니다. Range를 비우면 측정 전용(판정 아님), 양수를 입력하면 모든 행을 DistancePxRange 최대값으로 판정합니다. v1은 edge-to-edge와 px만 지원합니다.",
-            "Each ROI must contain one row of dark, roughly vertical pins. Blank Range is measurement only (not judged); a positive value judges every row with a DistancePxRange maximum. v1 supports edge-to-edge and px only.");
+        public string PinArrayGapIntentContractText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapIntentContractText.EachROIMustContainOne");
 
-        public string PinArrayGapValidationSetsLabelText => LocalText("2단계 세트", "Phase 2 sets");
+        public string PinArrayGapValidationSetsLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapValidationSetsLabelText.PhaseSets");
 
         public string PinArrayGapTrainLabelText => "Train";
 
@@ -3280,45 +3208,41 @@ namespace OpenVisionLab
 
         public string PinArrayGapTestLabelText => "Test";
 
-        public string FreezePinArrayGapValidationIdentityText => LocalText("검증 기준 고정", "Freeze identity");
+        public string FreezePinArrayGapValidationIdentityText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FreezePinArrayGapValidationIdentityText.FreezeIdentity");
 
-        public string OpenPinArrayGapValidationRunsText => LocalText("명시적 실행·증거 열기", "Open explicit runs");
+        public string OpenPinArrayGapValidationRunsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenPinArrayGapValidationRunsText.OpenExplicitRuns");
 
-        public string PinArrayGapValidationBoundaryText => LocalText(
-            "이 버튼은 XML·세트 해시만 고정합니다. 실행은 기존 Validation Set 화면에서 사용자가 명시적으로 시작합니다.",
-            "Freeze records XML/set hashes only. Runs remain explicit in the existing Validation Set screen.");
+        public string PinArrayGapValidationBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PinArrayGapValidationBoundaryText.FreezeRecordsXMLSetHashes");
 
-        public string BlobCountIntentSkillText => LocalText("Blob count skill", "Blob count skill");
+        public string BlobCountIntentSkillText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentSkillText.BlobCountSkill");
 
-        public string BlobCountIntentRoiLabelText => LocalText("ROI", "ROI");
+        public string BlobCountIntentRoiLabelText => OpenVisionLanguageService.T("PropertyGrid.Category.ROI");
 
-        public string BlobCountIntentThresholdLabelText => LocalText("Threshold", "Threshold");
+        public string BlobCountIntentThresholdLabelText => OpenVisionLanguageService.T("Threshold.Title");
 
-        public string BlobCountIntentMinCountLabelText => LocalText("Min count", "Min count");
+        public string BlobCountIntentMinCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMinCountLabelText.MinCount");
 
-        public string BlobCountIntentMaxCountLabelText => LocalText("Max count", "Max count");
+        public string BlobCountIntentMaxCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMaxCountLabelText.MaxCount");
 
-        public string BlobCountIntentMinAreaLabelText => LocalText("Min area", "Min area");
+        public string BlobCountIntentMinAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMinAreaLabelText.MinArea");
 
-        public string BlobCountIntentMaxAreaLabelText => LocalText("Max area", "Max area");
+        public string BlobCountIntentMaxAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMaxAreaLabelText.MaxArea");
 
-        public string CreateBlobCountIntentXmlText => LocalText("초안 XML 만들기", "Create draft XML");
+        public string CreateBlobCountIntentXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupCreateStarterText.CreateDraftXML");
 
         public string BlobCountIntentWorkflowText =>
-            LocalText("Gates: ResultCount ", "Gates: ResultCount ")
+            (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentWorkflowText.GatesResultCount") + " ")
             + BlobCountIntentMinCountText
             + ".."
             + BlobCountIntentMaxCountText
-            + LocalText(" / area ", " / area ")
+            + (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentWorkflowText.Area") + " ")
             + BlobCountIntentMinAreaText
             + ".."
             + BlobCountIntentMaxAreaText
-            + LocalText(" / Next: Blob count XML -> Validate -> Import -> run sample to tune threshold/ROI/area", " / Next: Blob count XML -> Validate -> Import -> run sample to tune threshold/ROI/area");
+            + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentWorkflowText.NextBlobCountXMLValidate");
 
         public string BlobCountIntentFeedbackText =>
-            LocalText(
-                "Feedback: Count NG means tune threshold, ROI, or area limits. Noise means raise Min area; missing targets means lower threshold or widen ROI.",
-                "Feedback: Count NG means tune threshold, ROI, or area limits. Noise means raise Min area; missing targets means lower threshold or widen ROI.");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentFeedbackText.FeedbackCountNGMeansTune");
 
         public string BlobCountIntentLatestRunText =>
             OpenVisionRecipeIntentFeedbackPresenter.BuildBlobCountLatestRunText(
@@ -3326,35 +3250,33 @@ namespace OpenVisionLab
                 BlobCountIntentMinCountText,
                 BlobCountIntentMaxCountText);
 
-        public string ContourCountIntentSkillText => LocalText("Contour count/size skill", "Contour count/size skill");
+        public string ContourCountIntentSkillText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ContourCountIntentSkillText.ContourCountSizeSkill");
 
-        public string ContourCountIntentRoiLabelText => LocalText("ROI", "ROI");
+        public string ContourCountIntentRoiLabelText => OpenVisionLanguageService.T("PropertyGrid.Category.ROI");
 
-        public string ContourCountIntentThresholdLabelText => LocalText("Threshold", "Threshold");
+        public string ContourCountIntentThresholdLabelText => OpenVisionLanguageService.T("Threshold.Title");
 
-        public string ContourCountIntentMinCountLabelText => LocalText("Min count", "Min count");
+        public string ContourCountIntentMinCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMinCountLabelText.MinCount");
 
-        public string ContourCountIntentMaxCountLabelText => LocalText("Max count", "Max count");
+        public string ContourCountIntentMaxCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMaxCountLabelText.MaxCount");
 
-        public string ContourCountIntentMinAreaLabelText => LocalText("Min area", "Min area");
+        public string ContourCountIntentMinAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMinAreaLabelText.MinArea");
 
-        public string ContourCountIntentMaxAreaLabelText => LocalText("Max area", "Max area");
+        public string ContourCountIntentMaxAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentMaxAreaLabelText.MaxArea");
 
-        public string CreateContourCountIntentXmlText => LocalText("초안 XML 만들기", "Create draft XML");
+        public string CreateContourCountIntentXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupCreateStarterText.CreateDraftXML");
 
         public string ContourCountIntentWorkflowText =>
-            LocalText("Gates: ResultCount ", "Gates: ResultCount ")
+            (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BlobCountIntentWorkflowText.GatesResultCount") + " ")
             + ContourCountIntentMinCountText
             + ".."
             + ContourCountIntentMaxCountText
-            + LocalText(", AreaMax <= ", ", AreaMax <= ")
+            + (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ContourCountIntentWorkflowText.AreaMax") + " ")
             + ContourCountIntentMaxAreaText
-            + LocalText(" / Review overlay -> Next: Contour XML -> Validate -> Import -> run sample to tune threshold/ROI/area", " / Review overlay -> Next: Contour XML -> Validate -> Import -> run sample to tune threshold/ROI/area");
+            + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ContourCountIntentWorkflowText.ReviewOverlayNextContourXML");
 
         public string ContourCountIntentFeedbackText =>
-            LocalText(
-                "Feedback: Count NG means tune threshold, ROI, or area limits. AreaMax NG means split/limit oversized shapes before accepting the recipe.",
-                "Feedback: Count NG means tune threshold, ROI, or area limits. AreaMax NG means split/limit oversized shapes before accepting the recipe.");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ContourCountIntentFeedbackText.FeedbackCountNGMeansTune");
 
         public string ContourCountIntentLatestRunText =>
             OpenVisionRecipeIntentFeedbackPresenter.BuildContourCountLatestRunText(
@@ -3363,88 +3285,82 @@ namespace OpenVisionLab
                 ContourCountIntentMaxCountText,
                 ContourCountIntentMaxAreaText);
 
-        public string MatchingIntentTemplatePathLabelText => LocalText("Template path", "Template path");
+        public string MatchingIntentTemplatePathLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MatchingIntentTemplatePathLabelText.TemplatePath");
 
-        public string MatchingIntentSearchRoiLabelText => LocalText("Search ROI", "Search ROI");
+        public string MatchingIntentSearchRoiLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MatchingIntentSearchRoiLabelText.SearchROI");
 
-        public string MatchingIntentScoreMinLabelText => LocalText("Min score", "Min score");
+        public string MatchingIntentScoreMinLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MatchingIntentScoreMinLabelText.MinScore");
 
-        public string MatchingIntentExpectedCountLabelText => LocalText("Expected count", "Expected count");
+        public string MatchingIntentExpectedCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MatchingIntentExpectedCountLabelText.ExpectedCount");
 
-        public string FeatureMatchingIntentTemplatePathLabelText => LocalText("특징 템플릿", "Feature template");
+        public string FeatureMatchingIntentTemplatePathLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentTemplatePathLabelText.FeatureTemplate");
 
-        public string FeatureMatchingIntentScopeLabelText => LocalText("검사 범위", "Inspection scope");
+        public string FeatureMatchingIntentScopeLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentScopeLabelText.InspectionScope");
 
-        public string FeatureMatchingIntentScopeValueText => LocalText("전체 이미지", "Full image");
+        public string FeatureMatchingIntentScopeValueText => OpenVisionLanguageService.T("VisionTool.Review.FullImage");
 
-        public string FeatureMatchingIntentScoreMinLabelText => LocalText("Ratio 기준", "Ratio min");
+        public string FeatureMatchingIntentScoreMinLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentScoreMinLabelText.RatioMin");
 
-        public string FeatureMatchingIntentRansacReprojThresholdLabelText => LocalText("RANSAC px", "RANSAC px");
+        public string FeatureMatchingIntentRansacReprojThresholdLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentRansacReprojThresholdLabelText.RANSACPx");
 
-        public string FeatureMatchingIntentAcceptanceScoreMinLabelText => LocalText("ScoreMax 최소", "ScoreMax min");
+        public string FeatureMatchingIntentAcceptanceScoreMinLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentAcceptanceScoreMinLabelText.ScoreMaxMin");
 
-        public string EdgeBasedIntentTemplatePathLabelText => LocalText("에지 템플릿", "Edge template");
+        public string EdgeBasedIntentTemplatePathLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.EdgeBasedIntentTemplatePathLabelText.EdgeTemplate");
 
-        public string EdgeBasedIntentScopeLabelText => LocalText("검사 범위", "Inspection scope");
+        public string EdgeBasedIntentScopeLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentScopeLabelText.InspectionScope");
 
-        public string EdgeBasedIntentScopeValueText => LocalText("전체 이미지", "Full image");
+        public string EdgeBasedIntentScopeValueText => OpenVisionLanguageService.T("VisionTool.Review.FullImage");
 
-        public string EdgeBasedIntentScoreMinLabelText => LocalText("최소 점수", "Min score");
+        public string EdgeBasedIntentScoreMinLabelText => OpenVisionLanguageService.T("PropertyGrid.Property.SCORE_MIN.DisplayName");
 
-        public string EdgeBasedIntentSearchCountLabelText => LocalText("검색 개수", "Search count");
+        public string EdgeBasedIntentSearchCountLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.EdgeBasedIntentSearchCountLabelText.SearchCount");
 
-        public string EdgeBasedIntentCannyLowLabelText => "Canny low";
+        public string EdgeBasedIntentCannyLowLabelText => OpenVisionLanguageService.T("Recipe.Fields.CannyLow");
 
-        public string EdgeBasedIntentCannyHighLabelText => "Canny high";
+        public string EdgeBasedIntentCannyHighLabelText => OpenVisionLanguageService.T("Recipe.Fields.CannyHigh");
 
-        public string EdgeBasedIntentAcceptanceScoreMinLabelText => LocalText("ScoreMax 최소", "ScoreMax min");
+        public string EdgeBasedIntentAcceptanceScoreMinLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FeatureMatchingIntentAcceptanceScoreMinLabelText.ScoreMaxMin");
 
-        public string ReferenceDifferencePath1LabelText => LocalText("Good 기준 1", "Good reference 1");
+        public string ReferenceDifferencePath1LabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferencePath1LabelText.GoodReference");
 
-        public string ReferenceDifferencePath2LabelText => LocalText("Good 기준 2", "Good reference 2");
+        public string ReferenceDifferencePath2LabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferencePath2LabelText.GoodReference");
 
-        public string ReferenceDifferencePath3LabelText => LocalText("Good 기준 3", "Good reference 3");
+        public string ReferenceDifferencePath3LabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferencePath3LabelText.GoodReference");
 
-        public string ReferenceDifferencePath4LabelText => LocalText("Good 기준 4", "Good reference 4");
+        public string ReferenceDifferencePath4LabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferencePath4LabelText.GoodReference");
 
-        public string ReferenceDifferenceThresholdLabelText => LocalText("차이 임계값", "Difference threshold");
+        public string ReferenceDifferenceThresholdLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferenceThresholdLabelText.DifferenceThreshold");
 
-        public string ReferenceDifferenceMinimumAreaLabelText => LocalText("최소 결함 면적", "Min defect area");
+        public string ReferenceDifferenceMinimumAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferenceMinimumAreaLabelText.MinDefectArea");
 
-        public string ReferenceDifferenceMaximumAreaLabelText => LocalText("최대 결함 면적", "Max defect area");
+        public string ReferenceDifferenceMaximumAreaLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferenceMaximumAreaLabelText.MaxDefectArea");
 
-        public string ReferenceDifferenceBoundaryText => LocalText(
-            "기준 이미지는 작업자가 승인해 직접 지정합니다. 초안 생성은 기준을 학습·교체하거나 Preview/Run을 실행하지 않습니다.",
-            "The operator explicitly approves each reference. Draft creation does not learn or replace references, Preview, or Run.");
+        public string ReferenceDifferenceBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ReferenceDifferenceBoundaryText.TheOperatorExplicitlyApprovesEach");
 
-        public string MeanIntentRoiLabelText => LocalText("ROI (optional)", "ROI (optional)");
+        public string MeanIntentRoiLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MeanIntentRoiLabelText.ROIOptional");
 
-        public string MeanIntentTypeLabelText => LocalText("Mean type", "Mean type");
+        public string MeanIntentTypeLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MeanIntentTypeLabelText.MeanType");
 
-        public string MeanIntentMinimumLabelText => LocalText("Min GV", "Min GV");
+        public string MeanIntentMinimumLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MeanIntentMinimumLabelText.MinGV");
 
-        public string MeanIntentMaximumLabelText => LocalText("Max GV", "Max GV");
+        public string MeanIntentMaximumLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MeanIntentMaximumLabelText.MaxGV");
 
         public string LlmResultChannelContractSummaryText =>
-            LocalText("선택 의도는 도구군을 고정합니다: ", "Selected intent locks tool family: ")
+            (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmResultChannelContractSummaryText.SelectedIntentLocksToolFamily") + " ")
             + ResolveIntentSummary(SelectedLlmToolTemplate)
-            + LocalText(
-                " / 출력 채널은 XML 검증과 명시적 샘플 실행에서 파생됩니다.",
-                " / Result channels are derived from XML validation and explicit sample runs.");
+            + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmResultChannelContractSummaryText.ResultChannelsAreDerivedFrom");
 
-        public string BuildLlmPromptButtonText => LocalText("프롬프트 생성", "Build prompt");
+        public string BuildLlmPromptButtonText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BuildLlmPromptButtonText.BuildPrompt");
 
-        public string OpenLlmBrowserAssistText => LocalText("웹 보조", "Web assist");
+        public string OpenLlmBrowserAssistText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecipeLlmBrowserAssistTabText.WebAssist");
 
-        public string LlmBrowserAssistTitleText => LocalText("ChatGPT 웹으로 XML 작성", "Author XML in ChatGPT web");
+        public string LlmBrowserAssistTitleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmBrowserAssistTitleText.AuthorXMLInChatGPTWeb");
 
-        public string LlmBrowserAssistBoundaryText => LocalText(
-            "API 키·계정·대화 내용은 OpenVisionLab이 관리하지 않습니다. 열기 뒤 직접 로그인·복사·붙여넣기·전송하고, XML은 명시적으로 검증/가져오기 하세요.",
-            "OpenVisionLab does not manage API keys, accounts, or chats. After opening, sign in, copy, paste, and send yourself; validate/import XML explicitly.");
+        public string LlmBrowserAssistBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmBrowserAssistBoundaryText.OpenVisionLabDoesNotManageAPI");
 
-        public string OpenLlmBrowserAssistChatGptText => LocalText("ChatGPT 열기", "Open ChatGPT");
+        public string OpenLlmBrowserAssistChatGptText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenLlmBrowserAssistChatGptText.OpenChatGPT");
 
-        public string OpenLlmBrowserAssistExternalText => LocalText("외부 브라우저", "External browser");
+        public string OpenLlmBrowserAssistExternalText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenLlmBrowserAssistExternalText.ExternalBrowser");
 
         public string LlmBrowserAssistStatusText
         {
@@ -3452,7 +3368,7 @@ namespace OpenVisionLab
             private set => SetProperty(ref llmBrowserAssistStatusText, value ?? string.Empty);
         }
 
-        public string CopyLlmPromptText => LocalText("프롬프트 복사", "Copy prompt");
+        public string CopyLlmPromptText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmPromptText.CopyPrompt");
 
         public string LlmPromptCopyStatusText
         {
@@ -3460,17 +3376,17 @@ namespace OpenVisionLab
             private set => SetProperty(ref llmPromptCopyStatusText, value ?? string.Empty);
         }
 
-        public string CreateLlmTemplateXmlText => LocalText("초안 XML 만들기", "Create draft XML");
+        public string CreateLlmTemplateXmlText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.GuidedSetupCreateStarterText.CreateDraftXML");
 
-        public string RefreshLlmDraftReviewText => LocalText("검토", "Review");
+        public string RefreshLlmDraftReviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PipelineReviewTabText.Review");
 
-        public string LlmPromptPreviewText => LocalText("프롬프트 미리보기", "Prompt preview");
+        public string LlmPromptPreviewText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmPromptPreviewText.PromptPreview");
 
-        public string LlmXmlDraftLabelText => LocalText("LLM XML 초안", "LLM XML draft");
+        public string LlmXmlDraftLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmXmlDraftLabelText.LLMXMLDraft");
 
-        public string CopyLlmReviewBundleText => LocalText("검토 복사", "Copy review");
+        public string CopyLlmReviewBundleText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmReviewBundleText.CopyReview");
 
-        public string PasteLlmXmlDraftText => LocalText("XML 붙여넣기", "Paste XML");
+        public string PasteLlmXmlDraftText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftText.PasteXML");
 
         public string LlmReviewBundleCopyStatusText
         {
@@ -3484,29 +3400,29 @@ namespace OpenVisionLab
             private set => SetProperty(ref llmXmlDraftPasteStatusText, value ?? string.Empty);
         }
 
-        public string LoadLlmXmlDraftText => LocalText("XML/번들 로드", "Load XML/bundle");
+        public string LoadLlmXmlDraftText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLlmXmlDraftText.LoadXMLBundle");
 
-        public string ValidateLlmXmlDraftButtonText => LocalText("검증", "Validate");
+        public string ValidateLlmXmlDraftButtonText => OpenVisionLanguageService.T("AiRecipe.Validate");
 
-        public string ImportLlmXmlDraftText => LocalText("가져오기", "Import");
+        public string ImportLlmXmlDraftText => OpenVisionLanguageService.T("Pipeline.Import");
 
-        public string UseSelectedSampleReferenceText => LocalText("샘플 사용", "Use sample");
+        public string UseSelectedSampleReferenceText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.UseSelectedSampleReferenceText.UseSample");
 
-        public string LlmReferenceImageText => LocalText("참조 이미지", "Reference image");
+        public string LlmReferenceImageText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmReferenceImageText.ReferenceImage");
 
         public string LlmDraftValidationText => loadedReviewBundleInspection == null
-            ? LocalText("초안 검증", "Draft validation")
-            : LocalText("검토 번들 / XML 검증", "Review bundle / XML validation");
+            ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDraftValidationText.DraftValidation")
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDraftValidationText.ReviewBundleXMLValidation");
 
         public string LlmDependencyReportText => loadedReviewBundleInspection == null
-            ? LocalText("의존 파일 복사 보고서", "Dependency copy report")
-            : LocalText("번들 의존성 / 재배치 검토", "Bundle dependency / relocation review");
+            ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDependencyReportText.DependencyCopyReport")
+            : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDependencyReportText.BundleDependencyRelocationReview");
 
-        public string LlmDependencyPathRowsText => LocalText("경로 검토", "Path review");
+        public string LlmDependencyPathRowsText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDependencyPathRowsText.PathReview");
 
-        public string LlmDraftReviewReportText => LocalText("초안 가져오기 검토", "Draft import review");
+        public string LlmDraftReviewReportText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDraftReviewReportText.DraftImportReview");
 
-        public string LlmDraftDiffReportText => LocalText("LLM XML 변경점", "LLM XML diff review");
+        public string LlmDraftDiffReportText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LlmDraftDiffReportText.LLMXMLDiffReview");
 
         public string RecipeEditValidationText =>
             OpenVisionRecipeLifecycleValidationPresenter.BuildRecipeEditValidationText(
@@ -3725,7 +3641,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                StatusText = LocalText("작업 열기 실패: ", "Could not open work: ") + ex.GetBaseException().Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ApplyRecipeManagerSelectionToMainAsync.CouldNotOpenWork") + " ") + ex.GetBaseException().Message;
                 return false;
             }
         }
@@ -3819,9 +3735,7 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(sampleName)
                 || string.IsNullOrWhiteSpace(requestedPipeline))
             {
-                StatusText = OpenVisionRecipeText.Local(
-                    "작업공간 샘플 문맥을 준비할 수 없습니다.",
-                    "Cannot prepare the workspace sample context.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareWorkspaceSampleContext.CannotPrepareTheWorkspaceSample");
                 return false;
             }
 
@@ -3840,9 +3754,7 @@ namespace OpenVisionLab
                 return true;
             }
 
-            StatusText = OpenVisionRecipeText.Local(
-                    "보류 중인 Step 편집 전환이 취소되어 샘플 열기를 중단했습니다: ",
-                    "Opening the sample was cancelled because the pending Step edit transition was cancelled: ")
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareWorkspaceSampleContext.OpeningTheSampleWasCancelled") + " ")
                 + sampleName;
             return false;
         }
@@ -3867,9 +3779,7 @@ namespace OpenVisionLab
                     StringComparison.OrdinalIgnoreCase));
             if (pipelineOption == null || sampleOption == null)
             {
-                StatusText = OpenVisionRecipeText.Local(
-                        "작업공간 샘플과 Recipe Manager 문맥을 맞추지 못했습니다: ",
-                        "Could not synchronize the workspace sample and Recipe Manager context: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SynchronizeWorkspaceSampleContext.CouldNotSynchronizeTheWorkspace") + " ")
                     + sampleName;
                 RefreshCommandState();
                 return false;
@@ -3877,15 +3787,11 @@ namespace OpenVisionLab
 
             SelectedPipelineOption = pipelineOption;
             SelectedSampleOption = sampleOption;
-            StatusText = OpenVisionRecipeText.Local(
-                    "작업공간 샘플 문맥 동기화: ",
-                    "Workspace sample context synchronized: ")
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SynchronizeWorkspaceSampleContext.WorkspaceSampleContextSynchronized") + " ")
                 + sampleName
                 + " / "
                 + requestedPipeline
-                + OpenVisionRecipeText.Local(
-                    ". Preview/Run은 실행되지 않았습니다.",
-                    ". Preview/Run was not executed.");
+                + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SynchronizeWorkspaceSampleContext.PreviewRunWasNotExecuted");
             return true;
         }
 
@@ -3897,9 +3803,7 @@ namespace OpenVisionLab
                 || string.IsNullOrWhiteSpace(requestedPipeline)
                 || stepNumber <= 0)
             {
-                StatusText = OpenVisionRecipeText.Local(
-                    "Step 설정을 열 수 없습니다. 레시피, 파이프라인, Step 선택을 확인하세요.",
-                    "Cannot open step settings. Check the recipe, pipeline, and step selection.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusPipelineStepForEdit.CannotOpenStepSettingsCheck");
                 return false;
             }
 
@@ -3917,7 +3821,7 @@ namespace OpenVisionLab
                 string.Equals(candidate.PipelineName, requestedPipeline, StringComparison.OrdinalIgnoreCase));
             if (option == null)
             {
-                StatusText = OpenVisionRecipeText.Local("파이프라인을 찾을 수 없습니다: ", "Pipeline not found: ") + requestedPipeline;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusPipelineStepForEdit.PipelineNotFound") + " ") + requestedPipeline;
                 return false;
             }
 
@@ -3944,7 +3848,7 @@ namespace OpenVisionLab
                 .FirstOrDefault(candidate => candidate.Index == stepNumber);
             if (step == null)
             {
-                StatusText = OpenVisionRecipeText.Local("Step을 찾을 수 없습니다: ", "Step not found: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusPipelineStepForEdit.StepNotFound") + " ")
                     + stepNumber.ToString(CultureInfo.InvariantCulture);
                 return false;
             }
@@ -3952,8 +3856,8 @@ namespace OpenVisionLab
             SelectedPipelinePreviewStep = step;
             bool propertyLoaded = LoadSelectedStepParametersForEdit(updateStatus: true);
             StatusText = propertyLoaded
-                ? OpenVisionRecipeText.Local("Step 설정 편집 준비: ", "Step settings ready: ") + step.Name
-                : OpenVisionRecipeText.Local("Step을 선택했습니다. XML/Step 정보를 확인하세요: ", "Step selected. Review its XML/Step details: ") + step.Name;
+                ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusPipelineStepForEdit.StepSettingsReady") + " ") + step.Name
+                : (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusPipelineStepForEdit.StepSelectedReviewItsXML") + " ") + step.Name;
             return true;
         }
 
@@ -4275,26 +4179,16 @@ namespace OpenVisionLab
         {
             LlmBrowserAssistStatusText = result switch
             {
-                OpenVisionRecipeLlmBrowserAssistOpenResult.EmbeddedChatGptOpened => LocalText(
-                    "ChatGPT를 웹 보조 창에 열었습니다. 직접 로그인 후 프롬프트를 복사하세요.",
-                    "ChatGPT opened in Web assist. Sign in yourself, then copy the prompt."),
-                OpenVisionRecipeLlmBrowserAssistOpenResult.ExternalChatGptOpened => LocalText(
-                    "기본 외부 브라우저에서 ChatGPT를 열었습니다.",
-                    "ChatGPT opened in the default external browser."),
-                OpenVisionRecipeLlmBrowserAssistOpenResult.EmbeddedBrowserUnavailable => LocalText(
-                    "내장 브라우저를 열 수 없습니다. 외부 브라우저를 사용하세요.",
-                    "The embedded browser is unavailable. Use the external browser."),
-                _ => LocalText(
-                    "ChatGPT를 열지 못했습니다. 외부 브라우저를 다시 시도하세요.",
-                    "ChatGPT could not be opened. Try the external browser again.")
+                OpenVisionRecipeLlmBrowserAssistOpenResult.EmbeddedChatGptOpened => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmBrowserAssistStatus.ChatGPTOpenedInWebAssist"),
+                OpenVisionRecipeLlmBrowserAssistOpenResult.ExternalChatGptOpened => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmBrowserAssistStatus.ChatGPTOpenedInTheDefault"),
+                OpenVisionRecipeLlmBrowserAssistOpenResult.EmbeddedBrowserUnavailable => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmBrowserAssistStatus.TheEmbeddedBrowserIsUnavailable"),
+                _ => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmBrowserAssistStatus.ChatGPTCouldNotBeOpened")
             };
         }
 
         private string CreateLlmBrowserAssistReadyText()
         {
-            return LocalText(
-                "자동 로그인·전송·XML 가져오기·Preview/Run은 수행하지 않습니다.",
-                "No automatic sign-in, send, XML import, Preview, or Run is performed.");
+            return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateLlmBrowserAssistReadyText.NoAutomaticSignInSend");
         }
 
         internal bool CanOpenMainRecentRecipe(string name) => CanCreateMainRecipe(false) && workbenchPipeline.CanCommitToolEdits?.Invoke() != false
@@ -4377,7 +4271,7 @@ namespace OpenVisionLab
                 {
                     StatusText = string.Format(
                         CultureInfo.CurrentCulture,
-                        LocalText("레시피 로드 실패: {0}", "Recipe load failed: {0}"),
+                        OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectRecipeAsync.RecipeLoadFailed"),
                         normalized);
                     OnPropertyChanged(nameof(SelectedRecipeName));
                     return;
@@ -4392,7 +4286,7 @@ namespace OpenVisionLab
                 }
                 StatusText = string.Format(
                     CultureInfo.CurrentCulture,
-                    LocalText("선택됨: {0}", "Selected: {0}"),
+                    OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectRecipeAsync.Selected"),
                     normalized);
                 if (openVersion == mainRecipeOpenVersion && IsMainRecipeOpenComplete(normalized)) { MainRecipeOpened(this, normalized); }
                 if (string.Equals(NormalizeRecipeName(currentRecipeProvider()), normalized, StringComparison.OrdinalIgnoreCase)
@@ -4416,7 +4310,7 @@ namespace OpenVisionLab
             IsSwitchingRecipe = true;
             StatusText = string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText("레시피 변경 중: {0}", "Switching recipe: {0}"),
+                OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BeginRecipeSwitchingState.SwitchingRecipe"),
                 recipeName);
 
             flushUi();
@@ -4606,18 +4500,18 @@ namespace OpenVisionLab
             string report = OperatorHandoffReportText;
             if (string.IsNullOrWhiteSpace(report))
             {
-                OperatorHandoffReportStatusText = LocalText("복사할 리포트가 없습니다.", "No report to copy.");
+                OperatorHandoffReportStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyOperatorHandoffReport.NoReportToCopy");
                 return;
             }
 
             try
             {
                 copyTextToClipboard(report);
-                OperatorHandoffReportStatusText = LocalText("리포트가 클립보드에 복사되었습니다.", "Report copied to clipboard.");
+                OperatorHandoffReportStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyOperatorHandoffReport.ReportCopiedToClipboard");
             }
             catch (Exception ex)
             {
-                OperatorHandoffReportStatusText = LocalText("클립보드 복사 실패: ", "Clipboard copy failed: ") + ex.Message;
+                OperatorHandoffReportStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyOperatorHandoffReport.ClipboardCopyFailed") + " ") + ex.Message;
             }
         }
 
@@ -4633,18 +4527,18 @@ namespace OpenVisionLab
             string review = SelectedRecentBatchRunReviewText;
             if (string.IsNullOrWhiteSpace(review))
             {
-                SelectedRecentBatchRunReviewCopyStatusText = LocalText("복사할 이력 판독이 없습니다.", "No run review to copy.");
+                SelectedRecentBatchRunReviewCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopySelectedRecentBatchRunReview.NoRunReviewToCopy");
                 return;
             }
 
             try
             {
                 copyTextToClipboard(review);
-                SelectedRecentBatchRunReviewCopyStatusText = LocalText("이력 판독이 클립보드에 복사되었습니다.", "Run review copied to clipboard.");
+                SelectedRecentBatchRunReviewCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopySelectedRecentBatchRunReview.RunReviewCopiedToClipboard");
             }
             catch (Exception ex)
             {
-                SelectedRecentBatchRunReviewCopyStatusText = LocalText("이력 판독 복사 실패: ", "Run review copy failed: ") + ex.Message;
+                SelectedRecentBatchRunReviewCopyStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopySelectedRecentBatchRunReview.RunReviewCopyFailed") + " ") + ex.Message;
             }
         }
 
@@ -4682,7 +4576,7 @@ namespace OpenVisionLab
                     OpenSelectedStepTool();
                     return;
                 default:
-                    StatusText = LocalText("현재 실행할 다음 가이드 작업이 없습니다.", "No guided next action is available.");
+                    StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RunRecipeGuidedNextAction.NoGuidedNextActionIs");
                     return;
             }
         }
@@ -4747,9 +4641,7 @@ namespace OpenVisionLab
             string imagePath = ResolvePinGapRoiSuggestionImagePath();
             if (string.IsNullOrWhiteSpace(imagePath))
             {
-                StatusText = LocalText(
-                    "핀 간격 ROI를 제안할 샘플/참조 이미지가 없습니다.",
-                    "No sample/reference image is available for pin gap ROI suggestion.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SuggestPinGapIntentRoiSamples.NoSampleReferenceImageIs");
                 return;
             }
 
@@ -4759,9 +4651,7 @@ namespace OpenVisionLab
                 IReadOnlyList<OpenVisionRecipePinGapIntentSkill.RoiSample> samples =
                     OpenVisionRecipePinGapIntentSkill.CreateScaledRoiSamples(width, height);
                 PinGapIntentRoiText = OpenVisionRecipePinGapIntentSkill.FormatRoiSamples(samples);
-                StatusText = LocalText(
-                    "핀 간격 ROI 샘플 제안: ",
-                    "Suggested pin gap ROI samples: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SuggestPinGapIntentRoiSamples.SuggestedPinGapROISamples") + " ")
                     + Path.GetFileName(imagePath)
                     + " ("
                     + width.ToString(CultureInfo.InvariantCulture)
@@ -4771,9 +4661,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                StatusText = LocalText(
-                    "핀 간격 ROI 제안 실패: ",
-                    "Pin gap ROI suggestion failed: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SuggestPinGapIntentRoiSamples.PinGapROISuggestionFailed") + " ")
                     + ex.GetBaseException().Message;
             }
         }
@@ -4811,9 +4699,7 @@ namespace OpenVisionLab
                 return;
             }
 
-            executionSession.RequestStop(LocalText(
-                "현재 이미지 완료 후 중지하고 부분 결과를 저장합니다.",
-                "Stopping after the current image and saving a partial result."));
+            executionSession.RequestStop(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RequestValidationSuiteStop.StoppingAfterTheCurrentImage"));
         }
 
         private async void RunSelectedSampleCheck()
@@ -4873,7 +4759,7 @@ namespace OpenVisionLab
         private void BuildLlmPrompt()
         {
             LlmPromptText = BuildLlmPromptText();
-            StatusText = LocalText("현재 레시피 컨텍스트에서 LLM 프롬프트를 생성했습니다.", "Built LLM prompt from current recipe context.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BuildLlmPrompt.BuiltLLMPromptFromCurrent");
         }
 
         private bool CanCopyLlmPrompt()
@@ -4886,18 +4772,18 @@ namespace OpenVisionLab
             string prompt = LlmPromptText;
             if (string.IsNullOrWhiteSpace(prompt))
             {
-                LlmPromptCopyStatusText = LocalText("복사할 프롬프트가 없습니다.", "No prompt to copy.");
+                LlmPromptCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmPrompt.NoPromptToCopy");
                 return;
             }
 
             try
             {
                 copyTextToClipboard(prompt);
-                LlmPromptCopyStatusText = LocalText("프롬프트가 클립보드에 복사되었습니다.", "Prompt copied to clipboard.");
+                LlmPromptCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmPrompt.PromptCopiedToClipboard");
             }
             catch (Exception ex)
             {
-                LlmPromptCopyStatusText = LocalText("프롬프트 복사 실패: ", "Prompt copy failed: ") + ex.Message;
+                LlmPromptCopyStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmPrompt.PromptCopyFailed") + " ") + ex.Message;
             }
         }
 
@@ -4914,18 +4800,18 @@ namespace OpenVisionLab
             string bundle = BuildLlmReviewBundleText();
             if (string.IsNullOrWhiteSpace(bundle))
             {
-                LlmReviewBundleCopyStatusText = LocalText("복사할 검토 묶음이 없습니다.", "No review bundle to copy.");
+                LlmReviewBundleCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmReviewBundle.NoReviewBundleToCopy");
                 return;
             }
 
             try
             {
                 copyTextToClipboard(bundle);
-                LlmReviewBundleCopyStatusText = LocalText("LLM 검토 묶음이 클립보드에 복사되었습니다.", "LLM review bundle copied to clipboard.");
+                LlmReviewBundleCopyStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmReviewBundle.LLMReviewBundleCopiedTo");
             }
             catch (Exception ex)
             {
-                LlmReviewBundleCopyStatusText = LocalText("LLM 검토 묶음 복사 실패: ", "LLM review bundle copy failed: ") + ex.Message;
+                LlmReviewBundleCopyStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CopyLlmReviewBundle.LLMReviewBundleCopyFailed") + " ") + ex.Message;
             }
         }
 
@@ -4935,26 +4821,24 @@ namespace OpenVisionLab
             {
                 if (!clipboardContainsText())
                 {
-                    LlmXmlDraftPasteStatusText = LocalText("클립보드에 붙여넣을 XML 텍스트가 없습니다.", "Clipboard does not contain XML text.");
+                    LlmXmlDraftPasteStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftFromClipboard.ClipboardDoesNotContainXML");
                     return;
                 }
 
                 string xmlText = readClipboardText();
                 if (string.IsNullOrWhiteSpace(xmlText))
                 {
-                    LlmXmlDraftPasteStatusText = LocalText("클립보드 XML 텍스트가 비어 있습니다.", "Clipboard XML text is empty.");
+                    LlmXmlDraftPasteStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftFromClipboard.ClipboardXMLTextIsEmpty");
                     return;
                 }
 
                 LlmXmlDraftText = xmlText;
-                LlmXmlDraftPasteStatusText = LocalText(
-                    "클립보드 XML을 초안에 붙여넣었습니다. 검증을 눌러 확인하세요.",
-                    "Pasted clipboard XML into the draft. Click Validate to check it.");
-                StatusText = LocalText("LLM XML 초안을 클립보드에서 붙여넣었습니다.", "LLM XML draft pasted from clipboard.");
+                LlmXmlDraftPasteStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftFromClipboard.PastedClipboardXMLIntoThe");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftFromClipboard.LLMXMLDraftPastedFrom");
             }
             catch (Exception ex)
             {
-                LlmXmlDraftPasteStatusText = LocalText("XML 붙여넣기 실패: ", "Paste XML failed: ") + ex.Message;
+                LlmXmlDraftPasteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PasteLlmXmlDraftFromClipboard.PasteXMLFailed") + " ") + ex.Message;
             }
         }
 
@@ -4992,9 +4876,7 @@ namespace OpenVisionLab
             LlmPromptText = BuildLlmPromptText();
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "검사 설정 XML 초안을 만들었습니다. Preview/Run은 실행하지 않았습니다: ",
-                "Created Guided setup draft XML. Preview/Run was not executed: ")
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateLlmTemplateXmlDraft.CreatedGuidedSetupDraftXML") + " ")
                 + SelectedLlmToolTemplate;
         }
 
@@ -5105,7 +4987,7 @@ namespace OpenVisionLab
             if (!result.Succeeded)
             {
                 IsPinArrayGapValidationIdentityFrozen = false;
-                PinArrayGapValidationStatusText = LocalText("2단계 검토 필요 | ", "PHASE 2 REVIEW | ") + result.Error;
+                PinArrayGapValidationStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FreezePinArrayGapValidationIdentity.PHASEREVIEW") + " ") + result.Error;
                 StatusText = PinArrayGapValidationStatusText;
                 RefreshCommandState();
                 return;
@@ -5135,9 +5017,7 @@ namespace OpenVisionLab
             SelectedValidationSetOption = PinArrayGapTrainValidationSetOption;
             SelectLocalValidationSetScope();
             openPinArrayGapValidationRuns();
-            StatusText = LocalText(
-                "Train 세트를 선택했습니다. Validation Set 화면에서 Run suite를 명시적으로 실행하세요.",
-                "Train set selected. Explicitly run the suite in the Validation Set screen.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenPinArrayGapValidationRuns.TrainSetSelectedExplicitlyRun");
         }
 
         private void RefreshPinArrayGapValidationIdentityState()
@@ -5163,18 +5043,14 @@ namespace OpenVisionLab
             if (!result.Succeeded)
             {
                 PinArrayGapValidationStatusText = result.Error.Contains("does not exist", StringComparison.OrdinalIgnoreCase)
-                    ? LocalText(
-                        "2단계 미고정 | 세 분할과 선택된 XML을 검토한 뒤 검증 기준을 고정하세요.",
-                        "PHASE 2 NOT FROZEN | Review the three splits and selected XML, then freeze identity.")
-                    : LocalText("2단계 검토 필요 | ", "PHASE 2 REVIEW | ") + result.Error;
+                    ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RefreshPinArrayGapValidationIdentityState.PHASENOTFROZENReviewThe")
+                    : (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FreezePinArrayGapValidationIdentity.PHASEREVIEW") + " ") + result.Error;
                 return;
             }
 
             if (!result.Matches)
             {
-                PinArrayGapValidationStatusText = LocalText(
-                    "2단계 변경됨 | XML 또는 세트 내용이 고정 기록과 다릅니다. 검토 후 다시 고정하세요.",
-                    "PHASE 2 STALE | XML or set content differs from the frozen record. Review and freeze again.");
+                PinArrayGapValidationStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RefreshPinArrayGapValidationIdentityState.PHASESTALEXMLOrSet");
                 return;
             }
 
@@ -5189,17 +5065,14 @@ namespace OpenVisionLab
                 return string.Empty;
             }
 
-            return "PHASE 2 FROZEN | "
-                + record.PipelineName
-                + " | Train "
-                + record.Train.ImageCount.ToString(CultureInfo.InvariantCulture)
-                + " / Validation "
-                + record.Validation.ImageCount.ToString(CultureInfo.InvariantCulture)
-                + " / Test "
-                + record.Test.ImageCount.ToString(CultureInfo.InvariantCulture)
-                + " | DistancePxRange <= "
-                + record.DistancePxRangeMaximum.ToString("0.###", CultureInfo.InvariantCulture)
-                + " px";
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                OpenVisionLanguageService.T("Recipe.Validation.FrozenSummary"),
+                record.PipelineName,
+                record.Train.ImageCount,
+                record.Validation.ImageCount,
+                record.Test.ImageCount,
+                record.DistancePxRangeMaximum);
         }
 
         private void NotifyPinArrayGapIntentTextChanged()
@@ -5315,7 +5188,7 @@ namespace OpenVisionLab
                     out double minimumValidPixelRatio,
                     out string message))
             {
-                StatusText = LocalText("상대 ROI Gap 입력을 확인하세요: ", "Check locator-aligned Gap inputs: ") + message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateHybridRelativeRoiIntentXmlDraft.CheckLocatorAlignedGapInputs") + " ") + message;
                 return;
             }
 
@@ -5335,9 +5208,7 @@ namespace OpenVisionLab
             LlmPromptText = BuildLlmPromptText();
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "위치 보정 후 상대 ROI Gap 측정 XML 초안을 만들었습니다. 위치검출 gate만 포함하며 Gap 판정, Preview, Run은 실행하지 않았습니다.",
-                "Created the locator-aligned relative-ROI Gap XML draft. It includes locator gates but no Gap judgement, Preview, or Run.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateHybridRelativeRoiIntentXmlDraft.CreatedTheLocatorAlignedRelative");
         }
 
         private void CreatePinArrayGapIntentXmlDraft()
@@ -5345,9 +5216,7 @@ namespace OpenVisionLab
             string sourceImagePath = ResolvePinGapRoiSuggestionImagePath();
             if (string.IsNullOrWhiteSpace(sourceImagePath))
             {
-                StatusText = LocalText(
-                    "Pin row edge-gap 스킬에 사용할 선택 샘플 또는 참조 이미지가 필요합니다.",
-                    "Select a sample or reference image for the Pin row edge-gap skill.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinArrayGapIntentXmlDraft.SelectASampleOrReference");
                 return;
             }
 
@@ -5400,9 +5269,7 @@ namespace OpenVisionLab
                 || !minimumGapWidthReady
                 || !rangeReady)
             {
-                StatusText = LocalText(
-                    "Pin row edge-gap 입력을 확인하세요. 행 ROI는 x,y,w,h 형식이며 검출값은 유효한 수치, Range는 공란 또는 양수여야 합니다. ",
-                    "Check Pin row edge-gap inputs. Row ROIs must be x,y,w,h, detection values must be valid numbers, and Range must be blank or positive. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinArrayGapIntentXmlDraft.CheckPinRowEdgeGap") + " ")
                     + roiMessage;
                 return;
             }
@@ -5453,18 +5320,12 @@ namespace OpenVisionLab
                 LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
                 ValidateLlmXmlDraftText(false);
                 StatusText = measurementOnly
-                    ? LocalText(
-                        "Pin row edge-gap 측정 전용 XML 초안을 만들었습니다. 판정 기준은 없으며 Preview/Run은 실행하지 않았습니다.",
-                        "Created a Pin row edge-gap measurement-only XML draft. It is not judged, and Preview/Run was not executed.")
-                    : LocalText(
-                        "모든 행에 DistancePxRange 최대 판정이 있는 Pin row edge-gap XML 초안을 만들었습니다. Validation Set과 Preview/Run은 실행하지 않았습니다.",
-                        "Created a Pin row edge-gap XML draft with a DistancePxRange maximum gate on every row. Validation Set and Preview/Run were not executed.");
+                    ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinArrayGapIntentXmlDraft.CreatedAPinRowEdge")
+                    : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinArrayGapIntentXmlDraft.CreatedAPinRowEdge2");
             }
             catch (Exception ex)
             {
-                StatusText = LocalText(
-                    "Pin row edge-gap XML 초안 생성 실패: ",
-                    "Pin row edge-gap XML draft creation failed: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinArrayGapIntentXmlDraft.PinRowEdgeGapXML") + " ")
                     + ex.GetBaseException().Message;
             }
         }
@@ -5479,16 +5340,14 @@ namespace OpenVisionLab
                 || !OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(PinGapIntentRangeMaxText, out double maximumRange)
                 || (!pixelOnly && !OpenVisionRecipePinGapIntentSkill.TryParsePositiveDouble(PinGapIntentScaleText, out mmPerPixel)))
             {
-                StatusText = LocalText(
-                    "핀 간격 skill 입력을 확인하세요. ROI는 x,y,w,h이고 거리/Range는 양수여야 합니다. mm/px는 양수이거나 px-only 사용을 위해 비워 두세요. ",
-                    "Check Pin gap skill inputs. ROI samples must be x,y,w,h groups separated by semicolons, distance/range must be positive, and mm/px must be positive or blank for px-only. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinGapIntentXmlDraft.CheckPinGapSkillInputs") + " ")
                     + roiMessage;
                 return;
             }
 
             if (minimumDistance > maximumDistance)
             {
-                StatusText = LocalText("핀 간격 Min은 Max보다 클 수 없습니다.", "Pin gap Min cannot be greater than Max.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinGapIntentXmlDraft.PinGapMinCannotBe");
                 return;
             }
 
@@ -5527,9 +5386,7 @@ namespace OpenVisionLab
                 + "Generated contract: every ROI sample gets " + PinGapIntentAverageMetricName + " and " + PinGapIntentRangeMetricName + " gates, then a final OverlayMerge review. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "핀 간격 skill XML 초안을 생성했습니다. Preview/Run은 실행하지 않았습니다.",
-                "Created Pin gap skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreatePinGapIntentXmlDraft.CreatedPinGapSkillXML");
         }
 
         private void CreateDarkBandGapIntentXmlDraft()
@@ -5539,7 +5396,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipePinGapIntentSkill.RoiSample roi,
                     out string message))
             {
-                StatusText = "Check dark-band Gap ROI: " + message;
+                StatusText = OpenVisionLanguageService.T("Recipe.Gap.CheckRoi") + " " + message;
                 return;
             }
 
@@ -5548,9 +5405,7 @@ namespace OpenVisionLab
             LlmPromptText = BuildLlmPromptText();
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "검은 띠 Gap 측정 전용 XML 초안을 만들었습니다. 판정 기준은 없으며 Preview/Run은 실행하지 않았습니다.",
-                "Created a dark-band Gap measurement-only XML draft. It is not judged, and Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateDarkBandGapIntentXmlDraft.CreatedADarkBandGap");
         }
 
         private void CreateLocatorRelativeBlobIntentXmlDraft()
@@ -5574,9 +5429,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobIntentSkill.Plan plan,
                     out string message))
             {
-                StatusText = LocalText(
-                    "Evidence-constrained locator Blob 입력을 확인하세요: ",
-                    "Check evidence-constrained locator Blob inputs: ") + message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateLocatorRelativeBlobIntentXmlDraft.CheckEvidenceConstrainedLocatorBlob") + " ") + message;
                 return;
             }
 
@@ -5586,12 +5439,8 @@ namespace OpenVisionLab
                 OpenVisionRecipeLocatorRelativeBlobIntentSkill.CreateMeasurementPipeline(plan));
             ValidateLlmXmlDraftText(false);
             StatusText = plan.IsMeasurementOnly
-                ? LocalText(
-                    "Evidence-constrained locator Blob 측정 전용 XML 초안을 만들었습니다. Candidate ID 증거 패킷과 명시적 Run 전까지 판정하지 않습니다.",
-                    "Created an evidence-constrained locator Blob measurement-only XML draft. It remains unjudged until a Candidate ID evidence packet and explicit Run.")
-                : LocalText(
-                    "Evidence-constrained locator Blob XML 초안을 만들었습니다. ResultCount gate는 작업자가 명시한 동일 개수에만 적용되며 Preview/Run은 실행하지 않았습니다.",
-                    "Created an evidence-constrained locator Blob XML draft. The ResultCount gate uses only the operator-supplied exact count; Preview/Run was not executed.");
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateLocatorRelativeBlobIntentXmlDraft.CreatedAnEvidenceConstrainedLocator")
+                : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateLocatorRelativeBlobIntentXmlDraft.CreatedAnEvidenceConstrainedLocator2");
         }
 
         private string ResolveLocatorRelativeBlobExpectedCountText()
@@ -5619,22 +5468,20 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeBlobCountIntentSkill.TryParsePositiveInt(BlobCountIntentMinAreaText, out int minArea)
                 || !OpenVisionRecipeBlobCountIntentSkill.TryParsePositiveInt(BlobCountIntentMaxAreaText, out int maxArea))
             {
-                StatusText = LocalText(
-                    "Check Blob count skill inputs. ROI must be x,y,w,h, threshold must be 0..255, count must be 0 or greater, and area values must be positive. ",
-                    "Check Blob count skill inputs. ROI must be x,y,w,h, threshold must be 0..255, count must be 0 or greater, and area values must be positive. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateBlobCountIntentXmlDraft.CheckBlobCountSkillInputs") + " ")
                     + roiMessage;
                 return;
             }
 
             if (minCount > maxCount)
             {
-                StatusText = LocalText("Blob count Min count cannot be greater than Max count.", "Blob count Min count cannot be greater than Max count.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateBlobCountIntentXmlDraft.BlobCountMinCountCannot");
                 return;
             }
 
             if (minArea > maxArea)
             {
-                StatusText = LocalText("Blob count Min area cannot be greater than Max area.", "Blob count Min area cannot be greater than Max area.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateBlobCountIntentXmlDraft.BlobCountMinAreaCannot");
                 return;
             }
 
@@ -5668,9 +5515,7 @@ namespace OpenVisionLab
                 + "Generated contract: Step 1 creates a binary layer, Step 2 judges ResultCount. Neither Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Created Blob count skill XML draft. Preview/Run was not executed.",
-                "Created Blob count skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateBlobCountIntentXmlDraft.CreatedBlobCountSkillXML");
         }
 
         private void CreateContourCountIntentXmlDraft()
@@ -5682,22 +5527,20 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeContourCountIntentSkill.TryParsePositiveInt(ContourCountIntentMinAreaText, out int minArea)
                 || !OpenVisionRecipeContourCountIntentSkill.TryParsePositiveInt(ContourCountIntentMaxAreaText, out int maxArea))
             {
-                StatusText = LocalText(
-                    "Check Contour skill inputs. ROI must be x,y,w,h, threshold must be 0..255, count must be 0 or greater, and area values must be positive. ",
-                    "Check Contour skill inputs. ROI must be x,y,w,h, threshold must be 0..255, count must be 0 or greater, and area values must be positive. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateContourCountIntentXmlDraft.CheckContourSkillInputsROI") + " ")
                     + roiMessage;
                 return;
             }
 
             if (minCount > maxCount)
             {
-                StatusText = LocalText("Contour Min count cannot be greater than Max count.", "Contour Min count cannot be greater than Max count.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateContourCountIntentXmlDraft.ContourMinCountCannotBe");
                 return;
             }
 
             if (minArea > maxArea)
             {
-                StatusText = LocalText("Contour Min area cannot be greater than Max area.", "Contour Min area cannot be greater than Max area.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateContourCountIntentXmlDraft.ContourMinAreaCannotBe");
                 return;
             }
 
@@ -5731,9 +5574,7 @@ namespace OpenVisionLab
                 + "Generated contract: Step 1 creates a binary layer, Step 2 judges ResultCount, Step 3 judges AreaMax. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Created Contour count/size skill XML draft. Preview/Run was not executed.",
-                "Created Contour count/size skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateContourCountIntentXmlDraft.CreatedContourCountSizeSkill");
         }
 
         private void CreateMatchingIntentXmlDraft()
@@ -5741,9 +5582,7 @@ namespace OpenVisionLab
             string templatePath = (LlmReferenceImagePath ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(templatePath) || !File.Exists(templatePath))
             {
-                StatusText = LocalText(
-                    "초안 XML을 만들기 전에 사용할 템플릿 이미지를 선택하세요.",
-                    "Select a template image before creating draft XML.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMatchingIntentXmlDraft.SelectATemplateImageBefore");
                 return;
             }
 
@@ -5751,9 +5590,7 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeMatchingIntentSkill.TryParseScore(MatchingIntentScoreMinText, out double scoreMinimum)
                 || !OpenVisionRecipeMatchingIntentSkill.TryParsePositiveInt(MatchingIntentExpectedCountText, out int expectedCount))
             {
-                StatusText = LocalText(
-                    "Check Matching inputs. Search ROI must be x,y,w,h, SCORE_MIN must be 0..1, and expected count must be positive. ",
-                    "Check Matching inputs. Search ROI must be x,y,w,h, SCORE_MIN must be 0..1, and expected count must be positive. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMatchingIntentXmlDraft.CheckMatchingInputsSearchROI") + " ")
                     + roiMessage;
                 return;
             }
@@ -5784,9 +5621,7 @@ namespace OpenVisionLab
                 + "Generated contract: Matching filters candidates with SCORE_MIN and judges exact ResultCount. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Created Matching target-presence skill XML draft. Preview/Run was not executed.",
-                "Created Matching target-presence skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMatchingIntentXmlDraft.CreatedMatchingTargetPresenceSkill");
         }
 
         private void CreateFeatureMatchingIntentXmlDraft()
@@ -5794,9 +5629,7 @@ namespace OpenVisionLab
             string templatePath = (LlmReferenceImagePath ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(templatePath) || !File.Exists(templatePath))
             {
-                StatusText = LocalText(
-                    "초안 XML을 만들기 전에 사용할 Feature Matching 템플릿 이미지를 선택하세요.",
-                    "Select a Feature Matching template image before creating draft XML.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateFeatureMatchingIntentXmlDraft.SelectAFeatureMatchingTemplate");
                 return;
             }
 
@@ -5804,9 +5637,7 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeFeatureMatchingIntentSkill.TryParsePositiveDouble(FeatureMatchingIntentRansacReprojThresholdText, out double ransacReprojectionThreshold)
                 || !OpenVisionRecipeFeatureMatchingIntentSkill.TryParseAcceptanceScoreMinimum(FeatureMatchingIntentAcceptanceScoreMinText, out double acceptanceScoreMinimum))
             {
-                StatusText = LocalText(
-                    "Feature Matching 입력을 확인하세요. Ratio 기준은 0..1, RANSAC px는 양수, ScoreMax 최소는 0보다 크고 100 이하여야 합니다.",
-                    "Check Feature Matching inputs. Ratio min must be 0..1, RANSAC px must be positive, and ScoreMax min must be greater than 0 and no more than 100.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateFeatureMatchingIntentXmlDraft.CheckFeatureMatchingInputsRatio");
                 return;
             }
 
@@ -5835,9 +5666,7 @@ namespace OpenVisionLab
                 + "Generated contract: FeatureMatching uses ScoreMax as the acceptance gate. ResultCount is review evidence only. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Feature Matching skill XML 초안을 만들었습니다. Preview/Run은 실행하지 않았습니다.",
-                "Created Feature Matching skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateFeatureMatchingIntentXmlDraft.CreatedFeatureMatchingSkillXML");
         }
 
         private void CreateEdgeBasedIntentXmlDraft()
@@ -5845,9 +5674,7 @@ namespace OpenVisionLab
             string templatePath = (LlmReferenceImagePath ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(templatePath) || !File.Exists(templatePath))
             {
-                StatusText = LocalText(
-                    "초안 XML을 만들기 전에 사용할 Edge Based Matching 템플릿 이미지를 선택하세요.",
-                    "Select an Edge Based Matching template image before creating draft XML.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateEdgeBasedIntentXmlDraft.SelectAnEdgeBasedMatching");
                 return;
             }
 
@@ -5857,17 +5684,13 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeEdgeBasedMatchingIntentSkill.TryParseByte(EdgeBasedIntentCannyHighText, out int cannyHigh)
                 || !OpenVisionRecipeEdgeBasedMatchingIntentSkill.TryParseAcceptanceScoreMinimum(EdgeBasedIntentAcceptanceScoreMinText, out double acceptanceScoreMinimum))
             {
-                StatusText = LocalText(
-                    "Edge Based Matching 입력을 확인하세요. 최소 점수는 0..1, 검색 개수는 양수, Canny 값은 0..255, ScoreMax 최소는 0보다 크고 100 이하여야 합니다.",
-                    "Check Edge Based Matching inputs. Min score must be 0..1, search count must be positive, Canny values must be 0..255, and ScoreMax min must be greater than 0 and no more than 100.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateEdgeBasedIntentXmlDraft.CheckEdgeBasedMatchingInputs");
                 return;
             }
 
             if (cannyLow > cannyHigh)
             {
-                StatusText = LocalText(
-                    "Canny low는 Canny high보다 클 수 없습니다.",
-                    "Canny low cannot be greater than Canny high.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateEdgeBasedIntentXmlDraft.CannyLowCannotBeGreater");
                 return;
             }
 
@@ -5900,9 +5723,7 @@ namespace OpenVisionLab
                 + "Generated contract: EdgeBasedMatching uses ScoreMax as the acceptance gate. ResultCount is review evidence only. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Edge Based Matching skill XML 초안을 만들었습니다. Preview/Run은 실행하지 않았습니다.",
-                "Created Edge Based Matching skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateEdgeBasedIntentXmlDraft.CreatedEdgeBasedMatchingSkill");
         }
 
         private void CreateReferenceDifferenceIntentXmlDraft()
@@ -5924,9 +5745,7 @@ namespace OpenVisionLab
                     out int maximumArea)
                 || minimumArea > maximumArea)
             {
-                StatusText = LocalText(
-                    "Good 기준 이미지 1~4개와 차이 임계값 0..255, 양수인 최소/최대 결함 면적을 확인하세요.",
-                    "Check 1-4 existing Good references, difference threshold 0..255, and positive min/max defect areas.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateReferenceDifferenceIntentXmlDraft.CheckExistingGoodReferencesDifference");
                 return;
             }
 
@@ -5952,9 +5771,7 @@ namespace OpenVisionLab
                 + "Generated contract: ReferenceDifference registers against the approved references and accepts only ResultCount=0. References are never learned or replaced automatically. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Golden-reference 결함 검사 XML 초안을 만들었습니다. Preview/Run은 실행하지 않았습니다.",
-                "Created Golden-reference defect XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateReferenceDifferenceIntentXmlDraft.CreatedGoldenReferenceDefectXML");
         }
 
         private void CreateMeanIntentXmlDraft()
@@ -5964,16 +5781,14 @@ namespace OpenVisionLab
                 || !OpenVisionRecipeMeanIntentSkill.TryParseByte(MeanIntentMinimumText, out int minimum)
                 || !OpenVisionRecipeMeanIntentSkill.TryParseByte(MeanIntentMaximumText, out int maximum))
             {
-                StatusText = LocalText(
-                    "Check Mean inputs. ROI is optional but must be x,y,w,h when used, Mean type must be supported, and Min/Max GV must be 0..255. ",
-                    "Check Mean inputs. ROI is optional but must be x,y,w,h when used, Mean type must be supported, and Min/Max GV must be 0..255. ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMeanIntentXmlDraft.CheckMeanInputsROIIs") + " ")
                     + roiMessage;
                 return;
             }
 
             if (minimum > maximum)
             {
-                StatusText = LocalText("Mean Min GV cannot be greater than Max GV.", "Mean Min GV cannot be greater than Max GV.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMeanIntentXmlDraft.MeanMinGVCannotBe");
                 return;
             }
 
@@ -6006,9 +5821,7 @@ namespace OpenVisionLab
                 + "Generated contract: Mean judges MeanValueAvg inside the configured GV band. No Step runs until the user explicitly validates/imports/runs.";
             LlmXmlDraftText = SerializePipelineToXmlText(pipeline);
             ValidateLlmXmlDraftText(false);
-            StatusText = LocalText(
-                "Created Mean brightness-drift skill XML draft. Preview/Run was not executed.",
-                "Created Mean brightness-drift skill XML draft. Preview/Run was not executed.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMeanIntentXmlDraft.CreatedMeanBrightnessDriftSkill");
         }
 
         private void RefreshLlmDraftReview()
@@ -6057,17 +5870,17 @@ namespace OpenVisionLab
         {
             if (!CanImportLlmXmlDraft() || !string.Equals(MainRecipeName, NormalizeRecipeName(selectedRecipeName), StringComparison.OrdinalIgnoreCase))
             {
-                error = LocalText("XML을 다시 검증하세요.", "Validate the XML again."); return false;
+                error = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TrySaveMainLlmDraft.ValidateTheXMLAgain"); return false;
             }
             if (!RecipeWorkspaceService.TryNormalizeStoragePathSegment(name, string.Empty, "Pipeline name", out string normalized, out error)) { return false; }
             string targetPath = RecipeWorkspaceService.GetVisionPipelinePath(MainRecipeName, normalized);
             if (File.Exists(targetPath) || Directory.Exists(targetPath)
                 || RecipeWorkspaceService.GetVisionPipelineNames(MainRecipeName).Contains(normalized, StringComparer.OrdinalIgnoreCase))
             {
-                error = LocalText("같은 이름의 파이프라인이 있습니다.", "A pipeline with this name already exists."); return false;
+                error = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TrySaveMainLlmDraft.APipelineWithThisName"); return false;
             }
             bool saved = ImportLlmXmlDraft(normalized, open);
-            error = saved ? string.Empty : LocalText("저장을 완료하지 못했습니다. XML과 현재 작업을 확인한 뒤 다시 시도하세요.", "Saving was not completed. Check the XML and current work, then retry.");
+            error = saved ? string.Empty : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TrySaveMainLlmDraft.SavingWasNotCompletedCheck");
             return saved;
         }
 
@@ -6671,13 +6484,13 @@ namespace OpenVisionLab
             if (step != null)
             {
                 SelectedPipelinePreviewStep = step;
-                StatusText = LocalText("역할 실패 Step 선택: ", "Selected role failed step: ") + step.DisplayText;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectPairSampleResult.SelectedRoleFailedStep") + " ") + step.DisplayText;
             }
             else
             {
                 StatusText = result.Success
-                    ? LocalText("역할 검사 OK: ", "Role check OK: ") + result.Role
-                    : LocalText("역할 실패 Step을 찾을 수 없습니다: ", "Could not find failed step for role: ") + result.Role;
+                    ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectPairSampleResult.RoleCheckOK") + " ") + result.Role
+                    : (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectPairSampleResult.CouldNotFindFailedStep") + " ") + result.Role;
             }
         }
 
@@ -6736,7 +6549,7 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(recipeName)
                 || !RecipeOptions.Contains(recipeName, StringComparer.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("조회할 레시피를 찾을 수 없습니다.", "The selected recipe could not be found.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryEnterRecipeManagerDetailContext.TheSelectedRecipeCouldNot");
                 return false;
             }
 
@@ -6891,12 +6704,12 @@ namespace OpenVisionLab
             OpenVisionRecipePipelineStepPreview step = ResolveSelectedRunFailureStep();
             if (step == null)
             {
-                StatusText = LocalText("연결된 실패 Step이 없습니다.", "No linked failed step.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusSelectedRunFailureStep.NoLinkedFailedStep");
                 return;
             }
 
             SelectedPipelinePreviewStep = step;
-            StatusText = LocalText("실패 Step 선택: ", "Failed step selected: ") + step.DisplayText;
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusSelectedRunFailureStep.FailedStepSelected") + " ") + step.DisplayText;
         }
 
         private bool CanFocusSelectedRunFailureStep()
@@ -6910,24 +6723,24 @@ namespace OpenVisionLab
             string sampleImagePath = ResolveSelectedRunSampleImagePath();
             if (step == null)
             {
-                StatusText = LocalText("연결된 실패 Step이 없습니다.", "No linked failed step.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusSelectedRunFailureStep.NoLinkedFailedStep");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(sampleImagePath) || !File.Exists(sampleImagePath))
             {
-                StatusText = LocalText("샘플 이미지 경로를 찾을 수 없습니다.", "Could not find the sample image path.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedRunSampleImageToInputLayer.CouldNotFindTheSample");
                 return;
             }
 
             if (loadImageIntoLayer(step.InputLayer, sampleImagePath))
             {
                 SelectedPipelinePreviewStep = step;
-                StatusText = LocalText("샘플 이미지를 입력 레이어에 로드: ", "Sample image loaded to input layer: ") + step.InputLayer;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedRunSampleImageToInputLayer.SampleImageLoadedToInput") + " ") + step.InputLayer;
             }
             else
             {
-                StatusText = LocalText("입력 레이어에 샘플 이미지를 로드하지 못했습니다: ", "Could not load sample image to input layer: ") + step.InputLayer;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedRunSampleImageToInputLayer.CouldNotLoadSampleImage") + " ") + step.InputLayer;
             }
 
             CommandManager.InvalidateRequerySuggested();
@@ -6947,13 +6760,13 @@ namespace OpenVisionLab
             string sampleImagePath = ResolveSelectedRunSampleImagePath();
             if (step == null)
             {
-                StatusText = LocalText("연결된 실패 Step이 없습니다.", "No linked failed step.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.FocusSelectedRunFailureStep.NoLinkedFailedStep");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(sampleImagePath) || !File.Exists(sampleImagePath))
             {
-                StatusText = LocalText("보존된 실패 샘플 이미지 경로를 찾을 수 없습니다.", "Could not find the retained failed sample image path.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrection.CouldNotFindTheRetained");
                 return;
             }
 
@@ -6963,18 +6776,14 @@ namespace OpenVisionLab
                     OpenVisionRecipePendingEditTransitionKind.Step,
                     step.DisplayText))
             {
-                StatusText = LocalText(
-                    "현재 Step 편집 전환이 취소되어 실패 수정 준비를 중단했습니다.",
-                    "Correction preparation stopped because the current Step edit transition was cancelled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrection.CorrectionPreparationStoppedBecauseThe");
                 return;
             }
 
             SelectedPipelinePreviewStep = step;
             if (!IsSamePipelinePreviewStep(SelectedPipelinePreviewStep, step))
             {
-                StatusText = LocalText(
-                    "현재 Step 편집 전환이 취소되어 실패 수정 준비를 중단했습니다.",
-                    "Correction preparation stopped because the current Step edit transition was cancelled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrection.CorrectionPreparationStoppedBecauseThe");
                 return;
             }
 
@@ -6985,18 +6794,14 @@ namespace OpenVisionLab
 
             if (!loadImageIntoLayer(step.InputLayer, sampleImagePath))
             {
-                StatusText = LocalText(
-                    "실패 Step 파라미터는 불러왔지만 보존된 샘플을 입력 레이어에 로드하지 못했습니다: ",
-                    "Loaded the failed Step parameters, but could not load the retained sample into the input layer: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrection.LoadedTheFailedStepParameters") + " ")
                     + step.InputLayer;
                 CommandManager.InvalidateRequerySuggested();
                 return;
             }
 
             openPipelineXmlSteps();
-            StatusText = LocalText(
-                "실패 수정 준비 완료: 샘플과 Step 파라미터를 불러왔습니다. PropertyGrid에서 수정한 뒤 명시적으로 Preview/Run 하세요.",
-                "Correction preparation complete: the sample and Step parameters are loaded. Edit in the PropertyGrid, then explicitly Preview/Run.");
+            StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.PrepareSelectedRunFailureCorrection.CorrectionPreparationCompleteTheSample");
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -7010,9 +6815,7 @@ namespace OpenVisionLab
             InvalidateCommandFileStateCache();
             if (IsSelectedStepEditDirty)
             {
-                StatusText = LocalText(
-                    "재검사를 차단했습니다. 저장하지 않은 Step 편집을 XML 반영하거나 취소하세요.",
-                    "Rerun blocked. Apply or discard the pending Step edit first.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RerunCorrectedOutput.RerunBlockedApplyOrDiscard");
                 return;
             }
 
@@ -7037,9 +6840,7 @@ namespace OpenVisionLab
                     StringComparison.OrdinalIgnoreCase));
             if (localScope == null)
             {
-                StatusText = LocalText(
-                    "로컬 검증 세트 실행 범위를 찾을 수 없습니다.",
-                    "The Local Validation Set suite scope is unavailable.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RerunCorrectedOutput.TheLocalValidationSetSuite");
                 return;
             }
 
@@ -7047,16 +6848,12 @@ namespace OpenVisionLab
             SelectedValidationSetOption = validationSet;
             if (!CanRunLocalValidationSet(validationSet))
             {
-                StatusText = LocalText(
-                    "동일 검증 세트를 재실행할 수 없습니다. 이미지 경로, 잠금된 파이프라인, 현재 실행 상태를 확인하세요: ",
-                    "The same validation set cannot be rerun. Check image paths, locked pipeline identity, and current execution state: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RerunCorrectedOutput.TheSameValidationSetCannot") + " ")
                     + validationSet.Name;
                 return;
             }
 
-            StatusText = LocalText(
-                "동일 검증 세트 재실행 시작: ",
-                "Started rerunning the same validation set: ")
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RerunCorrectedOutput.StartedRerunningTheSameValidation") + " ")
                 + validationSet.Name;
             RunValidationSuite();
         }
@@ -7104,9 +6901,7 @@ namespace OpenVisionLab
                 SelectedRecentBatchRunOption?.RunSummary;
             if (summary == null || !IsSelectedRunLocalValidationSet())
             {
-                reason = LocalText(
-                    "선택 실행은 로컬 검증 세트 이력이 아닙니다.",
-                    "The selected run is not Local Validation Set history.");
+                reason = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryResolveSelectedRunValidationSet.TheSelectedRunIsNot");
                 return false;
             }
 
@@ -7122,9 +6917,7 @@ namespace OpenVisionLab
                     pipelineName,
                     StringComparison.Ordinal))
             {
-                reason = LocalText(
-                    "선택 이력의 레시피/파이프라인이 현재 편집 대상과 다릅니다.",
-                    "The selected run recipe/pipeline differs from the current edit target.");
+                reason = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryResolveSelectedRunValidationSet.TheSelectedRunRecipePipeline");
                 return false;
             }
 
@@ -7135,9 +6928,7 @@ namespace OpenVisionLab
                     StringComparison.Ordinal));
             if (validationSet == null)
             {
-                reason = LocalText(
-                    "선택 이력의 원본 검증 세트를 찾을 수 없습니다: ",
-                    "Could not find the source validation set for the selected run: ")
+                reason = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryResolveSelectedRunValidationSet.CouldNotFindTheSource") + " ")
                     + summary.SuiteName;
                 return false;
             }
@@ -7162,14 +6953,12 @@ namespace OpenVisionLab
 
             if (openSelectedBatchRunEvidence(evidence))
             {
-                StatusText = LocalText("Pipeline Review에서 저장된 실행 결과를 열었습니다: ", "Opened the stored run result in Pipeline Review: ")
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedRecentBatchRunEvidence.OpenedTheStoredRunResult") + " ")
                     + evidence.SampleName;
             }
             else
             {
-                StatusText = LocalText(
-                    "Pipeline Review 인계가 취소되었거나 열리지 않았습니다. 선택한 이력은 유지됩니다.",
-                    "Pipeline Review handoff was canceled or could not open. The selected history item is unchanged.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedRecentBatchRunEvidence.PipelineReviewHandoffWasCanceled");
             }
         }
 
@@ -7266,7 +7055,7 @@ namespace OpenVisionLab
             }
 
             SelectedPipelinePreviewStep = target;
-            StatusText = LocalText("선택 Step 이동: ", "Selected step: ")
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectPipelinePreviewStepByOffset.SelectedStep") + " ")
                 + target.Index.ToString(CultureInfo.InvariantCulture)
                 + "/"
                 + (SelectedRecipeSummary?.PipelinePreviewSteps?.Count ?? 0).ToString(CultureInfo.InvariantCulture)
@@ -7297,7 +7086,7 @@ namespace OpenVisionLab
         {
             if (!TryResolveSelectedStepMenu(out VISION_MENU menu))
             {
-                StatusText = OpenVisionRecipeText.Local("선택 Step에 연결할 도구가 없습니다.", "No tool is available for the selected step.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedStepTool.NoToolIsAvailableFor");
                 return;
             }
 
@@ -7308,7 +7097,7 @@ namespace OpenVisionLab
 
             SeedNativeToolSession(SelectedStepEditObject);
             selectStepTool?.Invoke(menu);
-            StatusText = OpenVisionRecipeText.Local("Step 파라미터를 도구에 불러왔습니다: ", "Loaded step parameters into tool: ") + SelectedPipelinePreviewStep.ToolType;
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenSelectedStepTool.LoadedStepParametersIntoTool") + " ") + SelectedPipelinePreviewStep.ToolType;
         }
 
         private bool CanOpenSelectedStepTool()
@@ -7336,18 +7125,14 @@ namespace OpenVisionLab
             if (!VisionPipelineOverlayMergePropertyAdapter.TryResetRenderingDefaults(
                 SelectedStepEditObject))
             {
-                SetSelectedStepEditStatus(OpenVisionRecipeText.Local(
-                    "선택 Step에는 표시 기본값이 없습니다.",
-                    "The selected Step has no display defaults."));
+                SetSelectedStepEditStatus(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ResetSelectedStepDisplayDefaults.TheSelectedStepHasNo"));
                 return;
             }
 
             OnPropertyChanged(nameof(SelectedStepEditObject));
             MarkSelectedStepEditDirty();
             OnPropertyChanged(nameof(CorrectedOutputReviewText));
-            SetSelectedStepEditStatus(OpenVisionRecipeText.Local(
-                "표시 설정을 기존 호환 기본값으로 되돌렸습니다. XML 반영을 눌러 저장하세요.",
-                "Display settings were reset to backward-compatible defaults. Apply to XML to save."));
+            SetSelectedStepEditStatus(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ResetSelectedStepDisplayDefaults.DisplaySettingsWereResetTo"));
         }
 
         private bool CanResetSelectedStepDisplayDefaults()
@@ -7365,7 +7150,7 @@ namespace OpenVisionLab
 
             if (!commitSelectedStepEdit())
             {
-                SetSelectedStepEditStatus(OpenVisionRecipeText.Local("보류 중인 PropertyGrid 편집을 확정하지 못했습니다.", "Could not commit the pending PropertyGrid edit."));
+                SetSelectedStepEditStatus(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryApplySelectedStepParameters.CouldNotCommitThePending"));
                 return false;
             }
 
@@ -7429,9 +7214,7 @@ namespace OpenVisionLab
         public void MarkSelectedStepEditDirty()
         {
             selectedStepEditSession.MarkDirty(
-                OpenVisionRecipeText.Local(
-                    "편집됨: XML 반영 전입니다.",
-                    "Edited: not yet applied to XML."));
+                OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.MarkSelectedStepEditDirty.EditedNotYetAppliedTo"));
         }
 
         internal void FailNextRecipeStepSaveForTest()
@@ -7460,7 +7243,7 @@ namespace OpenVisionLab
 
             selectedStepEditSession.Load(
                 selectedStepLoad.EditObject,
-                OpenVisionRecipeText.Local("불러옴: ", "Loaded: ")
+                (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadSelectedStepParametersForEdit.Loaded") + " ")
                 + selectedStepLoad.PipelineName
                 + " / Step "
                 + (SelectedPipelinePreviewStep?.Index ?? 0).ToString(CultureInfo.InvariantCulture),
@@ -7534,7 +7317,7 @@ namespace OpenVisionLab
 
             if (!TryLeaveSelectedStepEdit(
                 OpenVisionRecipePendingEditTransitionKind.RecipeManagerClose,
-                OpenVisionRecipeText.Local("Recipe Manager 닫기", "Close Recipe Manager")))
+                OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryCloseRecipeManager.CloseRecipeManager")))
             {
                 return false;
             }
@@ -7615,7 +7398,7 @@ namespace OpenVisionLab
             catch (Exception ex)
             {
                 HasRecipeSaveFailure = true;
-                StatusText = string.Format(CultureInfo.CurrentCulture, LocalText("레시피 저장 실패: {0} / {1}", "Recipe save failed: {0} / {1}"),
+                StatusText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SaveWorkbenchPipeline.RecipeSaveFailed"),
                     NormalizeRecipeName(selectedRecipeName), ex.GetBaseException().Message);
                 return false;
             }
@@ -7817,8 +7600,8 @@ namespace OpenVisionLab
 
             bool moved = navigateLayer(card.LayerName);
             StatusText = moved
-                ? OpenVisionRecipeText.Local("레이어 이동: ", "Layer selected: ") + card.LayerName
-                : OpenVisionRecipeText.Local("레이어 없음: ", "Layer unavailable: ") + card.LayerName;
+                ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.NavigateStepLayer.LayerSelected") + " ") + card.LayerName
+                : (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.NavigateStepLayer.LayerUnavailable") + " ") + card.LayerName;
         }
 
         private static bool CanNavigateStepLayer(OpenVisionRecipeLayerCard card)
@@ -7918,13 +7701,6 @@ namespace OpenVisionLab
             return SanitizePathSegment(string.IsNullOrWhiteSpace(pipelineName) ? "Pipeline" : pipelineName.Trim());
         }
 
-        private static string LocalText(string korean, string english)
-        {
-            return OpenVisionRecipeText.Local(korean, english);
-        }
-
-
-
         #endregion
 
 
@@ -7935,7 +7711,7 @@ namespace OpenVisionLab
             string path = selectImportPipelineXmlPath();
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("LLM XML 초안 로드가 취소되었습니다.", "LLM XML draft load canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLlmXmlDraft.LLMXMLDraftLoadCanceled");
                 return;
             }
 
@@ -7947,9 +7723,7 @@ namespace OpenVisionLab
             string path = selectLocatorEvidencePacketPath();
             if (string.IsNullOrWhiteSpace(path))
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet 로드가 취소되었습니다.",
-                    "Evidence Packet load canceled.");
+                LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacket.EvidencePacketLoadCanceled");
                 return;
             }
 
@@ -7973,12 +7747,8 @@ namespace OpenVisionLab
                 locatorEvidenceCompilationReady = false;
                 LocatorEvidenceOverlayImage = null;
                 ClearLoadedLocatorEvidenceReviewDecision();
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet 경로가 잘못되었습니다: ",
-                    "The Evidence Packet path is invalid: ") + exception.GetBaseException().Message;
-                LocatorEvidenceReviewText = LocalText(
-                    "유효한 .packet.json 경로를 선택하세요.",
-                    "Select a valid .packet.json path.");
+                LocatorEvidencePacketStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.TheEvidencePacketPathIs") + " ") + exception.GetBaseException().Message;
+                LocatorEvidenceReviewText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.SelectAValidPacketJson");
                 OnPropertyChanged(nameof(IsLocatorEvidencePacketLoaded));
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -7996,12 +7766,8 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobEvidencePacket packet,
                     out string message))
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet 검증 NG: ",
-                    "Evidence Packet validation failed: ") + message;
-                LocatorEvidenceReviewText = LocalText(
-                    "해시·Candidate·좌표계 검증에 실패했습니다. Packet을 가져오지 않았고 실행하지 않았습니다.",
-                    "Hash, candidate, or coordinate-frame validation failed. The packet was not applied and nothing was executed.");
+                LocatorEvidencePacketStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.EvidencePacketValidationFailed") + " ") + message;
+                LocatorEvidenceReviewText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.HashCandidateOrCoordinateFrame");
                 OnPropertyChanged(nameof(IsLocatorEvidencePacketLoaded));
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -8015,12 +7781,8 @@ namespace OpenVisionLab
                 loadedLocatorEvidencePacketPath = normalizedPath;
                 LocatorEvidenceOverlayImage = overlay;
                 LocatorEvidenceReviewText = BuildLocatorEvidenceReviewText(packet);
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet 검증 OK. Compile을 눌러 현재 설정과 대조하세요. Preview/Run은 실행하지 않았습니다.",
-                    "Evidence Packet verified. Select Compile to compare it with the current settings. Preview/Run was not executed.");
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "Packet 검증 OK. review decision 파일을 로드해 후보를 명시적으로 검토하세요.",
-                    "Packet verified. Load its review decision file for explicit candidate review.");
+                LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.EvidencePacketVerifiedSelectCompile");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.PacketVerifiedLoadItsReview");
                 OnPropertyChanged(nameof(IsLocatorEvidencePacketLoaded));
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -8028,12 +7790,8 @@ namespace OpenVisionLab
             }
             catch (Exception exception)
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet overlay를 표시할 수 없습니다: ",
-                    "The Evidence Packet overlay could not be displayed: ") + exception.GetBaseException().Message;
-                LocatorEvidenceReviewText = LocalText(
-                    "검토용 overlay 디코딩에 실패했습니다. Packet을 적용하지 않았고 실행하지 않았습니다.",
-                    "The review overlay could not be decoded. The packet was not applied and nothing was executed.");
+                LocatorEvidencePacketStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.TheEvidencePacketOverlayCould") + " ") + exception.GetBaseException().Message;
+                LocatorEvidenceReviewText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidencePacketFromPath.TheReviewOverlayCouldNot");
                 OnPropertyChanged(nameof(IsLocatorEvidencePacketLoaded));
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -8046,9 +7804,7 @@ namespace OpenVisionLab
             string path = selectLocatorEvidenceReviewDecisionPath();
             if (string.IsNullOrWhiteSpace(path))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision 로드가 취소되었습니다.",
-                    "Review decision load canceled.");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecision.ReviewDecisionLoadCanceled");
                 return;
             }
 
@@ -8060,9 +7816,7 @@ namespace OpenVisionLab
             if (loadedLocatorEvidencePacket == null
                 || string.IsNullOrWhiteSpace(loadedLocatorEvidencePacketPath))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "먼저 검증된 Evidence Packet을 로드하세요.",
-                    "Load a verified Evidence Packet first.");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.LoadAVerifiedEvidencePacket");
                 return false;
             }
 
@@ -8076,9 +7830,7 @@ namespace OpenVisionLab
             catch (Exception exception)
             {
                 ClearLoadedLocatorEvidenceReviewDecision();
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision 경로가 잘못되었습니다: ",
-                    "The review decision path is invalid: ") + exception.GetBaseException().Message;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.TheReviewDecisionPathIs") + " ") + exception.GetBaseException().Message;
                 RefreshCommandState();
                 return false;
             }
@@ -8090,9 +7842,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobReviewDecision decision,
                     out string message))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision 검증 NG: ",
-                    "Review decision validation failed: ") + message;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.ReviewDecisionValidationFailed") + " ") + message;
                 RefreshCommandState();
                 return false;
             }
@@ -8101,9 +7851,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobIntentSkill.Plan plan,
                     out string planMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "현재 Guided Setup 설정과 review decision을 대조할 수 없습니다: ",
-                    "The review decision cannot be compared with the current Guided Setup settings: ") + planMessage;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.TheReviewDecisionCannotBe") + " ") + planMessage;
                 RefreshCommandState();
                 return false;
             }
@@ -8114,9 +7862,7 @@ namespace OpenVisionLab
                     plan,
                     out string currentMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision이 현재 Packet 또는 설정과 일치하지 않습니다: ",
-                    "The review decision does not match the current packet or settings: ") + currentMessage;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.TheReviewDecisionDoesNot") + " ") + currentMessage;
                 RefreshCommandState();
                 return false;
             }
@@ -8159,9 +7905,7 @@ namespace OpenVisionLab
                 || loadedLocatorEvidenceReviewDecision == null
                 || string.IsNullOrWhiteSpace(loadedLocatorEvidenceReviewDecisionPath))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "검토할 Packet과 review decision을 먼저 로드하세요.",
-                    "Load the packet and review decision before recording a review.");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.LoadThePacketAndReview");
                 return false;
             }
 
@@ -8170,18 +7914,14 @@ namespace OpenVisionLab
                     OpenVisionRecipeLocatorRelativeBlobReviewDecision.NotReviewed,
                     StringComparison.Ordinal))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "Visual correspondence에서 PASS 또는 FAIL을 선택하세요.",
-                    "Select PASS or FAIL for visual correspondence.");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.SelectPASSOrFAILFor");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(LocatorEvidenceReviewer)
                 || string.IsNullOrWhiteSpace(LocatorEvidenceReviewNotes))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "Reviewer와 검토 Notes를 입력하세요.",
-                    "Enter a reviewer and review notes.");
+                LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.EnterAReviewerAndReview");
                 return false;
             }
 
@@ -8189,9 +7929,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobIntentSkill.Plan plan,
                     out string planMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "현재 Guided Setup 설정이 검토 결정과 일치하지 않습니다: ",
-                    "The current Guided Setup settings cannot be matched to the review decision: ") + planMessage;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheCurrentGuidedSetupSettings") + " ") + planMessage;
                 return false;
             }
 
@@ -8201,9 +7939,7 @@ namespace OpenVisionLab
                     plan,
                     out string beforeApplyMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "기존 review decision이 stale 상태입니다. 최신 Packet/결정을 다시 로드하세요: ",
-                    "The existing review decision is stale. Reload the current packet/decision: ") + beforeApplyMessage;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheExistingReviewDecisionIs") + " ") + beforeApplyMessage;
                 RefreshCommandState();
                 return false;
             }
@@ -8216,9 +7952,7 @@ namespace OpenVisionLab
                     DateTimeOffset.UtcNow,
                     out string applyMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision을 기록할 수 없습니다: ",
-                    "The review decision could not be recorded: ")
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheReviewDecisionCouldNot") + " ")
                     + applyMessage;
                 RefreshCommandState();
                 return false;
@@ -8230,9 +7964,7 @@ namespace OpenVisionLab
                     plan,
                     out string afterApplyMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision을 기록할 수 없습니다: ",
-                    "The review decision could not be recorded: ")
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheReviewDecisionCouldNot") + " ")
                     + afterApplyMessage;
                 RefreshCommandState();
                 return false;
@@ -8241,9 +7973,7 @@ namespace OpenVisionLab
             string savePath = ResolveLocatorEvidenceReviewDecisionSavePath(loadedLocatorEvidenceReviewDecisionPath);
             if (!loadedLocatorEvidenceReviewDecision.TrySave(savePath, out string saveMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "review decision 저장 NG. Recipe 승격은 계속 차단됩니다: ",
-                    "Review decision save failed. Recipe promotion remains blocked: ") + saveMessage;
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.ReviewDecisionSaveFailedRecipe") + " ") + saveMessage;
                 RefreshCommandState();
                 return false;
             }
@@ -8253,9 +7983,7 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobReviewDecision persistedDecision,
                     out string reloadMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "저장된 review decision 재검증 NG. Recipe 승격은 차단됩니다: ",
-                    "The saved review decision failed reload validation. Recipe promotion remains blocked: ")
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheSavedReviewDecisionFailed") + " ")
                     + reloadMessage;
                 RefreshCommandState();
                 return false;
@@ -8267,9 +7995,7 @@ namespace OpenVisionLab
                     plan,
                     out string persistedValidationMessage))
             {
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "저장된 review decision 재검증 NG. Recipe 승격은 차단됩니다: ",
-                    "The saved review decision failed reload validation. Recipe promotion remains blocked: ")
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.TheSavedReviewDecisionFailed") + " ")
                     + persistedValidationMessage;
                 RefreshCommandState();
                 return false;
@@ -8282,7 +8008,7 @@ namespace OpenVisionLab
             LocatorEvidenceReviewer = persistedDecision.Reviewer;
             LocatorEvidenceReviewNotes = persistedDecision.Notes;
             LocatorEvidenceReviewDecisionStatusText = BuildLocatorEvidenceReviewDecisionStatus(persistedDecision)
-                + LocalText(" 저장됨. Import는 현재 APPROVED일 때만 활성화됩니다.", " Saved. Import is enabled only for a current APPROVED decision.");
+                + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RecordLocatorEvidenceReviewDecision.SavedImportIsEnabledOnly");
             OnPropertyChanged(nameof(IsLocatorEvidenceReviewDecisionLoaded));
             RefreshCommandState();
             return true;
@@ -8306,17 +8032,13 @@ namespace OpenVisionLab
             if (loadedLocatorEvidencePacket == null
                 || string.IsNullOrWhiteSpace(loadedLocatorEvidencePacketPath))
             {
-                message = LocalText(
-                    "locator Recipe 승격에는 검증된 Evidence Packet이 필요합니다.",
-                    "Locator Recipe promotion requires a verified Evidence Packet.");
+                message = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryValidateLocatorEvidenceReviewDecisionForPromotion.LocatorRecipePromotionRequiresA");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(loadedLocatorEvidenceReviewDecisionPath))
             {
-                message = LocalText(
-                    "locator Recipe 승격에는 현재 APPROVED review decision이 필요합니다.",
-                    "Locator Recipe promotion requires a current APPROVED review decision.");
+                message = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryValidateLocatorEvidenceReviewDecisionForPromotion.LocatorRecipePromotionRequiresA2");
                 return false;
             }
 
@@ -8352,9 +8074,7 @@ namespace OpenVisionLab
                     OpenVisionRecipeLocatorRelativeBlobReviewDecision.Approved,
                     StringComparison.Ordinal))
             {
-                message = LocalText(
-                    "현재 review decision이 APPROVED가 아니므로 Recipe를 승격하지 않습니다.",
-                    "The current review decision is not APPROVED, so the Recipe will not be promoted.");
+                message = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.TryValidateLocatorEvidenceReviewDecisionForPromotion.TheCurrentReviewDecisionIs");
                 return false;
             }
 
@@ -8369,16 +8089,14 @@ namespace OpenVisionLab
             LocatorEvidenceVisualCorrespondence = OpenVisionRecipeLocatorRelativeBlobReviewDecision.NotReviewed;
             LocatorEvidenceReviewer = string.Empty;
             LocatorEvidenceReviewNotes = string.Empty;
-            LocatorEvidenceReviewDecisionStatusText = LocalText(
-                "대기 중: Evidence Packet을 로드한 뒤 review decision 파일을 선택하세요.",
-                "Waiting: load an Evidence Packet, then select its review decision file.");
+            LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.Initialize.WaitingLoadAnEvidencePacket");
             OnPropertyChanged(nameof(IsLocatorEvidenceReviewDecisionLoaded));
         }
 
         private string BuildLocatorEvidenceReviewDecisionStatus(
             OpenVisionRecipeLocatorRelativeBlobReviewDecision decision)
         {
-            return LocalText("Review decision: ", "Review decision: ")
+            return (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.BuildLocatorEvidenceReviewDecisionStatus.ReviewDecision") + " ")
                 + decision.Decision
                 + " / visual="
                 + decision.VisualCorrespondence
@@ -8432,18 +8150,14 @@ namespace OpenVisionLab
             locatorEvidenceCompilationReady = false;
             if (loadedLocatorEvidencePacket == null)
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "먼저 검증된 Evidence Packet을 로드하세요.",
-                    "Load a verified Evidence Packet first.");
+                LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLocatorEvidenceReviewDecisionFromPath.LoadAVerifiedEvidencePacket");
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 return false;
             }
 
             if (!OpenVisionRecipeLlmIntent.IsLocatorRelativeBlobTemplate(SelectedLlmToolTemplate))
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Locator-relative Blob 의도를 선택한 뒤 Compile하세요.",
-                    "Select the Locator-relative Blob intent before compiling.");
+                LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.SelectTheLocatorRelativeBlob");
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 return false;
             }
@@ -8452,13 +8166,11 @@ namespace OpenVisionLab
                     out OpenVisionRecipeLocatorRelativeBlobIntentSkill.Plan plan,
                     out string planMessage))
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "현재 Guided Setup 설정이 Compile 불가합니다: ",
-                    "The current Guided Setup settings cannot be compiled: ") + planMessage;
+                LocatorEvidencePacketStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.TheCurrentGuidedSetupSettings") + " ") + planMessage;
                 LocatorEvidenceReviewText = BuildLocatorEvidenceReviewText(loadedLocatorEvidencePacket)
                     + Environment.NewLine
                     + Environment.NewLine
-                    + LocalText("현재 설정 대조: NG - ", "Current settings comparison: NG - ")
+                    + (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.CurrentSettingsComparisonNG") + " ")
                     + planMessage;
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -8471,13 +8183,11 @@ namespace OpenVisionLab
                     out VisionPipeline pipeline,
                     out string compileMessage))
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Evidence Packet Compile NG: ",
-                    "Evidence Packet compile failed: ") + compileMessage;
+                LocatorEvidencePacketStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.EvidencePacketCompileFailed") + " ") + compileMessage;
                 LocatorEvidenceReviewText = BuildLocatorEvidenceReviewText(loadedLocatorEvidencePacket)
                     + Environment.NewLine
                     + Environment.NewLine
-                    + LocalText("Evidence compile: NG - ", "Evidence compile: NG - ")
+                    + (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.EvidenceCompileNG") + " ")
                     + compileMessage;
                 OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                 RefreshCommandState();
@@ -8489,22 +8199,14 @@ namespace OpenVisionLab
             bool xmlReady = ValidateLlmXmlDraftText(false);
             locatorEvidenceCompilationReady = xmlReady;
             LocatorEvidencePacketStatusText = xmlReady
-                ? LocalText(
-                    "Evidence Packet Compile OK. XML 초안만 준비했으며 Import와 명시적 Run은 별도입니다.",
-                    "Evidence Packet compile OK. Only the XML draft was prepared; Import and explicit Run remain separate.")
-                : LocalText(
-                    "Evidence Packet은 OK지만 XML 검증이 NG입니다. Import/Preview/Run은 실행하지 않았습니다.",
-                    "The Evidence Packet is valid, but XML validation failed. Import/Preview/Run were not executed.");
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.EvidencePacketCompileOKOnly")
+                : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.TheEvidencePacketIsValid");
             LocatorEvidenceReviewText = BuildLocatorEvidenceReviewText(loadedLocatorEvidencePacket)
                 + Environment.NewLine
                 + Environment.NewLine
-                + LocalText(
-                    "현재 설정 대조: OK - CandidateId만 사용했으며 LLM 좌표는 적용하지 않았습니다.",
-                    "Current settings comparison: OK - only CandidateId was used; no LLM-supplied coordinates were applied.")
+                + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.CurrentSettingsComparisonOKOnly")
                 + Environment.NewLine
-                + LocalText(
-                    "다음 단계: XML 검증/가져오기 후 기존 명시적 Run 명령을 별도로 실행하세요.",
-                    "Next: validate/import the XML, then execute the existing explicit Run command separately.");
+                + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CompileLocatorEvidencePacketFromCurrentSettings.NextValidateImportTheXML");
             OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
             RefreshCommandState();
             return xmlReady;
@@ -8527,15 +8229,11 @@ namespace OpenVisionLab
             locatorEvidenceCompilationReady = false;
             if (loadedLocatorEvidencePacket != null)
             {
-                LocatorEvidencePacketStatusText = LocalText(
-                    "Guided Setup 또는 XML이 변경되었습니다. Evidence Packet을 다시 Compile하세요.",
-                    "Guided Setup or XML changed. Compile the Evidence Packet again.");
+                LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.InvalidateLocatorEvidenceCompilation.GuidedSetupOrXMLChanged");
                 LocatorEvidenceReviewText = BuildLocatorEvidenceReviewText(loadedLocatorEvidencePacket)
                     + Environment.NewLine
                     + Environment.NewLine
-                    + LocalText(
-                        "상태: STALE - 현재 설정과의 Compile을 다시 수행해야 합니다.",
-                        "State: STALE - compile it again against the current settings.");
+                    + OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.InvalidateLocatorEvidenceCompilation.StateSTALECompileItAgain");
             }
 
             OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
@@ -8558,12 +8256,8 @@ namespace OpenVisionLab
                         locatorEvidenceCompilationReady = false;
                         LocatorEvidenceOverlayImage = null;
                         ClearLoadedLocatorEvidenceReviewDecision();
-                        LocatorEvidencePacketStatusText = LocalText(
-                            "Packet 경로가 변경되었습니다. 새 Packet을 로드하세요.",
-                            "The packet path changed. Load the new packet.");
-                        LocatorEvidenceReviewText = LocalText(
-                            "대기 중: 새 Evidence Packet을 로드하세요.",
-                            "Waiting: load the new Evidence Packet.");
+                        LocatorEvidencePacketStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidencePacketPath.ThePacketPathChangedLoad");
+                        LocatorEvidenceReviewText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidencePacketPath.WaitingLoadTheNewEvidence");
                         OnPropertyChanged(nameof(IsLocatorEvidencePacketLoaded));
                         OnPropertyChanged(nameof(IsLocatorEvidenceCompilationReady));
                     }
@@ -8598,9 +8292,7 @@ namespace OpenVisionLab
                     LocatorEvidenceVisualCorrespondence = OpenVisionRecipeLocatorRelativeBlobReviewDecision.NotReviewed;
                     LocatorEvidenceReviewer = string.Empty;
                     LocatorEvidenceReviewNotes = string.Empty;
-                    LocatorEvidenceReviewDecisionStatusText = LocalText(
-                        "review decision 경로가 변경되었습니다. 새 결정을 로드하세요.",
-                        "The review decision path changed. Load the new decision.");
+                    LocatorEvidenceReviewDecisionStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewDecisionPath.TheReviewDecisionPathChanged");
                     OnPropertyChanged(nameof(IsLocatorEvidenceReviewDecisionLoaded));
                 }
 
@@ -8668,35 +8360,33 @@ namespace OpenVisionLab
 
         public bool IsLocatorEvidenceCompilationReady => locatorEvidenceCompilationReady;
 
-        public string LocatorEvidencePacketLabelText => LocalText("Evidence Packet", "Evidence Packet");
+        public string LocatorEvidencePacketLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidencePacketLabelText.EvidencePacket");
 
-        public string LocatorEvidenceLoadText => LocalText("Packet 로드", "Load packet");
+        public string LocatorEvidenceLoadText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceLoadText.LoadPacket");
 
-        public string LocatorEvidenceCompileText => LocalText("검증·Compile", "Validate / compile");
+        public string LocatorEvidenceCompileText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceCompileText.ValidateCompile");
 
-        public string LocatorEvidenceReviewDecisionLabelText => LocalText("검토 결정", "Review decision");
+        public string LocatorEvidenceReviewDecisionLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewDecisionLabelText.ReviewDecision");
 
-        public string LocatorEvidenceReviewDecisionLoadText => LocalText("결정 로드", "Load decision");
+        public string LocatorEvidenceReviewDecisionLoadText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewDecisionLoadText.LoadDecision");
 
-        public string LocatorEvidenceVisualCorrespondenceLabelText => LocalText("시각 대응", "Visual correspondence");
+        public string LocatorEvidenceVisualCorrespondenceLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceVisualCorrespondenceLabelText.VisualCorrespondence");
 
-        public string LocatorEvidenceReviewerLabelText => LocalText("검토자", "Reviewer");
+        public string LocatorEvidenceReviewerLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewerLabelText.Reviewer");
 
-        public string LocatorEvidenceReviewNotesLabelText => LocalText("검토 Notes", "Review notes");
+        public string LocatorEvidenceReviewNotesLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewNotesLabelText.ReviewNotes");
 
-        public string LocatorEvidenceApproveText => LocalText("후보 승인", "Approve candidate");
+        public string LocatorEvidenceApproveText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceApproveText.ApproveCandidate");
 
-        public string LocatorEvidenceRejectText => LocalText("후보 거부", "Reject candidate");
+        public string LocatorEvidenceRejectText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceRejectText.RejectCandidate");
 
-        public string LocatorEvidenceReplacementText => LocalText("교체 요청", "Request replacement");
+        public string LocatorEvidenceReplacementText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReplacementText.RequestReplacement");
 
-        public string LocatorEvidenceReviewLabelText => LocalText("Candidate / 무결성 검토", "Candidate / integrity review");
+        public string LocatorEvidenceReviewLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceReviewLabelText.CandidateIntegrityReview");
 
-        public string LocatorEvidenceOverlayLabelText => LocalText("현재 실행 overlay", "Current-run overlay");
+        public string LocatorEvidenceOverlayLabelText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceOverlayLabelText.CurrentRunOverlay");
 
-        public string LocatorEvidenceBoundaryText => LocalText(
-            "Load는 Packet 검토만 수행합니다. Compile은 현재 설정과 대조해 XML 초안만 준비합니다. 현재 Packet·Plan과 일치하는 APPROVED 검토 결정 전에는 Recipe Import가 차단되며, 승인도 qualification·Preview·Run·레이어·라우팅을 실행하지 않습니다.",
-            "Load only reviews the packet. Compile compares the current settings and prepares XML only. Recipe Import remains blocked until a current Packet/Plan-matched APPROVED decision; approval does not qualify, Preview, Run, or mutate layers or routing.");
+        public string LocatorEvidenceBoundaryText => OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LocatorEvidenceBoundaryText.LoadOnlyReviewsThePacket");
 
         private string BuildLocatorEvidenceReviewText(OpenVisionRecipeLocatorRelativeBlobEvidencePacket packet)
         {
@@ -8747,7 +8437,7 @@ namespace OpenVisionLab
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             {
-                StatusText = LocalText("LLM XML 초안 파일을 찾을 수 없습니다.", "LLM XML draft file was not found.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLlmXmlDraftFromPath.LLMXMLDraftFileWas");
                 return false;
             }
 
@@ -8757,7 +8447,7 @@ namespace OpenVisionLab
             }
 
             LlmXmlDraftText = File.ReadAllText(path);
-            StatusText = LocalText("LLM XML 초안 로드됨: ", "Loaded LLM XML draft: ") + Path.GetFileName(path);
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadLlmXmlDraftFromPath.LoadedLLMXMLDraft") + " ") + Path.GetFileName(path);
             return ValidateLlmXmlDraftText(false);
         }
 
@@ -8768,9 +8458,7 @@ namespace OpenVisionLab
                 ClearLoadedReviewBundleContext();
                 LlmXmlDraftValidationReport = inspection.IntegrityReport;
                 LlmXmlDraftDependencyReport = inspection.PathReport;
-                SetLlmXmlDraftDependencyPlaceholder(LocalText(
-                    "번들 무결성 오류를 해결한 뒤 다시 선택하세요.",
-                    "Fix the bundle integrity issue, then select it again."));
+                SetLlmXmlDraftDependencyPlaceholder(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.LoadReviewBundleForDryRun.FixTheBundleIntegrityIssue"));
                 OpenVisionRecipeReviewBundleDryRunProjection failureProjection = reviewBundleDryRunProjectionOwner.Project(
                     inspectionSucceeded: false,
                     xmlReady: false);
@@ -8809,15 +8497,9 @@ namespace OpenVisionLab
             loadedReviewBundleInspection = null;
             OnPropertyChanged(nameof(LlmDraftValidationText));
             OnPropertyChanged(nameof(LlmDependencyReportText));
-            LlmXmlDraftValidationReport = LocalText(
-                "검토 번들에서 로드한 XML이 변경되었습니다. 다시 검증하세요.",
-                "XML loaded from the review bundle changed. Validate it again.");
-            LlmXmlDraftDependencyReport = LocalText(
-                "번들 경로 증거 연결이 해제되었습니다.",
-                "Bundle path evidence was detached.");
-            SetLlmXmlDraftDependencyPlaceholder(LocalText(
-                "변경된 XML을 다시 검증하세요.",
-                "Validate the changed XML again."));
+            LlmXmlDraftValidationReport = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ClearLoadedReviewBundleContext.XMLLoadedFromTheReview");
+            LlmXmlDraftDependencyReport = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ClearLoadedReviewBundleContext.BundlePathEvidenceWasDetached");
+            SetLlmXmlDraftDependencyPlaceholder(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ClearLoadedReviewBundleContext.ValidateTheChangedXMLAgain"));
         }
 
         private void ValidateLlmXmlDraft()
@@ -8837,12 +8519,8 @@ namespace OpenVisionLab
             if (!TryValidateLocatorEvidenceReviewDecisionForPromotion(out string reviewDecisionMessage))
             {
                 llmXmlDraftImportReady = false;
-                LocatorEvidenceReviewDecisionStatusText = LocalText(
-                    "Recipe 승격 차단: ",
-                    "Recipe promotion blocked: ") + reviewDecisionMessage;
-                StatusText = LocalText(
-                    "현재 APPROVED review decision 없이는 locator Recipe를 가져올 수 없습니다.",
-                    "A locator Recipe cannot be imported without a current APPROVED review decision.");
+                LocatorEvidenceReviewDecisionStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.RecipePromotionBlocked") + " ") + reviewDecisionMessage;
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.ALocatorRecipeCannotBe");
                 RefreshCommandState();
                 return false;
             }
@@ -8852,9 +8530,9 @@ namespace OpenVisionLab
                 llmXmlDraftImportReady = false;
                 LlmXmlDraftValidationReport = validationReport;
                 LlmXmlDraftDependencyReport = dependencyReport;
-                LlmXmlDraftReviewReport = LocalText("초안 검토 건너뜀: 검증 실패.", "Draft review skipped: validation failed.");
-                LlmXmlDraftDiffReport = LocalText("변경점 검토 건너뜀: 검증 실패.", "Diff review skipped: validation failed.");
-                StatusText = LocalText("LLM XML 초안을 가져올 수 없습니다.", "LLM XML draft is not importable.");
+                LlmXmlDraftReviewReport = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.DraftReviewSkippedValidationFailed");
+                LlmXmlDraftDiffReport = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.DiffReviewSkippedValidationFailed");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.LLMXMLDraftIsNot");
                 RefreshCommandState();
                 return false;
             }
@@ -8878,8 +8556,8 @@ namespace OpenVisionLab
                 out string copiedReferenceImagePath))
             {
                 dependencyReport = string.IsNullOrWhiteSpace(dependencyReport)
-                    ? LocalText("참조 이미지 복사됨: ", "Reference image copied: ") + copiedReferenceImagePath
-                    : dependencyReport + Environment.NewLine + LocalText("참조 이미지 복사됨: ", "Reference image copied: ") + copiedReferenceImagePath;
+                    ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.ReferenceImageCopied") + " ") + copiedReferenceImagePath
+                    : dependencyReport + Environment.NewLine + (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.ReferenceImageCopied") + " ") + copiedReferenceImagePath;
             }
             OpenVisionRecipeLlmDraftReview review = llmDraftReviewOwner.Build(
                 NormalizeRecipeName(selectedRecipeName),
@@ -8890,7 +8568,7 @@ namespace OpenVisionLab
             if (activate) { VisionPipelineStorage.SaveActivePipelineName(recipeName, pipeline.Name); }
             LlmXmlDraftValidationReport = validationReport;
             LlmXmlDraftDependencyReport = dependencyReport;
-            StatusText = LocalText("LLM XML 초안 가져오기 완료: ", "Imported LLM XML draft: ") + pipeline.Name;
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.ImportedLLMXMLDraft") + " ") + pipeline.Name;
             if (activate)
             {
                 RefreshPipelineOptions(pipeline.Name); RefreshOptions(); refreshAfterSwitch();
@@ -8908,12 +8586,12 @@ namespace OpenVisionLab
         {
             if (SelectedSampleOption?.Sample == null || string.IsNullOrWhiteSpace(SelectedSampleOption.Sample.ImageFullPath))
             {
-                StatusText = LocalText("선택된 샘플 이미지를 사용할 수 없습니다.", "No selected sample image is available.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.UseSelectedSampleReference.NoSelectedSampleImageIs");
                 return;
             }
 
             LlmReferenceImagePath = SelectedSampleOption.Sample.ImageFullPath;
-            StatusText = LocalText("참조 이미지가 샘플에서 설정됨: ", "Reference image set from sample: ") + SelectedSampleOption.Sample.SampleName;
+            StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.UseSelectedSampleReference.ReferenceImageSetFromSample") + " ") + SelectedSampleOption.Sample.SampleName;
         }
 
         private bool ValidateLlmXmlDraftText(bool copyDependencies)
@@ -8937,14 +8615,14 @@ namespace OpenVisionLab
                 ? llmDraftReviewOwner.Build(NormalizeRecipeName(selectedRecipeName), pipeline)
                 : null;
             LlmXmlDraftReviewReport = review?.ImportReviewText
-                ?? LocalText("초안 검토 건너뜀: 검증 실패.", "Draft review skipped: validation failed.");
+                ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.DraftReviewSkippedValidationFailed");
             LlmXmlDraftDiffReport = review?.DiffReviewText
-                ?? LocalText("변경점 검토 건너뜀: 검증 실패.", "Diff review skipped: validation failed.");
+                ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportLlmXmlDraft.DiffReviewSkippedValidationFailed");
             llmXmlDraftImportReady = ok;
             validatedLlmDraftName = ok ? pipeline.Name : string.Empty;
             llmDraftReviewRows = review?.Steps ?? Array.Empty<KeyValuePair<OpenVisionRecipePipelineStepPreview, string>>();
             OnPropertyChanged(nameof(LlmDraftReviewRows)); OnPropertyChanged(nameof(IsLlmXmlDraftReady));
-            StatusText = ok ? LocalText("LLM XML 초안 검증 OK.", "LLM XML draft validation OK.") : LocalText("LLM XML 초안 검증 NG.", "LLM XML draft validation NG.");
+            StatusText = ok ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidateLlmXmlDraftText.LLMXMLDraftValidationOK") : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ValidateLlmXmlDraftText.LLMXMLDraftValidationNG");
             RefreshCommandState();
             return ok;
         }
@@ -9060,7 +8738,7 @@ namespace OpenVisionLab
             LlmXmlDraftDependencyRows = new[]
             {
                 new OpenVisionRecipeDependencyReviewRow(
-                    LocalText("대기", "Waiting"),
+                    OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SetLlmXmlDraftDependencyPlaceholder.Waiting"),
                     "-",
                     "-",
                     "-",
@@ -9103,7 +8781,7 @@ namespace OpenVisionLab
             string path = selectImportPipelineXmlPath();
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("XML 가져오기가 취소되었습니다.", "Import canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportBrowsedPipelineXml.ImportCanceled");
                 return;
             }
 
@@ -9115,7 +8793,7 @@ namespace OpenVisionLab
             if (!CanUseBrowsedRecipe()
                 || !string.Equals(recipeName, RecipeManagerSelectedRecipeName, StringComparison.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("파일 작업 대상 레시피를 다시 선택하세요.", "Select the file-operation recipe again.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportBrowsedPipelineXmlFromPath.SelectTheFileOperationRecipe");
                 return false;
             }
 
@@ -9167,7 +8845,7 @@ namespace OpenVisionLab
             string path = selectExportPipelineXmlPath(SanitizePathSegment(pipelineName) + ".xml");
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("XML 내보내기가 취소되었습니다.", "Export canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedPipelineXml.ExportCanceled");
                 return;
             }
 
@@ -9181,7 +8859,7 @@ namespace OpenVisionLab
                 || !string.Equals(pipelineName, RecipeManagerSelectedPipelineName, StringComparison.OrdinalIgnoreCase)
                 || !RecipeManagerSelectedPipelineOptions.Contains(pipelineName, StringComparer.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("파일 작업 대상을 다시 선택하세요.", "Select the file-operation target again.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedPipelineXmlToPath.SelectTheFileOperationTarget");
                 return false;
             }
 
@@ -9201,7 +8879,7 @@ namespace OpenVisionLab
             string path = selectExportReviewBundlePath(SanitizePathSegment(pipelineName) + ".review.zip");
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("검토 묶음 내보내기가 취소되었습니다.", "Review bundle export canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedReviewBundle.ReviewBundleExportCanceled");
                 return;
             }
 
@@ -9215,7 +8893,7 @@ namespace OpenVisionLab
                 || !string.Equals(pipelineName, RecipeManagerSelectedPipelineName, StringComparison.OrdinalIgnoreCase)
                 || !RecipeManagerSelectedPipelineOptions.Contains(pipelineName, StringComparer.OrdinalIgnoreCase))
             {
-                StatusText = LocalText("파일 작업 대상을 다시 선택하세요.", "Select the file-operation target again.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedPipelineXmlToPath.SelectTheFileOperationTarget");
                 return false;
             }
 
@@ -9236,7 +8914,7 @@ namespace OpenVisionLab
             string path = selectImportPipelineXmlPath();
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("XML 가져오기가 취소되었습니다.", "Import canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportBrowsedPipelineXml.ImportCanceled");
                 return;
             }
 
@@ -9248,7 +8926,7 @@ namespace OpenVisionLab
             string recipeName = NormalizeRecipeName(selectedRecipeName);
             if (!CanUseSelectedRecipe())
             {
-                StatusText = LocalText("선택된 레시피가 없습니다.", "No recipe selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportPipelineXmlFromPath.NoRecipeSelected");
                 return false;
             }
 
@@ -9292,7 +8970,7 @@ namespace OpenVisionLab
             string path = selectExportPipelineXmlPath(suggestedFileName);
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("XML 내보내기가 취소되었습니다.", "Export canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedPipelineXml.ExportCanceled");
                 return;
             }
 
@@ -9304,7 +8982,7 @@ namespace OpenVisionLab
             string recipeName = NormalizeRecipeName(selectedRecipeName);
             if (!CanUseSelectedRecipe())
             {
-                StatusText = LocalText("선택된 레시피가 없습니다.", "No recipe selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportPipelineXmlFromPath.NoRecipeSelected");
                 return false;
             }
 
@@ -9340,7 +9018,7 @@ namespace OpenVisionLab
             string path = selectExportReviewBundlePath(suggestedFileName);
             if (string.IsNullOrWhiteSpace(path))
             {
-                StatusText = LocalText("검토 묶음 내보내기가 취소되었습니다.", "Review bundle export canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ExportBrowsedReviewBundle.ReviewBundleExportCanceled");
                 return;
             }
 
@@ -9351,7 +9029,7 @@ namespace OpenVisionLab
         {
             if (!CanUseSelectedRecipe())
             {
-                StatusText = LocalText("선택된 레시피가 없습니다.", "No recipe selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportPipelineXmlFromPath.NoRecipeSelected");
                 return false;
             }
 
@@ -9455,7 +9133,7 @@ namespace OpenVisionLab
                 && (operation == "Rename" || operation == "Delete");
             if (operation == "Delete" && !confirmDeletePipeline(recipeName, pipelineName))
             {
-                StatusText = LocalText("파이프라인 삭제가 취소되었습니다.", "Pipeline delete canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManageBrowsedPipeline.PipelineDeleteCanceled");
                 return;
             }
             if ((changesWork || (isMain && operation == "Activate"))
@@ -9494,7 +9172,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                StatusText = LocalText("검사 관리 실패: ", "Inspection management failed: ") + ex.GetBaseException().Message;
+                StatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManageBrowsedPipeline.InspectionManagementFailed") + " ") + ex.GetBaseException().Message;
             }
         }
 
@@ -9503,7 +9181,7 @@ namespace OpenVisionLab
             OpenVisionRecipePipelineOption option = SelectedPipelineOption;
             if (!CanUseSelectedPipeline())
             {
-                StatusText = LocalText("선택된 파이프라인이 없습니다.", "No pipeline selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ActivateSelectedPipeline.NoPipelineSelected");
                 return;
             }
 
@@ -9529,7 +9207,7 @@ namespace OpenVisionLab
             OpenVisionRecipePipelineOption option = SelectedPipelineOption;
             if (!CanUseSelectedPipeline())
             {
-                StatusText = LocalText("선택된 파이프라인이 없습니다.", "No pipeline selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ActivateSelectedPipeline.NoPipelineSelected");
                 return;
             }
 
@@ -9566,7 +9244,7 @@ namespace OpenVisionLab
             OpenVisionRecipePipelineOption option = SelectedPipelineOption;
             if (!CanRenameSelectedPipeline())
             {
-                StatusText = LocalText("이 파이프라인 이름은 변경할 수 없습니다.", "Cannot rename this pipeline.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RenameSelectedPipeline.CannotRenameThisPipeline");
                 return;
             }
 
@@ -9607,20 +9285,20 @@ namespace OpenVisionLab
             OpenVisionRecipePipelineOption option = SelectedPipelineOption;
             if (!CanDeleteSelectedPipeline())
             {
-                StatusText = LocalText("이 파이프라인은 삭제할 수 없습니다.", "Cannot delete this pipeline.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteSelectedPipeline.CannotDeleteThisPipeline");
                 return;
             }
 
             string recipeName = NormalizeRecipeName(selectedRecipeName);
             if (!confirmDeletePipeline(recipeName, option.PipelineName))
             {
-                StatusText = LocalText("파이프라인 삭제가 취소되었습니다.", "Pipeline delete canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ManageBrowsedPipeline.PipelineDeleteCanceled");
                 return;
             }
 
             if (!TryLeaveSelectedStepEdit(
                 OpenVisionRecipePendingEditTransitionKind.Pipeline,
-                LocalText("Pipeline 삭제: ", "Delete Pipeline: ") + option.PipelineName))
+                (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteSelectedPipeline.DeletePipeline") + " ") + option.PipelineName))
             {
                 return;
             }
@@ -9649,7 +9327,7 @@ namespace OpenVisionLab
         {
             if (SelectedSampleOption == null)
             {
-                StatusText = LocalText("먼저 샘플 파이프라인을 선택하세요.", "Select a sample pipeline first.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DuplicatePipelineFromSample.SelectASamplePipelineFirst");
                 return;
             }
 
@@ -9661,13 +9339,13 @@ namespace OpenVisionLab
             string recipeName = NormalizeRecipeName(selectedRecipeName);
             if (!CanUseSelectedRecipe())
             {
-                StatusText = LocalText("선택된 레시피가 없습니다.", "No recipe selected.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ImportPipelineXmlFromPath.NoRecipeSelected");
                 return false;
             }
 
             if (sampleOption == null || string.IsNullOrWhiteSpace(sampleOption.PipelinePath))
             {
-                StatusText = LocalText("샘플 파이프라인을 사용할 수 없습니다.", "Sample pipeline is not available.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DuplicatePipelineFromSampleOption.SamplePipelineIsNotAvailable");
                 return false;
             }
 
@@ -9806,9 +9484,7 @@ namespace OpenVisionLab
         public string QualifiedSnapshotStatusText
         {
             get => string.IsNullOrWhiteSpace(qualifiedSnapshotStatusText)
-                ? LocalText(
-                    "선택 실행의 불변 증거를 확인한 뒤 명시적으로 Snapshot을 생성하세요.",
-                    "Review the selected run evidence, then explicitly create a Snapshot.")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotStatusText.ReviewTheSelectedRunEvidence")
                 : qualifiedSnapshotStatusText;
             private set => SetProperty(
                 ref qualifiedSnapshotStatusText,
@@ -9817,9 +9493,7 @@ namespace OpenVisionLab
 
         public string QualificationScopeClaimText =>
             SelectedQualificationScopeOption?.ClaimText
-            ?? LocalText(
-                "자격 범위를 선택하세요.",
-                "Select a qualification scope.");
+            ?? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualificationScopeClaimText.SelectAQualificationScope");
 
         public string QualifiedSnapshotPreflightText
         {
@@ -9827,9 +9501,7 @@ namespace OpenVisionLab
             {
                 if (IsSelectedStepEditDirty)
                 {
-                    return LocalText(
-                        "차단: 저장하지 않은 Step 편집을 먼저 적용하거나 취소하세요.",
-                        "Blocked: apply or discard the pending Step edit first.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.BlockedApplyOrDiscardThe");
                 }
 
                 VisionPipelineBatchRunSummary summary =
@@ -9838,9 +9510,7 @@ namespace OpenVisionLab
                     || string.IsNullOrWhiteSpace(
                         SelectedRecentBatchRunOption?.SummaryPath))
                 {
-                    return LocalText(
-                        "차단: 저장된 Local Validation Set 실행을 선택하세요.",
-                        "Blocked: select a saved Local Validation Set run.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.BlockedSelectASavedLocal");
                 }
 
                 if (!string.Equals(
@@ -9848,9 +9518,7 @@ namespace OpenVisionLab
                         "LocalValidationSet",
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    return LocalText(
-                        "차단: 부분/일반 실행은 자격 증거가 아닙니다.",
-                        "Blocked: partial or generic runs are not qualification evidence.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.BlockedPartialOrGenericRuns");
                 }
 
                 if (SelectedValidationSetOption?.Set == null
@@ -9864,16 +9532,12 @@ namespace OpenVisionLab
                         SelectedPipelineOption?.PipelineName,
                         StringComparison.Ordinal))
                 {
-                    return LocalText(
-                        "차단: 실행과 동일한 Validation Set/Pipeline을 선택하세요.",
-                        "Blocked: select the Validation Set/Pipeline used by the run.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.BlockedSelectTheValidationSet");
                 }
 
                 if (string.IsNullOrWhiteSpace(QualificationNote))
                 {
-                    return LocalText(
-                        "차단: 운영자 자격 메모를 입력하세요.",
-                        "Blocked: enter an operator qualification note.");
+                    return OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.BlockedEnterAnOperatorQualification");
                 }
 
                 string counts = summary.TotalCount.ToString(
@@ -9890,57 +9554,53 @@ namespace OpenVisionLab
                     + " | errors "
                     + summary.ExecutionErrorCount.ToString(
                         CultureInfo.InvariantCulture);
-                return LocalText(
-                    "준비: 생성 시 모든 해시·보고서·도면·검토 큐를 정확히 재검증합니다. ",
-                    "Ready: Create will exactly reverify all hashes, reports, drawings, and the review queue. ")
+                return (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotPreflightText.ReadyCreateWillExactlyReverify") + " ")
                     + counts;
             }
         }
 
         public string SelectedQualifiedSnapshotDetailText =>
             SelectedQualifiedSnapshotOption == null
-                ? LocalText(
-                    "Snapshot을 선택하면 무결성, runtime, 수명주기 상태가 표시됩니다.",
-                    "Select a Snapshot to show integrity, runtime, and lifecycle state.")
+                ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SelectedQualifiedSnapshotDetailText.SelectASnapshotToShow")
                 : SelectedQualifiedSnapshotOption.DetailText
                     + " | ID "
                     + SelectedQualifiedSnapshotOption.SnapshotId;
 
         public string QualifiedRecipeSnapshotText =>
-            LocalText("자격 Recipe Snapshot", "Qualified Recipe Snapshot");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedRecipeSnapshotText.QualifiedRecipeSnapshot");
 
         public string QualificationScopeText =>
-            LocalText("자격 범위", "Qualification scope");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualificationScopeText.QualificationScope");
 
         public string QualificationNoteText =>
-            LocalText("운영자 메모", "Operator note");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualificationNoteText.OperatorNote");
 
         public string CreateQualifiedSnapshotText =>
-            LocalText("Snapshot 생성", "Create Snapshot");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateQualifiedSnapshotText.CreateSnapshot");
 
         public string VerifyQualifiedSnapshotText =>
-            LocalText("무결성 확인", "Verify integrity");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.VerifyQualifiedSnapshotText.VerifyIntegrity");
 
         public string OpenQualifiedSnapshotEvidenceText =>
-            LocalText("증거 열기", "Open evidence");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenQualifiedSnapshotEvidenceText.OpenEvidence");
 
         public string CreateQualifiedSnapshotWorkingCopyText =>
-            LocalText("작업 복사본", "Working copy");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateQualifiedSnapshotWorkingCopyText.WorkingCopy");
 
         public string SupersedeQualifiedSnapshotText =>
-            LocalText("대체 생성", "Supersede");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SupersedeQualifiedSnapshotText.Supersede");
 
         public string RevokeQualifiedSnapshotText =>
-            LocalText("폐기 기록", "Revoke");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RevokeQualifiedSnapshotText.Revoke");
 
         public string RefreshQualifiedSnapshotsText =>
-            LocalText("새로고침", "Refresh");
+            OpenVisionLanguageService.T("PipelineBatch.btnRefresh.Text");
 
         public string QualifiedSnapshotLifecycleReasonText =>
-            LocalText("대체/폐기 사유", "Supersede/revoke reason");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotLifecycleReasonText.SupersedeRevokeReason");
 
         public string QualifiedSnapshotWorkingCopyNameText =>
-            LocalText("작업 Recipe 이름", "Working Recipe name");
+            OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.QualifiedSnapshotWorkingCopyNameText.WorkingRecipeName");
 
         public ICommand CreateQualifiedSnapshotCommand { get; private set; }
         public ICommand VerifyQualifiedSnapshotCommand { get; private set; }
@@ -10006,9 +9666,7 @@ namespace OpenVisionLab
             {
                 SetQualifiedSnapshotActionStatus(
                     false,
-                    LocalText(
-                        "대체 작업을 취소했습니다.",
-                        "Supersede was cancelled."));
+                    OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SupersedeQualifiedSnapshot.SupersedeWasCancelled"));
                 return;
             }
 
@@ -10045,9 +9703,7 @@ namespace OpenVisionLab
             {
                 SetQualifiedSnapshotActionStatus(
                     false,
-                    LocalText(
-                        "폐기 기록을 취소했습니다.",
-                        "Revoke was cancelled."));
+                    OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RevokeQualifiedSnapshot.RevokeWasCancelled"));
                 return;
             }
 
@@ -10090,13 +9746,9 @@ namespace OpenVisionLab
             SetQualifiedSnapshotActionStatus(
                 opened,
                 opened
-                    ? LocalText(
-                        "Snapshot 증거 폴더를 열었습니다: ",
-                        "Opened Snapshot evidence folder: ")
+                    ? (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenQualifiedSnapshotEvidence.OpenedSnapshotEvidenceFolder") + " ")
                         + directory
-                    : LocalText(
-                        "Snapshot 증거 폴더를 열지 못했습니다: ",
-                        "Could not open Snapshot evidence folder: ")
+                    : (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.OpenQualifiedSnapshotEvidence.CouldNotOpenSnapshotEvidence") + " ")
                         + directory);
         }
 
@@ -10351,7 +10003,7 @@ namespace OpenVisionLab
 
         internal (bool Succeeded, bool Canceled, string Error) CreateMainPipeline(string requestedName)
         {
-            if (!CanCreateMainPipeline) { return (false, false, LocalText("현재 작업을 마친 뒤 다시 시도하세요.", "Finish the current operation and try again.")); }
+            if (!CanCreateMainPipeline) { return (false, false, OpenVisionLanguageService.T("Workbench.Command.ContextUnavailable")); }
             string validation = ValidateMainPipelineName(requestedName);
             if (!string.IsNullOrEmpty(validation)) { return (false, false, OpenVisionLanguageService.T(validation)); }
             if (!TryLeaveSelectedStepEdit(OpenVisionRecipePendingEditTransitionKind.Pipeline, requestedName)) { return (false, true, string.Empty); }
@@ -10369,7 +10021,7 @@ namespace OpenVisionLab
 
         internal (bool Succeeded, bool Canceled, string Error) ExportMainPipelineXml()
         {
-            if (!CanRenameMainPipeline) { return (false, false, LocalText("현재 작업을 마친 뒤 다시 시도하세요.", "Finish the current operation and try again.")); }
+            if (!CanRenameMainPipeline) { return (false, false, OpenVisionLanguageService.T("Workbench.Command.ContextUnavailable")); }
             string recipeName = MainRecipeName;
             string pipelineName = SelectedPipelineOption.PipelineName;
             try
@@ -10429,7 +10081,7 @@ namespace OpenVisionLab
 
         internal async Task<(bool Succeeded, bool Canceled, string Error)> CreateMainRecipeAsync(string name, string description, string firstPipeline, bool copyCurrent, bool saveAs)
         {
-            if (!CanCreateMainRecipe(saveAs)) { return (false, false, LocalText("현재 작업을 마친 뒤 다시 시도하세요.", "Finish the current operation and try again.")); }
+            if (!CanCreateMainRecipe(saveAs)) { return (false, false, OpenVisionLanguageService.T("Workbench.Command.ContextUnavailable")); }
             string validation = ValidateMainRecipe(name, description, firstPipeline, saveAs);
             if (!string.IsNullOrEmpty(validation)) { return (false, false, OpenVisionLanguageService.T(validation)); }
             if (!saveAs && !TryLeaveSelectedStepEdit(OpenVisionRecipePendingEditTransitionKind.Recipe, name)) { return (false, true, string.Empty); }
@@ -10437,10 +10089,10 @@ namespace OpenVisionLab
             if (!saveAs) { pipeline.Name = firstPipeline.Trim(); }
             OpenVisionRecipeWorkspaceResult result = recipeWorkspaceUseCase.CreateWorkbenchRecipe(name, description, pipeline,
                 saveAs ? NormalizeRecipeName(currentRecipeProvider()) : null, saveAs || copyCurrent ? saveRuntimeRecipeCopy : null);
-            if (!result.Succeeded) { StatusText = LocalText("레시피 저장에 실패했습니다.", "Could not save the recipe."); return (false, false, StatusText + " " + result.Error); }
+            if (!result.Succeeded) { StatusText = OpenVisionLanguageService.T("Workbench.Recipe.SaveFailed"); return (false, false, StatusText + " " + result.Error); }
             await CreateAndSwitchRecipeAsync(result);
             bool selected = string.Equals(NormalizeRecipeName(currentRecipeProvider()), result.RecipeName, StringComparison.OrdinalIgnoreCase);
-            return selected ? (true, false, string.Empty) : (false, false, LocalText("레시피를 열지 못했습니다.", "Could not open the recipe."));
+            return selected ? (true, false, string.Empty) : (false, false, OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMainRecipeAsync.CouldNotOpenTheRecipe"));
         }
 
 
@@ -10448,7 +10100,7 @@ namespace OpenVisionLab
         {
             if (!TryLeaveSelectedStepEdit(
                 OpenVisionRecipePendingEditTransitionKind.Recipe,
-                LocalText("새 Recipe", "New Recipe")))
+                OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateRecipe.NewRecipe")))
             {
                 return;
             }
@@ -10461,7 +10113,7 @@ namespace OpenVisionLab
             string requestedName = EditRecipeName?.Trim();
             if (!CanCreateNamedRecipe())
             {
-                StatusText = LocalText("새 레시피 이름을 확인하세요.", "Check the new recipe name.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateNamedRecipe.CheckTheNewRecipeName");
                 return;
             }
 
@@ -10524,7 +10176,7 @@ namespace OpenVisionLab
                 StringComparison.OrdinalIgnoreCase);
             if (!CanRenameSelectedRecipe())
             {
-                StatusText = LocalText("이름을 변경할 수 없습니다.", "Cannot rename this recipe.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RenameSelectedRecipe.CannotRenameThisRecipe");
                 return;
             }
 
@@ -10576,19 +10228,19 @@ namespace OpenVisionLab
                 StringComparison.OrdinalIgnoreCase);
             if (!CanDeleteSelectedRecipe())
             {
-                StatusText = LocalText("삭제할 수 없습니다.", "Cannot delete this recipe.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteSelectedRecipe.CannotDeleteThisRecipe");
                 return;
             }
 
             if (!confirmDeleteRecipe(deletedName))
             {
-                StatusText = LocalText("삭제가 취소되었습니다.", "Delete canceled.");
+                StatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteSelectedRecipe.DeleteCanceled");
                 return;
             }
 
             if (deletesCurrentMain && !TryLeaveSelectedStepEdit(
                 OpenVisionRecipePendingEditTransitionKind.Recipe,
-                LocalText("Recipe 삭제: ", "Delete Recipe: ") + deletedName))
+                (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteSelectedRecipe.DeleteRecipe") + " ") + deletedName))
             {
                 return;
             }
@@ -10684,7 +10336,7 @@ namespace OpenVisionLab
             catch (Exception ex)
             {
                 HasRecipeSaveFailure = true;
-                StatusText = string.Format(CultureInfo.CurrentCulture, LocalText("레시피 저장 실패: {0} / {1}", "Recipe save failed: {0} / {1}"),
+                StatusText = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SaveWorkbenchPipeline.RecipeSaveFailed"),
                     NormalizeRecipeName(selectedRecipeName), ex.GetBaseException().Message);
                 return false;
             }
@@ -10696,7 +10348,7 @@ namespace OpenVisionLab
             bool saved = saveRecipe();
             HasRecipeSaveFailure = !saved;
             StatusText = string.Format(CultureInfo.CurrentCulture,
-                saved ? LocalText("레시피 저장 완료: {0}", "Recipe saved: {0}") : LocalText("레시피 저장 실패: {0}", "Recipe save failed: {0}"),
+                saved ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SaveRuntimeRecipe.RecipeSaved") : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.SaveRuntimeRecipe.RecipeSaveFailed"),
                 NormalizeRecipeName(selectedRecipeName));
             if (saved)
             {
@@ -10737,16 +10389,12 @@ namespace OpenVisionLab
                     SelectedPipelineOption?.PipelineName);
             if (!result.Success)
             {
-                ValidationSuiteStatusText = LocalText(
-                    "카탈로그 쌍 가져오기 ERROR: ",
-                    "Catalog pair import ERROR: ")
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairCore.CatalogPairImportERROR") + " ")
                     + result.Error;
                 return false;
             }
 
-            if (!TrySaveValidationSetDocument(LocalText(
-                    "카탈로그 쌍을 검증 세트로 저장",
-                    "Save catalog pair as validation set")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairCore.SaveCatalogPairAsValidation")))
             {
                 return false;
             }
@@ -10761,12 +10409,8 @@ namespace OpenVisionLab
             ValidationSuiteStatusText = string.Format(
                 CultureInfo.CurrentCulture,
                 result.Updated
-                    ? LocalText(
-                        "카탈로그 쌍 검증 세트를 갱신했습니다: {0} | OK {1} / NG {2} | 실행 안 함",
-                        "Updated catalog pair validation set: {0} | OK {1} / NG {2} | not run")
-                    : LocalText(
-                        "카탈로그 쌍 검증 세트를 만들었습니다: {0} | OK {1} / NG {2} | 실행 안 함",
-                        "Created catalog pair validation set: {0} | OK {1} / NG {2} | not run"),
+                    ? OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairCore.UpdatedCatalogPairValidationSet")
+                    : OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSetFromSelectedPairCore.CreatedCatalogPairValidationSet"),
                 result.SetName,
                 result.OkCount,
                 result.NgCount);
@@ -10799,14 +10443,14 @@ namespace OpenVisionLab
                 return;
             }
 
-            if (!TrySaveValidationSetDocument(LocalText("검증 세트 만들기", "Create validation set")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSet.CreateValidationSet")))
             {
                 return;
             }
 
             RefreshValidationSetOptions(name);
             NewValidationSetName = CreateUniqueValidationSetName();
-            ValidationSuiteStatusText = LocalText("로컬 검증 세트를 만들었습니다: ", "Created local validation set: ") + name;
+            ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateValidationSet.CreatedLocalValidationSet") + " ") + name;
         }
 
         private bool CanCreateValidationSet()
@@ -10831,13 +10475,13 @@ namespace OpenVisionLab
                 return;
             }
 
-            if (!TrySaveValidationSetDocument(LocalText("검증 세트 삭제", "Delete validation set")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteValidationSet.DeleteValidationSet")))
             {
                 return;
             }
 
             RefreshValidationSetOptions();
-            ValidationSuiteStatusText = LocalText("로컬 검증 세트를 삭제했습니다: ", "Deleted local validation set: ") + option.Name;
+            ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.DeleteValidationSet.DeletedLocalValidationSet") + " ") + option.Name;
         }
 
         private bool CanDeleteValidationSet()
@@ -10868,7 +10512,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                ValidationSuiteStatusText = LocalText("이미지 선택 ERROR: ", "Image selection ERROR: ") + ex.GetBaseException().Message;
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetImages.ImageSelectionERROR") + " ") + ex.GetBaseException().Message;
             }
         }
 
@@ -10896,7 +10540,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                ValidationSuiteStatusText = LocalText("폴더 선택 ERROR: ", "Folder selection ERROR: ")
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetFolder.FolderSelectionERROR") + " ")
                     + ex.GetBaseException().Message;
             }
         }
@@ -11019,21 +10663,21 @@ namespace OpenVisionLab
             {
                 if (!string.IsNullOrWhiteSpace(contractError))
                 {
-                    ValidationSuiteStatusText = LocalText("Variant 계약 ERROR: ", "Variant contract ERROR: ")
+                    ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetImages.VariantContractERROR") + " ")
                         + contractError;
                     return false;
                 }
 
                 if (skipped > 0)
                 {
-                    ValidationSuiteStatusText = LocalText("지원되는 기존 이미지가 선택되지 않았습니다.", "No supported existing images were selected.");
+                    ValidationSuiteStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetImages.NoSupportedExistingImagesWere");
                 }
 
                 return false;
             }
 
             string setName = option.Name;
-            if (!TrySaveValidationSetDocument(LocalText("검증 이미지 추가", "Add validation images")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetImages.AddValidationImages")))
             {
                 return false;
             }
@@ -11080,13 +10724,13 @@ namespace OpenVisionLab
                     ValidationSetPendingMetricMaximum,
                     out string error))
             {
-                ValidationSuiteStatusText = LocalText("Variant 계약 ERROR: ", "Variant contract ERROR: ") + error;
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.AddValidationSetImages.VariantContractERROR") + " ") + error;
                 return;
             }
 
             string setName = option.Name;
             string imagePath = row.Path;
-            if (!TrySaveValidationSetDocument(LocalText("Validation Variant 적용", "Apply validation Variant")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ApplyValidationSetVariantContract.ApplyValidationVariant")))
             {
                 return;
             }
@@ -11094,9 +10738,7 @@ namespace OpenVisionLab
             RefreshValidationSetOptions(setName);
             SelectedValidationSetImageRow = ValidationSetImageRows.FirstOrDefault(item =>
                 string.Equals(item.Path, imagePath, StringComparison.OrdinalIgnoreCase));
-            ValidationSuiteStatusText = LocalText(
-                "선택 이미지의 Variant 계약을 저장했습니다. Preview/Run은 실행되지 않았습니다.",
-                "Saved the selected image Variant contract. Preview/Run was not executed.");
+            ValidationSuiteStatusText = OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.ApplyValidationSetVariantContract.SavedTheSelectedImageVariant");
         }
 
         private void ResetValidationSetVariantContract()
@@ -11143,7 +10785,7 @@ namespace OpenVisionLab
             }
             catch (Exception ex)
             {
-                ValidationSuiteStatusText = LocalText("경로 복구 ERROR: ", "Path repair ERROR: ")
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePath.PathRepairERROR") + " ")
                     + ex.GetBaseException().Message;
             }
         }
@@ -11170,12 +10812,12 @@ namespace OpenVisionLab
                     out string repairedPath,
                     out string error))
             {
-                ValidationSuiteStatusText = LocalText("경로 복구 ERROR: ", "Path repair ERROR: ") + error;
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePath.PathRepairERROR") + " ") + error;
                 return false;
             }
 
             string setName = option.Name;
-            if (!TrySaveValidationSetDocument(LocalText("검증 이미지 경로 복구", "Repair validation image path")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePath.RepairValidationImagePath")))
             {
                 return false;
             }
@@ -11183,7 +10825,7 @@ namespace OpenVisionLab
             RefreshValidationSetOptions(setName);
             ValidationSuiteStatusText = string.Format(
                 CultureInfo.CurrentCulture,
-                LocalText("누락 이미지 경로를 복구했습니다: {0} -> {1}", "Repaired missing image path: {0} -> {1}"),
+                OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RepairValidationSetImagePath.RepairedMissingImagePath"),
                 missingFileName,
                 Path.GetFileName(repairedPath));
             return true;
@@ -11214,13 +10856,13 @@ namespace OpenVisionLab
             }
 
             string setName = option.Name;
-            if (!TrySaveValidationSetDocument(LocalText("검증 이미지 제거", "Remove validation image")))
+            if (!TrySaveValidationSetDocument(OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RemoveValidationSetImage.RemoveValidationImage")))
             {
                 return;
             }
 
             RefreshValidationSetOptions(setName);
-            ValidationSuiteStatusText = LocalText("검증 세트에서 이미지를 제거했습니다: ", "Removed image from validation set: ") + row.FileName;
+            ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RemoveValidationSetImage.RemovedImageFromValidationSet") + " ") + row.FileName;
         }
 
         private bool CanRemoveValidationSetImage()
@@ -11271,7 +10913,7 @@ namespace OpenVisionLab
                 OnPropertyChanged(nameof(SelectedValidationSetImageRow));
                 OnPropertyChanged(nameof(ValidationSetSelectionSummaryText));
                 LoadSelectedValidationVariantContract();
-                ValidationSuiteStatusText = LocalText("로컬 검증 세트 로드 ERROR: ", "Local validation set load ERROR: ") + error;
+                ValidationSuiteStatusText = (OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.RefreshValidationSetOptions.LocalValidationSetLoadERROR") + " ") + error;
                 RefreshPinArrayGapValidationIdentityState();
                 NotifyValidationSetEvidenceChanged();
                 if (refreshCommandState)

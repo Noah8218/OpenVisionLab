@@ -1,5 +1,7 @@
 using OpenVisionLab.Core.Geometry2D;
+using OpenVisionLab.Vision2D.Blob;
 using OpenVisionLab.Vision2D.Pipeline;
+using OpenVisionLab.Vision2D.Property;
 using OpenVisionLab.Vision2D.Result;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
@@ -7,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using MatchingEvidence = OpenVisionLab.Vision2D.Result.MatchingPose;
 
 namespace OpenVisionLab
 {
@@ -64,7 +67,27 @@ namespace OpenVisionLab
                 yield return ("End", VisionPipelineGeometryKind.Point);
                 yield return ("Midpoint", VisionPipelineGeometryKind.Point);
             }
-            else if (type == "matching"
+            else if (type == "rotatedcaliper")
+            {
+                string shape = step.Parameters.FirstOrDefault(parameter =>
+                    string.Equals(parameter.Key, nameof(RotatedCaliperToolProperty.Shape), StringComparison.OrdinalIgnoreCase)).Value;
+                if (shape == null)
+                {
+                    yield return ("Segment", VisionPipelineGeometryKind.Segment);
+                }
+                else if (Enum.TryParse(shape, true, out CaliperShape parsedShape))
+                {
+                    if (parsedShape == CaliperShape.Line)
+                    {
+                        yield return ("Segment", VisionPipelineGeometryKind.Segment);
+                    }
+                    else if (parsedShape == CaliperShape.Circle)
+                    {
+                        yield return ("Center", VisionPipelineGeometryKind.Point);
+                    }
+                }
+            }
+            else if (type == "blob" || type == "matching"
                 || type == "templatematching"
                 || type == "edgebasedmatching"
                 || type == "edgebasedtemplatematching"
@@ -91,6 +114,11 @@ namespace OpenVisionLab
                 {
                     yield return ("Intersection", VisionPipelineGeometryKind.Point);
                 }
+                else if (VisionPipelineGeometryMeasureService.IsCircleIntersection(mode))
+                {
+                    yield return ("Intersection1", VisionPipelineGeometryKind.Point);
+                    yield return ("Intersection2", VisionPipelineGeometryKind.Point);
+                }
                 else if (mode != GeometryMeasurementMode.LineLineAngle)
                 {
                     yield return ("MeasureStart", VisionPipelineGeometryKind.Point);
@@ -113,6 +141,7 @@ namespace OpenVisionLab
         {
             public IReadOnlyList<VisionPipelineGeometryFeatureResult> Items { get; set; }
                 = Array.Empty<VisionPipelineGeometryFeatureResult>();
+            public VisionPipelineSourceFrameId? Frame { get; set; }
         }
 
         private static readonly ConditionalWeakTable<VisionToolResult, Holder> results
@@ -135,6 +164,14 @@ namespace OpenVisionLab
             results.Remove(result);
             results.Add(result, new Holder { Items = stable });
         }
+
+        internal static void RecordFrame(VisionToolResult result, VisionPipelineSourceFrameId frame)
+        {
+            if (results.TryGetValue(result, out Holder holder)) holder.Frame = frame;
+        }
+
+        internal static bool UsesFrame(VisionToolResult result, VisionPipelineSourceFrameId frame) =>
+            results.TryGetValue(result, out Holder holder) && holder.Frame?.Matches(frame) == true;
 
         public static IReadOnlyList<VisionPipelineGeometryFeatureResult> Get(VisionToolResult result)
         {
@@ -169,20 +206,47 @@ namespace OpenVisionLab
                 return;
             }
 
-            if (executedTool is MatchingTool matchingTool)
+            if (executedTool is MatchingTool or EdgeBasedTemplateMatchingTool)
             {
-                CaptureMatchingCenter(step, input, matchingTool.results, toolResult);
+                CaptureMatchingCenter(step, input, toolResult.Matches, toolResult);
                 return;
             }
 
-            if (executedTool is EdgeBasedTemplateMatchingTool edgeBasedMatchingTool)
+            if (executedTool is BlobTool)
             {
-                CaptureMatchingCenter(step, input, edgeBasedMatchingTool.results, toolResult);
+                IEnumerable<VisionObjectObservation> candidates = toolResult.ObjectCandidates;
+                Point2d[] accepted = candidates.Where(candidate => candidate?.Accepted == true)
+                    .Select(candidate => candidate.Center).Take(2).ToArray();
+                if (accepted.Length == 1 && IsCenterInImage(input, accepted[0].X, accepted[0].Y))
+                {
+                    PublishCenter(step, input, toolResult, accepted[0].X, accepted[0].Y, 1, 1D, 0D);
+                }
+
+                return;
+            }
+
+            if (executedTool is RotatedCaliperTool && toolResult.CaliperMeasurement is CaliperMeasurementEvidence caliper)
+            {
+                if (caliper.Shape == CaliperShape.Circle)
+                {
+                    CaptureCaliperCenter(step, input, toolResult, caliper);
+                }
+                else
+                {
+                    CaptureCaliperSegment(step, input, toolResult, caliper);
+                }
+
                 return;
             }
 
             if (!(executedTool is LineGaugeTool lineTool))
             {
+                return;
+            }
+
+            if (lineTool.property is LineGaugeToolProperty { UseSubpixelMeasurement: true })
+            {
+                CaptureSubpixelGauge(step, input, toolResult.LineGauges.Select(item => item.SubpixelEvidence), toolResult);
                 return;
             }
 
@@ -196,76 +260,162 @@ namespace OpenVisionLab
 
             LineGaugeResult lineResult = usable[0];
             LineSegment2D line = lineResult.FitLine;
-            double x1 = line.Start.X;
-            double y1 = line.Start.Y;
-            double x2 = line.End.X;
-            double y2 = line.End.Y;
-            double centerX = (x1 + x2) / 2D;
-            double centerY = (y1 + y2) / 2D;
+            Point2d start = new Point2d(line.Start.X, line.Start.Y);
+            Point2d end = new Point2d(line.End.X, line.End.Y);
             int supportCount = lineResult.edgeList?.Count ?? 0;
-            double residual = CalculateResidual(lineResult.edgeList, x1, y1, x2, y2);
-            string sourceStep = step.Name ?? string.Empty;
-            string coordinateLayer = step.InputLayer ?? string.Empty;
+            double residual = CalculateResidual(lineResult.edgeList, start.X, start.Y, end.X, end.Y);
+            PublishGaugeFeatures(step, input, toolResult, start, end, supportCount, 1D, residual);
+        }
 
-            VisionPipelineGeometryFeatureResult Create(string name, VisionPipelineGeometryKind kind)
+        private static void CaptureSubpixelGauge(VisionPipelineStep step, Mat input,
+            IEnumerable<LineGaugeSubpixelEvidence> evidence, VisionToolResult result)
+        {
+            LineGaugeSubpixelEvidence[] usable = evidence.Where(item => item?.HasFit == true).Take(2).ToArray();
+            if (usable.Length != 1)
             {
-                return new VisionPipelineGeometryFeatureResult
-                {
-                    SourceStep = sourceStep,
-                    FeatureName = name,
-                    Kind = kind,
-                    CoordinateLayer = coordinateLayer,
-                    ImageWidth = input.Width,
-                    ImageHeight = input.Height,
-                    X1 = x1,
-                    Y1 = y1,
-                    X2 = x2,
-                    Y2 = y2,
-                    CenterX = centerX,
-                    CenterY = centerY,
-                    SupportCount = supportCount,
-                    SupportRatio = 1D,
-                    FitResidualPx = residual
-                };
+                return;
             }
 
-            VisionPipelineGeometryFeatureResult segment = Create("Segment", VisionPipelineGeometryKind.Segment);
-            VisionPipelineGeometryFeatureResult start = Create("Start", VisionPipelineGeometryKind.Point);
-            start.X1 = start.CenterX = x1;
-            start.Y1 = start.CenterY = y1;
-            VisionPipelineGeometryFeatureResult end = Create("End", VisionPipelineGeometryKind.Point);
-            end.X1 = end.CenterX = x2;
-            end.Y1 = end.CenterY = y2;
-            VisionPipelineGeometryFeatureResult midpoint = Create("Midpoint", VisionPipelineGeometryKind.Point);
-            midpoint.X1 = midpoint.CenterX = centerX;
-            midpoint.Y1 = midpoint.CenterY = centerY;
+            LineGaugeSubpixelEvidence fit = usable[0];
+            bool hasEndpoints = TryGetSupportedEndpoints(ObservedLine2D.FromGauge(fit), out Point2d start, out Point2d end);
+            if (fit.ProjectsX ? start.Y > end.Y : start.X > end.X)
+            {
+                (start, end) = (end, start);
+            }
+            if (hasEndpoints && IsFinite(fit.OrthogonalRmse))
+            {
+                double supportRatio = fit.SampleCount / (double)(fit.SampleCount + fit.RejectedPointCount);
+                PublishGaugeFeatures(step, input, result, start, end, fit.SampleCount, supportRatio, fit.OrthogonalRmse);
+            }
+        }
 
-            VisionPipelineGeometryFeatureStore.Set(toolResult, new[] { segment, start, end, midpoint });
+        private static void CaptureCaliperCenter(VisionPipelineStep step, Mat input, VisionToolResult result, CaliperMeasurementEvidence evidence)
+        {
+            CaliperCircleGeometry circle = evidence.Circle;
+            if (evidence.Acceptance != CaliperAcceptance.Accepted || circle == null
+                || !IsCenterInImage(input, circle.CenterX, circle.CenterY)
+                || !evidence.RmsResidual.HasValue || !IsFinite(evidence.RmsResidual.Value))
+            {
+                return;
+            }
+
+            int supportCount = evidence.UsedPointIds.Count;
+            double supportRatio = supportCount / (double)evidence.Stations.Count;
+            PublishCenter(step, input, result, circle.CenterX, circle.CenterY, supportCount, supportRatio, evidence.RmsResidual.Value);
+        }
+
+        private static void CaptureCaliperSegment(VisionPipelineStep step, Mat input, VisionToolResult result, CaliperMeasurementEvidence evidence)
+        {
+            if (evidence.Shape != CaliperShape.Line || evidence.Acceptance != CaliperAcceptance.Accepted
+                || evidence.Line == null || !evidence.RmsResidual.HasValue || !IsFinite(evidence.RmsResidual.Value))
+            {
+                return;
+            }
+
+            bool hasEndpoints = TryGetSupportedEndpoints(ObservedLine2D.FromCaliper(evidence), out Point2d start, out Point2d end);
+            if (hasEndpoints)
+            {
+                double supportRatio = evidence.UsedPointIds.Count / (double)evidence.Stations.Count;
+                VisionPipelineGeometryFeatureStore.Set(result, new[]
+                {
+                    CreateSegment(step, input, start, end, evidence.UsedPointIds.Count, supportRatio, evidence.RmsResidual.Value)
+                });
+            }
+        }
+
+        private static bool TryGetSupportedEndpoints(ObservedLine2D line, out Point2d start, out Point2d end)
+        {
+            start = default;
+            end = default;
+            if (line == null)
+            {
+                return false;
+            }
+
+            Point2d anchor = line.Anchor;
+            Point2d normal = line.Normal;
+            double minimum = line.MinimumTangent;
+            double maximum = line.MaximumTangent;
+            start = new Point2d(anchor.X - minimum * normal.Y, anchor.Y + minimum * normal.X);
+            end = new Point2d(anchor.X - maximum * normal.Y, anchor.Y + maximum * normal.X);
+            return IsFinite(start.X) && IsFinite(start.Y) && IsFinite(end.X) && IsFinite(end.Y);
+        }
+
+        private static void PublishGaugeFeatures(VisionPipelineStep step, Mat input, VisionToolResult result, Point2d start, Point2d end,
+            int supportCount, double supportRatio, double residual)
+        {
+            VisionPipelineGeometryFeatureResult segment = CreateSegment(step, input, start, end, supportCount, supportRatio, residual);
+
+            VisionPipelineGeometryFeatureResult CreatePoint(string name, double x, double y)
+            {
+                VisionPipelineGeometryFeatureResult point = segment.Clone();
+                point.FeatureName = name;
+                point.Kind = VisionPipelineGeometryKind.Point;
+                point.X1 = point.CenterX = x;
+                point.Y1 = point.CenterY = y;
+                return point;
+            }
+
+            VisionPipelineGeometryFeatureStore.Set(result, new[]
+            {
+                segment,
+                CreatePoint("Start", start.X, start.Y),
+                CreatePoint("End", end.X, end.Y),
+                CreatePoint("Midpoint", segment.CenterX, segment.CenterY)
+            });
+        }
+
+        private static VisionPipelineGeometryFeatureResult CreateSegment(VisionPipelineStep step, Mat input, Point2d start, Point2d end,
+            int supportCount, double supportRatio, double residual)
+        {
+            return new VisionPipelineGeometryFeatureResult
+            {
+                SourceStep = step.Name ?? string.Empty,
+                FeatureName = "Segment",
+                Kind = VisionPipelineGeometryKind.Segment,
+                CoordinateLayer = step.InputLayer ?? string.Empty,
+                ImageWidth = input.Width,
+                ImageHeight = input.Height,
+                X1 = start.X,
+                Y1 = start.Y,
+                X2 = end.X,
+                Y2 = end.Y,
+                CenterX = (start.X + end.X) / 2D,
+                CenterY = (start.Y + end.Y) / 2D,
+                SupportCount = supportCount,
+                SupportRatio = supportRatio,
+                FitResidualPx = residual
+            };
         }
 
         private static void CaptureMatchingCenter(
             VisionPipelineStep step,
             Mat input,
-            IEnumerable<MatchingResult> matchingResults,
+            IEnumerable<MatchingEvidence> matchingResults,
             VisionToolResult toolResult)
         {
-            List<MatchingResult> usable = (matchingResults ?? Enumerable.Empty<MatchingResult>())
-                .Where(item => item != null
-                    && IsFinite(item.Center.X)
-                    && IsFinite(item.Center.Y)
-                    && item.Center.X >= 0
-                    && item.Center.Y >= 0
-                    && item.Center.X < input.Width
-                    && item.Center.Y < input.Height)
+            List<MatchingEvidence> usable = (matchingResults ?? Enumerable.Empty<MatchingEvidence>())
+                .Where(item => item != null && IsCenterInImage(input, item.Center.X, item.Center.Y))
                 .ToList();
             if (usable.Count != 1)
             {
                 return;
             }
 
-            MatchingResult match = usable[0];
+            MatchingEvidence match = usable[0];
             double normalizedScore = Math.Max(0D, Math.Min(1D, match.Score / 100D));
-            VisionPipelineGeometryFeatureStore.Set(toolResult, new[]
+            PublishCenter(step, input, toolResult, match.Center.X, match.Center.Y, 1, normalizedScore, 0D);
+        }
+
+        private static bool IsCenterInImage(Mat input, double x, double y)
+        {
+            return IsFinite(x) && IsFinite(y) && x >= 0D && y >= 0D && x < input.Width && y < input.Height;
+        }
+
+        private static void PublishCenter(VisionPipelineStep step, Mat input, VisionToolResult result, double x, double y,
+            int supportCount, double supportRatio, double residual)
+        {
+            VisionPipelineGeometryFeatureStore.Set(result, new[]
             {
                 new VisionPipelineGeometryFeatureResult
                 {
@@ -275,13 +425,13 @@ namespace OpenVisionLab
                     CoordinateLayer = step.InputLayer ?? string.Empty,
                     ImageWidth = input.Width,
                     ImageHeight = input.Height,
-                    X1 = match.Center.X,
-                    Y1 = match.Center.Y,
-                    CenterX = match.Center.X,
-                    CenterY = match.Center.Y,
-                    SupportCount = 1,
-                    SupportRatio = normalizedScore,
-                    FitResidualPx = 0D
+                    X1 = x,
+                    Y1 = y,
+                    CenterX = x,
+                    CenterY = y,
+                    SupportCount = supportCount,
+                    SupportRatio = supportRatio,
+                    FitResidualPx = residual
                 }
             });
         }

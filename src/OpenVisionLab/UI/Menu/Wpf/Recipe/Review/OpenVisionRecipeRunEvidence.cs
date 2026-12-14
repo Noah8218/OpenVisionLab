@@ -69,9 +69,9 @@ namespace OpenVisionLab
             + (string.IsNullOrWhiteSpace(StepStatus) ? "-" : StepStatus);
 
         public string AcceptanceText => !AcceptanceEvaluated
-            ? OpenVisionRecipeText.Local("미평가: 적용 기준 없음", "Not evaluated: no acceptance criteria")
+            ? OpenVisionLanguageService.T("Recipe.RunEvidenceDrawing.AcceptanceText.NotEvaluatedNoAcceptanceCriteria")
             : string.IsNullOrWhiteSpace(AcceptanceMessage)
-                ? OpenVisionRecipeText.Local("판정 메시지 없음", "No acceptance message")
+                ? OpenVisionLanguageService.T("Recipe.RunEvidenceDrawing.AcceptanceText.NoAcceptanceMessage")
                 : (AcceptancePassed ? "PASS: " : "NG: ") + AcceptanceMessage.Trim();
 
         private static string BuildMetricSummary(IEnumerable<VisionPipelineMetricRunReport> metrics)
@@ -164,33 +164,31 @@ namespace OpenVisionLab
         {
             List<string> lines = new List<string>
             {
-                OpenVisionRecipeText.Local("샘플: ", "Sample: ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName),
-                OpenVisionRecipeText.Local("판정: ", "Judgment: ") + (string.IsNullOrWhiteSpace(JudgmentText) ? "-" : JudgmentText)
+                (OpenVisionLanguageService.T("Recipe.SampleRunSummary.FormatSampleAndPipeline.Sample") + " ") + (string.IsNullOrWhiteSpace(SampleName) ? "-" : SampleName),
+                (OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.Judgment") + " ") + (string.IsNullOrWhiteSpace(JudgmentText) ? "-" : JudgmentText)
                     + " | "
-                    + OpenVisionRecipeText.Local("기대 ", "Expected ") + (string.IsNullOrWhiteSpace(ExpectedText) ? "-" : ExpectedText)
+                    + (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.Expected") + " ") + (string.IsNullOrWhiteSpace(ExpectedText) ? "-" : ExpectedText)
                     + " | "
-                    + OpenVisionRecipeText.Local("실제 ", "Actual ") + (string.IsNullOrWhiteSpace(ActualStatus) ? "-" : ActualStatus)
+                    + (OpenVisionLanguageService.T("Recipe.BatchSampleResultOption.Create.Actual") + " ") + (string.IsNullOrWhiteSpace(ActualStatus) ? "-" : ActualStatus)
             };
 
             if (drawing != null)
             {
                 lines.Add(
-                    OpenVisionRecipeText.Local("선택 Step: ", "Selected Step: ")
+                    (OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.SelectedStep") + " ")
                     + drawing.DisplayText
                     + " | "
-                    + OpenVisionRecipeText.Local("판정 기준: ", "Acceptance: ")
+                    + (OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.Acceptance") + " ")
                     + drawing.AcceptanceText);
-                lines.Add(OpenVisionRecipeText.Local("지표: ", "Metrics: ") + drawing.MetricSummaryText);
+                lines.Add((OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.Metrics") + " ") + drawing.MetricSummaryText);
             }
 
-            lines.Add(OpenVisionRecipeText.Local("원본 근거: ", "Source evidence: ")
+            lines.Add((OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.SourceEvidence") + " ")
                 + (string.IsNullOrWhiteSpace(SourceProvenanceText) ? "-" : SourceProvenanceText));
-            lines.Add(OpenVisionRecipeText.Local("실행 기록: ", "Run record: ")
+            lines.Add((OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.RunRecord") + " ")
                 + (string.IsNullOrWhiteSpace(RunRecordId) ? "-" : RunRecordId)
                 + (string.IsNullOrWhiteSpace(RunStartedAt) ? string.Empty : " | " + RunStartedAt));
-            lines.Add(OpenVisionRecipeText.Local(
-                "원본과 저장된 검출 드로잉을 읽기 전용으로 비교합니다. Preview 또는 Run을 다시 실행하지 않습니다.",
-                "Read-only comparison of the original and persisted detection drawing. Preview and Run are not rerun."));
+            lines.Add(OpenVisionLanguageService.T("Recipe.RunEvidence.BuildStatusText.ReadOnlyComparisonOfThe"));
             return string.Join(Environment.NewLine, lines);
         }
 
@@ -214,27 +212,21 @@ namespace OpenVisionLab
 
             if (selectedSample == null || string.IsNullOrWhiteSpace(selectedSample.SampleName))
             {
-                reason = OpenVisionRecipeText.Local(
-                    "배치 이력 샘플을 먼저 선택하세요.",
-                    "Select a batch-history sample first.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.SelectABatchHistorySample");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(selectedSample.RunReportPath)
                 || !File.Exists(selectedSample.RunReportPath))
             {
-                reason = OpenVisionRecipeText.Local(
-                    "이 샘플의 저장된 Run Report를 찾을 수 없습니다. 원본 이미지로 다시 검증한 뒤 화면을 여세요.",
-                    "The stored Run Report is unavailable. Rerun this source image before opening its drawing.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.TheStoredRunReportIs");
                 return false;
             }
 
             VisionPipelineRunReport report = VisionPipelineRunReportStorage.Load(selectedSample.RunReportPath);
             if (report?.Steps == null || report.Steps.Count == 0)
             {
-                reason = OpenVisionRecipeText.Local(
-                    "저장된 Run Report에 표시할 Step 화면이 없습니다.",
-                    "The stored Run Report has no step drawing to display.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.TheStoredRunReportHas");
                 return false;
             }
 
@@ -249,9 +241,7 @@ namespace OpenVisionLab
                 || !string.IsNullOrWhiteSpace(report.SourceImageSha256);
             if (declaresStoredSource && !isStoredSourceVerified)
             {
-                reason = OpenVisionRecipeText.Local(
-                    "저장된 실행 시점 source snapshot 또는 SHA-256을 확인할 수 없습니다.",
-                    "The stored run-time source snapshot or SHA-256 could not be verified.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.TheStoredRunTimeSource");
                 return false;
             }
 
@@ -260,19 +250,13 @@ namespace OpenVisionLab
                 : FirstExistingPath(selectedSample.SampleImagePath, selectedSample.ReportPath);
             if (string.IsNullOrWhiteSpace(originalPath))
             {
-                reason = OpenVisionRecipeText.Local(
-                    "선택한 샘플의 원본 이미지 경로를 찾을 수 없습니다.",
-                    "The selected sample's original image path is unavailable.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.TheSelectedSampleSOriginal");
                 return false;
             }
 
             string sourceProvenanceText = isStoredSourceVerified
-                ? OpenVisionRecipeText.Local(
-                    "실행 시점 source snapshot / SHA-256 확인",
-                    "Run-time source snapshot / SHA-256 verified")
-                : OpenVisionRecipeText.Local(
-                    "레거시 경고: 실행 시점 snapshot 없음; 현재 외부 이미지를 표시",
-                    "LEGACY WARNING: no run-time snapshot; showing the current external image");
+                ? OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.RunTimeSourceSnapshotSHA")
+                : OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.LEGACYWARNINGNoRunTime");
 
             List<OpenVisionRecipeRunEvidenceDrawing> drawings = report.Steps
                 .Where(step => step != null)
@@ -292,9 +276,7 @@ namespace OpenVisionLab
                 .ToList();
             if (drawings.Count == 0)
             {
-                reason = OpenVisionRecipeText.Local(
-                    "저장된 Run Report에 열 수 있는 드로잉 또는 결과 이미지가 없습니다.",
-                    "The stored Run Report has no drawing or result image to open.");
+                reason = OpenVisionLanguageService.T("Recipe.RunEvidence.TryCreate.TheStoredRunReportHas2");
                 return false;
             }
 

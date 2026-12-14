@@ -556,14 +556,14 @@ namespace OpenVisionLab
 
             [PropertyOrder(2)]
             [Category("Fixture")]
-            [DisplayName("蹂댁젙 諛⑹떇")]
+            [DisplayName("Alignment mode")]
             [Description("NormalizeImage applies the inverse Matching pose to the complete source image. TranslationRoi is reserved for ROI-capable consumers.")]
             public VisionPipelineFixtureApplyMode FIXTURE_APPLY_MODE { get; set; } =
                 VisionPipelineFixtureApplyMode.TranslationRoi;
 
             [PropertyOrder(3)]
             [Category("Fixture")]
-            [DisplayName("理쒖냼 ?좏슚 鍮꾩쑉")]
+            [DisplayName("Minimum valid pixel ratio")]
             [Description("Fail NormalizeImage when transformed source coverage is below this 0..1 ratio.")]
             public double FIXTURE_MIN_VALID_PIXEL_RATIO { get; set; } =
                 VisionPipelineFixtureFrameService.DefaultMinimumValidPixelRatio;
