@@ -15,6 +15,10 @@ namespace OpenVisionLab
     internal static class VisionPipelineStepParameterSchema
     {
         internal const string BlobOutputAcceptedMaskParameter = "OutputAcceptedMask";
+        internal const string ReferenceDifferenceOutputDifferenceParameter = "OutputDifference";
+        internal const string PinArrayGapAxisParameter = "MeasurementAxis";
+        internal const string PinArrayGapCountParameter = "ExpectedPinCount";
+        internal const string PinArrayGapMaximumPitchParameter = "MaxAdjacentPitchPx";
         internal const string EdgeOverlapPrefix = nameof(EdgeBasedTemplateMatchingTool.MultiRoiInstanceOverlap) + ".";
 
         internal static readonly IReadOnlyList<string> EdgeOverlapParameters = Array.AsReadOnly(new[]
@@ -39,6 +43,7 @@ namespace OpenVisionLab
         private static readonly Dictionary<string, Type> ParameterTypes = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
         {
             [BlobOutputAcceptedMaskParameter] = typeof(bool),
+            [ReferenceDifferenceOutputDifferenceParameter] = typeof(bool),
             ["Mode"] = typeof(ThresholdToolMode),
             ["ThresholdType"] = typeof(ThresholdTypes),
             ["AdaptiveThresholdType"] = typeof(ThresholdTypes),
@@ -364,9 +369,53 @@ namespace OpenVisionLab
             return false;
         }
 
-        public static bool TryValidateValue(string key, string value, out string message)
+        internal static bool TryReadPinArrayGapOption<T>(string value, out T option) where T : struct, Enum
+        {
+            return Enum.TryParse(value, ignoreCase: true, out option)
+                && Enum.IsDefined(option) && !value.Contains(',');
+        }
+
+        internal static bool TryReadPinArrayGapMaximumPitch(string value, out double? maximumPitch)
+        {
+            maximumPitch = null;
+            if (string.IsNullOrWhiteSpace(value)) { return true; }
+            if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double pitch)
+                || !double.IsFinite(pitch) || pitch <= 0)
+            {
+                return false;
+            }
+
+            maximumPitch = pitch;
+            return true;
+        }
+
+        public static bool TryValidateValue(string key, string value, out string message, bool pinArrayGap = false)
         {
             message = string.Empty;
+            if (pinArrayGap)
+            {
+                if (string.Equals(key, PinArrayGapCountParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) && count >= 2)
+                    {
+                        return true;
+                    }
+                    message = OpenVisionLanguageService.T("Workbench.PinArrayGap.InvalidExpectedPinCount");
+                    return false;
+                }
+                if (string.Equals(key, PinArrayGapMaximumPitchParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryReadPinArrayGapMaximumPitch(value, out _)) { return true; }
+                    message = OpenVisionLanguageService.T("Workbench.PinArrayGap.InvalidMaximumPitch");
+                    return false;
+                }
+                if (string.Equals(key, PinArrayGapAxisParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryReadPinArrayGapOption(value, out PinArrayGapMeasurementAxis _)) { return true; }
+                    message = OpenVisionLanguageService.T("Workbench.PinArrayGap.InvalidAxis");
+                    return false;
+                }
+            }
             if (IsEdgeOverlapKey(key) && !IsEdgeOverlapParameter(key))
             {
                 message = $"Unsupported edge matching parameter '{key}'. Supported names are {string.Join(", ", EdgeOverlapParameters)}.";
@@ -420,7 +469,9 @@ namespace OpenVisionLab
                     return true;
                 }
 
-                message = $"'{key}' expects True or False.";
+                message = string.Equals(key, ReferenceDifferenceOutputDifferenceParameter, StringComparison.OrdinalIgnoreCase)
+                    ? OpenVisionLanguageService.T("Workbench.Validate.Detail.ReferenceDifferenceOutputBoolean")
+                    : $"'{key}' expects True or False.";
                 return false;
             }
 

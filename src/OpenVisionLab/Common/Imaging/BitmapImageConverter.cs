@@ -263,7 +263,7 @@ namespace OpenVisionLab.Common
 
         #endregion
 
-        private static int GetDefaultMatChannels(PixelFormat pixelFormat)
+        internal static int GetDefaultMatChannels(PixelFormat pixelFormat)
         {
             return pixelFormat switch
             {

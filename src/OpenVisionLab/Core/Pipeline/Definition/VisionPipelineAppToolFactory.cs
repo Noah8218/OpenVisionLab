@@ -25,6 +25,7 @@ namespace OpenVisionLab
                 throw new ArgumentNullException(nameof(step));
             }
 
+            step = VisionPipelineRunCondition.ToolSettings(step);
             string toolType = NormalizeToolType(step.ToolType);
 
             switch (toolType)
@@ -660,16 +661,7 @@ namespace OpenVisionLab
             property.USE_MASKING |= property.CvMASKS?.Count > 0;
         }
 
-        private static string NormalizeToolType(string toolType)
-        {
-            string value = (toolType ?? string.Empty).Trim();
-            if (value.EndsWith("Tool", StringComparison.OrdinalIgnoreCase))
-            {
-                value = value.Substring(0, value.Length - 4);
-            }
-
-            return value.Replace(" ", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
-        }
+        private static string NormalizeToolType(string toolType) => VisionPipelineNormalizer.NormalizeToolType(toolType);
 
         private static string GetValue(IDictionary<string, string> parameters, string key)
         {

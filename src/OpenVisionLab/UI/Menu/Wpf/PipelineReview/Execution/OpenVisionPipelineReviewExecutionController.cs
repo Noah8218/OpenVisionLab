@@ -311,7 +311,8 @@ namespace OpenVisionLab
             VisionPipeline pipeline,
             int stepTimeoutMilliseconds,
             long inputRevision,
-            long recipeRevision)
+            long recipeRevision,
+            Func<int, CancellationToken, Task> beforeNext = null)
         {
             ThrowIfDisposed();
             if (pipeline?.Steps == null || pipeline.Steps.Count == 0)
@@ -362,7 +363,7 @@ namespace OpenVisionLab
                         stepTimeoutMilliseconds,
                         stamp.CancellationToken,
                         update => OnStepExecutionUpdated(stamp, update),
-                        executionPlan.NormalizationChanges).ConfigureAwait(false);
+                        executionPlan.NormalizationChanges, beforeNext: beforeNext).ConfigureAwait(false);
                 }
 
                 if (!IsCurrentRun(stamp))

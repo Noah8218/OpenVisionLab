@@ -10,6 +10,8 @@ using System.Linq;
 
 namespace OpenVisionLab
 {
+    internal enum ReferenceIntermediate { None, AlignedReference, ValidMask }
+
     internal sealed class VisionPipelineReferenceDifferenceTool : IVisionTool
     {
         private readonly IDictionary<string, string> parameters;
@@ -22,6 +24,13 @@ namespace OpenVisionLab
 
         public string Name { get; }
 
+        internal static bool TryReadOutput(string value, out ReferenceIntermediate output)
+        {
+            output = ReferenceIntermediate.None;
+            return value == null || (Enum.TryParse(value.Trim(), true, out output)
+                && string.Equals(output.ToString(), value.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
         public VisionToolResult Execute(Mat source)
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -31,6 +40,12 @@ namespace OpenVisionLab
                     VisionToolErrorCode.InputImageInvalid,
                     "ReferenceDifference input image is empty.",
                     stopwatch.Elapsed);
+            }
+
+            if (!TryReadOutput(GetString("ReferenceIntermediate", null), out ReferenceIntermediate output))
+            {
+                return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter,
+                    OpenVisionLanguageService.T("Workbench.ReferenceDifference.InvalidIntermediate"), stopwatch.Elapsed);
             }
 
             string[] referencePaths = Enumerable.Range(1, 4)
@@ -76,7 +91,7 @@ namespace OpenVisionLab
                             sourceGray,
                             sourceKeyPoints,
                             sourceDescriptors,
-                            index);
+                            index, output == ReferenceIntermediate.AlignedReference);
                         if (candidate == null)
                         {
                             continue;
@@ -102,6 +117,20 @@ namespace OpenVisionLab
                             VisionToolErrorCode.OpenCvExecutionFailed,
                             "ReferenceDifference could not register any approved reference.",
                             stopwatch.Elapsed);
+                    }
+
+                    if (output != ReferenceIntermediate.None)
+                    {
+                        var registration = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            [VisionPipelineKnownMetrics.ReferenceIndex] = best.ReferenceIndex,
+                            [VisionPipelineKnownMetrics.RegistrationInliers] = best.Inliers,
+                            [VisionPipelineKnownMetrics.RegistrationInlierRatio] = best.Inliers / (double)best.MatchCount,
+                            [VisionPipelineKnownMetrics.ValidPixelRatio] = best.ValidPixelRatio,
+                            [VisionPipelineKnownMetrics.DifferenceMean] = best.DifferenceMean
+                        };
+                        var layer = output == ReferenceIntermediate.ValidMask ? best.ValidMask : best.AlignedReference;
+                        return VisionToolResult.Passed(layer.Clone(), stopwatch.Elapsed, registration);
                     }
 
                     using Mat difference = best.Difference.Clone();
@@ -138,20 +167,31 @@ namespace OpenVisionLab
                         .OrderByDescending(region => region.Area)
                         .ToList();
 
-                    Mat resultImage = ToColor(source);
-                    for (int index = 0; index < regions.Count; index++)
+                    Mat resultImage;
+                    string outputMode = GetString(VisionPipelineStepParameterSchema.ReferenceDifferenceOutputDifferenceParameter, string.Empty);
+                    if (bool.TryParse(outputMode, out bool outputDifference) && outputDifference)
                     {
-                        DetectedRegion region = regions[index];
-                        Cv2.Rectangle(resultImage, region.Bounds, new Scalar(0, 0, 255), 2, LineTypes.AntiAlias);
-                        Cv2.PutText(
-                            resultImage,
-                            "D" + (index + 1).ToString(CultureInfo.InvariantCulture),
-                            new Point(region.Bounds.X, Math.Max(14, region.Bounds.Y - 4)),
-                            HersheyFonts.HersheySimplex,
-                            0.45,
-                            new Scalar(0, 255, 255),
-                            1,
-                            LineTypes.AntiAlias);
+                        // Keep thresholding and annotations out of the downstream Gray8 input.
+                        resultImage = new Mat();
+                        best.Difference.CopyTo(resultImage, best.ValidMask);
+                    }
+                    else
+                    {
+                        resultImage = ToColor(source);
+                        for (int index = 0; index < regions.Count; index++)
+                        {
+                            DetectedRegion region = regions[index];
+                            Cv2.Rectangle(resultImage, region.Bounds, new Scalar(0, 0, 255), 2, LineTypes.AntiAlias);
+                            Cv2.PutText(
+                                resultImage,
+                                "D" + (index + 1).ToString(CultureInfo.InvariantCulture),
+                                new Point(region.Bounds.X, Math.Max(14, region.Bounds.Y - 4)),
+                                HersheyFonts.HersheySimplex,
+                                0.45,
+                                new Scalar(0, 255, 255),
+                                1,
+                                LineTypes.AntiAlias);
+                        }
                     }
 
                     stopwatch.Stop();
@@ -185,7 +225,7 @@ namespace OpenVisionLab
             Mat source,
             KeyPoint[] sourceKeyPoints,
             Mat sourceDescriptors,
-            int referenceIndex)
+            int referenceIndex, bool keepReference)
         {
             if (reference == null || reference.Empty())
             {
@@ -278,13 +318,12 @@ namespace OpenVisionLab
             double alpha = referenceStd.Val0 > 0.001 ? sourceStd.Val0 / referenceStd.Val0 : 1.0;
             alpha = Clamp(alpha, 0.6, 1.6);
             double beta = sourceMean.Val0 - referenceMean.Val0 * alpha;
-            Mat normalized = new Mat();
+            using Mat normalized = new Mat();
             aligned.ConvertTo(normalized, MatType.CV_8UC1, alpha, beta);
             aligned.Dispose();
 
             Mat difference = new Mat();
             Cv2.Absdiff(source, normalized, difference);
-            normalized.Dispose();
             double differenceMean = Cv2.Mean(difference, alignedValidMask).Val0;
             return new RegistrationCandidate(
                 referenceIndex,
@@ -293,7 +332,7 @@ namespace OpenVisionLab
                 validPixels / (source.Width * source.Height),
                 differenceMean,
                 difference,
-                alignedValidMask);
+                alignedValidMask, keepReference ? normalized.Clone() : null);
         }
 
         private static Dictionary<string, double> CreateMetrics(
@@ -429,7 +468,7 @@ namespace OpenVisionLab
                 double validPixelRatio,
                 double differenceMean,
                 Mat difference,
-                Mat validMask)
+                Mat validMask, Mat alignedReference)
             {
                 ReferenceIndex = referenceIndex;
                 Inliers = inliers;
@@ -438,6 +477,7 @@ namespace OpenVisionLab
                 DifferenceMean = differenceMean;
                 Difference = difference;
                 ValidMask = validMask;
+                AlignedReference = alignedReference;
             }
 
             public int ReferenceIndex { get; }
@@ -453,11 +493,13 @@ namespace OpenVisionLab
             public Mat Difference { get; }
 
             public Mat ValidMask { get; }
+            public Mat AlignedReference { get; }
 
             public void Dispose()
             {
                 Difference?.Dispose();
                 ValidMask?.Dispose();
+                AlignedReference?.Dispose();
             }
         }
     }

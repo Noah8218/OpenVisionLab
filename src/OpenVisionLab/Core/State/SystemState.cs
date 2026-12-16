@@ -142,9 +142,13 @@ namespace OpenVisionLab
         [XmlIgnore, Browsable(false)]
         public SystemStateConfig WorkbenchLayoutPreferences { get; private set; } = new SystemStateConfig();
 
+        internal bool ShouldOfferStartGuide => WorkbenchLayoutPreferences.WorkbenchStartGuidePending;
+
         public bool SaveWorkbenchLayout(SystemStateConfig preferences)
         {
-            WorkbenchLayoutPreferences = preferences ?? new SystemStateConfig();
+            SystemStateConfig layout = preferences?.Copy() ?? new SystemStateConfig();
+            layout.WorkbenchStartGuidePending = ShouldOfferStartGuide;
+            WorkbenchLayoutPreferences = layout;
             try { return SaveConfig(); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -153,10 +157,40 @@ namespace OpenVisionLab
             }
         }
 
+        internal bool TryFinishStartGuide()
+        {
+            if (!ShouldOfferStartGuide)
+            {
+                return true;
+            }
+
+            try
+            {
+                string path = RecipeWorkspaceService.GetSystemConfigPath(XmlName);
+                SystemStateConfig config = CreateConfig();
+                config.WorkbenchStartGuidePending = false;
+                if (!SerializeHelper.SaveXmlFile(path, config))
+                {
+                    return false;
+                }
+
+                WorkbenchLayoutPreferences.WorkbenchStartGuidePending = false;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                OVLog.Write(LogCategory.System, LogLevel.Warning, nameof(TryFinishStartGuide) + ": " + ex.Message);
+                return false;
+            }
+        }
+
         public bool LoadConfig()
         {
             string strPath = RecipeWorkspaceService.GetSystemConfigPath(XmlName);
-            SystemStateConfig loaded = SerializeHelper.LoadOrCreateXmlFile(strPath, CreateConfig(), out bool isLoaded);
+            SystemStateConfig defaults = CreateConfig();
+            defaults.WorkbenchStartGuidePending = !File.Exists(strPath)
+                && (m_IsInitialized ? ShouldOfferStartGuide : AppPathService.IsNewWorkbenchProfile);
+            SystemStateConfig loaded = SerializeHelper.LoadOrCreateXmlFile(strPath, defaults, out bool isLoaded);
             WorkbenchLayoutPreferences = loaded;
             LastRecipe = loaded.LastRecipe;
             LastRecipeUpdateTime = loaded.LastRecipeUpdateTime;
@@ -173,25 +207,12 @@ namespace OpenVisionLab
 
         private SystemStateConfig CreateConfig()
         {
-            return new SystemStateConfig
-            {
-                LastRecipe = LastRecipe,
-                LastRecipeUpdateTime = LastRecipeUpdateTime,
-                LastWorkspaceImagePath = LastWorkspaceImagePath,
-                LogConfig = LogConfig?.Normalize() ?? new LogConfig().Normalize(),
-                WorkbenchLayoutVersion = WorkbenchLayoutPreferences.WorkbenchLayoutVersion,
-                WorkbenchLeftWidth = WorkbenchLayoutPreferences.WorkbenchLeftWidth,
-                WorkbenchRightWidth = WorkbenchLayoutPreferences.WorkbenchRightWidth,
-                WorkbenchBottomHeight = WorkbenchLayoutPreferences.WorkbenchBottomHeight,
-                WorkbenchLeftCollapsed = WorkbenchLayoutPreferences.WorkbenchLeftCollapsed,
-                WorkbenchRightCollapsed = WorkbenchLayoutPreferences.WorkbenchRightCollapsed,
-                WorkbenchBottomCollapsed = WorkbenchLayoutPreferences.WorkbenchBottomCollapsed,
-                WorkbenchToolsCollapsed = WorkbenchLayoutPreferences.WorkbenchToolsCollapsed,
-                WorkbenchBottomTab = WorkbenchLayoutPreferences.WorkbenchBottomTab,
-                WorkbenchAutoRunEnabled = WorkbenchLayoutPreferences.WorkbenchAutoRunEnabled,
-                WorkbenchRecentRecipeNames = WorkbenchLayoutPreferences.WorkbenchRecentRecipeNames,
-                WorkbenchThemeName = WorkbenchLayoutPreferences.WorkbenchThemeName
-            };
+            SystemStateConfig config = WorkbenchLayoutPreferences.Copy();
+            config.LastRecipe = LastRecipe;
+            config.LastRecipeUpdateTime = LastRecipeUpdateTime;
+            config.LastWorkspaceImagePath = LastWorkspaceImagePath;
+            config.LogConfig = LogConfig?.Normalize() ?? new LogConfig().Normalize();
+            return config;
         }
         #endregion
     }
@@ -274,6 +295,8 @@ namespace OpenVisionLab
         public string LastRecipeUpdateTime { get; set; } = "";
         public string LastWorkspaceImagePath { get; set; } = "";
         public LogConfig LogConfig { get; set; } = new LogConfig();
+        [Browsable(false)]
+        public bool WorkbenchStartGuidePending { get; set; }
         public int WorkbenchLayoutVersion { get; set; }
         public double WorkbenchLeftWidth { get; set; }
         public double WorkbenchRightWidth { get; set; }
@@ -286,7 +309,20 @@ namespace OpenVisionLab
         public bool WorkbenchAutoRunEnabled { get; set; } = true;
         public string[] WorkbenchRecentRecipeNames { get; set; } = Array.Empty<string>();
         public string WorkbenchThemeName { get; set; } = "Dark";
+        public string[] WorkbenchFavoriteTools { get; set; } = Array.Empty<string>();
+        public string[] WorkbenchRecentTools { get; set; } = Array.Empty<string>();
+        public bool WorkbenchToolPalettePinned { get; set; }
+        #endregion
 
+        #region Methods
+        internal SystemStateConfig Copy()
+        {
+            SystemStateConfig copy = (SystemStateConfig)MemberwiseClone();
+            copy.WorkbenchRecentRecipeNames = (string[])WorkbenchRecentRecipeNames?.Clone() ?? Array.Empty<string>();
+            copy.WorkbenchFavoriteTools = (string[])WorkbenchFavoriteTools?.Clone() ?? Array.Empty<string>();
+            copy.WorkbenchRecentTools = (string[])WorkbenchRecentTools?.Clone() ?? Array.Empty<string>();
+            return copy;
+        }
         #endregion
     }
 }

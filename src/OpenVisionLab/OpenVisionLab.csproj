@@ -1,10 +1,10 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0-windows7.0</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.3.0.0</FileVersion>
+    <FileVersion>2.4.0.0</FileVersion>
     <Deterministic>true</Deterministic>
     <UseWindowsForms>false</UseWindowsForms>
     <UseWPF>true</UseWPF>
@@ -55,6 +55,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="UI\Wpf\Fonts\*.ttf" />
+    <Resource Include="UI\Menu\Wpf\StartGuide\Media\*.gif;UI\Menu\Wpf\StartGuide\Media\*.png" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="FontAwesome.Sharp">

@@ -73,7 +73,7 @@ namespace OpenVisionLab
                 stepTimeoutMilliseconds,
                 cancellationToken,
                 null,
-                originalXmlBytes).ConfigureAwait(false);
+                originalXmlBytes, recipeXmlPath: recipeXmlPath).ConfigureAwait(false);
         }
 
         public async Task<VisionRecipeRunResult> RunAsync(
@@ -127,7 +127,8 @@ namespace OpenVisionLab
             CancellationToken cancellationToken,
             string originalXmlText,
             byte[] originalXmlBytes, IReadOnlyDictionary<string, Mat> additionalSources = null,
-            VisionPlanarMeasurementBinding planarBinding = null, bool pipelineIsNormalized = false)
+            VisionPlanarMeasurementBinding planarBinding = null, bool pipelineIsNormalized = false,
+            string recipeXmlPath = null)
         {
             if (pipeline == null)
             {
@@ -149,7 +150,8 @@ namespace OpenVisionLab
                 pipeline,
                 originalXmlText,
                 originalXmlBytes,
-                pipelineIsNormalized);
+                pipelineIsNormalized,
+                recipeXmlPath);
             VisionPipelineValidationResult validation = VisionPipelineValidator.Validate(
                 executionPlan.EffectivePipeline,
                 new[] { sourceLayer }.Concat(additionalSources?.Keys ?? Enumerable.Empty<string>()),
@@ -341,6 +343,9 @@ namespace OpenVisionLab
                     QrCodeReading = stepResult?.ToolResult?.QrCodeReading,
                     QrCodeReadingCode = VisionPipelineQrObservation.GetReadingCode(stepResult?.ToolResult),
                     GeometryFeatures = VisionPipelineGeometryFeatureStore.Get(stepResult?.ToolResult).Select(item => item.Clone()).ToList(),
+                    MeasurementItems = resultSummary.MeasurementItems,
+                    CaliperPairsByStation = resultSummary.CaliperPairsByStation,
+                    FeatureRow = resultSummary.FeatureRow,
                     PointFit = (stepResult?.ToolResult as VisionPipelinePointFixtureService.Result)?.Fit,
                     LineGaugeSubpixelObservations = resultSummary.LineGaugeSubpixelObservations,
                     ContourRefinementChains = resultSummary.ContourRefinementChains,
@@ -349,6 +354,19 @@ namespace OpenVisionLab
                 });
             }
 
+            if (summaries.Count > 0 && pipeline?.Steps.Count == summaries.Count)
+            {
+                int[][] links = VisionPipelineStepLinks.Resolve(pipeline.Steps);
+                for (int i = 0; i < summaries.Count; i++)
+                {
+                    var row = summaries[i];
+                    row.InputTrace = VisionPipelineStepLinks.Trace(pipeline.Steps, links, i, n => resultSummaries[n]);
+                    row.MatchingEvidence = VisionPipelineStepLinks.MatchingEvidence(resultSummaries[i]);
+                    if (row.Executed && !row.Success && VisionPipelineStepLinks.Dependencies(links, i).Any(n =>
+                        resultSummaries[n].IsNoDetection && !string.IsNullOrEmpty(VisionPipelineStepLinks.MatchingEvidence(resultSummaries[n]))))
+                        row.SuggestedFix = VisionPipelineStepLinks.Text("Missing");
+                }
+            }
             return summaries;
         }
 
@@ -468,9 +486,7 @@ namespace OpenVisionLab
                 string errorText = FirstFailedErrorCode == 0 && string.IsNullOrWhiteSpace(FirstFailedErrorName)
                     ? "Error=-"
                     : $"Error={FirstFailedErrorCode}:{FirstFailedErrorName}";
-                string statusText = string.IsNullOrWhiteSpace(FirstFailedResultStatus)
-                    ? "Status=-"
-                    : $"Status={FirstFailedResultStatus}";
+                string statusText = $"Execution={FirstFailedResultStatus} | Decision={FirstFailedStep.Status}";
                 string hintText = string.IsNullOrWhiteSpace(FirstFailedDiagnosticHint)
                     ? string.Empty
                     : $" | Hint={FirstFailedDiagnosticHint}";
@@ -478,7 +494,7 @@ namespace OpenVisionLab
                     ? string.Empty
                     : $" | Fix={FirstFailedSuggestedFix}";
 
-                return $"{stepText} | {errorText} | {statusText}{hintText}{fixText}";
+                return $"{stepText} | {errorText} | {statusText}{hintText}{fixText} | Inputs={FirstFailedStep.InputTrace}";
             }
         }
         public int FinalMetricCount => FinalStepSummary?.MetricCount ?? 0;
@@ -604,6 +620,8 @@ namespace OpenVisionLab
         public string ResultStatus { get; set; } = string.Empty;
         public string DiagnosticHint { get; set; } = string.Empty;
         public string SuggestedFix { get; set; } = string.Empty;
+        public string InputTrace { get; internal set; } = string.Empty;
+        public string MatchingEvidence { get; internal set; } = string.Empty;
         public bool HasError => ErrorCode != 0;
         public bool HasResultImage { get; set; }
         public int ResultImageWidth { get; set; }
@@ -628,6 +646,9 @@ namespace OpenVisionLab
         public List<VisionPipelineGeometryFeatureResult> GeometryFeatures { get; set; } = new List<VisionPipelineGeometryFeatureResult>();
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         public MatchingPointFit PointFit { get; internal set; }
+        public IReadOnlyList<VisionPipelineMeasurementItem> MeasurementItems { get; internal set; } = Array.Empty<VisionPipelineMeasurementItem>();
+        public FeatureRowInspection FeatureRow { get; internal set; }
+        public IReadOnlyList<VisionPipelineCaliperPairStation> CaliperPairsByStation { get; internal set; } = Array.Empty<VisionPipelineCaliperPairStation>();
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<LineGaugeObservation> LineGaugeSubpixelObservations { get; internal set; } = Array.Empty<LineGaugeObservation>();
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]

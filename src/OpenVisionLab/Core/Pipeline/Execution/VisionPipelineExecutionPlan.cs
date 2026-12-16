@@ -71,7 +71,8 @@ namespace OpenVisionLab
             VisionPipeline originalPipeline,
             string originalXmlText = null,
             byte[] originalXmlBytes = null,
-            bool pipelineIsNormalized = false)
+            bool pipelineIsNormalized = false,
+            string recipeXmlPath = null)
         {
             if (originalPipeline == null)
             {
@@ -115,6 +116,12 @@ namespace OpenVisionLab
                     string.IsNullOrWhiteSpace(loadError)
                         ? "Pipeline execution copy could not be created."
                         : "Pipeline execution copy could not be created: " + loadError);
+            }
+
+            // The execution copy is reconstructed from the original bytes. Only resolve paths on this copy.
+            if (recipeXmlPath != null)
+            {
+                effectivePipeline = VisionPipelineStorage.MapReferenceImages(effectivePipeline, recipeXmlPath, exporting: false);
             }
 
             IReadOnlyList<VisionPipelineNormalizationChange> changes =

@@ -92,6 +92,9 @@ namespace OpenVisionLab
 
         public ICommand OpenSampleCommand { get; }
 
+        internal bool AddExampleImage(string path) =>
+            commandController.AddWorkspaceImages(new[] { path }, sampleImages: true, reportFailure: _ => { }) == 1;
+
         public ICommand FitImageCommand { get; }
 
         public ICommand SaveImageCommand { get; }

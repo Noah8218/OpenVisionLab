@@ -73,6 +73,8 @@ namespace OpenVisionLab
             runCommand = new RelayCommand(Run, () => CanRun);
             stopCommand = new RelayCommand(Stop, () => CanStop);
             exportHtmlCommand = new RelayCommand<Window>(ExportHtml, _ => CanExport);
+            ReplayCommand = new RelayCommand<Window>(owner =>
+                VisionToolNImageReplayController.Show(owner, ImagePaths, session, SelectedRow), _ => !disposed && !IsRunning);
             promoteLocatorValidationCommand = new RelayCommand<Window>(
                 PromptAndPromoteLocatorValidation,
                 _ => CanPromoteLocatorValidation);
@@ -131,6 +133,8 @@ namespace OpenVisionLab
         public ICommand MainStopCommand => captureMainPipeline == null ? null : stopCommand;
 
         public ICommand ExportHtmlCommand => exportHtmlCommand;
+        public RelayCommand<Window> ReplayCommand { get; }
+        public string ReplayText => OpenVisionLanguageService.T("VisionTool.Replay.Title");
 
         public ICommand PromoteLocatorValidationCommand => promoteLocatorValidationCommand;
 
@@ -665,6 +669,7 @@ namespace OpenVisionLab
             runCommand?.RaiseCanExecuteChanged();
             stopCommand?.RaiseCanExecuteChanged();
             exportHtmlCommand?.RaiseCanExecuteChanged();
+            ReplayCommand?.RaiseCanExecuteChanged();
             promoteLocatorValidationCommand?.RaiseCanExecuteChanged();
             OnPropertyChanged(nameof(SelectedCountText));
             OnPropertyChanged(nameof(CanEditImages));
@@ -686,6 +691,7 @@ namespace OpenVisionLab
 
         private void RefreshLocalization()
         {
+            OnPropertyChanged(nameof(ReplayText));
             for (int index = 0; index < Rows.Count; index++)
             {
                 VisionToolNImageVerificationRow row = Rows[index];

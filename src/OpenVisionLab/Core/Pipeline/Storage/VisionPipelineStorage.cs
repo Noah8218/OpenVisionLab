@@ -257,8 +257,75 @@ namespace OpenVisionLab
                 return false;
             }
 
+            pipeline = MapReferenceImages(pipeline, path, exporting: false);
             message = $"Loaded pipeline '{pipeline.Name}' with {pipeline.Steps.Count} step(s).";
             return true;
+        }
+
+        internal static bool IsTemplatePath(string key) =>
+            key.Equals("TemplatePath", StringComparison.OrdinalIgnoreCase)
+            || key.Equals("PATTERN_PATH", StringComparison.OrdinalIgnoreCase)
+            || key.Equals("PatternPath", StringComparison.OrdinalIgnoreCase);
+
+        internal static bool IsReferencePath(string key) =>
+            key.Length == "ReferencePath1".Length && key.StartsWith("ReferencePath", StringComparison.OrdinalIgnoreCase)
+            && key[^1] is >= '1' and <= '4';
+
+        // ./file denotes a sibling of the XML. Legacy bare paths keep their existing resolver.
+        internal static VisionPipeline MapReferenceImages(VisionPipeline pipeline, string xmlPath, bool exporting)
+        {
+            VisionPipeline mapped = pipeline;
+            string folder = Path.GetDirectoryName(Path.GetFullPath(xmlPath));
+            for (int index = 0; index < pipeline.Steps.Count; index++)
+            {
+                VisionPipelineStep step = pipeline.Steps[index];
+                if (step?.Parameters == null) { continue; }
+                string tool = VisionPipelineNormalizer.NormalizeToolType(step.ToolType);
+                bool indexed = tool == "referencedifference" && step.Parameters.Keys.Any(key => key.Equals(
+                    VisionPipelineStepParameterSchema.ReferenceDifferenceOutputDifferenceParameter, StringComparison.OrdinalIgnoreCase));
+                bool matching = tool is "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching"
+                    or "edgetemplatematching" or "featurematching" or "feature";
+                if (!indexed && !matching) { continue; }
+
+                foreach (var pair in step.Parameters)
+                {
+                    if (!(indexed && IsReferencePath(pair.Key) || matching && IsTemplatePath(pair.Key))
+                        || string.IsNullOrWhiteSpace(pair.Value))
+                    {
+                        continue;
+                    }
+
+                    string reference = pair.Value.Trim();
+                    string path;
+                    if (exporting)
+                    {
+                        if (!Path.IsPathFullyQualified(reference)
+                            || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(reference)), folder, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        path = "./" + Path.GetFileName(reference);
+                    }
+                    else
+                    {
+                        if (!reference.StartsWith("./", StringComparison.Ordinal)
+                            || reference is "./" or "./." or "./.."
+                            || Path.GetFileName(reference) != reference.Substring(2)
+                            || reference.Contains(':'))
+                        {
+                            continue;
+                        }
+
+                        path = Path.Combine(folder, reference.Substring(2));
+                    }
+
+                    if (ReferenceEquals(mapped, pipeline)) { mapped = VisionPipelineStepEditService.Copy(pipeline); }
+                    mapped.Steps[index].Parameters[pair.Key] = path;
+                }
+            }
+
+            return mapped;
         }
 
         public static bool TrySaveToFile(string path, VisionPipeline pipeline, out string message)
@@ -278,7 +345,7 @@ namespace OpenVisionLab
 
             try
             {
-                SerializeHelper.SaveXmlFile(path, pipeline);
+                SerializeHelper.SaveXmlFile(path, MapReferenceImages(pipeline, path, exporting: true));
                 message = $"Exported pipeline '{pipeline.Name}' to {path}.";
                 return true;
             }

@@ -86,6 +86,7 @@ namespace OpenVisionLab
                 || !step.Enabled
                 || string.IsNullOrWhiteSpace(step.InputLayer)
                 || IsBranchInputAllowed(step)
+                || VisionPipelineMatchRepeat.IsEnabled(step)
                 || VisionPipelineContourRefinement.GetSourceLayer(step) != null
                 || !IsPrimarySourceLayer(step.InputLayer)
                 || !TryGetPreviousEnabledStep(pipeline, stepIndex, out VisionPipelineStep previousStep)
@@ -391,7 +392,9 @@ namespace OpenVisionLab
                 value = value.Substring(0, value.Length - 4);
             }
 
-            return value.Replace(" ", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
+            string normalized = value.Replace(" ", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
+            // The Vision2D descriptor keeps this spelling for older saved recipes.
+            return normalized == "lineguage" ? "linegauge" : normalized;
         }
 
         private static bool SetParameterIfDifferent(

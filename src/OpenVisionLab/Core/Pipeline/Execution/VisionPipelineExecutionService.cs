@@ -100,7 +100,8 @@ namespace OpenVisionLab
             Action<VisionPipelineStepExecutionUpdate> stepUpdate = null,
             IReadOnlyList<VisionPipelineNormalizationChange> normalizationChanges = null,
             VisionPipelinePlanarMeasurementRun planarRun = null,
-            string primarySourceLayer = VisionRecipeRunner.DefaultInputLayer)
+            string primarySourceLayer = VisionRecipeRunner.DefaultInputLayer,
+            Func<int, CancellationToken, Task> beforeNext = null)
         {
             if (pipeline == null) { throw new ArgumentNullException(nameof(pipeline)); }
             if (context == null) { throw new ArgumentNullException(nameof(context)); }
@@ -119,7 +120,7 @@ namespace OpenVisionLab
             {
                 await RunPreparedStepsAsync(
                     pipeline, context, runResult, stepTimeoutMilliseconds,
-                    cancellationToken, stepUpdate, normalizationChanges, planarRun, primarySourceLayer).ConfigureAwait(false);
+                    cancellationToken, stepUpdate, normalizationChanges, planarRun, primarySourceLayer, beforeNext).ConfigureAwait(false);
                 return runResult;
             }
             catch
@@ -142,7 +143,8 @@ namespace OpenVisionLab
             Action<VisionPipelineStepExecutionUpdate> stepUpdate,
             IReadOnlyList<VisionPipelineNormalizationChange> normalizationChanges,
             VisionPipelinePlanarMeasurementRun planarRun,
-            string primarySourceLayer)
+            string primarySourceLayer,
+            Func<int, CancellationToken, Task> beforeNext)
         {
             Dictionary<string, VisionPipelineFixtureFrame> fixtureFrames = new Dictionary<string, VisionPipelineFixtureFrame>(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, VisionPipelineFixtureFrame> measurementFrames = new Dictionary<string, VisionPipelineFixtureFrame>(StringComparer.OrdinalIgnoreCase);
@@ -177,23 +179,30 @@ namespace OpenVisionLab
                 });
             }
 
+            void RecordCancellation(VisionPipelineStep step)
+            {
+                StepRuntimeValidationResult cancellation = new StepRuntimeValidationResult
+                {
+                    ErrorCode = VisionToolErrorCode.StepCanceled,
+                    Message = $"Pipeline step '{step?.Name ?? "Step"}' was canceled before execution."
+                };
+                VisionPipelineStepResult canceledStepResult = CreateFailedStepResult(
+                    step,
+                    cancellation,
+                    TimeSpan.Zero,
+                    new OperationCanceledException(cancellationToken));
+                runResult.StepResults.Add(canceledStepResult);
+                NotifyStepResult(stepUpdate, step, canceledStepResult);
+            }
+
+            int[][] dataLinks = pipeline.Steps.Any(VisionPipelineRunCondition.Configured)
+                ? VisionPipelineStepLinks.Resolve(pipeline.Steps, includeConditions: false) : null;
             for (int stepIndex = 0; stepIndex < pipeline.Steps.Count; stepIndex++)
             {
                 VisionPipelineStep step = pipeline.Steps[stepIndex];
                 if (cancellationToken.IsCancellationRequested)
                 {
-                    StepRuntimeValidationResult cancellation = new StepRuntimeValidationResult
-                    {
-                        ErrorCode = VisionToolErrorCode.StepCanceled,
-                        Message = $"Pipeline step '{step?.Name ?? "Step"}' was canceled before execution."
-                    };
-                    VisionPipelineStepResult canceledStepResult = CreateFailedStepResult(
-                        step,
-                        cancellation,
-                        TimeSpan.Zero,
-                        new OperationCanceledException(cancellationToken));
-                    runResult.StepResults.Add(canceledStepResult);
-                    NotifyStepResult(stepUpdate, step, canceledStepResult);
+                    RecordCancellation(step);
                     break;
                 }
 
@@ -217,6 +226,16 @@ namespace OpenVisionLab
                     continue;
                 }
 
+                if (dataLinks != null && (!VisionPipelineRunCondition.Matches(step, runResult.StepResults)
+                    || dataLinks[stepIndex].Any(i => runResult.StepResults[i].Skipped)))
+                {
+                    string reason = VisionPipelineStepLinks.Text("ConditionSkipped");
+                    var skipped = new VisionPipelineStepResult { Step = step, Skipped = true, AcceptanceMessage = reason };
+                    runResult.StepResults.Add(skipped);
+                    stepUpdate?.Invoke(new VisionPipelineStepExecutionUpdate { Step = step, Status = "SKIP", Message = reason, StepResult = skipped });
+                    continue;
+                }
+
                 string blockingNgStep = FindNgDependency(step, ngLayers, ngNames);
                 if (blockingNgStep != null)
                 {
@@ -227,12 +246,24 @@ namespace OpenVisionLab
                     continue;
                 }
 
+                if (beforeNext != null)
+                {
+                    await beforeNext(stepIndex, cancellationToken).ConfigureAwait(false);
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        RecordCancellation(step);
+                        break;
+                    }
+                }
+
                 Stopwatch stepStopwatch = Stopwatch.StartNew();
                 sourceLayerWrites.TryGetValue(step.InputLayer ?? string.Empty, out int sourceWriteStep);
                 string refineSourceLayer = VisionPipelineContourRefinement.GetSourceLayer(step);
-                StepRuntimeValidationResult configurationValidation = ValidateStepConfiguration(
-                    step, primarySourceLayer, sourceWriteStep != 0,
-                    refineSourceLayer != null && sourceLayerWrites.ContainsKey(refineSourceLayer));
+                string linkError = VisionPipelineParameterLinks.Prepare(step, runResult.StepResults, out VisionPipelineStep linkedStep);
+                StepRuntimeValidationResult configurationValidation = linkError != null
+                    ? new StepRuntimeValidationResult { ErrorCode = VisionToolErrorCode.InvalidParameter, Message = linkError }
+                    : ValidateStepConfiguration(linkedStep, primarySourceLayer, sourceWriteStep != 0,
+                        refineSourceLayer != null && sourceLayerWrites.ContainsKey(refineSourceLayer));
                 if (configurationValidation.HasError)
                 {
                     stepStopwatch.Stop();
@@ -258,8 +289,9 @@ namespace OpenVisionLab
                 using Mat input = context.GetLayer(step.InputLayer);
                 VisionPipelineSourceFrameId inputFrame = new VisionPipelineSourceFrameId(sourceRunId, step.InputLayer, sourceWriteStep);
                 bool consumesMeasurementFrame = VisionPipelineFixtureFrameService.IsMeasurementConsumer(step);
-                VisionPipelineFixtureApplication fixtureApplication = VisionPipelineFixtureFrameService.PrepareRuntimeStep(
-                    step, consumesMeasurementFrame ? measurementFrames : fixtureFrames, inputFrame);
+                VisionPipelineFixtureApplication fixtureApplication = VisionPipelineFeatureRoi.Configured(linkedStep)
+                    ? VisionPipelineFeatureRoi.Prepare(linkedStep, runResult, inputFrame)
+                    : VisionPipelineFixtureFrameService.PrepareRuntimeStep(linkedStep, consumesMeasurementFrame ? measurementFrames : fixtureFrames, inputFrame);
                 if (!fixtureApplication.Success)
                 {
                     stepStopwatch.Stop();
@@ -289,7 +321,7 @@ namespace OpenVisionLab
                     break;
                 }
 
-                VisionPipelineStep runtimeStep = fixtureApplication.RuntimeStep ?? step;
+                VisionPipelineStep runtimeStep = fixtureApplication.RuntimeStep ?? linkedStep;
                 TransformedSourceCoverage sourceCoverage =
                     transformedSources.TryGetValue(step.InputLayer ?? string.Empty, out TransformedSourceCoverage transformed)
                     && transformed.Frame.Matches(inputFrame)
@@ -395,15 +427,21 @@ namespace OpenVisionLab
                 using StepDeadline stepDeadline = StepDeadline.Start(stepCancellation, stepTimeoutMilliseconds);
                 bool planarTarget = planarRun?.AppliesTo(runtimeStep) == true;
                 Task<VisionToolResult> runTask = Task.Run(() =>
-                    VisionPipelineOverlayMergeService.IsMergeTool(runtimeStep.ToolType)
+                    VisionPipelineMatchRepeat.IsEnabled(runtimeStep)
+                        ? VisionPipelineMatchRepeat.Execute(runtimeStep, input, runResult, inputFrame, stepToken,
+                            (operation, image) => ExecuteStep(operation, image, stepToken, cancellationToken, stepTimeoutMilliseconds,
+                                null, null, null, null, runResult, inputFrame))
+                    : VisionPipelineOverlayMergeService.IsMergeTool(runtimeStep.ToolType)
                         ? VisionPipelineOverlayMergeService.Execute(runtimeStep, input, runResult)
                         : VisionPipelineMultiMatchMeanService.IsMultiMatchMean(runtimeStep.ToolType)
                             ? VisionPipelineMultiMatchMeanService.Execute(runtimeStep, input, runResult)
                         : VisionPipelineLineFixtureService.IsLineFixture(runtimeStep.ToolType)
                             ? VisionPipelineLineFixtureService.Execute(runtimeStep, input, runResult)
+                        : VisionPipelineFeatureRowService.IsFeatureRow(runtimeStep)
+                            ? VisionPipelineFeatureRowService.Execute(runtimeStep, input, runResult, inputFrame, stepToken)
                         : VisionPipelineGeometryMeasureService.IsGeometryMeasure(runtimeStep.ToolType)
                             ? VisionPipelineGeometryMeasureService.Execute(
-                                runtimeStep, input, runResult, planarTarget ? planarRun : null, inputFrame)
+                                runtimeStep, input, runResult, planarTarget ? planarRun : null, inputFrame, stepToken)
                         : VisionPipelineArithmeticStep.IsArithmetic(runtimeStep)
                             ? VisionPipelineArithmeticStep.Execute(runtimeStep, input, context)
                             : ExecuteStep(runtimeStep, input, stepToken, cancellationToken, stepTimeoutMilliseconds,
@@ -548,6 +586,16 @@ namespace OpenVisionLab
                             new VisionPipelineSourceFrameId(sourceRunId, step.OutputLayer, stepIndex + 1),
                             "AffineTransform", null, toolResult.AffineTransform);
                     }
+                    else if (sourceCoverage.Producer != null && toolResult.ResultImage.Size() == input.Size()
+                        && VisionPipelineNormalizer.NormalizeToolType(runtimeStep.ToolType) is
+                            "threshold" or "hsvrange" or "hsv" or "hsvmask" or "colorhsv" or "colormask" or "labcolorrange")
+                    {
+                        // A pointwise mask keeps the original registration footprint, including its invalid padding.
+                        transformedSources[step.OutputLayer] = sourceCoverage with
+                        {
+                            Frame = new VisionPipelineSourceFrameId(sourceRunId, step.OutputLayer, stepIndex + 1)
+                        };
+                    }
                     else
                     {
                         transformedSources.Remove(step.OutputLayer);
@@ -593,7 +641,7 @@ namespace OpenVisionLab
                     break;
                 }
 
-                VisionPipelineGeometryFeatureStore.RecordFrame(toolResult, inputFrame);
+                VisionPipelineGeometryFeatureStore.RecordFrame(toolResult, inputFrame, VisionPipelinePointCollection.SupportsSource(step) || VisionPipelineResultSeries.HasMeasurements(step));
                 planarRun?.RecordAcceptedSource(toolResult, inputFrame);
                 runResult.StepResults.Add(stepResult);
                 NotifyStepResult(stepUpdate, step, stepResult);
@@ -678,6 +726,7 @@ namespace OpenVisionLab
                 && acceptance != null
                 && !acceptance.Passed
                 && !string.IsNullOrWhiteSpace(toolResult?.Message)
+                && !VisionPipelineAcceptanceComparison.HasRequirements(step)
                 && step?.UseAcceptance == true
                 && (step.UseAcceptanceMetricMinimum || step.UseAcceptanceMetricMaximum)
                 && !string.IsNullOrWhiteSpace(step.AcceptanceMetricName)
@@ -821,6 +870,14 @@ namespace OpenVisionLab
             foreach (KeyValuePair<string, string> parameter in step.Parameters)
             {
                 string key = parameter.Key ?? string.Empty;
+                // A condition reads the decision, not the failed step's image or geometry.
+                if (VisionPipelineRunCondition.IsKey(key) || VisionPipelineFeatureRoi.IsDisplay(key) || key == VisionPipelineFeatureRoi.Feature) continue;
+                if (VisionPipelineParameterLinks.IsKey(key))
+                {
+                    if (VisionPipelineParameterLinks.IsSourceKey(key) && names.TryGetValue(parameter.Value?.Trim() ?? string.Empty, out string source))
+                        return source;
+                    continue;
+                }
                 if (string.Equals(key, VisionPipelineContourRefinement.SourceLayerParameter, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -967,7 +1024,7 @@ namespace OpenVisionLab
 
                 using IDisposable toolLifetime = tool as IDisposable;
                 Mat convertedInput = null;
-                if (tool is GrayRegionStatisticsTool or RotatedCaliperTool or VisionPipelineCaliperEdgePairTool
+                if (tool is GrayRegionStatisticsTool or RotatedCaliperTool or VisionPipelineCaliperEdgePairTool or VisionPipelineCaliperProfilePairsTool
                     && !VisionPipelineGrayMeasurement.TryPrepareInput(step, input, out convertedInput, out string inputError))
                 {
                     return VisionToolResult.Failed(VisionToolErrorCode.InputImageInvalid, inputError, stopwatch.Elapsed);
@@ -1024,6 +1081,7 @@ namespace OpenVisionLab
                         }
                     }
                     VisionPipelineObjectResultCaptureService.Capture(step, input, tool, result);
+                    if (tool is ContourTool outline) VisionPipelinePointCollection.CaptureVertices(result, outline);
                     VisionPipelineMatchResultCaptureService.Capture(step, input, tool, result);
                     VisionPipelineGeometryFeatureCaptureService.Capture(step, input, tool, result);
                     VisionPipelineGrayMeasurement.CaptureEvidence(tool, result);
@@ -1178,7 +1236,7 @@ namespace OpenVisionLab
                 }
             }
 
-            return VisionPipelineAcceptanceEvaluator.Evaluate(step, toolResult);
+            return VisionPipelineAcceptanceComparison.Combine(step, toolResult, VisionPipelineAcceptanceEvaluator.Evaluate(step, toolResult));
         }
 
         private static VisionPipelineAcceptanceResult CreateAcceptanceFailure(string message)
@@ -1239,10 +1297,13 @@ namespace OpenVisionLab
                     workerDrained: true);
             }
 
-            Task delayTask = Task.Delay(timeoutMilliseconds, cancellationToken);
+            // A successful step no longer needs its timer. Never cancel the caller or worker on success.
+            using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Task delayTask = Task.Delay(timeoutMilliseconds, waitCancellation.Token);
             Task completedTask = await Task.WhenAny(runTask, delayTask).ConfigureAwait(false);
             if (ReferenceEquals(completedTask, runTask))
             {
+                waitCancellation.Cancel();
                 return new VisionPipelineStepCompletion(
                     VisionPipelineStepCompletionStatus.Completed,
                     workerDrained: true);

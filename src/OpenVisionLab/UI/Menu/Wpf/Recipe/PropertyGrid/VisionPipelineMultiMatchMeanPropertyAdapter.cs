@@ -1,5 +1,5 @@
 ﻿using OpenVisionLab.Vision2D.Pipeline;
-using OpenCvSharp;
+using DrawingSize = System.Drawing.Size;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -40,8 +40,8 @@ namespace OpenVisionLab
         {
             if (property is MultiMatchMeanProperty multiMatch)
             {
-                step = multiMatch.ToStep(inputLayer, outputLayer);
-                return true;
+                step = multiMatch.GetValidationProblem() == null ? multiMatch.ToStep(inputLayer, outputLayer) : null;
+                return step != null;
             }
 
             step = null;
@@ -55,8 +55,29 @@ namespace OpenVisionLab
 
         internal static IEnumerable<string> GetSourceChoices(object property) =>
             property is MultiMatchMeanProperty multiMatch
-                ? multiMatch.Context.GetCompatibleMultiMatchSourceSteps(multiMatch.InputLayer)
+                ? multiMatch.Context.GetCompatibleMultiMatchSourceSteps(multiMatch.InputLayer, multiMatch.IsDraft ? multiMatch.PipelineStepName ?? string.Empty : null)
                 : Array.Empty<string>();
+
+        internal static void SetDraftContext(object property, VisionPipelinePropertyContext context)
+        {
+            if (property is MultiMatchMeanProperty multiMatch) { multiMatch.SetDraftContext(context); }
+        }
+
+        internal static string GetDraftSizeProblem(VisionPipelineStep step, DrawingSize? inputSize) =>
+            inputSize is DrawingSize size
+                && (GetInt(step.Parameters, VisionPipelineMultiMatchMeanService.ReferenceImageWidthParameter, 0) != size.Width
+                    || GetInt(step.Parameters, VisionPipelineMultiMatchMeanService.ReferenceImageHeightParameter, 0) != size.Height)
+                ? OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftInputSize") : null;
+
+        internal static bool IsParameterVisible(object property, string name)
+        {
+            if (property is not MultiMatchMeanProperty multiMatch) { return true; }
+            if (!multiMatch.IsDraft) { return name != nameof(MultiMatchMeanProperty.DraftAcceptance); }
+            return name is not (nameof(MultiMatchMeanProperty.UseAcceptance) or nameof(MultiMatchMeanProperty.ExpectedSuccess)
+                or nameof(MultiMatchMeanProperty.AcceptanceMetricName) or nameof(MultiMatchMeanProperty.UseAcceptanceMetricMinimum)
+                or nameof(MultiMatchMeanProperty.AcceptanceMetricMinimum) or nameof(MultiMatchMeanProperty.UseAcceptanceMetricMaximum)
+                or nameof(MultiMatchMeanProperty.AcceptanceMetricMaximum));
+        }
 
         public sealed class MultiMatchSourceConverter : StringConverter
         {
@@ -87,9 +108,12 @@ namespace OpenVisionLab
         [CategoryOrder("Pose gates", 4)]
         [CategoryOrder("Acceptance", 20)]
         private sealed class MultiMatchMeanProperty :
-            VisionPipelineStepPropertyMapper.IPipelineStepMetadata
+            VisionPipelineStepPropertyMapper.IPipelineStepMetadata, IVisionPipelineEditValidation
         {
+            private readonly VisionPipelineStep original;
+            private readonly string originalEditorName;
             private readonly Dictionary<string, string> baselineParameters;
+            private readonly Dictionary<string, string> originalEditorParameters;
 
             public MultiMatchMeanProperty(
                 VisionPipelineStep step,
@@ -97,12 +121,14 @@ namespace OpenVisionLab
                 VisionPipelinePropertyContext context)
             {
                 Context = context;
+                original = VisionPipelineStepEditService.CopyStep(step);
                 baselineParameters = new Dictionary<string, string>(
                     step?.Parameters ?? new Dictionary<string, string>(),
                     StringComparer.OrdinalIgnoreCase);
                 PipelineStepName = string.IsNullOrWhiteSpace(name)
                     ? "MultiMatchMean"
                     : name;
+                originalEditorName = PipelineStepName;
                 InputLayer = string.IsNullOrWhiteSpace(step?.InputLayer)
                     ? "Main"
                     : step.InputLayer;
@@ -137,10 +163,7 @@ namespace OpenVisionLab
                     step?.Parameters,
                     VisionPipelineMultiMatchMeanService.ReferenceImageHeightParameter,
                     0);
-                RelativeRoi = GetRect(
-                    step?.Parameters,
-                    VisionPipelineMultiMatchMeanService.RelativeRoiParameter,
-                    new Rect());
+                RelativeRoi = baselineParameters.GetValueOrDefault(VisionPipelineMultiMatchMeanService.RelativeRoiParameter, string.Empty);
                 MinimumInstances = GetInt(
                     step?.Parameters,
                     VisionPipelineMultiMatchMeanService.MinimumInstancesParameter,
@@ -189,10 +212,25 @@ namespace OpenVisionLab
                     step?.Parameters,
                     VisionPipelineMultiMatchMeanService.MinimumValidPixelRatioParameter,
                     0.5D);
+                originalEditorParameters = CaptureEditorParameters();
             }
 
             [Browsable(false)]
-            public VisionPipelinePropertyContext Context { get; }
+            public VisionPipelinePropertyContext Context { get; private set; }
+
+            internal bool IsDraft { get; private set; }
+
+            internal void SetDraftContext(VisionPipelinePropertyContext context)
+            {
+                Context = context;
+                if (IsDraft) { return; }
+                IsDraft = true;
+                if (!baselineParameters.ContainsKey(VisionPipelineMultiMatchMeanService.ReferenceXParameter)) { ReferenceX = null; }
+                if (!baselineParameters.ContainsKey(VisionPipelineMultiMatchMeanService.ReferenceYParameter)) { ReferenceY = null; }
+                if (!baselineParameters.ContainsKey(VisionPipelineMultiMatchMeanService.ReferenceAngleParameter)) { ReferenceAngleDeg = null; }
+                if (!baselineParameters.ContainsKey(VisionPipelineMultiMatchMeanService.ReferenceImageWidthParameter)) { ReferenceImageWidth = null; }
+                if (!baselineParameters.ContainsKey(VisionPipelineMultiMatchMeanService.ReferenceImageHeightParameter)) { ReferenceImageHeight = null; }
+            }
 
             [PropertyOrder(-3)]
             [Category("Step")]
@@ -223,15 +261,15 @@ namespace OpenVisionLab
 
             [Category("Reference frame")]
             [DisplayName("Reference center X")]
-            public double ReferenceX { get; set; }
+            public double? ReferenceX { get; set; }
 
             [Category("Reference frame")]
             [DisplayName("Reference center Y")]
-            public double ReferenceY { get; set; }
+            public double? ReferenceY { get; set; }
 
             [Category("Reference frame")]
             [DisplayName("Reference angle (deg)")]
-            public double ReferenceAngleDeg { get; set; }
+            public double? ReferenceAngleDeg { get; set; }
 
             [Category("Reference frame")]
             [DisplayName("Reference scale")]
@@ -239,16 +277,16 @@ namespace OpenVisionLab
 
             [Category("Reference frame")]
             [DisplayName("Reference image width")]
-            public int ReferenceImageWidth { get; set; }
+            public int? ReferenceImageWidth { get; set; }
 
             [Category("Reference frame")]
             [DisplayName("Reference image height")]
-            public int ReferenceImageHeight { get; set; }
+            public int? ReferenceImageHeight { get; set; }
 
             [Category("Relative Mean ROI")]
             [DisplayName("Reference ROI")]
             [Description("Fixed ROI in the taught reference image. Every accepted match is normalized before this same ROI is measured.")]
-            public Rect RelativeRoi { get; set; }
+            public string RelativeRoi { get; set; }
 
             [Category("Relative Mean ROI")]
             [DisplayName("Minimum mean")]
@@ -338,49 +376,116 @@ namespace OpenVisionLab
             [DisplayName("Metric Maximum")]
             public double AcceptanceMetricMaximum { get; set; } = 1D;
 
-            public VisionPipelineStep ToStep(
-                string inputLayer,
-                string outputLayer)
+            [Category("Acceptance")]
+            [DisplayName("Acceptance criterion")]
+            public string DraftAcceptance => OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftAcceptance");
+
+            public string GetValidationProblem()
             {
-                VisionPipelineStep step = new VisionPipelineStep
+                string roi = RelativeRoi?.Trim() ?? string.Empty;
+                bool roiChanged = roi != originalEditorParameters[VisionPipelineMultiMatchMeanService.RelativeRoiParameter];
+                if (!IsDraft && !roiChanged) { return null; }
+
+                if (IsDraft)
                 {
-                    Name = string.IsNullOrWhiteSpace(PipelineStepName)
-                        ? "MultiMatchMean"
-                        : PipelineStepName,
-                    ToolType = "MultiMatchMean",
-                    InputLayer = string.IsNullOrWhiteSpace(inputLayer)
-                        ? InputLayer
-                        : inputLayer,
-                    OutputLayer = string.IsNullOrWhiteSpace(outputLayer)
-                        ? OutputLayer
-                        : outputLayer
-                };
-                foreach (KeyValuePair<string, string> item in baselineParameters)
-                {
-                    step.Parameters[item.Key] = item.Value;
+                    string sourceProblem = Context.GetMultiMatchDraftSourceProblem(InputLayer, PipelineStepName, SourceStep);
+                    if (sourceProblem != null) { return sourceProblem; }
+                    if (!IsFinite(ReferenceX) || !IsFinite(ReferenceY) || !IsFinite(ReferenceAngleDeg)
+                        || !double.IsFinite(ReferenceScale) || ReferenceScale <= 0)
+                    {
+                        return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftReferencePose");
+                    }
+                    if (ReferenceImageWidth is not > 0 || ReferenceImageHeight is not > 0)
+                    {
+                        return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftReferenceSize");
+                    }
                 }
 
-                Set(step, VisionPipelineMultiMatchMeanService.SourceStepParameter, SourceStep);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceXParameter, ReferenceX);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceYParameter, ReferenceY);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceAngleParameter, ReferenceAngleDeg);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceScaleParameter, ReferenceScale);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceImageWidthParameter, ReferenceImageWidth);
-                Set(step, VisionPipelineMultiMatchMeanService.ReferenceImageHeightParameter, ReferenceImageHeight);
-                Set(step, VisionPipelineMultiMatchMeanService.RelativeRoiParameter, Format(RelativeRoi));
-                Set(step, VisionPipelineMultiMatchMeanService.MinimumInstancesParameter, MinimumInstances);
-                Set(step, VisionPipelineMultiMatchMeanService.MaximumInstancesParameter, MaximumInstances);
-                Set(step, VisionPipelineMultiMatchMeanService.RowToleranceParameter, RowTolerancePx);
-                Set(step, VisionPipelineMultiMatchMeanService.MaximumOverlapParameter, MaximumOverlapRatio);
-                Set(step, VisionPipelineMultiMatchMeanService.MinimumMeanParameter, MinimumMean);
-                Set(step, VisionPipelineMultiMatchMeanService.MaximumMeanParameter, MaximumMean);
-                Set(step, VisionPipelineMultiMatchMeanService.RequireAllParameter, RequireAll);
-                Set(step, VisionPipelineMultiMatchMeanService.MinimumPassCountParameter, MinimumPassCount);
-                Set(step, VisionPipelineMultiMatchMeanService.MaximumAngleDeltaParameter, MaximumAngleDeltaDeg);
-                Set(step, VisionPipelineMultiMatchMeanService.MinimumScaleRatioParameter, MinimumScaleRatio);
-                Set(step, VisionPipelineMultiMatchMeanService.MaximumScaleRatioParameter, MaximumScaleRatio);
-                Set(step, VisionPipelineMultiMatchMeanService.MinimumValidPixelRatioParameter, MinimumValidPixelRatio);
+                if (!VisionPipelineValidator.TryParseRoi(roi, out int x, out int y, out int width, out int height)
+                    || x < 0 || y < 0 || width <= 0 || height <= 0)
+                {
+                    return OpenVisionLanguageService.T("PropertyGrid.ColorStatistics.InvalidRoi");
+                }
+                if (!IsDraft) { return null; }
+                if ((long)x + width > ReferenceImageWidth || (long)y + height > ReferenceImageHeight)
+                {
+                    return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftRoiBounds");
+                }
+
+                if (!UseAcceptance || !ExpectedSuccess || !UseAcceptanceMetricMinimum || !UseAcceptanceMetricMaximum
+                    || AcceptanceMetricMinimum != 1D || AcceptanceMetricMaximum != 1D
+                    || !string.Equals(AcceptanceMetricName, VisionPipelineMultiMatchMeanService.InstanceAggregatePassedMetric, StringComparison.Ordinal))
+                {
+                    return OpenVisionLanguageService.T("Workbench.Validate.Detail.17MultiMatchGate");
+                }
+                if (MinimumInstances < 1 || MaximumInstances < MinimumInstances || MaximumInstances > 64
+                    || MinimumPassCount < 1 || MinimumPassCount > MaximumInstances)
+                {
+                    return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftCounting");
+                }
+                if (!double.IsFinite(MinimumMean) || !double.IsFinite(MaximumMean)
+                    || MinimumMean < 0 || MaximumMean > 255 || MinimumMean > MaximumMean)
+                {
+                    return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftMeanLimits");
+                }
+                if (!double.IsFinite(RowTolerancePx) || RowTolerancePx < 0 || !double.IsFinite(MaximumOverlapRatio) || MaximumOverlapRatio is < 0 or > 1
+                    || !double.IsFinite(MaximumAngleDeltaDeg) || MaximumAngleDeltaDeg < 0
+                    || !double.IsFinite(MinimumScaleRatio) || MinimumScaleRatio <= 0
+                    || !double.IsFinite(MaximumScaleRatio) || MaximumScaleRatio < MinimumScaleRatio
+                    || !double.IsFinite(MinimumValidPixelRatio) || MinimumValidPixelRatio is <= 0 or > 1)
+                {
+                    return OpenVisionLanguageService.T("Workbench.MultiMatchMean.DraftPoseLimits");
+                }
+                return null;
+            }
+
+            private static bool IsFinite(double? value) => value is double number && double.IsFinite(number);
+
+            public VisionPipelineStep ToStep(string inputLayer, string outputLayer)
+            {
+                VisionPipelineStep step = VisionPipelineStepEditService.CopyStep(original);
+                if (!string.Equals(PipelineStepName, originalEditorName, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(PipelineStepName))
+                {
+                    step.Name = PipelineStepName;
+                }
+                string originalInput = string.IsNullOrWhiteSpace(original.InputLayer) ? "Main" : original.InputLayer;
+                string originalOutput = string.IsNullOrWhiteSpace(original.OutputLayer) ? "MultiMatchMean_Output" : original.OutputLayer;
+                if (!string.Equals(inputLayer, originalInput, StringComparison.Ordinal)) { step.InputLayer = inputLayer; }
+                if (!string.Equals(outputLayer, originalOutput, StringComparison.Ordinal)) { step.OutputLayer = outputLayer; }
+                foreach (KeyValuePair<string, string> parameter in CaptureEditorParameters())
+                {
+                    if (!IsDraft && parameter.Value == originalEditorParameters[parameter.Key]) { continue; }
+                    string key = step.Parameters.Keys.FirstOrDefault(item => string.Equals(item, parameter.Key, StringComparison.OrdinalIgnoreCase)) ?? parameter.Key;
+                    step.Parameters[key] = parameter.Value;
+                }
                 return step;
+            }
+
+            private Dictionary<string, string> CaptureEditorParameters()
+            {
+                var parameters = new Dictionary<string, string>();
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.SourceStepParameter, SourceStep);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceXParameter, ReferenceX);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceYParameter, ReferenceY);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceAngleParameter, ReferenceAngleDeg);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceScaleParameter, ReferenceScale);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceImageWidthParameter, ReferenceImageWidth);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.ReferenceImageHeightParameter, ReferenceImageHeight);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.RelativeRoiParameter, RelativeRoi?.Trim());
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MinimumInstancesParameter, MinimumInstances);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MaximumInstancesParameter, MaximumInstances);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.RowToleranceParameter, RowTolerancePx);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MaximumOverlapParameter, MaximumOverlapRatio);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MinimumMeanParameter, MinimumMean);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MaximumMeanParameter, MaximumMean);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.RequireAllParameter, RequireAll);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MinimumPassCountParameter, MinimumPassCount);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MaximumAngleDeltaParameter, MaximumAngleDeltaDeg);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MinimumScaleRatioParameter, MinimumScaleRatio);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MaximumScaleRatioParameter, MaximumScaleRatio);
+                AddParameter(parameters, VisionPipelineMultiMatchMeanService.MinimumValidPixelRatioParameter, MinimumValidPixelRatio);
+                return parameters;
             }
         }
 
@@ -389,11 +494,8 @@ namespace OpenVisionLab
             string key,
             string fallback)
         {
-            return parameters != null
-                && parameters.TryGetValue(key, out string value)
-                && !string.IsNullOrWhiteSpace(value)
-                    ? value.Trim()
-                    : fallback;
+            string value = parameters?.FirstOrDefault(pair => string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
         }
 
         private static int GetInt(
@@ -436,39 +538,7 @@ namespace OpenVisionLab
                     : fallback;
         }
 
-        private static Rect GetRect(
-            IDictionary<string, string> parameters,
-            string key,
-            Rect fallback)
-        {
-            string[] parts = GetString(parameters, key, string.Empty).Split(',');
-            return parts.Length == 4
-                && int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int x)
-                && int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int y)
-                && int.TryParse(parts[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
-                && int.TryParse(parts[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int height)
-                    ? new Rect(x, y, width, height)
-                    : fallback;
-        }
-
-        private static string Format(Rect rect)
-        {
-            return string.Join(
-                ",",
-                rect.X.ToString(CultureInfo.InvariantCulture),
-                rect.Y.ToString(CultureInfo.InvariantCulture),
-                rect.Width.ToString(CultureInfo.InvariantCulture),
-                rect.Height.ToString(CultureInfo.InvariantCulture));
-        }
-
-        private static void Set(
-            VisionPipelineStep step,
-            string key,
-            object value)
-        {
-            step.Parameters[key] =
-                Convert.ToString(value, CultureInfo.InvariantCulture)
-                ?? string.Empty;
-        }
+        private static void AddParameter(IDictionary<string, string> parameters, string key, object value) =>
+            parameters[key] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
 }

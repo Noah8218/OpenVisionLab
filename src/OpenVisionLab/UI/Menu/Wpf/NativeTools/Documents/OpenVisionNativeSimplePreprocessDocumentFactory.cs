@@ -1,6 +1,7 @@
 using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Core;
 using System;
+using System.Globalization;
 
 namespace OpenVisionLab
 {
@@ -55,14 +56,18 @@ namespace OpenVisionLab
 
         internal static OpenVisionNativeToolDocument CreateHsvDocument(IDisplayManager displayManager, bool forWorkbench = false)
         {
-            return CreateSimplePreprocessDocument(
+            OpenVisionNativeToolDocument document = null;
+            document = CreateSimplePreprocessDocument(
                 displayManager,
                 CreateDescriptor(
                     "HSV",
                     OpenVisionNativeSimplePreprocessViewConfigurator.ConfigureHsvView,
-                    OpenVisionNativeSimplePreprocessPreviewExecutor.CaptureHsvPreview,
+                    view => document?.IsWorkbenchDraft == true
+                        ? OpenVisionNativeSimplePreprocessPreviewExecutor.CaptureHsvMaskPreview(view, document.WorkbenchParameterStep)
+                        : OpenVisionNativeSimplePreprocessPreviewExecutor.CaptureHsvPreview(view),
                     null,
                     normalizeSingleChannelInput: false), forWorkbench);
+            return document;
         }
 
         internal static OpenVisionNativeToolDocument CreateHistogramDocument(IDisplayManager displayManager, bool forWorkbench = false)
@@ -131,10 +136,32 @@ namespace OpenVisionLab
                 step => view.Parameters.ApplySettings(editLegacyHsv
                     ? VisionPipelineColorStatisticsAdapter.CreateLegacyHsvSettings(step)
                     : VisionPipelineStepPropertyMapper.CreateSimplePreprocessSettings(step, defaults)),
-                captureStep: editLegacyHsv ? (_, _) => VisionPipelineColorStatisticsAdapter.CaptureLegacyHsvSettings(
-                    document.WorkbenchStepForParameterCapture, view.Parameters.GetInt) : null,
+                captureStep: editLegacyHsv ? (inputLayer, outputLayer) => document.WorkbenchStepForParameterCapture is VisionPipelineStep existing
+                    ? VisionPipelineColorStatisticsAdapter.CaptureLegacyHsvSettings(existing, view.Parameters.GetInt)
+                    : CreateHsvDraft(view, inputLayer, outputLayer) : null,
                 createDefaults: () => defaults);
             return document;
+        }
+
+        private static VisionPipelineStep CreateHsvDraft(SimplePreprocessToolWpfView view, string inputLayer, string outputLayer)
+        {
+            var (hueMin, hueMax, saturationMin, saturationMax, valueMin, valueMax) =
+                OpenVisionNativeSimplePreprocessPreviewExecutor.ReadSortedHsvBounds(view);
+            return new VisionPipelineStep
+            {
+                ToolType = "HSV",
+                InputLayer = inputLayer,
+                OutputLayer = outputLayer,
+                Parameters =
+                {
+                    ["HueMin"] = hueMin.ToString(CultureInfo.InvariantCulture),
+                    ["HueMax"] = hueMax.ToString(CultureInfo.InvariantCulture),
+                    ["SaturationMin"] = saturationMin.ToString(CultureInfo.InvariantCulture),
+                    ["SaturationMax"] = saturationMax.ToString(CultureInfo.InvariantCulture),
+                    ["ValueMin"] = valueMin.ToString(CultureInfo.InvariantCulture),
+                    ["ValueMax"] = valueMax.ToString(CultureInfo.InvariantCulture)
+                }
+            };
         }
 
     }

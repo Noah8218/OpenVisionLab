@@ -1,4 +1,5 @@
 using OpenVisionLab.Vision2D;
+using OpenVisionLab.Vision2D.Property;
 using OpenVisionLab.Vision2D.Tool;
 using OpenCvSharp;
 using System;
@@ -32,6 +33,7 @@ namespace OpenVisionLab
                     stopwatch.Elapsed);
             }
 
+            Mat result = null;
             try
             {
                 using Mat gray = ToGray(source);
@@ -44,26 +46,19 @@ namespace OpenVisionLab
                         stopwatch.Elapsed);
                 }
 
-                using Mat work = roi.Width > 0 && roi.Height > 0
-                    ? new Mat(gray, roi).Clone()
-                    : gray.Clone();
-                using Mat edge = ExecuteEdge(work);
-
-                Mat result = new Mat(gray.Size(), MatType.CV_8UC1, Scalar.Black);
-                if (roi.Width > 0 && roi.Height > 0)
-                {
-                    edge.CopyTo(new Mat(result, roi));
-                }
-                else
-                {
-                    edge.CopyTo(result);
-                }
+                using Mat region = roi.Width > 0 ? new Mat(gray, roi) : null;
+                // Isolate ROI borders from pixels outside the rectangle before filtering.
+                using Mat cropped = region?.Clone();
+                result = new Mat(gray.Size(), MatType.CV_8UC1, Scalar.Black);
+                using Mat outputRegion = roi.Width > 0 ? new Mat(result, roi) : null;
+                ExecuteEdge(cropped ?? gray, outputRegion ?? result);
 
                 stopwatch.Stop();
                 return VisionToolResult.Passed(result, stopwatch.Elapsed, CreateMetrics(source, result));
             }
             catch (Exception ex)
             {
+                result?.Dispose();
                 stopwatch.Stop();
                 return VisionToolResult.Failed(
                     VisionToolErrorCode.OpenCvExecutionFailed,
@@ -73,38 +68,51 @@ namespace OpenVisionLab
             }
         }
 
-        private Mat ExecuteEdge(Mat gray)
+        private void ExecuteEdge(Mat gray, Mat edge)
         {
+            // SDK 3.6.0 clips negative derivatives to zero. Recipes retain their absolute response.
             string edgeType = GetString("EdgeType", "Canny").Replace(" ", string.Empty);
             if (string.Equals(edgeType, "Sobel", StringComparison.OrdinalIgnoreCase))
             {
-                return ExecuteSobel(gray);
+                ExecuteSobel(gray, edge);
+                return;
             }
 
             if (string.Equals(edgeType, "Scharr", StringComparison.OrdinalIgnoreCase))
             {
-                return ExecuteScharr(gray);
+                ExecuteScharr(gray, edge);
+                return;
             }
 
             if (string.Equals(edgeType, "Laplacian", StringComparison.OrdinalIgnoreCase))
             {
-                return ExecuteLaplacian(gray);
+                ExecuteLaplacian(gray, edge);
+                return;
             }
 
-            Mat edge = new Mat();
-            Cv2.Canny(
-                gray,
-                edge,
-                Clamp(GetInt("CannyThresholdLow", GetInt("CANNY_LOW", 100)), 0, 255),
-                Clamp(GetInt("CannyThresholdHigh", GetInt("CANNY_HIGH", 200)), 0, 255),
-                NormalizeOddKernel(GetInt("CannyApertureSize", GetInt("CANNY_APERTURE_SIZE", 3)), 3, 7),
-                GetBool("UseL2Gradient", GetBool("USE_L2_GRADIENT", true)));
-            return edge;
+            int low = Clamp(GetInt("CannyThresholdLow", GetInt("CANNY_LOW", 100)), 0, 255);
+            int high = Clamp(GetInt("CannyThresholdHigh", GetInt("CANNY_HIGH", 200)), 0, 255);
+            using EdgeDetectionTool tool = new EdgeDetectionTool();
+            tool.SetProperty(new EdgeDetectionToolProperty
+            {
+                // OpenCV already sorted reversed thresholds in existing recipes.
+                CannyThresholdLow = Math.Min(low, high),
+                CannyThresholdHigh = Math.Max(low, high),
+                CannyApertureSize = NormalizeOddKernel(GetInt("CannyApertureSize", GetInt("CANNY_APERTURE_SIZE", 3)), 3, 7),
+                UseL2Gradient = GetBool("UseL2Gradient", GetBool("USE_L2_GRADIENT", true))
+            });
+            using VisionToolResult result = tool.Execute(gray);
+            if (!result.Success)
+            {
+                throw result.Exception ?? new InvalidOperationException(result.Message);
+            }
+
+            result.ResultImage.CopyTo(edge);
         }
 
-        private Mat ExecuteSobel(Mat gray)
+        private void ExecuteSobel(Mat gray, Mat edge)
         {
-            Mat gradient = new Mat();
+            using Mat gradient = new Mat();
             Cv2.Sobel(
                 gray,
                 gradient,
@@ -113,15 +121,12 @@ namespace OpenVisionLab
                 Clamp(GetInt("SobelDegreeY", 0), 0, 9),
                 NormalizeOddKernel(GetInt("SobelKernelSize", 3), 1, 31));
 
-            Mat edge = new Mat();
             Cv2.ConvertScaleAbs(gradient, edge);
-            gradient.Dispose();
-            return edge;
         }
 
-        private Mat ExecuteScharr(Mat gray)
+        private void ExecuteScharr(Mat gray, Mat edge)
         {
-            Mat gradient = new Mat();
+            using Mat gradient = new Mat();
             Cv2.Scharr(
                 gray,
                 gradient,
@@ -129,25 +134,19 @@ namespace OpenVisionLab
                 Clamp(GetInt("ScharrDegreeX", 1), 0, 1),
                 Clamp(GetInt("ScharrDegreeY", 0), 0, 1));
 
-            Mat edge = new Mat();
             Cv2.ConvertScaleAbs(gradient, edge);
-            gradient.Dispose();
-            return edge;
         }
 
-        private Mat ExecuteLaplacian(Mat gray)
+        private void ExecuteLaplacian(Mat gray, Mat edge)
         {
-            Mat gradient = new Mat();
+            using Mat gradient = new Mat();
             Cv2.Laplacian(
                 gray,
                 gradient,
                 MatType.CV_16S,
                 NormalizeOddKernel(GetInt("LaplacianKernelSize", 3), 1, 31));
 
-            Mat edge = new Mat();
             Cv2.ConvertScaleAbs(gradient, edge);
-            gradient.Dispose();
-            return edge;
         }
 
         private static Dictionary<string, double> CreateMetrics(Mat source, Mat result)

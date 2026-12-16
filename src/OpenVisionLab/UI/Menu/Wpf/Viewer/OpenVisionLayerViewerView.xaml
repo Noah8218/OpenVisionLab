@@ -50,6 +50,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition x:Name="headerRow" Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition x:Name="statusRow" Height="30" />
             </Grid.RowDefinitions>
 
@@ -63,8 +64,17 @@
                     <Menu Grid.Column="4" Background="Transparent" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
                         <MenuItem x:Name="mainPaneMenu" Height="26" MinHeight="0" Padding="5,2" ToolTip="{Binding [Workbench.Pane.Menu]}" AutomationProperties.AutomationId="MainPaneMenu">
                             <MenuItem.Header><iconPacks:PackIconMaterial Kind="DotsVertical" Width="14" Height="14"/></MenuItem.Header>
+                            <MenuItem x:Name="lineProfileItem" Header="{Binding [Workbench.Pane.Inspect.Line]}" Click="OpenLineProfile" IsEnabled="{Binding HasImage}" AutomationProperties.AutomationId="WorkbenchViewerLineProfile"/>
+                            <MenuItem x:Name="roiHistogramItem" Header="{Binding [Workbench.Pane.Inspect.Histogram]}" Click="OpenRoiHistogram" IsEnabled="{Binding HasImage}" AutomationProperties.AutomationId="WorkbenchViewerRoiHistogram"/>
+                            <MenuItem Header="{Binding [Workbench.Pane.Inspect.Overlay]}" Click="OpenOverlayAppearance" IsEnabled="{Binding CanEditOverlayAppearance}" AutomationProperties.AutomationId="WorkbenchViewerOverlayAppearance"/>
+                            <Separator/>
+                            <MenuItem Header="{Binding [Workbench.Pane.Inspect.ResultSnapshotCapture]}" Click="CaptureBeforeResult" IsEnabled="{Binding CanCaptureResultComparison}" AutomationProperties.AutomationId="WorkbenchViewerCaptureBefore"/>
+                            <MenuItem Header="{Binding [Workbench.Pane.Inspect.Compare]}" Click="OpenResultComparison" IsEnabled="{Binding CanOpenResultComparison}" AutomationProperties.AutomationId="WorkbenchViewerCompare"/>
+                            <MenuItem Header="{Binding [Workbench.Pane.Inspect.ResultSnapshots]}" Click="OpenResultSnapshots" IsEnabled="{Binding HasResultSnapshots}" AutomationProperties.AutomationId="WorkbenchViewerResultSnapshots"/>
+                            <Separator/>
                             <MenuItem Header="{Binding [Workbench.Pane.Snapshot]}" Command="{Binding SnapshotCommand}"><MenuItem.Icon><iconPacks:PackIconMaterial Kind="Camera" Width="14" Height="14"/></MenuItem.Icon></MenuItem>
                             <MenuItem Header="{Binding [Workbench.Pane.Save]}" Command="{Binding SaveCommand}"><MenuItem.Icon><iconPacks:PackIconMaterial Kind="FileExport" Width="14" Height="14"/></MenuItem.Icon></MenuItem>
+                            <MenuItem Header="{Binding [Workbench.Pane.Inspect.DetectionImageSave]}" Command="{Binding SaveDetectionCommand}" AutomationProperties.AutomationId="WorkbenchViewerSaveDetection"/>
                             <MenuItem Header="{Binding [Workbench.Pane.Open]}" Command="{Binding OpenCommand}"><MenuItem.Icon><iconPacks:PackIconMaterial Kind="OpenInNew" Width="14" Height="14"/></MenuItem.Icon></MenuItem>
                             <Separator/>
                             <MenuItem Header="{Binding [Workbench.Pane.ClearSnapshots]}" Command="{Binding ClearSnapshotsCommand}"><MenuItem.Icon><iconPacks:PackIconMaterial Kind="DeleteSweepOutline" Width="14" Height="14"/></MenuItem.Icon></MenuItem>
@@ -137,6 +147,7 @@
                            SnapsToDevicePixels="True"
                            Visibility="Collapsed" />
                     <Canvas x:Name="mainDisplayOverlays" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
+                    <Canvas x:Name="inspectionSelection" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
                     <Grid x:Name="mainPaneFinalPresentation" MaxWidth="420" HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="8">
                         <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShowFinalVerdict}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -245,8 +256,38 @@
                 </Grid>
             </Border>
 
+            <Border x:Name="inspectionPanel" Grid.Row="2" Visibility="Collapsed" Padding="6,4" BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+                    AutomationProperties.AutomationId="WorkbenchViewerInspectionPanel">
+                <StackPanel>
+                    <DockPanel>
+                        <Button x:Name="closeInspection" DockPanel.Dock="Right" Content="×" Margin="4,0,0,0" MinWidth="26" Padding="3,0"
+                                Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Click="CloseInspection"
+                                ToolTip="{uiText:ViewText Key=Workbench.Pane.Inspect.Close}" AutomationProperties.Name="{uiText:ViewText Key=Workbench.Pane.Inspect.Close}"/>
+                        <TextBlock x:Name="inspectionDescription" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                    </DockPanel>
+                    <local:WorkbenchViewerPlot x:Name="inspectionPlot" Height="64" Margin="0,3,0,0" Visibility="Collapsed"
+                                              AxisBrush="{DynamicResource OpenVision.Workbench.StrongLineBrush}" PrimaryBrush="{DynamicResource OpenVision.Workbench.AccentBrush}"
+                                              SecondaryBrush="{DynamicResource OpenVision.Workbench.ErrorBrush}" RangeBrush="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                    <TextBlock x:Name="inspectionScale" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" TextWrapping="Wrap"/>
+                    <WrapPanel x:Name="histogramRange" Visibility="Collapsed">
+                        <Label x:Name="histogramMinimumLabel" Target="{Binding ElementName=histogramMinimum}" VerticalAlignment="Center" Padding="0,2,4,2"
+                               Content="{uiText:ViewText Key=Workbench.Pane.Inspect.Minimum}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                        <TextBox x:Name="histogramMinimum" Text="0" Width="52" MaxLength="3" Margin="0,2,6,2" VerticalContentAlignment="Center"
+                                 Background="{DynamicResource OpenVision.Workbench.RaisedBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
+                                 Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" TextChanged="HistogramThresholdChanged"/>
+                        <Label x:Name="histogramMaximumLabel" Target="{Binding ElementName=histogramMaximum}" VerticalAlignment="Center" Padding="0,2,4,2"
+                               Content="{uiText:ViewText Key=Workbench.Pane.Inspect.Maximum}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                        <TextBox x:Name="histogramMaximum" Text="255" Width="52" MaxLength="3" Margin="0,2,6,2" VerticalContentAlignment="Center"
+                                 Background="{DynamicResource OpenVision.Workbench.RaisedBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
+                                 Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" TextChanged="HistogramThresholdChanged"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="statusFooter"
-                    Grid.Row="2"
+                    Grid.Row="3"
                     Background="#0D171B"
                     BorderBrush="#253D45"
                     BorderThickness="1"

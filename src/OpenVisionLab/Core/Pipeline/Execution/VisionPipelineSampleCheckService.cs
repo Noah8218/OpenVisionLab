@@ -385,7 +385,7 @@ namespace OpenVisionLab
             }
         }
 
-        private static void ValidateInspectionImageFormat(string imagePath)
+        internal static void ValidateInspectionImageFormat(string imagePath)
         {
             // 잘린 JPEG는 imread가 오류 없이 앞부분만 읽어 주므로, 읽기 전에 파일 끝 표식으로 손상을 걸러 냅니다.
             if (OpenVisionLab.Core.OpenVisionImageFileCheck.IsTruncatedJpegFile(imagePath))

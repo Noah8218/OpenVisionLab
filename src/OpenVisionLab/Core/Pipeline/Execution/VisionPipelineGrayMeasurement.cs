@@ -30,6 +30,14 @@ namespace OpenVisionLab
         {
             ReadHostOption(step, ConvertColorToGray);
             bool isCaliper = VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "rotatedcaliper";
+            var profileMode = isCaliper ? VisionPipelineCaliperProfilePairsTool.ReadMode(step) : VisionPipelineCaliperProfilePairsTool.ProfileMode.Off;
+            if (profileMode != VisionPipelineCaliperProfilePairsTool.ProfileMode.Off
+                && !step.Parameters.Any(entry => string.Equals(entry.Key, nameof(RotatedCaliperToolProperty.StationCount), StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(entry.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) && count >= 1))
+            {
+                throw new ArgumentException(OpenVisionLanguageService.T("Workbench.CaliperProfilePairs.StationCountRequired"));
+            }
+
             bool diagnostics = isCaliper && ReadHostOption(step, UseDiagnosticOverlays);
             bool posedCaliper = isCaliper && ReadHostOption(step, VisionPipelineFixtureFrameService.ConsumeParameter);
             ReadHostOption(step, VisionPipelineNormalizer.AllowBranchInputParameter);
@@ -40,7 +48,8 @@ namespace OpenVisionLab
             {
                 if (string.Equals(parameter.Key, ConvertColorToGray, StringComparison.OrdinalIgnoreCase)
                     || VisionPipelineNormalizer.IsBranchInputParameter(parameter.Key)
-                    || (isCaliper ? IsCaliperHostOption(parameter.Key) : IsMaskLayerParameter(parameter.Key)))
+                    || (isCaliper ? IsCaliperHostOption(parameter.Key) || VisionPipelineMatchRepeat.IsParameter(parameter.Key)
+                        : IsMaskLayerParameter(parameter.Key)))
                 {
                     continue;
                 }
@@ -60,6 +69,13 @@ namespace OpenVisionLab
                 throw new ArgumentException("A posed RotatedCaliper requires Shape=Line.");
             }
 
+            if (profileMode != VisionPipelineCaliperProfilePairsTool.ProfileMode.Off && tool is RotatedCaliperTool profileTool)
+            {
+                using (profileTool)
+                {
+                    return new VisionPipelineCaliperProfilePairsTool(profileTool.Name, profileTool.property, profileMode);
+                }
+            }
             return tool;
         }
 
@@ -92,6 +108,9 @@ namespace OpenVisionLab
                 "blob" => VisionPipelineNormalizer.IsBlobMaskOutput(step),
                 "morphology" => inputIsMask,
                 "threshold" => IsBinaryThreshold(step),
+                "referencedifference" => step.Parameters.Any(p =>
+                    string.Equals(p.Key, "ReferenceIntermediate", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(p.Value?.Trim(), nameof(ReferenceIntermediate.ValidMask), StringComparison.OrdinalIgnoreCase)),
                 _ => false
             };
         }
@@ -243,6 +262,8 @@ namespace OpenVisionLab
 
         internal static bool IsCaliperHostOption(string key) =>
             string.Equals(key, UseDiagnosticOverlays, StringComparison.OrdinalIgnoreCase)
+            || VisionPipelineFeatureRoi.IsKey(key)
+            || VisionPipelineCaliperProfilePairsTool.IsModeParameter(key)
             || string.Equals(key, VisionPipelineFixtureFrameService.ConsumeParameter, StringComparison.OrdinalIgnoreCase)
             || string.Equals(key, VisionPipelineFixtureFrameService.FrameNameParameter, StringComparison.OrdinalIgnoreCase);
 

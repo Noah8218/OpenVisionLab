@@ -720,9 +720,10 @@ namespace OpenVisionLab
         internal static string WorkbenchResultKind(VisionPipelineStep step, VisionPipelineStepResultSummary summary) => summary == null ? "NotRun"
             : summary.ExecutionState == VisionPipelineResultSummaryService.NotRunAfterFailureState ? "NotRun"
             : summary.ExecutionState == VisionPipelineResultSummaryService.CancelledState ? "Cancelled"
-            : summary.Skipped ? "Disabled" : summary.IsAcceptanceNg ? "Ng" : !summary.Success ? "Error"
+            : summary.Skipped ? summary.ExecutionState == VisionPipelineResultSummaryService.BypassedState ? "Bypassed" : "Disabled"
+            : summary.IsAcceptanceNg ? "Ng" : !summary.Success ? "Error"
             // 평균 밝기는 판정 조건을 켜지 않아도 평균 범위로 판정하는 단계라 통과하면 OK입니다(VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance).
-            : step?.UseAcceptance == true || VisionPipelineJudgment.UsesIntrinsicMeanAcceptance(step) ? "Ok"
+            : step?.UseAcceptance == true || VisionPipelineJudgment.UsesIntrinsicMeanAcceptance(step) || VisionPipelineMatchRepeat.IsEnabled(step) ? "Ok"
             // 판정 조건이 없는 단계의 결과 0개는 "완료"가 아니라 "검출 없음"입니다(안정 계약 "검출 결과와 판정 기준").
             : summary.IsNoDetection ? "NoDetection" : "Done";
 
@@ -732,10 +733,21 @@ namespace OpenVisionLab
             string metric = WorkbenchMetricName(step.AcceptanceMetricName);
             string minimum = WorkbenchMetricValue(step.AcceptanceMetricName, step.AcceptanceMetricMinimum);
             string maximum = WorkbenchMetricValue(step.AcceptanceMetricName, step.AcceptanceMetricMaximum);
-            return metric + " " + (step.UseAcceptanceMetricMinimum && step.UseAcceptanceMetricMaximum
+            string condition = metric + " " + (step.UseAcceptanceMetricMinimum && step.UseAcceptanceMetricMaximum
                 ? WorkbenchMetricValue(step.AcceptanceMetricName, step.AcceptanceMetricMinimum, false) + "~" + maximum
                 : step.UseAcceptanceMetricMinimum ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.MinimumFormat"), minimum)
                 : step.UseAcceptanceMetricMaximum ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Acc.MaximumFormat"), maximum) : string.Empty);
+            if (!VisionPipelineAcceptanceComparison.HasRequirements(step)) { return condition; }
+            var parts = new List<string>();
+            if (step.UseAcceptanceMetricMinimum || step.UseAcceptanceMetricMaximum) { parts.Add(condition); }
+            foreach (string key in new[] { VisionPipelineAcceptanceComparison.Minimum, VisionPipelineAcceptanceComparison.Locations })
+            {
+                if (step.Parameters.TryGetValue(key, out string text) && !string.IsNullOrWhiteSpace(text))
+                {
+                    parts.Add(OpenVisionLanguageService.T("Workbench.Acc." + key) + " " + text);
+                }
+            }
+            return string.Join(" · ", parts);
         }
 
         internal static string FormatWorkbenchFailure(VisionPipelineStep step, VisionPipelineStepResultSummary summary)
@@ -747,6 +759,10 @@ namespace OpenVisionLab
                 return summary.ErrorName == "MatchingTemplateMissing" || summary.ErrorName == "FeatureTemplateMissing" || summary.ErrorName == "TemplateImageMissing"
                     ? OpenVisionLanguageService.T("Workbench.Tool.TemplateMissing")
                     : FormatByEnglishTemplate(workbenchFailureTemplates, summary.Message?.Trim()) ?? summary.Message;
+            }
+            if (VisionPipelineAcceptanceComparison.HasRequirements(step) && !string.IsNullOrWhiteSpace(summary.AcceptanceMessage))
+            {
+                return summary.AcceptanceMessage;
             }
             bool intrinsicMean = !step.UseAcceptance && string.Equals(step.ToolType, "Mean", StringComparison.OrdinalIgnoreCase);
             string metricName = step.AcceptanceMetricName ?? string.Empty;
@@ -782,11 +798,20 @@ namespace OpenVisionLab
                 : FormatByEnglishTemplate(workbenchFailureTemplates, summary.AcceptanceMessage?.Trim()) ?? summary.AcceptanceMessage;
         }
 
-        internal static string WorkbenchMetricName(string name) => T("Workbench.Metric." + name, name ?? string.Empty);
+        internal static string WorkbenchMetricName(string name) =>
+            VisionPipelineMatchRepeat.TryGetMetricDisplayName(name, out string repeatName)
+                ? repeatName : T("Workbench.Metric." + name, name ?? string.Empty);
 
-        internal static (string Unit, int Digits) WorkbenchMetricFormat(string name) => name switch
+        internal static (string Unit, int Digits) WorkbenchMetricFormat(string name) =>
+            VisionPipelineKnownMetrics.ProfileMetrics.FirstOrDefault(item => item.Key == name).Unit is string profileUnit
+                ? (profileUnit, profileUnit == "count" ? 0 : 3)
+                : VisionPipelineMatchRepeat.TryGetValueMetricUnit(name, out VisionPipelineMatchRepeat.Unit unit)
+                ? (VisionPipelineMatchRepeat.UnitLabel(unit), 3) : name switch
         {
-                "ResultCount" or "EdgeCount" or "DistanceCount" or "QrExpectedCount" or "QrDetectedCount" or "QrDecodedCount" => ("count", 0),
+                "ResultCount" or "EdgeCount" or "DistanceCount" or "QrExpectedCount" or "QrDetectedCount" or "QrDecodedCount"
+                    or VisionPipelineMatchRepeat.ValidCountMetric or VisionPipelineMatchRepeat.ExcludedCountMetric
+                    or VisionPipelineKnownMetrics.CaliperObservedPointCount => ("count", 0),
+                VisionPipelineKnownMetrics.LineLengthAvg or VisionPipelineMatchRepeat.CaliperRmsResidualMetric => ("px", 3),
                 "AreaMax" or "AreaMin" or "AreaAvg" => ("px²", 0),
                 "BoundsWidthMax" or "BoundsHeightMax" or "MaskPixelCount" or "ResultImageWidth" => ("px", 0),
                 "ScoreMax" or "MaskPixelRatio" => (string.Empty, 3),

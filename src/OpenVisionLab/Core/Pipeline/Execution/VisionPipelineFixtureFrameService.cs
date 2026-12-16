@@ -228,7 +228,7 @@ namespace OpenVisionLab
             };
         }
 
-        private static VisionPipelineFixtureApplication PrepareMeasurementRuntimeStep(
+        internal static VisionPipelineFixtureApplication PrepareMeasurementRuntimeStep(
             VisionPipelineStep step,
             VisionPipelineFixtureFrame frame,
             VisionPipelineSourceFrameId? inputFrame)

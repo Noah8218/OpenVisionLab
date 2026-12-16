@@ -1,0 +1,340 @@
+<Window x:Class="OpenVisionLab.VisionToolNImageReplayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding [Title]}" WindowStartupLocation="CenterOwner"
+        Width="1160" Height="760" MinWidth="968" MinHeight="600"
+        Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+        Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+        FontFamily="{DynamicResource OpenVision.Workbench.FontFamily}" FontSize="14">
+    <Window.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="../../../../Wpf/OpenVisionLabWpfTheme.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+        <SolidColorBrush x:Key="OpenVision.PanelBrush" Color="{DynamicResource OpenVision.Workbench.PanelAltBrush.Color}"/>
+        <SolidColorBrush x:Key="OpenVision.TextBrush" Color="{DynamicResource OpenVision.Workbench.TextBrush.Color}"/>
+        <SolidColorBrush x:Key="OpenVision.LineBrush" Color="{DynamicResource OpenVision.Workbench.LineBrush.Color}"/>
+        <SolidColorBrush x:Key="OpenVision.BandBrush" Color="{DynamicResource OpenVision.Workbench.RaisedBrush.Color}"/>
+        <SolidColorBrush x:Key="OpenVision.AccentSoftBrush" Color="{DynamicResource OpenVision.Workbench.AccentSoftBrush.Color}"/>
+        <SolidColorBrush x:Key="OpenVision.AccentBrush" Color="{DynamicResource OpenVision.Workbench.AccentBrush.Color}"/>
+        <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource OpenVision.Workbench.LanguageComboBoxStyle}">
+            <Setter Property="ItemTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}"/></DataTemplate></Setter.Value></Setter>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}"/>
+        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource OpenVision.ControlTextBoxStyle}">
+            <Style.Resources>
+                <SolidColorBrush x:Key="OpenVision.ControlDisabledBrush" Color="{DynamicResource OpenVision.Workbench.RaisedBrush.Color}"/>
+                <SolidColorBrush x:Key="OpenVision.ControlDisabledBorderBrush" Color="{DynamicResource OpenVision.Workbench.MutedTextBrush.Color}"/>
+                <SolidColorBrush x:Key="OpenVision.ControlDisabledTextBrush" Color="{DynamicResource OpenVision.Workbench.SecondaryTextBrush.Color}"/>
+                <SolidColorBrush x:Key="OpenVision.ControlFocusBrush" Color="{DynamicResource OpenVision.Workbench.AccentBrush.Color}"/>
+            </Style.Resources>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Padding" Value="5,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="entry" Background="{TemplateBinding Background}" CornerRadius="5"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="6,0">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="entry" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="entry" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="entry" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"/>
+        </Style>
+      </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="16" Background="{DynamicResource OpenVision.Workbench.PanelBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="3*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <WrapPanel>
+            <Button Command="{Binding PickA}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" MaxWidth="175" ToolTip="{Binding A}">
+                <TextBlock Text="{Binding A}" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <Button Command="{Binding PickB}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" MaxWidth="175" ToolTip="{Binding B}">
+                <TextBlock Text="{Binding B}" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <Button Command="{Binding Run}" Content="{Binding [Run]}" AutomationProperties.AutomationId="CompareXml"/>
+            <Button Command="{Binding Stop}" Content="{Binding [Stop]}"/>
+            <Button Command="{Binding Reset}" Content="{Binding [Reset]}"/>
+            <Button Command="{Binding Open}" Content="{Binding [Open]}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+        </WrapPanel>
+        <WrapPanel Grid.Row="1" Margin="0,6,0,6">
+            <Button Command="{Binding ImportPackage}" Content="{Binding [PackageOpen]}" AutomationProperties.AutomationId="ReplayImportPackage" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Button Command="{Binding ExportPackage}" Content="{Binding [PackageExport]}" ToolTip="{Binding [PackageHint]}" AutomationProperties.AutomationId="ReplayExportPackage" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Button Command="{Binding ExportSet}" Content="{Binding [PackageSet]}" ToolTip="{Binding [PackageSetHint]}" AutomationProperties.AutomationId="ReplayExportSet" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Button Command="{Binding SaveReport}" Content="{Binding [Report]}" ToolTip="{Binding [ReportHint]}" AutomationProperties.AutomationId="ReplaySaveReport" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Margin="0,4" TextWrapping="Wrap" FontWeight="SemiBold"/>
+        </WrapPanel>
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                  Style="{StaticResource OpenVision.ResultGridStyle}" SelectionMode="Single" IsEnabled="{Binding Idle}"
+                  IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column" MinRowHeight="32"
+                  CanUserSortColumns="False" CanUserAddRows="False" AutomationProperties.AutomationId="ReplayRows"
+                  RowBackground="{DynamicResource OpenVision.Workbench.PanelAltBrush}">
+            <DataGrid.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}"/>
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Binding="{Binding Image}" Width="1.3*">
+                    <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext[Image], RelativeSource={RelativeSource AncestorType=Window}}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Status}" Width="1.4*">
+                    <DataGridTextColumn.Header><TextBlock><Run Text="{Binding DataContext[Status], RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/> A → B</TextBlock></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Count}" Width="1.6*">
+                    <DataGridTextColumn.Header><TextBlock><Run Text="{Binding DataContext[Count], RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/> A / B</TextBlock></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Missing}" Width="*">
+                    <DataGridTextColumn.Header><TextBlock><Run Text="{Binding DataContext[Missing], RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/> A / B</TextBlock></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="ms A / B" Binding="{Binding Time}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <WrapPanel Grid.Row="3" Margin="0,12" IsEnabled="{Binding Idle}">
+            <ComboBox ItemsSource="{Binding Sides}" SelectedIndex="{Binding Side, Mode=TwoWay}"
+                      IsEnabled="{Binding CanChangeSide}" AutomationProperties.Name="A / B"/>
+            <ComboBox ItemsSource="{Binding Steps}" SelectedIndex="{Binding Step, Mode=TwoWay}" Width="260" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                      AutomationProperties.Name="{Binding [Step]}" AutomationProperties.AutomationId="ReplayThrough"/>
+            <Button Content="{Binding [Play]}" Command="{Binding Play}" AutomationProperties.AutomationId="ReplayStep"/>
+            <Button Content="{Binding [Save]}" Command="{Binding Save}" ToolTip="{Binding [Copy]}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <ComboBox ItemsSource="{Binding Panels}" SelectedIndex="{Binding Panel, Mode=TwoWay}" Width="174"
+                      AutomationProperties.Name="{Binding [Analyze]}" AutomationProperties.AutomationId="ReplayPanel"/>
+        </WrapPanel>
+        <Grid Grid.Row="4">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Margin="0,0,12,0">
+                <Image Source="{Binding Preview}" Stretch="Uniform" AutomationProperties.Name="{Binding [Image]}"/>
+            </Border>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Padding="12">
+                <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" AutomationProperties.Name="{Binding [Details]}"/>
+            </ScrollViewer>
+        </Grid>
+        <Grid Grid.Row="4">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="1"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <TextBlock Text="{Binding PairDetails}" TextWrapping="Wrap"/>
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding PairDetails}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <TextBlock Text="{Binding Selected.LabelA}" TextWrapping="Wrap" Margin="0,0,8,6" FontWeight="SemiBold"/>
+                <TextBlock Grid.Column="1" Text="{Binding Selected.LabelB}" TextWrapping="Wrap" Margin="0,0,8,6" FontWeight="SemiBold"/>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Image Source="{Binding Selected.OutputA}" Stretch="Uniform" AutomationProperties.Name="{Binding Selected.LabelA}"/>
+                    <ScrollViewer Grid.Column="1" Margin="8,0" VerticalScrollBarVisibility="Auto">
+                        <TextBlock Text="{Binding LeftReport}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    </ScrollViewer>
+                </Grid>
+                <Grid Grid.Row="1" Grid.Column="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Image Source="{Binding Selected.OutputB}" Stretch="Uniform" AutomationProperties.Name="{Binding Selected.LabelB}"/>
+                    <ScrollViewer Grid.Column="1" Margin="8,0,0,0" VerticalScrollBarVisibility="Auto">
+                        <TextBlock Text="{Binding RightReport}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+        <DockPanel Grid.Row="4">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="2"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding TimingNote}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Timings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+                                    <Run Text="{Binding Tool, Mode=OneWay}" FontWeight="SemiBold"/>    <Run Text="{Binding Detail, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Border Background="{DynamicResource OpenVision.Workbench.RaisedBrush}" Height="8" Margin="0,5,0,0">
+                                    <Border Background="{DynamicResource OpenVision.Workbench.AccentBrush}">
+                                        <Border.RenderTransform><ScaleTransform ScaleX="{Binding Share}"/></Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Row="4">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="3"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <ComboBox ItemsSource="{Binding Metrics}" SelectedIndex="{Binding Metric, Mode=TwoWay}" Width="285" IsEnabled="{Binding Idle}"
+                          AutomationProperties.Name="{Binding [Metric]}" AutomationProperties.AutomationId="ReplayMetric"/>
+                <TextBlock Text="{Binding Distribution.Summary}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Distribution.Points}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,6,12,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.7*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Image}" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                                <Grid Grid.Column="1" Margin="12,0,18,0" VerticalAlignment="Center" Height="12">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Style.Triggers><DataTrigger Binding="{Binding Value}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Canvas Width="330" Height="12">
+                                        <Line X1="5" X2="325" Y1="6" Y2="6" Stroke="{DynamicResource OpenVision.Workbench.LineBrush}" StrokeThickness="2"/>
+                                        <Ellipse Canvas.Left="{Binding Offset}" Canvas.Top="1" Width="10" Height="10">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                                                    <Style.Triggers><DataTrigger Binding="{Binding Outside}" Value="True"><Setter Property="Fill" Value="{DynamicResource OpenVision.Workbench.NgBrush}"/></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                    </Canvas>
+                                </Grid>
+                                <TextBlock Grid.Column="2" Text="{Binding Display}" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Padding="12">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="4"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
+            <TextBlock Text="{Binding Changes}" TextWrapping="Wrap"/>
+        </ScrollViewer>
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Idle}">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="5"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="{Binding SetHint}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <WrapPanel>
+                    <WrapPanel IsEnabled="{Binding HasCases}">
+                        <ComboBox ItemsSource="{Binding Images}" SelectedIndex="{Binding CaseIndex, Mode=TwoWay}" Width="230" ToolTip="{Binding CasePath}"
+                              AutomationProperties.Name="{Binding [Image]}" AutomationProperties.AutomationId="ReplayImages"/>
+                        <TextBlock Text="{Binding [Expect]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding Outcomes}" SelectedIndex="{Binding ExpectedIndex, Mode=TwoWay}" Width="128" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                              AutomationProperties.Name="{Binding [Expect]}" AutomationProperties.AutomationId="ReplayOutcomes"/>
+                    </WrapPanel>
+                    <Button Content="{Binding [SaveSet]}" Command="{Binding SaveSet}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+                    <Button Content="{Binding [OpenSet]}" Command="{Binding OpenSet}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,10,0,10" IsEnabled="{Binding HasCases}">
+                    <ComboBox ItemsSource="{Binding Targets}" SelectedIndex="{Binding TargetIndex, Mode=TwoWay}" Width="340" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                              AutomationProperties.Name="{Binding [Metric]}" AutomationProperties.AutomationId="ReplayTargets"/>
+                    <TextBlock Text="{Binding [Target]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox Width="178" Text="{Binding TargetValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [Target]}" AutomationProperties.AutomationId="ReplayTargetValue"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding Comparison}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding Idle}">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Panel}" Value="6"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="{Binding [RangeHint]}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <WrapPanel IsEnabled="{Binding HasCases}" Margin="0,0,0,12">
+                    <ComboBox ItemsSource="{Binding Settings}" SelectedIndex="{Binding SettingIndex, Mode=TwoWay}" Width="236" ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                              AutomationProperties.Name="{Binding [Parameter]}" AutomationProperties.AutomationId="ReplaySettings"/>
+                    <WrapPanel IsEnabled="{Binding HasRange}">
+                        <TextBlock Text="{Binding [RangeStart]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox Width="75" Text="{Binding StartValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [RangeStart]}" AutomationProperties.AutomationId="ReplayStartValue"/>
+                        <TextBlock Text="{Binding [RangeEnd]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox Width="75" Text="{Binding EndValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [RangeEnd]}" AutomationProperties.AutomationId="ReplayEndValue"/>
+                        <TextBlock Text="{Binding [RangeStep]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox Width="75" Text="{Binding Increment, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [RangeStep]}" AutomationProperties.AutomationId="ReplayIncrement"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding [Repeats]}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox Width="56" Text="{Binding Repeats, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [Repeats]}" AutomationProperties.AutomationId="ReplayRepeats"/>
+                    <Button Content="{Binding [RunRange]}" Command="{Binding RunRange}" AutomationProperties.AutomationId="ReplayRunRange"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding Series}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+        <DockPanel Grid.Row="5" Margin="0,12,0,0">
+            <Button Content="{Binding [Close]}" DockPanel.Dock="Right" IsCancel="True" IsEnabled="{Binding Idle}"/>
+            <ScrollViewer MaxHeight="72" VerticalScrollBarVisibility="Auto">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>

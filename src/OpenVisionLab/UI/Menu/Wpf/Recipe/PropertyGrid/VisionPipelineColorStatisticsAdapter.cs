@@ -61,9 +61,11 @@ namespace OpenVisionLab
                 new StandardValuesCollection(GetMaskLayerChoices(context?.Instance).ToArray());
         }
 
+        internal static VisionHsvRangeValues ReadLegacyHsvRange(VisionPipelineStep step) => new LegacyHsvProperty(step).RangeValues;
+
         internal static SimplePreprocessToolSettings CreateLegacyHsvSettings(VisionPipelineStep step)
         {
-            VisionHsvRangeValues values = new LegacyHsvProperty(step).RangeValues;
+            VisionHsvRangeValues values = ReadLegacyHsvRange(step);
             return new SimplePreprocessToolSettings
             {
                 Parameters =

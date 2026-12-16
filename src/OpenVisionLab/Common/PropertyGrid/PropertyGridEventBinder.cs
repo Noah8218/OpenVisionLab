@@ -28,6 +28,8 @@ namespace OpenVisionLab.Common
             string propertyName = e?.PropertyName;
             if (ShouldReapplyVisibility(propertyName)
                 || VisionPipelineGeometryPropertyAdapter.IsMeasurementModeProperty(grid?.SelectedObject, propertyName)
+                || VisionPipelineCaliperPropertyAdapter.IsProfileModeProperty(grid?.SelectedObject, propertyName)
+                || VisionPipelineReferenceDifferencePropertyAdapter.IsIntermediateModeProperty(grid?.SelectedObject, propertyName)
                 || (grid?.SelectedObject is ArithmeticRecipeProperty && propertyName is
                     nameof(ArithmeticRecipeProperty.Mode) or nameof(ArithmeticRecipeProperty.Operation)
                     or nameof(ArithmeticRecipeProperty.UseConstantInput) or nameof(ArithmeticRecipeProperty.UseColorConstant)))
@@ -81,7 +83,21 @@ namespace OpenVisionLab.Common
                     isBrowsable &= arithmetic.IsParameterActive(property.Name);
                 }
 
+                if (selected is VisionPipelineCaliperPropertyAdapter { IsDraft: false })
+                {
+                    isBrowsable &= property.Name is not (nameof(VisionPipelineCaliperPropertyAdapter.PipelineStepName)
+                        or nameof(VisionPipelineCaliperPropertyAdapter.InputLayer) or nameof(VisionPipelineCaliperPropertyAdapter.OutputLayer));
+                }
+                if (selected is VisionPipelinePointFixtureTableProperty { IsDraft: false })
+                {
+                    isBrowsable &= property.Name is not (nameof(VisionPipelinePointFixtureTableProperty.ReferenceImageWidth)
+                        or nameof(VisionPipelinePointFixtureTableProperty.ReferenceImageHeight));
+                }
                 isBrowsable &= VisionPipelineGeometryPropertyAdapter.IsParameterVisible(selected, property.Name);
+                isBrowsable &= VisionPipelineCaliperPropertyAdapter.IsParameterVisible(selected, property.Name);
+                isBrowsable &= VisionPipelineReferenceDifferencePropertyAdapter.IsParameterVisible(selected, property.Name);
+                isBrowsable &= VisionPipelineMultiMatchMeanPropertyAdapter.IsParameterVisible(selected, property.Name);
+                isBrowsable &= VisionPipelineOverlayMergePropertyAdapter.IsParameterVisible(selected, property.Name);
                 changed |= SetBrowsableIfExists(propertyGrid, selected, property.Name, isBrowsable);
             }
 

@@ -128,7 +128,7 @@ namespace OpenVisionLab.ViewModels
             return new ThresholdToolProperty
             {
                 Mode = Mode,
-                Threshold = Clamp(Threshold, 0, 255),
+                Threshold = NormalizeBasicThreshold(Threshold),
                 MaxValue = Mode == ThresholdToolMode.Adaptive
                     ? Clamp(AdaptiveMaxValue, 1, 255)
                     : Clamp(MaxValue, 1, 255),
@@ -262,6 +262,8 @@ namespace OpenVisionLab.ViewModels
         {
             return Math.Max(minimum, Math.Min(maximum, value));
         }
+
+        internal static double NormalizeBasicThreshold(double value) => Clamp(value, 0, 255);
 
         private static double Clamp(double value, double minimum, double maximum)
         {

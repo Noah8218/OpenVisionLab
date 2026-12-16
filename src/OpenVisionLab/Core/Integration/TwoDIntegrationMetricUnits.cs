@@ -211,6 +211,12 @@ internal static class TwoDIntegrationMetricUnits
             VisionPipelineMultiMatchMeanService.InstancePassCountMetric,
             VisionPipelineMultiMatchMeanService.InstanceFailCountMetric);
 
+        Add(units, Count, VisionPipelineMatchRepeat.ValidCountMetric, VisionPipelineMatchRepeat.ExcludedCountMetric);
+        Add(units, Count, VisionPipelineMatchRepeat.ValueMetricKeys(VisionPipelineMatchRepeat.Unit.Count));
+        Add(units, Pixel, VisionPipelineMatchRepeat.ValueMetricKeys(VisionPipelineMatchRepeat.Unit.Px));
+        Add(units, PixelArea, VisionPipelineMatchRepeat.ValueMetricKeys(VisionPipelineMatchRepeat.Unit.Px2));
+        Add(units, "GV", VisionPipelineMatchRepeat.ValueMetricKeys(VisionPipelineMatchRepeat.Unit.GV));
+
         Add(units, Unitless,
             VisionPipelineKnownMetrics.UniqueMatchState,
             VisionPipelineKnownMetrics.MeanValueMin,
@@ -239,6 +245,10 @@ internal static class TwoDIntegrationMetricUnits
             VisionPipelineMultiMatchMeanService.InstanceMeanMaxMetric,
             VisionPipelineMultiMatchMeanService.InstanceMeanAvgMetric);
 
+        foreach (var metric in VisionPipelineKnownMetrics.ProfileMetrics)
+        {
+            Add(units, metric.Unit, metric.Key);
+        }
         return units;
     }
 

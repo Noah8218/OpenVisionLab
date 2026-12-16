@@ -79,6 +79,21 @@ namespace OpenVisionLab
                     field.Style = (Style)owner.FindResource("Main.RecipeTextBox"); field.IsReadOnly = false; field.MinWidth = 0; field.Width = index == 5 ? 84 : 52; field.Margin = new Thickness(2); pair.Children.Add(field); fields.Children.Add(pair);
                 }
                 bar.Children.Add(fields);
+                if (editWindow is RoiEditorWindow roi)
+                {
+                    var actions = roi.roiActions;
+                    Move(actions, moved, editWindow.DataContext);
+                    foreach (var button in Descendants<Button>(actions))
+                    {
+                        button.Style = (Style)owner.FindResource("OpenVision.Workbench.ButtonStyle");
+                        button.Margin = new Thickness(2);
+                    }
+                    foreach (var text in actions.Children.OfType<TextBlock>())
+                    {
+                        text.SetResourceReference(TextBlock.ForegroundProperty, "OpenVision.Workbench.TextBrush");
+                    }
+                    bar.Children.Add(actions);
+                }
                 if (model.IsTemplate && edit.InlinePatternPreview is FrameworkElement preview)
                 {
                     Move(preview, moved, editWindow.DataContext); foreach (var text in Descendants<TextBlock>(preview)) { text.SetResourceReference(TextBlock.ForegroundProperty, "OpenVision.Workbench.SecondaryTextBrush"); } preview.Height = 64; preview.HorizontalAlignment = HorizontalAlignment.Left; bar.Children.Add(preview);
@@ -146,6 +161,7 @@ namespace OpenVisionLab
             else if (action == "large")
             {
                 using IPropertyGridImageEditView large = presentation.CreateLargeInlineEditor();
+                if (large == null) { model.Status = OpenVisionLanguageService.T("InlineImageEdit.InvalidCoordinates"); return; }
                 if (large is Window window) { window.Owner = owner; window.SetBinding(OpenVisionWorkbenchThemeBehavior.ThemeNameProperty, new Binding(nameof(workbench.ThemeName)) { Source = workbench }); }
                 if (large.ShowDialog()) { presentation.AcceptLargeInlineEditor(large); accepted = presentation.AcceptInline(); frame.Continue = !accepted; }
             }

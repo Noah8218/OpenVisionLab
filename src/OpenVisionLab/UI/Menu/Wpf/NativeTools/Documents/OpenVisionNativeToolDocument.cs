@@ -234,10 +234,11 @@ namespace OpenVisionLab
         public string LastStatusText { get; private set; } = string.Empty;
         internal bool IsPreviewRunning => previewExecutionBoundary?.IsRunning == true;
         internal VisionPipelineStep WorkbenchParameterStep => isWorkbenchDocument && workbenchEditor?.IsActive(workbenchSession) == true ? workbenchEditor.CurrentStep : null;
+        internal bool IsWorkbenchDraft => isWorkbenchDocument && workbenchEditor?.IsActive(workbenchSession) == true && workbenchEditor.IsNewTest;
 
         // Initial activation captures the selected Step before assigning its session token.
         internal VisionPipelineStep WorkbenchStepForParameterCapture =>
-            capturingParameters && workbenchEditor?.IsStepEditing == true ? workbenchEditor.CurrentStep : null;
+            capturingParameters ? workbenchEditor?.StepForParameterCapture : null;
 
         internal void ConfigureParameterState(bool forWorkbench, Func<object> capture, Action<object> restore,
             Func<OpenVisionRecipeContext, object> load, Action<VisionPipelineStep> applyStep, Func<bool> canUseTemplate = null,
@@ -340,7 +341,7 @@ namespace OpenVisionLab
                 CreateStep = CaptureStep,
                 CommitPendingEdits = CommitPendingEdits,
                 PrepareForPipelineAdd = prepareForPipelineAdd == null ? null : () => prepareForPipelineAdd(ResolveInputLayer()),
-                SupportsPipeline = createStep != null || arithmeticView != null,
+                SupportsPipeline = createStep != null || arithmeticView != null || captureParameterStep != null,
                 InitializeTestRoute = arithmeticView == null ? null : step =>
                     step.Parameters[VisionPipelineArithmeticStep.ParameterInputLayerB] = layerRouteController.ResolveDefaultArithmeticInputLayerB(step.InputLayer, step.OutputLayer),
                 ApplyStep = RestoreStepParameters,
@@ -372,6 +373,15 @@ namespace OpenVisionLab
                 VisionToolChromePresenter.ApplyWorkbenchEditor(singleShell.TitleText, singleShell.AddPipelineText, singleShell.RunPreviewText, singleShell.AddPipelineButton,
                     singleShell.RunPreviewButton, singleShell.WorkbenchStepActions, singleShell.WorkbenchDefaultsButton, editor, singleShell.NImageVerificationButton, singleShell.NImageVerificationText,
                     singleShell.WorkbenchRunShortcut, acceptanceHost: singleShell.WorkbenchAcceptanceHost);
+                if (toolName is ("Mean" or "Blob" or "Contour" or "Line")
+                    && singleShell.FindName("workbenchMatchRepeatHost") is ContentControl repeatHost)
+                {
+                    repeatHost.Content = editor.RepeatMatches;
+                    repeatHost.SetBinding(UIElement.VisibilityProperty,
+                        new Binding(nameof(OpenVisionWorkbenchMatchRepeatEditor.Available)) { Source = editor.RepeatMatches, Converter = new BooleanToVisibilityConverter() });
+                    singleShell.RunPreviewButton.SetBinding(UIElement.VisibilityProperty,
+                        new Binding(nameof(OpenVisionWorkbenchToolViewModel.ShowNativePreview)) { Source = editor, Converter = new BooleanToVisibilityConverter() });
+                }
                 VisionToolChromePresenter.ApplyWorkbenchRoute(singleShell.InputLayerGroup, singleShell.OutputLayerGroup, editor);
                 VisionToolChromePresenter.ApplyWorkbenchTemplate(singleShell, editor);
                 VisionToolChromePresenter.ApplyWorkbenchResult(singleShell, editor);
@@ -439,8 +449,12 @@ namespace OpenVisionLab
             if (snapshot == null) { return null; }
             if (actual?.Parameters != null)
             {
+                var repeatParameters = VisionPipelineMatchRepeat.IsEnabled(snapshot)
+                    ? snapshot.Parameters.Where(parameter => VisionPipelineMatchRepeat.IsParameter(parameter.Key)).ToArray()
+                    : Array.Empty<KeyValuePair<string, string>>();
                 snapshot.Parameters.Clear();
                 foreach (var parameter in actual.Parameters) { snapshot.Parameters[parameter.Key] = parameter.Value; }
+                foreach (var parameter in repeatParameters) { snapshot.Parameters[parameter.Key] = parameter.Value; }
             }
             return snapshot;
         }
@@ -603,7 +617,10 @@ namespace OpenVisionLab
                         view.SetLayerList(layers, input, output);
                         using Bitmap inputImage = AcquireInputSnapshot(input);
                         view.SetInputPreview(inputImage);
-                        view.SetOutputPreview(displayManager.GetLayerImage(output));
+                        Bitmap resultLayer = displayManager.GetLayerImage(output);
+                        using Bitmap resultPreview = workbenchEditor.IsResultPrevious
+                            ? null : WorkbenchDetectionImage.CreateNativePreview(resultLayer, workbenchEditor.CurrentResult);
+                        view.SetOutputPreview(resultPreview ?? resultLayer);
                     }
                     NotifyLayerStateChanged();
                     return;
@@ -638,7 +655,8 @@ namespace OpenVisionLab
 
         public void RunPreview()
         {
-            if (isWorkbenchDocument && (workbenchEditor?.IsActive(workbenchSession) != true || !workbenchEditor.CanUseToolActions)) { return; }
+            if (isWorkbenchDocument && (workbenchEditor?.IsActive(workbenchSession) != true
+                || !workbenchEditor.CanUseToolActions || workbenchEditor.RepeatMatches.Enabled)) { return; }
             if (restoringParameters || capturingParameters) { return; }
             if (isWorkbenchDocument && !workbenchEditor.CommitPendingEdits()) { return; }
             VisionToolDebouncedPreviewScheduler.CancelPending(element);
@@ -669,6 +687,7 @@ namespace OpenVisionLab
                     if (resultOwner != null && (!ReferenceEquals(workbenchEditor, resultOwner) || workbenchSession != resultSession || !resultOwner.IsActive(resultSession))) { return; }
                     PublishWorkbenchResult(resultOwner, resultSession, resultStep, result);
                     ApplyPreviewExecutionResult(result, () => routeInteractionController.RefreshSinglePreviews(view));
+                    if (resultOwner != null && result?.Success == false && view is EdgeBasedMatchingToolWpfView) { RefreshLayerState(); }
                     if (resultOwner != null && !result.IsTeachingPreview) { VisionToolChromePresenter.RevealWorkbenchResult(element.FindName("toolShell") as FrameworkElement); }
                 },
                 () =>

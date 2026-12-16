@@ -55,6 +55,35 @@ namespace OpenVisionLab
         {
             VisionPipeline copy = Copy(pipeline);
             RequireIndex(copy, index);
+            VisionPipelineStep producer = copy.Steps[index];
+            string producerName = producer?.Name?.Trim();
+            if (!string.IsNullOrEmpty(producerName) && copy.Steps.Any(s => s != null && !ReferenceEquals(s, producer)
+                && ReferencesStep(s, VisionPipelineRunCondition.Source, producerName)))
+                return Complete(pipeline, copy, sourceLayers, index, index, VisionPipelineStepLinks.Text("ConditionDelete"));
+            if (!string.IsNullOrEmpty(producerName) && copy.Steps.Any(s => s != null && !ReferenceEquals(s, producer)
+                && s.Parameters.Keys.Any(key => VisionPipelineParameterLinks.IsSourceKey(key) && ReferencesStep(s, key, producerName))))
+                return Complete(pipeline, copy, sourceLayers, index, index, VisionPipelineParameterLinks.Text("DeleteSource"));
+            VisionPipelineStep consumer = string.IsNullOrWhiteSpace(producerName) ? null
+                : copy.Steps.FirstOrDefault(step => !ReferenceEquals(step, producer)
+                    && (ReferencesStep(step, VisionPipelineFeatureRoi.Source, producerName)
+                        || VisionPipelineGeometryMeasureService.UsesPointCollection(step)
+                        && (ReferencesStep(step, VisionPipelineGeometryMeasureService.SourceStepAParameter, producerName)
+                            || ReferencesStep(step, VisionPipelineFeatureLayoutService.PoseStepParameter, producerName))
+                        || (VisionPipelinePairedProfile.IsPaired(step) || VisionPipelineScalarCalculation.IsCalculation(step) || VisionPipelineResultSeries.IsSeries(step))
+                        && (ReferencesStep(step, VisionPipelineGeometryMeasureService.SourceStepAParameter, producerName)
+                            || ReferencesStep(step, VisionPipelineGeometryMeasureService.SourceStepBParameter, producerName))
+                        || VisionPipelineMatchRepeat.IsEnabled(step)
+                        && VisionPipelineMatchRepeat.StepReferences.Any(key => ReferencesStep(step, key, producerName))));
+            if (consumer != null)
+            {
+                string key = VisionPipelineFeatureRoi.Configured(consumer) ? "Workbench.Detail.Delete"
+                    : VisionPipelineMatchRepeat.IsEnabled(consumer) ? "Workbench.Repeat.SourceDeleteBlocked"
+                    : VisionPipelinePairedProfile.IsPaired(consumer) ? "Workbench.GeometryMeasure.PairSourceDeleteBlocked"
+                    : VisionPipelineFeatureRowService.IsFeatureRow(consumer) ? "Workbench.FeatureRow.SourceDeleteBlocked"
+                    : "Workbench.GeometryMeasure.PointListSourceDeleteBlocked";
+                return Complete(pipeline, copy, sourceLayers, index, index, Format(key, producer.Name, consumer.Name));
+            }
+
             copy.Steps.RemoveAt(index);
             return Complete(pipeline, copy, sourceLayers, index, Math.Min(index, copy.Steps.Count - 1));
         }
@@ -96,6 +125,12 @@ namespace OpenVisionLab
             VisionPipeline copy = Copy(pipeline);
             RequireIndex(copy, index);
             copy.Steps[index] = CopyStep(step);
+            // Tool editors may rebuild their parameter set. Group membership belongs to the pipeline.
+            var parameters = copy.Steps[index].Parameters;
+            foreach (string key in parameters.Keys.Where(k => VisionPipelineStepLinks.Same(k, VisionPipelinePart.GroupKey)).ToArray())
+                parameters.Remove(key);
+            string group = VisionPipelineStepLinks.Read(pipeline.Steps[index], VisionPipelinePart.GroupKey);
+            if (group.Length > 0) parameters[VisionPipelinePart.GroupKey] = group;
             return CompleteReplacement(pipeline, copy, index, sourceLayers);
         }
 
@@ -162,12 +197,21 @@ namespace OpenVisionLab
 
                 if (nameChanged)
                 {
+                    RewriteStepParameter(VisionPipelineRunCondition.Source);
+                    RewriteStepParameter(VisionPipelineFeatureRoi.Source);
+                    foreach (string key in follower.Parameters.Keys.Where(VisionPipelineParameterLinks.IsSourceKey).ToArray())
+                        RewriteStepParameter(key);
                     if (toolType is "geometrymeasure" or "geometricmeasurement" || VisionPipelineLineFixtureService.IsLineFixture(follower.ToolType))
                     {
                         RewriteStepParameter(VisionPipelineGeometryMeasureService.SourceStepAParameter);
                         RewriteStepParameter(VisionPipelineGeometryMeasureService.SourceStepBParameter);
+                        RewriteStepParameter(VisionPipelineFeatureLayoutService.PoseStepParameter);
                     }
-                    if (VisionPipelineMultiMatchMeanService.IsMultiMatchMean(follower.ToolType))
+                    if (VisionPipelineMatchRepeat.IsEnabled(follower))
+                    {
+                        foreach (string key in VisionPipelineMatchRepeat.StepReferences) { RewriteStepParameter(key); }
+                    }
+                    else if (VisionPipelineMultiMatchMeanService.IsMultiMatchMean(follower.ToolType))
                     {
                         RewriteStepParameter(VisionPipelineMultiMatchMeanService.SourceStepParameter);
                     }
@@ -318,6 +362,9 @@ namespace OpenVisionLab
             return Regex.Split(value, OverlaySeparatorPattern).Where((_, index) => index % 2 == 0)
                 .Select(token => token.Trim()).Where(token => token.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
+
+        private static bool ReferencesStep(VisionPipelineStep step, string sourceField, string name) =>
+            FindParameterKey(step, sourceField) is string key && SameName(step.Parameters[key]?.Trim(), name);
 
         private static string FindParameterKey(VisionPipelineStep step, string key) => step.Parameters?.Keys.FirstOrDefault(item => SameName(item, key));
 

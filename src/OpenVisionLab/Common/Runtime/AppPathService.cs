@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 
 namespace OpenVisionLab
@@ -43,6 +44,9 @@ namespace OpenVisionLab
 
         public static string MigrationNotice =>
             RuntimeState.Value.MigrationNotice;
+
+        internal static bool IsNewWorkbenchProfile =>
+            RuntimeState.Value.IsNewWorkbenchProfile;
 
         public static void Initialize()
         {
@@ -160,6 +164,9 @@ namespace OpenVisionLab
                 }
             }
 
+            // Legacy data is already copied and startup has yet to create its own preferences.
+            bool isNewWorkbenchProfile = DetectNewWorkbenchProfile(dataRoot);
+
             foreach (string directoryName in new[] { "CONFIG", "RECIPE", "Log" })
             {
                 Directory.CreateDirectory(Path.Combine(dataRoot, directoryName));
@@ -177,7 +184,29 @@ namespace OpenVisionLab
             return new RuntimeDataPathState(
                 dataRoot,
                 migrationReportPath,
-                migrationNotice);
+                migrationNotice,
+                isNewWorkbenchProfile);
+        }
+
+        private static bool DetectNewWorkbenchProfile(string dataRoot)
+        {
+            try
+            {
+                string[] legacyFiles = { "SYSTEM.xml", "VISION.xml", "recent-native-tool.txt", "image_compare_last_directory.txt" };
+                if (legacyFiles.Any(fileName => File.Exists(Path.Combine(dataRoot, fileName)))
+                    || Directory.EnumerateFiles(dataRoot, "SYSTEM.invalid-*.xml").Any())
+                {
+                    return false;
+                }
+
+                string[] dataDirectories = { "CONFIG", "RECIPE", "QUALIFIED_RECIPE", "CAPTURE", "TEST" };
+                return !dataDirectories.Select(name => Path.Combine(dataRoot, name))
+                    .Any(path => Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any());
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static string ResolveDataRoot()
@@ -654,11 +683,13 @@ namespace OpenVisionLab
             public RuntimeDataPathState(
                 string dataRootDirectory,
                 string migrationReportPath,
-                string migrationNotice)
+                string migrationNotice,
+                bool isNewWorkbenchProfile)
             {
                 DataRootDirectory = dataRootDirectory;
                 MigrationReportPath = migrationReportPath;
                 MigrationNotice = migrationNotice;
+                IsNewWorkbenchProfile = isNewWorkbenchProfile;
             }
 
             public string DataRootDirectory { get; }
@@ -666,6 +697,8 @@ namespace OpenVisionLab
             public string MigrationReportPath { get; }
 
             public string MigrationNotice { get; }
+
+            public bool IsNewWorkbenchProfile { get; }
         }
     }
 }

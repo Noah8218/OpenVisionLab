@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.IO;
 using System.Windows.Controls.WpfPropertyGrid;
 using static OpenVisionLab.PropertyGridEditorFactory;
 
@@ -11,6 +12,8 @@ namespace OpenVisionLab
 {
     internal static class VisionPipelineReferenceDifferencePropertyAdapter
     {
+        private const string OutputDifferenceKey = VisionPipelineStepParameterSchema.ReferenceDifferenceOutputDifferenceParameter;
+        private const string IntermediateKey = "ReferenceIntermediate";
         public static bool TryCreateProperty(
             VisionPipelineStep step,
             string name,
@@ -26,7 +29,7 @@ namespace OpenVisionLab
                 return false;
             }
 
-            property = AttachStepMetadata(
+            var editor = AttachStepMetadata(
                 new ReferenceDifferenceProperty
                 {
                     ReferencePath1 = GetString(step.Parameters, "ReferencePath1", GetReferencePath(step.Parameters, 0)),
@@ -41,11 +44,15 @@ namespace OpenVisionLab
                     OrbFeatures = GetInt(step.Parameters, "OrbFeatures", 1600),
                     MatchRatio = GetDouble(step.Parameters, "MatchRatio", 0.75),
                     MinimumInliers = GetInt(step.Parameters, "MinimumInliers", 12),
-                    RansacThreshold = GetDouble(step.Parameters, "RansacThreshold", 3.0)
+                    RansacThreshold = GetDouble(step.Parameters, "RansacThreshold", 3.0),
+                    ReferenceIntermediateValue = GetValue(step.Parameters, IntermediateKey),
+                    OutputDifference = bool.TryParse(GetValue(step.Parameters, OutputDifferenceKey), out bool outputDifference) && outputDifference
                 },
                 name,
                 step.InputLayer,
                 step.OutputLayer);
+            editor.SetBaseline(step);
+            property = editor;
             return true;
         }
 
@@ -55,73 +62,36 @@ namespace OpenVisionLab
             string outputLayer,
             out VisionPipelineStep step)
         {
+            if (property is ReferenceDifferenceProperty referenceDifference && referenceDifference.GetValidationProblem() == null)
+            {
+                step = referenceDifference.ToStep(inputLayer, outputLayer);
+                return true;
+            }
             step = null;
-            if (!(property is ReferenceDifferenceProperty referenceDifference))
-            {
-                return false;
-            }
-
-            step = new VisionPipelineStep
-            {
-                Name = string.IsNullOrWhiteSpace(referenceDifference.NAME)
-                    ? "ReferenceDifference"
-                    : referenceDifference.NAME,
-                ToolType = "ReferenceDifference",
-                InputLayer = string.IsNullOrWhiteSpace(inputLayer) ? "Main" : inputLayer,
-                OutputLayer = string.IsNullOrWhiteSpace(outputLayer)
-                    ? "ReferenceDifference_Output"
-                    : outputLayer
-            };
-
-            AddParameter(step.Parameters, "ReferencePath1", referenceDifference.ReferencePath1);
-            AddParameter(step.Parameters, "ReferencePath2", referenceDifference.ReferencePath2);
-            AddParameter(step.Parameters, "ReferencePath3", referenceDifference.ReferencePath3);
-            AddParameter(step.Parameters, "ReferencePath4", referenceDifference.ReferencePath4);
-            AddParameter(step.Parameters, "DifferenceThreshold", referenceDifference.DifferenceThreshold);
-            AddParameter(step.Parameters, "MinimumDefectArea", referenceDifference.MinimumDefectArea);
-            AddParameter(step.Parameters, "MaximumDefectArea", referenceDifference.MaximumDefectArea);
-            AddParameter(step.Parameters, "MorphologyKernel", referenceDifference.MorphologyKernel);
-            AddParameter(step.Parameters, "IgnoreBorder", referenceDifference.IgnoreBorder);
-            AddParameter(step.Parameters, "OrbFeatures", referenceDifference.OrbFeatures);
-            AddParameter(step.Parameters, "MatchRatio", referenceDifference.MatchRatio);
-            AddParameter(step.Parameters, "MinimumInliers", referenceDifference.MinimumInliers);
-            AddParameter(step.Parameters, "RansacThreshold", referenceDifference.RansacThreshold);
-            return true;
+            return false;
         }
 
-        public static bool IsProperty(object property)
+        public static bool IsProperty(object property) => property is ReferenceDifferenceProperty;
+
+        internal const string IntermediateModeProperty = nameof(ReferenceDifferenceProperty.ReferenceIntermediateMode);
+
+        internal static string[] GetIntermediateModes() => Enum.GetValues<ReferenceIntermediate>().Select(IntermediateLabel).ToArray();
+
+        internal static bool IsIntermediateModeProperty(object property, string name) =>
+            property is ReferenceDifferenceProperty && name == IntermediateModeProperty;
+
+        internal static bool IsParameterVisible(object property, string name) =>
+            property is not ReferenceDifferenceProperty editor || editor.UsesComparisonOutput || name is not (
+                nameof(ReferenceDifferenceProperty.OutputDifference) or nameof(ReferenceDifferenceProperty.DifferenceThreshold)
+                or nameof(ReferenceDifferenceProperty.MinimumDefectArea) or nameof(ReferenceDifferenceProperty.MaximumDefectArea)
+                or nameof(ReferenceDifferenceProperty.MorphologyKernel));
+
+        private static string IntermediateLabel(ReferenceIntermediate mode) =>
+            OpenVisionLanguageService.T("Workbench.ReferenceDifference.Intermediate." + mode);
+
+        internal static void SetDraftMode(object property)
         {
-            return property is ReferenceDifferenceProperty;
-        }
-
-        internal static void PreserveImportedReferencePaths(VisionPipelineStep original, VisionPipelineStep captured)
-        {
-            string legacyKey = original.Parameters.Keys.FirstOrDefault(
-                key => string.Equals(key, "ReferencePaths", StringComparison.OrdinalIgnoreCase));
-            if (legacyKey == null) { return; }
-
-            string originalPaths = original.Parameters[legacyKey];
-            string[] parts = (originalPaths ?? string.Empty).Split(';');
-            int[] slots = Enumerable.Range(0, parts.Length).Where(index => parts[index].Length != 0).ToArray();
-            for (int i = 0; i < Math.Min(4, slots.Length); i++)
-            {
-                string key = "ReferencePath" + (i + 1).ToString(CultureInfo.InvariantCulture);
-                string indexedPath = GetValue(original.Parameters, key);
-                if (!string.IsNullOrWhiteSpace(indexedPath)) { continue; }
-
-                int slot = slots[i];
-                string edited = captured.Parameters[key];
-                if (!string.Equals(edited, parts[slot].Trim(), StringComparison.Ordinal))
-                {
-                    // A path containing a literal separator can only be represented by an indexed field.
-                    parts[slot] = edited.Contains(';') ? string.Empty : edited;
-                    if (edited.Contains(';')) { continue; }
-                }
-
-                captured.Parameters.Remove(key);
-                if (indexedPath != null) { captured.Parameters[key] = indexedPath; }
-            }
-            captured.Parameters[legacyKey] = string.Join(";", parts);
+            if (property is ReferenceDifferenceProperty referenceDifference) { referenceDifference.IsDraft = true; }
         }
 
         private static T AttachStepMetadata<T>(
@@ -231,12 +201,150 @@ namespace OpenVisionLab
 
         [CategoryOrder("Step", -1)]
         [CategoryOrder("Reference", 0)]
-        [CategoryOrder("Defect", 1)]
-        [CategoryOrder("Registration", 2)]
+        [CategoryOrder("Output", 1)]
+        [CategoryOrder("Defect", 2)]
+        [CategoryOrder("Registration", 3)]
         [CategoryOrder("Acceptance", 20)]
         private sealed class ReferenceDifferenceProperty :
-            VisionPipelineStepPropertyMapper.IPipelineStepMetadata
+            VisionPipelineStepPropertyMapper.IPipelineStepMetadata, IVisionPipelineEditValidation
         {
+            private VisionPipelineStep original;
+            private string originalEditorName;
+            private Dictionary<string, string> originalSettings;
+            private string[] originalPaths;
+
+            internal bool IsDraft { get; set; }
+            internal string ReferenceIntermediateValue { get; set; }
+            internal bool UsesComparisonOutput => VisionPipelineReferenceDifferenceTool.TryReadOutput(ReferenceIntermediateValue, out var output)
+                && output == ReferenceIntermediate.None;
+
+            internal void SetBaseline(VisionPipelineStep step)
+            {
+                original = VisionPipelineStepEditService.CopyStep(step);
+                originalEditorName = PipelineStepName;
+                originalSettings = CaptureSettings();
+                originalPaths = GetPaths();
+            }
+
+            public string GetValidationProblem()
+            {
+                if (!IsDraft) { return null; }
+                if (!VisionPipelineReferenceDifferenceTool.TryReadOutput(ReferenceIntermediateValue, out _))
+                {
+                    return OpenVisionLanguageService.T("Workbench.ReferenceDifference.InvalidIntermediate");
+                }
+                if (string.IsNullOrWhiteSpace(ReferencePath1))
+                {
+                    return OpenVisionLanguageService.T("Workbench.ReferenceDifference.DraftRequiredReference");
+                }
+                string[] paths = GetPaths();
+                for (int index = 0; index < paths.Length; index++)
+                {
+                    if (!string.IsNullOrWhiteSpace(paths[index]) && !File.Exists(paths[index].Trim()))
+                    {
+                        return string.Format(CultureInfo.CurrentCulture,
+                            OpenVisionLanguageService.T("Workbench.ReferenceDifference.DraftMissingReference"), index + 1);
+                    }
+                }
+                if (UsesComparisonOutput && (DifferenceThreshold is < 0 or > 255 || MinimumDefectArea <= 0 || MaximumDefectArea < MinimumDefectArea))
+                {
+                    return OpenVisionLanguageService.T("Workbench.ReferenceDifference.DraftDefectLimits");
+                }
+                if ((UsesComparisonOutput && (MorphologyKernel is < 1 or > 31 || MorphologyKernel % 2 == 0)) || IgnoreBorder is < 0 or > 64)
+                {
+                    return OpenVisionLanguageService.T("Workbench.ReferenceDifference.DraftKernelBorder");
+                }
+                if (OrbFeatures < 300 || !double.IsFinite(MatchRatio) || MatchRatio is < 0.4 or > 0.95
+                    || MinimumInliers < 6 || !double.IsFinite(RansacThreshold) || RansacThreshold < 0.5)
+                {
+                    return OpenVisionLanguageService.T("Workbench.ReferenceDifference.DraftRegistration");
+                }
+                return null;
+            }
+
+            internal VisionPipelineStep ToStep(string inputLayer, string outputLayer)
+            {
+                VisionPipelineStep step = VisionPipelineStepEditService.CopyStep(original);
+                if (!string.Equals(PipelineStepName, originalEditorName, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(PipelineStepName))
+                {
+                    step.Name = PipelineStepName;
+                }
+                string originalInput = string.IsNullOrWhiteSpace(original.InputLayer) ? "Main" : original.InputLayer;
+                string originalOutput = string.IsNullOrWhiteSpace(original.OutputLayer) ? "Pipeline_Output" : original.OutputLayer;
+                if (!string.Equals(inputLayer, originalInput, StringComparison.Ordinal)) { step.InputLayer = inputLayer; }
+                if (!string.Equals(outputLayer, originalOutput, StringComparison.Ordinal)) { step.OutputLayer = outputLayer; }
+
+                foreach (KeyValuePair<string, string> setting in CaptureSettings())
+                {
+                    if (IsDraft || setting.Value != originalSettings[setting.Key])
+                    {
+                        step.Parameters[FindKey(step.Parameters, setting.Key) ?? setting.Key] = setting.Value;
+                    }
+                }
+
+                string intermediateKey = FindKey(step.Parameters, IntermediateKey);
+                if (!string.Equals(ReferenceIntermediateValue, GetValue(original.Parameters, IntermediateKey), StringComparison.Ordinal))
+                {
+                    if (ReferenceIntermediateValue == null)
+                    {
+                        if (intermediateKey != null) { step.Parameters.Remove(intermediateKey); }
+                    }
+                    else
+                    {
+                        step.Parameters[intermediateKey ?? IntermediateKey] = ReferenceIntermediateValue;
+                    }
+                }
+
+                WritePaths(step);
+                return step;
+            }
+
+            private string[] GetPaths() => new[] { ReferencePath1, ReferencePath2, ReferencePath3, ReferencePath4 };
+
+            private void WritePaths(VisionPipelineStep step)
+            {
+                string legacyKey = FindKey(original.Parameters, "ReferencePaths");
+                string[] parts = legacyKey == null ? Array.Empty<string>() : (original.Parameters[legacyKey] ?? string.Empty).Split(';');
+                int[] slots = Enumerable.Range(0, parts.Length).Where(index => parts[index].Length != 0).ToArray();
+                string[] paths = GetPaths();
+                for (int index = 0; index < paths.Length; index++)
+                {
+                    if (!IsDraft && string.Equals(paths[index], originalPaths[index], StringComparison.Ordinal)) { continue; }
+
+                    string key = "ReferencePath" + (index + 1).ToString(CultureInfo.InvariantCulture);
+                    string value = paths[index]?.Trim() ?? string.Empty;
+                    string existingKey = FindKey(original.Parameters, key);
+                    if (index < slots.Length && string.IsNullOrWhiteSpace(GetValue(original.Parameters, key)))
+                    {
+                        // Keep a legacy slot in its original list unless a literal semicolon requires an indexed field.
+                        bool needsIndexedPath = value.Contains(';');
+                        parts[slots[index]] = needsIndexedPath ? string.Empty : value;
+                        if (!needsIndexedPath) { continue; }
+                    }
+                    if (existingKey != null || value.Length > 0) { step.Parameters[existingKey ?? key] = value; }
+                }
+                if (legacyKey != null) { step.Parameters[legacyKey] = string.Join(";", parts); }
+            }
+
+            private static string FindKey(IDictionary<string, string> parameters, string key) =>
+                parameters.Keys.FirstOrDefault(candidate => string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase));
+
+            private Dictionary<string, string> CaptureSettings()
+            {
+                var parameters = new Dictionary<string, string>();
+                AddParameter(parameters, "DifferenceThreshold", DifferenceThreshold);
+                AddParameter(parameters, "MinimumDefectArea", MinimumDefectArea);
+                AddParameter(parameters, "MaximumDefectArea", MaximumDefectArea);
+                AddParameter(parameters, "MorphologyKernel", MorphologyKernel);
+                AddParameter(parameters, "IgnoreBorder", IgnoreBorder);
+                AddParameter(parameters, "OrbFeatures", OrbFeatures);
+                AddParameter(parameters, "MatchRatio", MatchRatio);
+                AddParameter(parameters, "MinimumInliers", MinimumInliers);
+                AddParameter(parameters, "RansacThreshold", RansacThreshold);
+                AddParameter(parameters, OutputDifferenceKey, OutputDifference);
+                return parameters;
+            }
             [PropertyOrder(-3)]
             [Category("Step")]
             [DisplayName("Step Name")]
@@ -269,23 +377,54 @@ namespace OpenVisionLab
             [PropertyOrder(0)]
             [Category("Reference")]
             [DisplayName("Reference Path 1")]
+            [PropertyEditor(typeof(WpgReferenceImagePathEditor))]
             [Description("Required approved Good reference image. Preview/Run remains an explicit user action.")]
             public string ReferencePath1 { get; set; } = string.Empty;
 
             [PropertyOrder(1)]
             [Category("Reference")]
             [DisplayName("Reference Path 2")]
+            [PropertyEditor(typeof(WpgReferenceImagePathEditor))]
             public string ReferencePath2 { get; set; } = string.Empty;
 
             [PropertyOrder(2)]
             [Category("Reference")]
             [DisplayName("Reference Path 3")]
+            [PropertyEditor(typeof(WpgReferenceImagePathEditor))]
             public string ReferencePath3 { get; set; } = string.Empty;
 
             [PropertyOrder(3)]
             [Category("Reference")]
             [DisplayName("Reference Path 4")]
+            [PropertyEditor(typeof(WpgReferenceImagePathEditor))]
             public string ReferencePath4 { get; set; } = string.Empty;
+
+            [PropertyOrder(4)]
+            [Category("Reference")]
+            [DisplayName("Output difference image")]
+            public bool OutputDifference { get; set; }
+
+            [PropertyOrder(0)]
+            [Category("Output")]
+            [DisplayName("Reference output")]
+            public string ReferenceIntermediateMode
+            {
+                get => VisionPipelineReferenceDifferenceTool.TryReadOutput(ReferenceIntermediateValue, out var mode)
+                    ? IntermediateLabel(mode) : ReferenceIntermediateValue;
+                set
+                {
+                    foreach (var mode in Enum.GetValues<ReferenceIntermediate>())
+                    {
+                        if (!string.Equals(value, IntermediateLabel(mode), StringComparison.Ordinal)
+                            && !string.Equals(value, mode.ToString(), StringComparison.OrdinalIgnoreCase)) { continue; }
+                        if (!VisionPipelineReferenceDifferenceTool.TryReadOutput(ReferenceIntermediateValue, out var previous) || previous != mode)
+                        {
+                            ReferenceIntermediateValue = mode == ReferenceIntermediate.None ? null : mode.ToString();
+                        }
+                        return;
+                    }
+                }
+            }
 
             [PropertyOrder(0)]
             [Category("Defect")]
@@ -307,8 +446,8 @@ namespace OpenVisionLab
             [DisplayName("Morphology Kernel")]
             public int MorphologyKernel { get; set; } = 3;
 
-            [PropertyOrder(4)]
-            [Category("Defect")]
+            [PropertyOrder(-1)]
+            [Category("Registration")]
             [DisplayName("Ignore Border")]
             public int IgnoreBorder { get; set; } = 8;
 

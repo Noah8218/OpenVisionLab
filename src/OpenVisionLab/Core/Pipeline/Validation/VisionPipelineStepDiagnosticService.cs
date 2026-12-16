@@ -19,7 +19,7 @@ namespace OpenVisionLab
 
             if (stepResult.Skipped)
             {
-                return "Step is disabled and was skipped.";
+                return step?.Enabled == true ? resolvedMessage : "Step is disabled and was skipped.";
             }
 
             if (toolResult == null)
@@ -51,7 +51,7 @@ namespace OpenVisionLab
 
             if (stepResult.Skipped)
             {
-                return "Enable the step if it is required for the recipe.";
+                return step?.Enabled == true ? VisionPipelineStepLinks.Text("WhenHint") : "Enable the step if it is required for the recipe.";
             }
 
             if (toolResult == null)
@@ -283,6 +283,7 @@ namespace OpenVisionLab
 
         private static string ResolveAcceptanceHint(VisionPipelineStep step, VisionToolResult toolResult, string resolvedMessage)
         {
+            if (VisionPipelineAcceptanceComparison.HasRequirements(step)) return resolvedMessage;
             if (step == null)
             {
                 return "Tool executed, but the acceptance rule failed.";
@@ -299,9 +300,8 @@ namespace OpenVisionLab
                 && (step.UseAcceptanceMetricMinimum || step.UseAcceptanceMetricMaximum))
             {
                 string metric = VisionPipelineKnownMetrics.GetDisplayName(step.AcceptanceMetricName);
-                string valueText = FormatMetricValue(toolResult, step.AcceptanceMetricName);
-                string rangeText = FormatAcceptanceMetricRange(step);
-                return $"Tool executed, but acceptance metric '{metric}' value {valueText} is outside target {rangeText}.";
+                if (!string.IsNullOrWhiteSpace(resolvedMessage)) return resolvedMessage;
+                return VisionPipelineStepLinks.Format("Limit", metric);
             }
 
             return string.IsNullOrWhiteSpace(resolvedMessage)
@@ -311,33 +311,40 @@ namespace OpenVisionLab
 
         private static string ResolveAcceptanceFix(VisionPipelineStep step, VisionToolResult toolResult, string resolvedMessage)
         {
-            if (toolResult?.CaliperMeasurement?.Acceptance == CaliperAcceptance.Rejected)
+            static string Label(string key) => OpenVisionLanguageService.T("Workbench.Flow." + key);
+            if (step == null) { return Label("Review"); }
+            if (step.MaxElapsedMilliseconds > 0 && toolResult?.Elapsed.TotalMilliseconds > step.MaxElapsedMilliseconds)
+                return Label("Performance");
+
+            if (VisionPipelineAcceptanceComparison.HasRequirements(step)) return Label("Requirements");
+            string metric = step.AcceptanceMetricName;
+            if (!string.IsNullOrWhiteSpace(metric) && (step.UseAcceptanceMetricMinimum || step.UseAcceptanceMetricMaximum))
             {
-                return "Inspect the caliper scan positions, edge contrast and fit coverage. Review the rejected fit before using its geometry.";
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                    Label(toolResult?.Metrics.ContainsKey(metric) == true ? "Limit" : "NotProduced"),
+                    VisionPipelineKnownMetrics.GetDisplayName(metric));
             }
 
-            if (step == null)
+            if (VisionPipelineMatchRepeat.IsEnabled(step)) return Label("MatchSites");
+            if (VisionPipelineGeometryMeasureService.IsGeometryMeasure(step.ToolType)
+                && VisionPipelineGeometryMeasureService.TryGetMode(step, out GeometryMeasurementMode mode))
             {
-                return "Review the failed acceptance rule and compare it with produced metrics.";
+                return Label(mode switch
+                {
+                    GeometryMeasurementMode.FeatureLayout or GeometryMeasurementMode.FeatureRow => "Points",
+                    _ when VisionPipelineResultSeries.IsMode(mode) => "Review",
+                    GeometryMeasurementMode.ContourDeviation => "Contour",
+                    GeometryMeasurementMode.RadialProfile => "Radial",
+                    _ => "Distance"
+                });
             }
 
-            if (step.MaxElapsedMilliseconds > 0
-                && toolResult != null
-                && toolResult.Elapsed.TotalMilliseconds > step.MaxElapsedMilliseconds)
+            return Label(VisionPipelineNormalizer.NormalizeToolType(step.ToolType) switch
             {
-                return "Reduce ROI/search range, optimize preprocessing, or increase MaxElapsedMilliseconds after confirming the result is correct.";
-            }
-
-            if (!string.IsNullOrWhiteSpace(step.AcceptanceMetricName))
-            {
-                string metric = VisionPipelineKnownMetrics.GetDisplayName(step.AcceptanceMetricName);
-                string valueText = FormatMetricValue(toolResult, step.AcceptanceMetricName);
-                string rangeText = FormatAcceptanceMetricRange(step);
-                string tuningGuidance = ResolveAcceptanceMetricTuningGuidance(step, step.AcceptanceMetricName);
-                return $"Review '{metric}' value {valueText} against target {rangeText}. {tuningGuidance} Only change acceptance min/max after confirming the measured result is valid.";
-            }
-
-            return "Adjust ExpectedSuccess, RequiredMessageText, MaxElapsedMilliseconds, or use a metric-based acceptance rule.";
+                "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching" => "Missing",
+                "caliperedgepair" when resolvedMessage?.IndexOf("Ambiguous", StringComparison.OrdinalIgnoreCase) >= 0 => "Ambiguous",
+                _ => "Review"
+            });
         }
 
         private static string ResolveNoResultHint(VisionPipelineStep step, VisionToolResult toolResult)

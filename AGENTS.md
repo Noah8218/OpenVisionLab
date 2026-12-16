@@ -4,6 +4,8 @@ Open `OpenVisionLab.sln` and set `src/OpenVisionLab/OpenVisionLab.csproj` as the
 
 ## README Format Preservation
 
+- Lead both languages with the PCB matching demo and its practice files. Keep the contact count walkthrough and its GIF in Quick start.
+
 - Before changing a README, its linked presentation documents or media, read this repository's actual English and Korean READMEs. Preserve their section order, English-first/Korean links, media placement and detail destinations; make only the edits required by the approved feature or factual correction.
 - Changes to the format itself require explicit user confirmation of the proposed layout before implementation. Another project's README, a new model, elapsed time or a general continuation request does not authorize a redesign. Preserve this repository's features, versions, support qualifications and source/download distinctions.
 - Use natural English and Korean, current-build maximized UI captures without interaction overlays, and concise, readable fast GIFs. Check relative links, anchors, tracked media and rendered desktop/narrow layout; retained recordings do not verify a later build.

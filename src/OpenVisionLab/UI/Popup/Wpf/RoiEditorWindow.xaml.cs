@@ -84,13 +84,19 @@ namespace OpenVisionLab
         bool IInlineImageEditPresentation.IsTemplateInline => viewModel.IsTrainingMode;
         void IInlineImageEditPresentation.InitializeInline() => OnLoaded(this, null);
         void IInlineImageEditPresentation.FlushInlineCoordinates() => CommitCoordinateFields();
-        bool IInlineImageEditPresentation.AcceptInline() { CommitCoordinateFields(); CaptureSelectionSnapshot(); return true; }
+        bool IInlineImageEditPresentation.AcceptInline()
+        {
+            if (!CommitCoordinateFields()) { return false; }
+            CaptureSelectionSnapshot();
+            return true;
+        }
         void IInlineImageEditPresentation.WholeInline() => Fit_Click(this, null);
         void IInlineImageEditPresentation.AddInline() { viewModel.SelectedRegion = null; Center_Click(this, null); }
         void IInlineImageEditPresentation.DeleteInline() => DeleteSelected_Click(this, null);
         IPropertyGridImageEditView IInlineImageEditPresentation.CreateLargeInlineEditor()
         {
-            CommitCoordinateFields(); CaptureSelectionSnapshot();
+            if (!CommitCoordinateFields()) { return null; }
+            CaptureSelectionSnapshot();
             return new RoiEditorWindow(sourceBitmap, selectedRegionsSnapshot.ToList(), viewModel.Mode);
         }
         void IInlineImageEditPresentation.AcceptLargeInlineEditor(IPropertyGridImageEditView editor)
@@ -199,6 +205,7 @@ namespace OpenVisionLab
             Loaded -= OnLoaded;
             Closed -= OnClosed;
             languageChangeController?.Dispose();
+            viewModel.GeometryEdited -= RefreshGeometry;
             DataContext = null;
             sourceBitmap?.Dispose();
             GC.SuppressFinalize(this);
@@ -206,6 +213,11 @@ namespace OpenVisionLab
 
         private void HookLifecycle()
         {
+            viewModel.GeometryEdited += RefreshGeometry;
+            foreach (TextBox field in ((IInlineImageEditPresentation)this).InlineFields)
+            {
+                field.LostKeyboardFocus += (_, _) => { if (IsLoaded) { CommitCoordinateFields(); } };
+            }
             languageChangeController = VisionToolLanguageChangeController.Attach(ApplyLocalization);
             ApplyLocalization();
             Loaded += OnLoaded;
@@ -215,6 +227,11 @@ namespace OpenVisionLab
 
         private void ApplyLocalization()
         {
+            roiActions.Resources["RoiActionText"] = FindResource("OpenVision.TextBrush");
+            foreach (string key in new[] { "Keys", "Rotate", "Duplicate", "Size", "CenterX", "CenterY", "SpaceX", "SpaceY" })
+            {
+                roiActions.Resources["RoiEditor." + key] = OpenVisionLanguageService.T("RoiEditor." + key);
+            }
             foreach (string key in new[] { "Common.Minimize", "Common.Maximize", "Common.Close", "Common.Cancel", "RoiEditor.Selection", "RoiEditor.Full", "RoiEditor.Center", "RoiEditor.Clear", "RoiEditor.PatternPreview", "RoiEditor.RoiList", "RoiEditor.DeleteSelected" }) Resources[key] = OpenVisionLanguageService.T(key);
             viewModel.RefreshLocalization();
             Title = viewModel.Title;
@@ -416,8 +433,7 @@ namespace OpenVisionLab
         {
             if (e.Key == Key.Enter)
             {
-                CommitCoordinateFields();
-                viewportCanvas.Focus();
+                if (CommitCoordinateFields()) { viewportCanvas.Focus(); }
                 e.Handled = true;
             }
         }
@@ -498,7 +514,7 @@ namespace OpenVisionLab
 
         private void AcceptAndClose()
         {
-            CommitCoordinateFields();
+            if (!CommitCoordinateFields()) { return; }
             CaptureSelectionSnapshot();
             DialogResult = true;
             Close();
@@ -558,22 +574,11 @@ namespace OpenVisionLab
                 : MahApps.Metro.IconPacks.PackIconMaterialKind.WindowMaximize;
         }
 
-        private void CommitCoordinateFields()
-        {
-            if (viewModel.SelectedRegion == null) { return; }
-            if (!TryParseInt(txtX.Text, out int x)
-                || !TryParseInt(txtY.Text, out int y)
-                || !TryParseInt(txtWidth.Text, out int width)
-                || !TryParseInt(txtHeight.Text, out int height))
-            {
-                viewModel.UpdateSelectionSummary();
-                return;
-            }
+        private bool CommitCoordinateFields() => viewModel.TrySetCoordinates(txtX.Text, txtY.Text, txtWidth.Text, txtHeight.Text);
 
-            WpfRect rect = ClampRect(new WpfRect(x, y, width, height));
-            int index = viewModel.IndexOf(viewModel.SelectedRegion);
-            viewModel.ReplaceRegion(index, rect);
-            viewModel.UpdateSelectionSummary();
+        private void RefreshGeometry()
+        {
+            hasSelectionSnapshot = false;
             RenderRegions();
             UpdatePatternPreview();
         }
@@ -605,10 +610,6 @@ namespace OpenVisionLab
         {
             if (index < 0 || index >= viewModel.Regions.Count) { return; }
             viewModel.SelectedRegion = viewModel.Regions[index];
-            if (viewModel.IsMultiRoiMode)
-            {
-                roiList.SelectedItem = viewModel.SelectedRegion;
-            }
         }
 
         private void UpdateViewportLayout()
@@ -671,6 +672,17 @@ namespace OpenVisionLab
 
         private void AddResizeHandles(WpfRect displayRect)
         {
+            var turn = new Button
+            {
+                Content = "↻", Command = viewModel.EditCommand, CommandParameter = "Rotate",
+                ToolTip = OpenVisionLanguageService.T("RoiEditor.Rotate"),
+                Style = (Style)FindResource("RoiViewportButtonStyle"),
+                Width = 22, Height = 22, FontSize = 14, Focusable = false
+            };
+            System.Windows.Automation.AutomationProperties.SetName(turn, turn.ToolTip.ToString());
+            Canvas.SetLeft(turn, displayRect.Left + displayRect.Width / 2 - 11);
+            Canvas.SetTop(turn, displayRect.Top >= 30 ? displayRect.Top - 30 : displayRect.Bottom + 8);
+            overlayCanvas.Children.Add(turn);
             foreach (WpfPoint point in GetHandlePoints(displayRect))
             {
                 System.Windows.Shapes.Rectangle handle = new System.Windows.Shapes.Rectangle
@@ -770,12 +782,14 @@ namespace OpenVisionLab
 
         private void UpdatePatternPreview()
         {
-            if (!viewModel.IsTrainingMode || viewModel.SelectedRegion == null)
+            if (!viewModel.IsTrainingMode) { return; }
+            if (viewModel.SelectedRegion == null)
             {
+                viewModel.PatternPreviewImage = null;
                 return;
             }
 
-                CvRect cvRect = ToOpenCvRect(viewModel.SelectedRegion.ImageRect);
+            CvRect cvRect = ToOpenCvRect(viewModel.SelectedRegion.ImageRect);
             if (cvRect.Width <= 0 || cvRect.Height <= 0)
             {
                 viewModel.PatternPreviewImage = null;
@@ -974,7 +988,9 @@ namespace OpenVisionLab
             double height = Clamp(Math.Max(MinimumRoiSize, rect.Height), MinimumRoiSize, Math.Max(MinimumRoiSize, sourceHeight));
             double x = Clamp(rect.X, 0, Math.Max(0, sourceWidth - width));
             double y = Clamp(rect.Y, 0, Math.Max(0, sourceHeight - height));
-            return new WpfRect(x, y, width, height);
+            width = Math.Round(width);
+            height = Math.Round(height);
+            return new WpfRect(Math.Min(Math.Round(x), sourceWidth - width), Math.Min(Math.Round(y), sourceHeight - height), width, height);
         }
 
         private CvRect ToOpenCvRect(WpfRect rect)
@@ -1049,11 +1065,6 @@ namespace OpenVisionLab
             if (value < min) { return min; }
             if (value > max) { return max; }
             return value;
-        }
-
-        private static bool TryParseInt(string text, out int value)
-        {
-            return int.TryParse((text ?? string.Empty).Trim(), out value);
         }
 
         private static bool IsTextEditing()

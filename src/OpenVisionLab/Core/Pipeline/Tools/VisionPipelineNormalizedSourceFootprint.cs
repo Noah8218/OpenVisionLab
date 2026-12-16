@@ -100,10 +100,12 @@ namespace OpenVisionLab
             return true;
         }
 
+        internal Point2d Map(double x, double y) => new(xx * x + xy * y + xOffset, yx * x + yy * y + yOffset);
+
         private bool Contains(double x, double y)
         {
-            double sourceX = xx * x + xy * y + xOffset;
-            double sourceY = yx * x + yy * y + yOffset;
+            Point2d mapped = Map(x, y);
+            double sourceX = mapped.X, sourceY = mapped.Y;
             return sourceX >= minimumX - CoordinateTolerance && sourceX <= maximumX + CoordinateTolerance
                 && sourceY >= minimumY - CoordinateTolerance && sourceY <= maximumY + CoordinateTolerance;
         }

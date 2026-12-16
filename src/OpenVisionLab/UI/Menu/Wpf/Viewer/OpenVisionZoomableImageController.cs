@@ -137,7 +137,7 @@ namespace OpenVisionLab
 
         public bool TryGetPointerStatusForTest(Point surfacePoint, out OpenVisionZoomableImageStatus status)
         {
-            return TryGetPixelStatus(surfacePoint, out status);
+            return TryReadPointer(surfacePoint, out status);
         }
 
         public void ZoomAtForTest(Point surfacePoint, double factor)
@@ -320,7 +320,7 @@ namespace OpenVisionLab
         private bool PublishPointerStatus(Point surfacePoint)
         {
             if (statusChanged == null) { return false; }
-            if (!TryGetPixelStatus(surfacePoint, out OpenVisionZoomableImageStatus status))
+            if (!TryReadPointer(surfacePoint, out OpenVisionZoomableImageStatus status))
             {
                 PublishEmptyStatus();
                 return false;
@@ -335,7 +335,7 @@ namespace OpenVisionLab
             statusChanged?.Invoke(OpenVisionZoomableImageStatus.Empty);
         }
 
-        private bool TryGetPixelStatus(Point surfacePoint, out OpenVisionZoomableImageStatus status)
+        internal bool TryReadPointer(Point surfacePoint, out OpenVisionZoomableImageStatus status)
         {
             status = OpenVisionZoomableImageStatus.Empty;
             if (statusBitmap == null

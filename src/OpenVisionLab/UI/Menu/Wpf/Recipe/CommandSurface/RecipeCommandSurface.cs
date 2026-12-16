@@ -10079,6 +10079,30 @@ namespace OpenVisionLab
         internal string ValidateMainRecipe(string name, string description, string firstPipeline, bool saveAs)
             => recipeWorkspaceUseCase.ValidateWorkbenchRecipe(name, description, firstPipeline, saveAs);
 
+        internal bool HasUnsavedExampleSource => workbenchPipeline?.IsDirty == true ||
+            selectedStepEditSession.IsDirty || HasRecipeSaveFailure || workbenchPipeline?.CanCommitToolEdits?.Invoke() == false;
+
+        internal async Task<(string ImagePath, string Error)> OpenWorkbenchExampleAsync(WorkbenchExample example)
+        {
+            if (!CanCreateMainRecipe(false) || HasUnsavedExampleSource)
+                return (null, OpenVisionLanguageService.T("Workbench.Command.ContextUnavailable"));
+            string suffix = Guid.NewGuid().ToString("N")[..8];
+            string name = $"Practice_{example.Id}_{suffix}";
+            string imagePath = null;
+            OpenVisionRecipeWorkspaceResult result = recipeWorkspaceUseCase.CreateWorkbenchRecipe(
+                name, example.Title, example.CreatePipeline(), saveRuntimeCopy: target =>
+                {
+                    VisionToolStorage.InitializeWorkspace(target);
+                    imagePath = example.PrepareImage(target);
+                    return true;
+                });
+            if (!result.Succeeded) return (null, result.Error);
+            await CreateAndSwitchRecipeAsync(result);
+            return IsMainRecipeOpenComplete(name)
+                ? (imagePath, string.Empty)
+                : (null, OpenVisionLanguageService.T("Recipe.OpenVisionShellHostRecipeCommandSurface.CreateMainRecipeAsync.CouldNotOpenTheRecipe"));
+        }
+
         internal async Task<(bool Succeeded, bool Canceled, string Error)> CreateMainRecipeAsync(string name, string description, string firstPipeline, bool copyCurrent, bool saveAs)
         {
             if (!CanCreateMainRecipe(saveAs)) { return (false, false, OpenVisionLanguageService.T("Workbench.Command.ContextUnavailable")); }

@@ -102,7 +102,7 @@ namespace OpenVisionLab
         }
 
         private static bool UsesMappedEditor(OpenVisionShellNavItem item) =>
-            item?.Menu is VISION_MENU.HsvRange or VISION_MENU.GrayRegionStatistics or VISION_MENU.LabColorRange or VISION_MENU.LocalSpotRange;
+            OpenVisionImportedStepEditor.SupportsDraftTool(VisionPipelineNormalizer.NormalizeToolType(item?.CommandId));
 
         public bool HasPreparedPipelineReview =>
             documentController.HasPipelineReviewFor(ResolveRecipeContext());
@@ -122,6 +122,7 @@ namespace OpenVisionLab
                     workbenchEditor, ResolveRecipeContext(), -1, workbenchTheme, item.CommandId);
                 ShowWpfToolWindow(draft.View, workbenchEditor.Title, 440, 680, null, preferDocked: true);
                 CompleteToolSelection(item.Title, hasDisplayablePreviewResult: false, refreshLayerRows: false);
+                workbenchTheme?.ToolOpened(item);
                 return true;
             }
 
@@ -172,6 +173,8 @@ namespace OpenVisionLab
                 ShowWpfToolWindow(nativeDocument.View, workbenchEditor?.IsOpen == true ? workbenchEditor.Title : OpenVisionShellCommandCatalog.DisplayName(item.Menu), nativeToolSize.Width, nativeToolSize.Height, timing, preferDocked: true);
                 phaseStopwatch.Restart();
                 CompleteToolSelection(item.Title, HasDisplayablePreviewResult(nativeDocument), refreshLayerRows: false);
+                // Restoring an existing recipe step is not a new tool selection.
+                if (workbenchStepIndex < 0) workbenchTheme?.ToolOpened(item);
                 timing.CompleteSelectionMs = phaseStopwatch.ElapsedMilliseconds;
                 timing.TotalMs = totalStopwatch.ElapsedMilliseconds;
                 timing.DetailText = OpenVisionToolOpenProfiler.Consume();

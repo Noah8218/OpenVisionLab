@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -27,6 +28,7 @@ namespace OpenVisionLab
         private string lastMainSource;
         private bool disposed;
         private bool updatingMainImage;
+        private bool showingCleanModel;
         private bool applyingMainViewport;
         private bool pendingMainViewport;
         private IReadOnlyList<OpenVisionMainPaneOverlay> displayOverlays = Array.Empty<OpenVisionMainPaneOverlay>();
@@ -44,6 +46,11 @@ namespace OpenVisionLab
             fallbackImageZoomController = new OpenVisionZoomableImageController(layerImageSurface, layerFallbackImage, ApplyPointerStatus, usePixelZoomRange: true);
             layerCanvas.DataContext = canvasPresenter.CanvasViewModel;
             mainPaneFooter.DataContext = this;
+            layerImageSurface.PreviewMouseLeftButtonDown += StartSelection;
+            layerImageSurface.PreviewMouseLeftButtonUp += FinishSelection;
+            layerImageSurface.PreviewMouseMove += MoveSignalSelection;
+            layerImageSurface.LostMouseCapture += CancelSignalDrag;
+            layerImageSurface.PreviewKeyDown += InspectionKeyDown;
             fallbackImageZoomController.ZoomChanged += OnZoomChanged;
             fallbackImageZoomController.ViewportChanged += OnViewportChanged;
             layerImageSurface.SizeChanged += OnImageSurfaceSizeChanged;
@@ -66,7 +73,7 @@ namespace OpenVisionLab
         }
 
         public double ZoomScale => fallbackImageZoomController.PixelZoomScale;
-        public string PointerText => pointerStatus.HasPixel ? $"X {pointerStatus.ImageX}  Y {pointerStatus.ImageY}  GV {pointerStatus.GrayValue}" : "X —  Y —  GV —";
+        public string PointerText => FormatPointer();
         public string ZoomText => HasImage ? Math.Round(ZoomScale * 100D, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture) + "%" : string.Empty;
         public static readonly DependencyProperty NavigationChangedCommandProperty = DependencyProperty.Register(nameof(NavigationChangedCommand), typeof(ICommand), typeof(OpenVisionLayerViewerView));
         public ICommand NavigationChangedCommand { get => (ICommand)GetValue(NavigationChangedCommandProperty); set => SetValue(NavigationChangedCommandProperty, value); }
@@ -77,6 +84,7 @@ namespace OpenVisionLab
         {
             if (mainPane == null) { Resources.MergedDictionaries.Clear(); }
             mainPane = pane;
+            layerImageSurface.Focusable = true;
             MinWidth = 0;
             mainPaneHeader.DataContext = mainPaneEmpty.DataContext = pane;
             layerViewerFrame.DataContext = pane;
@@ -92,15 +100,19 @@ namespace OpenVisionLab
             viewerRootGrid.Margin = new Thickness(0);
             pane.FitAction = FitImageToView;
         }
-        internal void UpdateMainPaneImage(Bitmap image)
+        internal void UpdateMainPaneImage(Bitmap image, Bitmap displayPreview = null)
         {
             if (!ReferenceEquals(lastMainSourceImage, image) || lastMainSource != mainPane.Source)
             {
+                if (lastMainSource != mainPane.Source || image == null) { SetInspectionMode(InspectionMode.None); }
                 updatingMainImage = true;
                 try { SetLayer(mainPane.Title, image, string.Empty); } finally { updatingMainImage = false; }
                 lastMainSourceImage = image; lastMainSource = mainPane.Source;
             }
             else { txtLayerTitle.Text = mainPane.Title; }
+            if (displayPreview != null || showingCleanModel)
+                layerFallbackImage.Source = OpenVisionBitmapImagePreviewFactory.Create(displayPreview ?? ownedLayerImage);
+            showingCleanModel = displayPreview != null;
             emptyOverlay.Visibility = Visibility.Collapsed;
             mainPaneEmpty.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
             ApplyMainViewport();
@@ -117,24 +129,103 @@ namespace OpenVisionLab
             if (disposed || pendingOverlayRefresh != null) { return; }
             pendingOverlayRefresh = Dispatcher.BeginInvoke(new Action(() => { pendingOverlayRefresh = null; DrawDisplayOverlays(); }), DispatcherPriority.Render);
         }
+        private System.Windows.Point? selectionStart;
+
+        private void StartSelection(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left && BeginSignalSelection(e)) { e.Handled = true; return; }
+            selectionStart = mainPane != null && e.ChangedButton == MouseButton.Left
+                ? e.GetPosition(layerImageSurface) : null;
+        }
+
+        private void FinishSelection(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left && EndSignalSelection(e)) { e.Handled = true; return; }
+            var start = selectionStart;
+            selectionStart = null;
+            if (mainPane == null || start == null || e.ChangedButton != MouseButton.Left) return;
+            var end = e.GetPosition(layerImageSurface);
+            if ((end - start.Value).Length > SystemParameters.MinimumHorizontalDragDistance) return;
+            SelectGeometryAt(end);
+        }
+
+        internal bool SelectGeometryAt(System.Windows.Point target)
+        {
+            if (disposed || mainPane == null || !HasImage) return false;
+            double best = 9D;
+            VisionToolOverlay found = null;
+            bool tied = false;
+            foreach (var overlay in displayOverlays)
+            {
+                if (overlay.IsSelected || overlay.IsRejected || overlay.IsRoi) continue;
+                var shape = overlay.Shape;
+                PointF start = shape.Kind switch
+                {
+                    VisionToolOverlayKind.Line => shape.Start,
+                    VisionToolOverlayKind.Rectangle => new PointF(shape.Bounds.Left + shape.Bounds.Width/2, shape.Bounds.Top + shape.Bounds.Height/2),
+                    _ => shape.Center
+                };
+                if (shape.Kind == VisionToolOverlayKind.Points
+                    || !fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(start.X,start.Y), out var a)) continue;
+                double distance = (target - a).Length;
+                if (shape.Kind == VisionToolOverlayKind.Line
+                    && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.End.X,shape.End.Y), out var b))
+                {
+                    var ab = b - a;
+                    if (ab.LengthSquared > 0)
+                        distance = (target - (a + ab * Math.Clamp(((target - a) * ab) / ab.LengthSquared,0D,1D))).Length;
+                }
+                if (distance < best) { found = shape; best = distance; tied = false; }
+                else if (distance == best) { tied = true; }
+            }
+            return found != null && !tied && mainPane.SelectGeometry(found);
+        }
+
         private void DrawDisplayOverlays()
         {
             mainDisplayOverlays.Children.Clear();
             if (disposed || !HasImage) { return; }
+            DrawInspectionSelection();
             List<Rect> acceptedLabels = new List<Rect>();
             foreach (OpenVisionMainPaneOverlay overlay in displayOverlays)
             {
                 VisionToolOverlay shape = overlay.Shape;
-                string brush = "OpenVision.Workbench." + (overlay.IsSelected ? "CanvasSelectionBrush" : overlay.IsRejected ? "CanvasRejectedBrush" : overlay.IsRoi ? "CanvasRoiBrush" : overlay.Failed ? "CanvasNgBrush" : "CanvasOkBrush");
+                WorkbenchViewerOverlayAppearance appearance = overlay.Appearance;
+                string brush = "OpenVision.Workbench." + (overlay.IsSelected || overlay.IsProjection ? "CanvasSelectionBrush" : overlay.IsRejected ? "CanvasRejectedBrush" : overlay.IsRoi ? "CanvasRoiBrush" : overlay.Failed ? "CanvasNgBrush" : "CanvasOkBrush");
                 if (!fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.Kind == VisionToolOverlayKind.Rectangle ? shape.Bounds.Left : shape.Kind == VisionToolOverlayKind.Line ? shape.Start.X : shape.Center.X,
                     shape.Kind == VisionToolOverlayKind.Rectangle ? shape.Bounds.Top : shape.Kind == VisionToolOverlayKind.Line ? shape.Start.Y : shape.Center.Y), out System.Windows.Point anchor)) { continue; }
-                if (shape.Kind == VisionToolOverlayKind.Rectangle && shape.Bounds.Width > 0 && shape.Bounds.Height > 0
+                if (overlay.Footprint is PointF[] corners)
+                {
+                    System.Windows.Point[] points = new System.Windows.Point[corners.Length];
+                    bool mapped = true;
+                    for (int i = 0; i < corners.Length; i++)
+                    {
+                        mapped &= fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(corners[i].X, corners[i].Y), out points[i]);
+                    }
+                    if (!mapped) { continue; }
+                    anchor = new(points.Min(point => point.X), points.Min(point => point.Y));
+                    var borderPoints = new System.Windows.Media.PointCollection(points);
+                    var outline = new System.Windows.Shapes.Polygon
+                    {
+                        Points = borderPoints,
+                        StrokeThickness = (appearance?.Width ?? 2D) + 2D,
+                        Opacity = (appearance?.Opacity ?? 1D) * (showingCleanModel ? 1D : 0.45D)
+                    };
+                    outline.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "OpenVision.Workbench.CanvasBrush");
+                    var border = new System.Windows.Shapes.Polygon { Points = borderPoints, StrokeThickness = 2D, Opacity = showingCleanModel ? 1D : 0.8D };
+                    border.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "OpenVision.Workbench.CanvasMatchFootprintBrush");
+                    ApplyOverlayStroke(border, appearance);
+                    mainDisplayOverlays.Children.Add(outline);
+                    mainDisplayOverlays.Children.Add(border);
+                }
+                else if (shape.Kind == VisionToolOverlayKind.Rectangle && shape.Bounds.Width > 0 && shape.Bounds.Height > 0
                     && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.Bounds.Right, shape.Bounds.Bottom), out System.Windows.Point end))
                 {
                     System.Windows.Shapes.Rectangle box = new() { Width = Math.Abs(end.X - anchor.X), Height = Math.Abs(end.Y - anchor.Y), StrokeThickness = overlay.IsSelected ? 3D : 1.5D };
                     if (overlay.IsRejected) { box.StrokeDashArray = new System.Windows.Media.DoubleCollection { 3D, 3D }; }
                     if (overlay.IsRoi) { box.StrokeDashArray = new System.Windows.Media.DoubleCollection { 4D, 3D }; }
                     box.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brush);
+                    ApplyOverlayStroke(box, appearance);
                     Canvas.SetLeft(box, Math.Min(anchor.X, end.X)); Canvas.SetTop(box, Math.Min(anchor.Y, end.Y)); mainDisplayOverlays.Children.Add(box);
                     if (overlay.IsSelected
                         && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.Bounds.Left - 5D, shape.Bounds.Top - 5D), out System.Windows.Point frameStart)
@@ -145,17 +236,44 @@ namespace OpenVisionLab
                         Canvas.SetLeft(frame, Math.Min(frameStart.X, frameEnd.X)); Canvas.SetTop(frame, Math.Min(frameStart.Y, frameEnd.Y)); mainDisplayOverlays.Children.Add(frame);
                     }
                 }
-                else if (shape.Kind == VisionToolOverlayKind.Line && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.End.X, shape.End.Y), out System.Windows.Point endLine)) { AddOverlayLine(anchor, endLine, brush); }
+                else if (shape.Kind == VisionToolOverlayKind.Line && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.End.X, shape.End.Y), out System.Windows.Point endLine))
+                {
+                    if (overlay.IsDimension)
+                    {
+                        var delta = new Vector(overlay.ArrowX, overlay.ArrowY) * ZoomScale;
+                        if (delta.Length > 0) { AddOverlayLine(anchor, anchor + delta, brush, appearance: appearance); AddOverlayLine(endLine, endLine + delta, brush, appearance: appearance); }
+                        anchor += delta;
+                        endLine += delta;
+                        var direction = endLine - anchor;
+                        if (direction.Length > 0)
+                        {
+                            double length = Math.Min(8, direction.Length / 3);
+                            direction.Normalize();
+                            var normal = new Vector(-direction.Y, direction.X) * (length / 2);
+                            foreach (var side in new[] { normal, -normal })
+                            {
+                                AddOverlayLine(anchor, anchor + direction * length + side, brush, appearance: appearance);
+                                AddOverlayLine(endLine, endLine - direction * length + side, brush, appearance: appearance);
+                            }
+                        }
+                        AddOverlayLine(anchor, endLine, brush, appearance: appearance);
+                        anchor += (endLine - anchor) / 2;
+                    }
+                    else AddOverlayLine(anchor, endLine, brush, overlay.IsRoi, appearance);
+                }
                 else if (shape.Kind is VisionToolOverlayKind.Point or VisionToolOverlayKind.Points)
                 {
                     IEnumerable<PointF> points = shape.Kind == VisionToolOverlayKind.Points ? shape.Points : new[] { shape.Center };
                     foreach (PointF point in points)
                     {
                         if (!fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(point.X, point.Y), out System.Windows.Point center)) { continue; }
-                        AddOverlayLine(new System.Windows.Point(center.X - 4D, center.Y), new System.Windows.Point(center.X + 4D, center.Y), brush);
-                        AddOverlayLine(new System.Windows.Point(center.X, center.Y - 4D), new System.Windows.Point(center.X, center.Y + 4D), brush);
+                        AddOverlayLine(new System.Windows.Point(center.X - 4D, center.Y), new System.Windows.Point(center.X + 4D, center.Y), brush, overlay.IsRoi, appearance);
+                        AddOverlayLine(new System.Windows.Point(center.X, center.Y - 4D), new System.Windows.Point(center.X, center.Y + 4D), brush, overlay.IsRoi, appearance);
                     }
                 }
+                // The row and each detected band already have outlines. Reserve labels for the actual intervals.
+                if (overlay.IsSpacing && shape.Kind == VisionToolOverlayKind.Rectangle) { continue; }
+                if (mainPane?.ShowLabels == false) continue;
                 if (!string.IsNullOrWhiteSpace(shape.Label))
                 {
                     string displayLabel = overlay.IsAcceptedObject ? OpenVisionLanguageService.T("Workbench.Pane.Overlay.AcceptedObject") : shape.Label;
@@ -163,13 +281,68 @@ namespace OpenVisionLab
                     label.SetResourceReference(TextBlock.ForegroundProperty, brush);
                     Border caption = new() { Child = label, Padding = new Thickness(3D, 1D, 3D, 1D), CornerRadius = new CornerRadius(2D) };
                     caption.SetResourceReference(Border.BackgroundProperty, "OpenVision.Workbench.CanvasBrush");
+                    if (appearance != null)
+                    {
+                        if (appearance.Color is System.Windows.Media.Color color) label.Foreground = new System.Windows.Media.SolidColorBrush(color);
+                        caption.Opacity = appearance.Opacity;
+                    }
                     double x = anchor.X + 3D;
                     double y = Math.Max(0D, anchor.Y - 19D);
-                    if (overlay.IsAcceptedObject)
+                    if (overlay.IsDimension)
                     {
+                        label.FontSize = 13D;
+                        caption.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+                        x = Math.Clamp(anchor.X + 48D + overlay.LabelX * ZoomScale, 0D, Math.Max(0D, mainDisplayOverlays.ActualWidth - caption.DesiredSize.Width));
+                        y = Math.Clamp(anchor.Y + overlay.LabelY * ZoomScale - caption.DesiredSize.Height / 2D, 0D, Math.Max(0D, mainDisplayOverlays.ActualHeight - caption.DesiredSize.Height));
+                        AddOverlayLine(anchor, new System.Windows.Point(x, y + caption.DesiredSize.Height / 2D), brush, appearance: appearance);
+                    }
+                    if (overlay.IsAcceptedObject || overlay.IsSpacing || overlay.IsStation || overlay.IsRoi)
+                    {
+                        // Measure using the same font and pixel rounding as the viewer, even before insertion.
+                        if (overlay.IsStation)
+                        {
+                            label.FontFamily = FontFamily;
+                            caption.UseLayoutRounding = UseLayoutRounding;
+                        }
                         caption.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
                         x = Math.Clamp(x, 0D, Math.Max(0D, mainDisplayOverlays.ActualWidth - caption.DesiredSize.Width));
+                        if (overlay.IsStation)
+                        {
+                            // Keep every measurement line. Only label visible stations, at their actual screen position.
+                            if (anchor.X < 0 || anchor.X > mainDisplayOverlays.ActualWidth
+                                || anchor.Y < 0 || anchor.Y > mainDisplayOverlays.ActualHeight) { continue; }
+                            y = Math.Min(y, Math.Max(0D, mainDisplayOverlays.ActualHeight - caption.DesiredSize.Height));
+                        }
                         Rect bounds = new Rect(new System.Windows.Point(x, y), caption.DesiredSize);
+                        if (overlay.IsRoi)
+                        {
+                            // Later sides of the projected polygon must never cross the caption.
+                            Panel.SetZIndex(caption, 1);
+                            if (bounds.Left > bounds.Width + 6D && acceptedLabels.Exists(previous => previous.IntersectsWith(bounds)))
+                            {
+                                bounds.X -= bounds.Width + 6D;
+                            }
+                            double limit = Math.Max(0, mainDisplayOverlays.ActualHeight - bounds.Height);
+                            bounds.Y = Math.Min(bounds.Y, limit);
+                            while (bounds.Y + bounds.Height + 2D <= limit && acceptedLabels.Exists(previous => previous.IntersectsWith(bounds)))
+                            {
+                                bounds.Y += bounds.Height + 2D;
+                            }
+                            x = bounds.X;
+                            y = bounds.Y;
+                        }
+                        if (overlay.IsStation) { bounds.Inflate(3D, 2D); }
+                        if (overlay.IsSpacing)
+                        {
+                            double height = caption.DesiredSize.Height + 2;
+                            y = Math.Clamp(y, 0D, Math.Max(0D, mainDisplayOverlays.ActualHeight - height));
+                            bounds.Y = y;
+                            while (y >= height && acceptedLabels.Exists(previous => previous.IntersectsWith(bounds)))
+                            {
+                                y -= height;
+                                bounds.Y = y;
+                            }
+                        }
                         if (acceptedLabels.Exists(previous => previous.IntersectsWith(bounds))) { continue; }
                         acceptedLabels.Add(bounds);
                     }
@@ -179,11 +352,58 @@ namespace OpenVisionLab
                     mainDisplayOverlays.Children.Add(caption);
                 }
             }
+            bool clean = mainPane?.CleanBackground == true;
+            var original = mainPane?.Original(ownedLayerImage, clean);
+            UpdateDisplayedSignal(original, clean, mainPane?.Divider ?? -1);
+            if (original != null && fallbackImageZoomController.TryMapImagePoint(default, out var start)
+                && fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(ownedLayerImage.Width, ownedLayerImage.Height), out var finish))
+            {
+                if (clean)
+                {
+                    var background = new System.Windows.Controls.Image
+                    {
+                        Source = original, Width = finish.X - start.X, Height = finish.Y - start.Y, Stretch = System.Windows.Media.Stretch.Fill
+                    };
+                    Canvas.SetLeft(background, start.X);
+                    Canvas.SetTop(background, start.Y);
+                    Panel.SetZIndex(background, -1);
+                    mainDisplayOverlays.Children.Add(background);
+                }
+                if (mainPane.Divider < 0) { RefreshInspectionAfterDisplay(); return; }
+                double split = mainDisplayOverlays.ActualWidth * mainPane.Divider / 100;
+                var image = new System.Windows.Controls.Image
+                {
+                    Source = original, Width = finish.X - start.X, Height = finish.Y - start.Y, Stretch = System.Windows.Media.Stretch.Fill,
+                    Clip = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, Math.Max(0, split - start.X), finish.Y - start.Y))
+                };
+                Canvas.SetLeft(image, start.X);
+                Canvas.SetTop(image, start.Y);
+                Panel.SetZIndex(image, 2);
+                mainDisplayOverlays.Children.Add(image);
+                AddOverlayLine(new System.Windows.Point(split, 0), new System.Windows.Point(split, mainDisplayOverlays.ActualHeight), "OpenVision.Workbench.CanvasSelectionBrush");
+                Panel.SetZIndex(mainDisplayOverlays.Children[mainDisplayOverlays.Children.Count - 1], 3);
+            }
+            RefreshInspectionAfterDisplay();
         }
-        private void AddOverlayLine(System.Windows.Point start, System.Windows.Point end, string brush)
+        private void AddOverlayLine(System.Windows.Point start, System.Windows.Point end, string brush, bool outline = false, WorkbenchViewerOverlayAppearance appearance = null)
         {
-            System.Windows.Shapes.Line line = new() { X1 = start.X, Y1 = start.Y, X2 = end.X, Y2 = end.Y, StrokeThickness = 1.5D };
-            line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brush); mainDisplayOverlays.Children.Add(line);
+            void Draw(string resource, double width)
+            {
+                System.Windows.Shapes.Line line = new() { X1 = start.X, Y1 = start.Y, X2 = end.X, Y2 = end.Y, StrokeThickness = width };
+                line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, resource);
+                if (resource == brush) { ApplyOverlayStroke(line, appearance); }
+                mainDisplayOverlays.Children.Add(line);
+            }
+            if (outline) { Draw("OpenVision.Workbench.CanvasBrush", 3.5D); }
+            Draw(brush, 1.5D);
+        }
+
+        internal static void ApplyOverlayStroke(System.Windows.Shapes.Shape shape, WorkbenchViewerOverlayAppearance appearance)
+        {
+            if (appearance == null) return;
+            if (appearance.Color is System.Windows.Media.Color color) shape.Stroke = new System.Windows.Media.SolidColorBrush(color);
+            shape.StrokeThickness = appearance.Width;
+            shape.Opacity = appearance.Opacity;
         }
 
         private void OnZoomChanged(object sender, EventArgs e)
@@ -378,6 +598,9 @@ namespace OpenVisionLab
         private void OnLanguageChanged(object sender, System.EventArgs e)
         {
             ApplyEmptyText();
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PointerText)));
+            if (inspectionMode != InspectionMode.None && inspectionStart == null)
+                inspectionDescription.Text = T(inspectionMode == InspectionMode.Profile ? "DrawLine" : "DrawRoi");
             RenderDisplayOverlays();
         }
 
@@ -393,6 +616,12 @@ namespace OpenVisionLab
                 pendingCanvasRefresh.Abort();
             }
             pendingCanvasRefresh = null;
+            layerImageSurface.PreviewMouseLeftButtonDown -= StartSelection;
+            layerImageSurface.PreviewMouseLeftButtonUp -= FinishSelection;
+            layerImageSurface.PreviewMouseMove -= MoveSignalSelection;
+            layerImageSurface.LostMouseCapture -= CancelSignalDrag;
+            layerImageSurface.PreviewKeyDown -= InspectionKeyDown;
+            if (inspectionDragging) { ResetInspectionSelection(); }
             fallbackImageZoomController.ZoomChanged -= OnZoomChanged;
             fallbackImageZoomController.ViewportChanged -= OnViewportChanged;
             layerImageSurface.SizeChanged -= OnImageSurfaceSizeChanged;

@@ -25,6 +25,20 @@ namespace OpenVisionLab
         public const string ShellMode = "WpfShellHost";
         private const string LayerDragDataFormat = "OpenVisionLab.LayerTitle";
 
+        private void StepPreviewVisibilityChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue) closeStepPreview?.Focus();
+            else if (IsVisible && workbenchPipelineSteps?.IsVisible == true && closeStepPreview?.IsKeyboardFocusWithin == true)
+                workbenchPipelineSteps.Focus();
+        }
+
+        private void OpenImageReplay(object sender, System.Windows.RoutedEventArgs args)
+        {
+            if (Workbench?.Images == null || Workbench.Pipeline.IsRunning || Workbench.Images.IsBatchRunning) return;
+            VisionToolNImageReplayController.Show(System.Windows.Window.GetWindow(this),
+                Workbench.Images.Images.Select(item => item.Path), Workbench.Images.ImageReplaySession, theme: Workbench.ThemeName);
+        }
+
         public static readonly DependencyProperty WorkbenchProperty =
             DependencyProperty.Register(nameof(Workbench), typeof(OpenVisionWorkbenchViewModel), typeof(OpenVisionShellHostView), new PropertyMetadata(null));
 
@@ -562,6 +576,8 @@ namespace OpenVisionLab
                 runtimeContext.Global?.System?.WorkbenchLayoutPreferences ?? new SystemStateConfig(),
                 preferences => runtimeContext.Global?.System?.SaveWorkbenchLayout(preferences) == true,
                 viewModel, RecipeCommands, ChromeCommands, WorkspaceCommands, LayerCommands));
+            Workbench.Pipeline.Parts.PickInput = recipeDialogAdapter.SelectImportPipelineXmlPath;
+            Workbench.Pipeline.Parts.PickOutput = recipeDialogAdapter.SelectExportPipelineXmlPath;
             refreshCoordinator.AttachWorkbenchPipeline(Workbench.Pipeline);
             Workbench.AttachToolEditor(new OpenVisionWorkbenchToolViewModel(Workbench.Pipeline));
             Workbench.AttachImages(new OpenVisionWorkbenchImagesViewModel(viewModel, commandController.TryLoadListedImage, () =>
@@ -928,7 +944,45 @@ namespace OpenVisionLab
             }
         }
 
-        private void OnWorkbenchToolPaletteFocusRequested(object sender, EventArgs e) => txtToolSearch.Focus();
+        private void OnWorkbenchToolPaletteFocusRequested(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+            {
+                if (!txtToolSearch.IsVisible || Workbench?.IsToolPaletteSearchVisible != true) return;
+                txtToolSearch.Focus();
+                txtToolSearch.SelectAll();
+            }));
+        }
+
+        protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+        {
+            if (Workbench?.IsToolPaletteSearchVisible == true && !toolRailBorder.IsMouseOver && !workbenchPipelineAddTool.IsMouseOver)
+                Workbench.CloseToolPaletteCommand.Execute(null);
+            base.OnPreviewMouseDown(e);
+        }
+
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            if (Workbench?.IsToolPaletteSearchVisible == true)
+            {
+                if (e.Key == Key.Escape)
+                {
+                    Workbench.CloseToolPaletteCommand.Execute(null);
+                    workbenchPipelineAddTool.Focus();
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.Enter && txtToolSearch.IsKeyboardFocusWithin && !string.IsNullOrWhiteSpace(txtToolSearch.Text))
+                {
+                    var matches = Workbench.Palette.Groups.SelectMany(group => group.Items).Where(item => item.IsVisible).Take(2).ToArray();
+                    if (matches.Length == 1 && viewModel.SelectToolCommand.CanExecute(matches[0]))
+                        viewModel.SelectToolCommand.Execute(matches[0]);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            base.OnPreviewKeyDown(e);
+        }
 
         private void WorkbenchRenameEditor_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
@@ -946,6 +1000,12 @@ namespace OpenVisionLab
 
         private void WorkbenchSteps_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0)
+            {
+                workbenchDragIndex = -1;
+                e.Handled = true;
+                return;
+            }
             workbenchDragOrigin = e.GetPosition(workbenchPipelineSteps);
             System.Windows.Controls.ListBoxItem item = System.Windows.Controls.ItemsControl.ContainerFromElement(
                 workbenchPipelineSteps, e.OriginalSource as DependencyObject) as System.Windows.Controls.ListBoxItem;
@@ -965,12 +1025,18 @@ namespace OpenVisionLab
 
         private void WorkbenchSteps_DragOver(object sender, DragEventArgs e)
         {
+            if (WorkbenchToolboxDrag.DragOver(workbenchPipelineSteps, e)) return;
             e.Effects = workbenchPipelineSteps.IsEnabled && e.Data.GetDataPresent("OpenVisionLab.WorkbenchStepIndex") ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         }
 
         private void WorkbenchSteps_Drop(object sender, DragEventArgs e)
         {
+            if (WorkbenchToolboxDrag.Drop(workbenchPipelineSteps, e, (item, index) =>
+                Workbench.Tool.BeginToolDrop(item.CommandId, index, () =>
+                {
+                    if (viewModel.SelectToolCommand.CanExecute(item)) viewModel.SelectToolCommand.Execute(item);
+                }))) return;
             System.Windows.Controls.ListBoxItem target = System.Windows.Controls.ItemsControl.ContainerFromElement(
                 workbenchPipelineSteps, e.OriginalSource as DependencyObject) as System.Windows.Controls.ListBoxItem;
             if (e.Data.GetData("OpenVisionLab.WorkbenchStepIndex") is int source && target?.Tag is int destination
@@ -1002,6 +1068,20 @@ namespace OpenVisionLab
                 RecipeCommands.SelectedStepEditObject,
                 (_, __) => RecipeCommands?.MarkSelectedStepEditDirtyCommand.Execute(null));
             recipeStepPropertyGridHostController.SetCompactDensity(true);
+            OpenVisionImportedStepEditor.ConfigurePairTrackPolarityEditor(recipeStepPropertyGridHostController.Grid,
+                () => RecipeCommands?.MarkSelectedStepEditDirtyCommand.Execute(null));
+            OpenVisionImportedStepEditor.ConfigurePinArrayGapEditors(recipeStepPropertyGridHostController.Grid,
+                () => RecipeCommands?.MarkSelectedStepEditDirtyCommand.Execute(null));
+            if (RecipeCommands.SelectedStepEditObject is VisionPipelineCaliperPropertyAdapter caliper)
+            {
+                OpenVisionImportedStepEditor.ConfigureCaliperPolarityEditors(recipeStepPropertyGridHostController.Grid, caliper);
+                recipeStepPropertyGridHostController.RefreshSelectedObject();
+            }
+            else if (RecipeCommands.SelectedStepEditObject is CaliperPairTrackProperty
+                || VisionPipelinePinArrayGapPropertyAdapter.IsProperty(RecipeCommands.SelectedStepEditObject))
+            {
+                recipeStepPropertyGridHostController.RefreshSelectedObject();
+            }
             recipeStepPropertyGridHostController.Grid.SetFullWidthEditor(
                 nameof(VisionPipelineHsvRangeProperty.RangeValues), VisionPipelineHsvRangeEditor.CreateTemplate());
             lifecycle.Track(
@@ -1152,7 +1232,12 @@ namespace OpenVisionLab
             if (e == null || e.PropertyName == nameof(OpenVisionShellHostRecipeCommandSurface.SelectedStepEditObject))
             {
                 ClearRecipeStepNumericInputError();
-                recipeStepPropertyGridHostController?.SelectObject(RecipeCommands?.SelectedStepEditObject);
+                object selected = RecipeCommands?.SelectedStepEditObject;
+                if (recipeStepPropertyGridHostController != null && selected is VisionPipelineCaliperPropertyAdapter caliper)
+                {
+                    OpenVisionImportedStepEditor.ConfigureCaliperPolarityEditors(recipeStepPropertyGridHostController.Grid, caliper);
+                }
+                recipeStepPropertyGridHostController?.SelectObject(selected);
             }
         }
 

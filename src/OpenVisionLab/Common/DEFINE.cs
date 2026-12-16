@@ -174,7 +174,20 @@ namespace OpenVisionLab
             HsvRange,
             GrayRegionStatistics,
             LabColorRange,
-            LocalSpotRange
+            LocalSpotRange,
+            Corner,
+            QrCode,
+            CircleGauge,
+            RotatedCaliper,
+            CaliperEdgePair,
+            CaliperPairTrack,
+            GeometryMeasure,
+            LineFixture,
+            PointFixture,
+            MultiMatchMean,
+            ReferenceDifference,
+            OverlayMerge,
+            PinArrayGap
         }
 
         public enum PROCESS_TYPES

@@ -686,6 +686,8 @@
                         <ColumnDefinition x:Name="navItemLearnColumn" Width="0" />
                         <ColumnDefinition x:Name="navItemSamplesColumn" Width="0" />
                         <ColumnDefinition x:Name="navItemGuidedSetupColumn" Width="0" />
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Button x:Name="navItemButton"
                             Style="{StaticResource NavToolButtonStyle}"
@@ -796,6 +798,45 @@
                                                     Width="15"
                                                     Height="15" />
                     </Button>
+                    <Button x:Name="navPreview" Grid.Column="5" Width="27" Padding="0" Margin="2,0,0,0"
+                            AutomationProperties.AutomationId="{Binding CommandId, StringFormat=ToolPreview_{0}}"
+                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                            ToolTip="{Binding Workbench[Workbench.Tools.Preview], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
+                            Command="{Binding Workbench.Palette.PreviewToolCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" CommandParameter="{Binding}"
+                            Style="{StaticResource TopLayerIconButtonStyle}">
+                        <iconPacks:PackIconMaterial Kind="BookOpenPageVariantOutline" Width="15" Height="15"/>
+                    </Button>
+                    <Button x:Name="navFavorite" Grid.Column="4" Width="27" Padding="0" Margin="2,0,0,0"
+                            AutomationProperties.AutomationId="{Binding CommandId, StringFormat=ToolFavorite_{0}}"
+                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                            Command="{Binding Workbench.Palette.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" CommandParameter="{Binding}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+                                <Setter Property="ToolTip" Value="{Binding Workbench[Workbench.Palette.Favorite], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                        <Setter Property="ToolTip" Value="{Binding Workbench[Workbench.Palette.RemoveFavorite], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <iconPacks:PackIconMaterial Width="17" Height="17">
+                            <iconPacks:PackIconMaterial.Style>
+                                <Style TargetType="iconPacks:PackIconMaterial">
+                                    <Setter Property="Kind" Value="StarOutline"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                            <Setter Property="Kind" Value="Star"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </iconPacks:PackIconMaterial.Style>
+                        </iconPacks:PackIconMaterial>
+                    </Button>
                 </Grid>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsVisible}" Value="False">
@@ -820,7 +861,8 @@
                         <Setter TargetName="navItemGuidedSetupButton" Property="Visibility" Value="Visible" />
                     </MultiDataTrigger>
                     <DataTrigger Binding="{Binding IsToolRailCompact, RelativeSource={RelativeSource AncestorType={x:Type local:OpenVisionShellHostView}}}" Value="True">
-                        <Setter TargetName="navItemChrome" Property="Padding" Value="0,5" />
+                        <Setter TargetName="navFavorite" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="navItemChrome" Property="Padding" Value="0,5" />
                         <Setter TargetName="navItemGrid" Property="HorizontalAlignment" Value="Center" />
                         <Setter TargetName="navItemTitleGapColumn" Property="Width" Value="0" />
                         <Setter TargetName="navItemStatusGapColumn" Property="Width" Value="0" />
@@ -1008,7 +1050,7 @@
           <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/></Trigger></Style.Triggers>
         </Style>
       </Menu.Resources>
-      <MenuItem Height="32" Padding="0" AutomationProperties.AutomationId="WorkbenchImagesMenu" AutomationProperties.Name="{Binding Workbench[Workbench.Command.Image], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+      <MenuItem Height="32" Padding="0" x:Name="guideImageMenu" AutomationProperties.AutomationId="WorkbenchImagesMenu" AutomationProperties.Name="{Binding Workbench[Workbench.Command.Image], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
         <MenuItem.Header>
           <Border Padding="10,0" Height="32" BorderThickness="1" CornerRadius="4" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1047,7 +1089,7 @@
   <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,4,0" AutomationProperties.AutomationId="MainRunBar">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-      <Button  Height="32" Padding="12,0" Margin="8,0,6,0" Command="{Binding Workbench.Pipeline.RunCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="WorkbenchRunPipeline" AutomationProperties.Name="{Binding Workbench[Workbench.Command.RunPipeline], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+      <Button  Height="32" Padding="12,0" Margin="8,0,6,0" Command="{Binding Workbench.Pipeline.RunCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" ToolTipService.ShowOnDisabled="True" x:Name="guideRun" AutomationProperties.AutomationId="WorkbenchRunPipeline" AutomationProperties.Name="{Binding Workbench[Workbench.Command.RunPipeline], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.PrimaryButtonStyle}"><Setter Property="ToolTip" Value="{Binding Workbench.Pipeline.RunToolTip, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="ToolTip" Value="{Binding Workbench.Pipeline.RunDisabledToolTip, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/></Trigger></Style.Triggers></Style></Button.Style>
         <StackPanel Orientation="Horizontal"><iconPacks:PackIconMaterial Kind="Play" Width="16" Height="16" Margin="0,0,6,0"/><TextBlock Text="{Binding Workbench[Workbench.Command.RunPipeline], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/><TextBlock Text="F5" Margin="8,0,0,0"/></StackPanel>
       </Button>
@@ -1118,16 +1160,15 @@
 </Grid.ColumnDefinitions><GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource OpenVision.Workbench.LineBrush}" ShowsPreview="True" IsEnabled="{Binding Workbench.IsLeftExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" mvvmBehaviors:InputCommandBehaviors.DragCompletedCommand="{Binding Workbench.CommitLayoutCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="WorkbenchLeftSplitter"/>
 
             <Grid Grid.Column="0" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" AutomationProperties.AutomationId="WorkbenchLeftPanel">
-  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Padding="12" Visibility="{Binding Workbench.IsLeftExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
-    <Grid DataContext="{Binding Workbench.Pipeline, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="WorkbenchPipelinePanel">
+    <Grid DataContext="{Binding Workbench.Pipeline, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" x:Name="guidePipeline" AutomationProperties.AutomationId="WorkbenchPipelinePanel">
       <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="36"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="28"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
         <TextBlock AutomationProperties.AutomationId="WorkbenchPipelineTitle" AutomationProperties.Name="{Binding [Workbench.Pipeline.Title]}" Text="{Binding [Workbench.Pipeline.Title]}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
-        <Button x:Name="workbenchPipelineAddTool" Grid.Column="1" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Padding="6,0" ToolTip="{Binding [Workbench.Pipeline.AddTool]}" AutomationProperties.Name="{Binding [Workbench.Pipeline.AddTool]}" AutomationProperties.AutomationId="WorkbenchPipelineAddTool" Command="{Binding Workbench.FocusToolPaletteCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+        <Button x:Name="workbenchPipelineAddTool" Grid.Column="1" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Padding="6,0" ToolTip="{Binding [Workbench.Tools.Title]}" AutomationProperties.Name="{Binding [Workbench.Tools.Title]}" AutomationProperties.AutomationId="WorkbenchPipelineAddTool" Command="{Binding Workbench.ToggleToolPaletteCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <iconPacks:PackIconMaterial Kind="Plus" Width="16" Height="16"/>
-            <TextBlock x:Name="workbenchPipelineAddToolCaption" Text="{Binding [Workbench.Pipeline.AddTool]}" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding Workbench.ShowCommandLabels, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+            <iconPacks:PackIconMaterial Kind="ViewGridOutline" Width="16" Height="16"/>
+            <TextBlock x:Name="workbenchPipelineAddToolCaption" Text="{Binding [Workbench.Tools.Title]}" Margin="6,0,0,0" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
         <Menu Grid.Column="2" Background="Transparent" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
@@ -1172,6 +1213,23 @@
         </Border>
       </Grid>
       <WrapPanel x:Name="workbenchPipelineMeta" Grid.Row="2" MinHeight="28" Margin="0,0,0,2" AutomationProperties.AutomationId="WorkbenchPipelineMeta">
+        <Button Command="{Binding RunBreakpointsCommand}" Padding="7,2" MinHeight="24" Margin="0,0,6,5" FontSize="11"
+                Style="{StaticResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="ContinueToBreakpoint"
+                ToolTip="{Binding [Workbench.Flow.BreakTip]}" ToolTipService.ShowOnDisabled="True" Content="{Binding BreakLabel}"/>
+        <Button Command="{Binding DebugCommand}" Margin="0,0,8,5" Padding="7,2" MinHeight="24" FontSize="11"
+                Style="{StaticResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="StepThrough" AutomationProperties.Name="{Binding DebugLabel}">
+          <StackPanel Orientation="Horizontal">
+            <iconPacks:PackIconMaterial Kind="StepForward" Width="14" Height="14" Margin="0,0,4,0"/>
+            <TextBlock Text="{Binding DebugLabel}"/>
+          </StackPanel>
+        </Button>
+        <TextBlock Text="{Binding PauseCaption}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,6,6"
+                   Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}" AutomationProperties.AutomationId="PauseHere"
+                   Visibility="{Binding IsPaused, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+        <CheckBox IsChecked="{Binding ShowThumbnails, Mode=TwoWay}" Content="{Binding [Workbench.Flow.Thumbnails]}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                        VerticalAlignment="Center" Margin="0,0,7,6" FontSize="11" AutomationProperties.AutomationId="StepIOToggle"/>
+        <CheckBox IsChecked="{Binding Parts.Expanded, Mode=TwoWay}" Content="{Binding Parts.Caption}" VerticalAlignment="Center" Margin="0,0,7,6" FontSize="11"
+                  Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" AutomationProperties.AutomationId="StepPartsToggle"/>
         <Border x:Name="workbenchPipelineInputChip" Height="20" Padding="7,0" Margin="0,0,6,6" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" Background="Transparent">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <iconPacks:PackIconMaterial Kind="ImageOutline" Width="13" Height="13" Margin="0,0,4,0" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/>
@@ -1188,7 +1246,56 @@
           </StackPanel>
         </Border>
       </WrapPanel>
-      <Grid Grid.Row="3">
+      <DockPanel Grid.Row="3">
+        <local:WorkbenchPipelineEditPanel DockPanel.Dock="Top"/>
+        <ScrollViewer DockPanel.Dock="Top" DataContext="{Binding Parts}" MaxHeight="265" Margin="0,0,0,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding Expanded, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+          <StackPanel Margin="4,0,8,4">
+            <StackPanel.Resources>
+              <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+                <Setter Property="Padding" Value="7,2"/><Setter Property="MinHeight" Value="25"/><Setter Property="Margin" Value="0,2,4,2"/><Setter Property="FontSize" Value="12"/>
+              </Style>
+            </StackPanel.Resources>
+            <StackPanel Visibility="{Binding ShowTools, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+            <TextBlock Text="{Binding [Help]}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+            <WrapPanel>
+                <Button Content="{Binding [Copy]}" Command="{Binding CopyCommand}" AutomationProperties.AutomationId="StepPartCopy"/>
+                <Button Content="{Binding [Paste]}" Command="{Binding PasteCommand}" AutomationProperties.AutomationId="StepPartPaste"/>
+                <Button Content="{Binding [Save]}" Command="{Binding SaveCommand}" AutomationProperties.AutomationId="StepPartSave"/>
+                <Button Content="{Binding [Load]}" Command="{Binding LoadCommand}" AutomationProperties.AutomationId="StepPartLoad"/>
+            </WrapPanel>
+            <DockPanel>
+              <TextBlock Text="{Binding [Name]}" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+              <TextBox Text="{Binding GroupName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="StepPartName" AutomationProperties.Name="{Binding [Name]}"
+                       Style="{StaticResource ShellHost.DarkTextBoxStyle}" MinHeight="26" ToolTip="{Binding GroupName}"/>
+            </DockPanel>
+            <WrapPanel>
+                <Button Content="{Binding [Group]}" Command="{Binding GroupCommand}" AutomationProperties.AutomationId="StepPartGroup"/>
+                <Button Content="{Binding [Ungroup]}" Command="{Binding UngroupCommand}" AutomationProperties.AutomationId="StepPartUngroup"/>
+            </WrapPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+            <ItemsControl ItemsSource="{Binding Inputs}">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <StackPanel Margin="0,4,0,0">
+                  <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                  <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" ToolTip="{Binding Selected}"
+                            AutomationProperties.Name="{Binding Caption}" AutomationProperties.AutomationId="StepPartInput" MinHeight="28"
+                            mvvmBehaviors:InputCommandBehaviors.SelectionChangedCommand="{Binding DataContext.InputChangedCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            mvvmBehaviors:ComboBoxInteractionBehavior.OpenOnFieldClick="True" MaxDropDownHeight="220"
+                            Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" ItemContainerStyle="{DynamicResource OpenVision.Workbench.LanguageComboBoxItemStyle}">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" ToolTip="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <WrapPanel Visibility="{Binding HasPending, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+                <Button Content="{Binding [Apply]}" Command="{Binding AppendCommand}" AutomationProperties.AutomationId="StepPartAppend"/>
+                <Button Content="{Binding [Cancel]}" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="StepPartCancel"/>
+            </WrapPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <Grid>
         <ContentControl VerticalAlignment="Top" Content="{Binding Workbench.Tool, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" ContentTemplate="{StaticResource ShellHost.MainPipelineDraftTemplate}">
           <ContentControl.Style><Style TargetType="ContentControl"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
             <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsEmpty}" Value="True"/><Condition Binding="{Binding Workbench.Tool.IsMainDraftVisible, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
@@ -1213,6 +1320,7 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanEdit}" AllowDrop="True" mvvmBehaviors:InputCommandBehaviors.SelectItemOnRightClick="True" PreviewMouseLeftButtonDown="WorkbenchSteps_PreviewMouseLeftButtonDown"
                  PreviewMouseMove="WorkbenchSteps_PreviewMouseMove" DragOver="WorkbenchSteps_DragOver" Drop="WorkbenchSteps_Drop" AutomationProperties.AutomationId="WorkbenchPipelineSteps">
           <ListBox.InputBindings>
+            <KeyBinding Key="C" Modifiers="Control" Command="{Binding Parts.CopyCommand}"/><KeyBinding Key="V" Modifiers="Control" Command="{Binding Parts.PasteCommand}"/>
             <KeyBinding Key="F2" Command="{Binding RenameCommand}"/><KeyBinding Key="D" Modifiers="Control" Command="{Binding DuplicateCommand}"/>
             <KeyBinding Key="E" Modifiers="Control" Command="{Binding ToggleEnabledCommand}"/><KeyBinding Key="Delete" Command="{Binding DeleteCommand}"/>
             <KeyBinding Key="Up" Modifiers="Alt" Command="{Binding MoveUpCommand}"/><KeyBinding Key="Down" Modifiers="Alt" Command="{Binding MoveDownCommand}"/>
@@ -1220,12 +1328,22 @@
           </ListBox.InputBindings>
           <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
             <Setter Property="Tag" Value="{Binding Index}"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><StackPanel><Border x:Name="rowChrome" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1" CornerRadius="4"><ContentPresenter/></Border>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><StackPanel>
+                <Button Command="{Binding DataContext.Parts.FoldCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding PartGroup}"
+                        Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Margin="0,3" HorizontalContentAlignment="Left" Padding="6,2"
+                        Visibility="{Binding PartHeader, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" AutomationProperties.AutomationId="StepPartFold">
+                  <TextBlock Text="{Binding GroupCaption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PartGroup}"/>
+                </Button>
+                <Border x:Name="rowChrome" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1" CornerRadius="4"><ContentPresenter/></Border>
                 <ContentControl Content="{Binding Workbench.Tool, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" ContentTemplate="{StaticResource ShellHost.MainPipelineDraftTemplate}"><ContentControl.Style><Style TargetType="ContentControl"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
                   <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/><Condition Binding="{Binding Workbench.Tool.IsMainDraftVisible, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
                 </Style.Triggers></Style></ContentControl.Style></ContentControl>
               </StackPanel>
-              <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="rowChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}"/></Trigger>
+              <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding PartFolded}" Value="True"><Setter TargetName="rowChrome" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding PartHidden}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding PartMarked}" Value="True"><Setter TargetName="rowChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/></DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="rowChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}"/></Trigger>
                 <Trigger Property="IsSelected" Value="True"><Setter TargetName="rowChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/><Setter TargetName="rowChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/></Trigger>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="rowChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/><Setter TargetName="rowChrome" Property="BorderThickness" Value="2"/></Trigger>
               <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/><Condition Binding="{Binding Workbench.Tool.IsMainDraftVisible, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True"/></MultiDataTrigger.Conditions><Setter TargetName="rowChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}"/><Setter TargetName="rowChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.StrongLineBrush}"/></MultiDataTrigger>
@@ -1233,7 +1351,8 @@
           </Style></ListBox.ItemContainerStyle>
           <ListBox.ItemTemplate><DataTemplate>
             <Border x:Name="stepRow" Padding="8" Tag="{Binding Workbench, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
-                    mvvmBehaviors:InputCommandBehaviors.MouseLeftButtonUpCommand="{Binding DataContext.SelectStepCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                    Background="Transparent" mvvmBehaviors:InputCommandBehaviors.IncludeModifierKeys="True"
+                    mvvmBehaviors:InputCommandBehaviors.MouseLeftButtonUpCommand="{Binding DataContext.Parts.SelectCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                     mvvmBehaviors:InputCommandBehaviors.MouseLeftButtonUpCommandParameter="{Binding Index}">
               <Border.ContextMenu><ContextMenu DataContext="{Binding PlacementTarget.Tag.Pipeline, RelativeSource={RelativeSource Self}}" FontWeight="Normal" Background="{DynamicResource OpenVision.Workbench.RaisedBrush}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"><ContextMenu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></ContextMenu.Resources>
                 <MenuItem Header="{Binding [Workbench.Command.RunStepOnly]}" Command="{Binding PlacementTarget.Tag.Tool.RunSelectedStepCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext.Index, RelativeSource={RelativeSource AncestorType=ContextMenu}}" InputGestureText="F8" AutomationProperties.AutomationId="WorkbenchStepRunOnly"/>
@@ -1241,14 +1360,26 @@
                 <Separator Style="{StaticResource OpenVision.Workbench.MenuSeparatorStyle}"/><MenuItem Header="{Binding [Workbench.Menu.ToggleStep]}" Command="{Binding ToggleEnabledCommand}" InputGestureText="Ctrl+E"/>
                 <MenuItem Header="{Binding [Workbench.Menu.DuplicateStep]}" Command="{Binding DuplicateCommand}" InputGestureText="Ctrl+D"/>
                 <MenuItem Header="{Binding [Workbench.Menu.RenameStep]}" Command="{Binding RenameCommand}" InputGestureText="F2"/>
+                <MenuItem Header="{Binding [Workbench.Flow.Disconnect]}" Command="{Binding OpenPreviewCommand}" CommandParameter="{Binding SelectedStepIndex}"/>
                 <MenuItem Header="{Binding [Workbench.Menu.MoveUp]}" Command="{Binding MoveUpCommand}" InputGestureText="Alt+↑"/>
                 <MenuItem Header="{Binding [Workbench.Menu.MoveDown]}" Command="{Binding MoveDownCommand}" InputGestureText="Alt+↓"/>
                 <MenuItem Header="{Binding [Workbench.Tool.SameToolNewTest]}" Command="{Binding NewTestCommand}"/>
                 <Separator Style="{StaticResource OpenVision.Workbench.MenuSeparatorStyle}"/><MenuItem Header="{Binding [Workbench.Menu.DeleteStep]}" Command="{Binding DeleteCommand}" InputGestureText="Del"/>
               </ContextMenu></Border.ContextMenu>
               <Grid x:Name="workbenchStepColumns"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,3,0">
+                <TextBlock Text="✓" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}" Visibility="{Binding PartMarked, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+                  <Button Command="{Binding DataContext.ToggleBreakpointCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Index}"
+                          AutomationProperties.AutomationId="StepBreakpoint" AutomationProperties.Name="{Binding DataContext[Workbench.Flow.ToggleBreak], RelativeSource={RelativeSource AncestorType=ListBox}}"
+                          ToolTip="{Binding DataContext[Workbench.Flow.ToggleBreak], RelativeSource={RelativeSource AncestorType=ListBox}}"
+                          Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Padding="0" Height="26" FontSize="11">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Number}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                      <Border Background="{DynamicResource OpenVision.Workbench.NgBrush}" Height="4" Width="14" CornerRadius="2" Visibility="{Binding IsBreakpoint, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
                 <Border x:Name="workbenchStepToolTile" Grid.Column="1" Width="26" Height="26" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <iconPacks:PackIconMaterial Kind="{Binding Icon}" Width="16" Height="16" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 </Border>
@@ -1310,6 +1441,34 @@
                       </Style></TextBlock.Style>
                     </TextBlock>
                   </Grid>
+              <Button Grid.ColumnSpan="4" Grid.Row="2" Margin="0,6,0,0" Padding="2" HorizontalContentAlignment="Stretch"
+                      Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Command="{Binding DataContext.OpenPreviewCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                      CommandParameter="{Binding Index}" AutomationProperties.AutomationId="WorkbenchStepInputOutput"
+                      AutomationProperties.Name="{Binding Preview.Title}" ToolTip="{Binding Preview.Explanation}">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <StackPanel Margin="3,1">
+                    <TextBlock FontSize="11" Text="{Binding Preview[Workbench.Flow.Input]}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                    <Border Height="54" Background="{DynamicResource OpenVision.Workbench.CanvasBrush}" CornerRadius="3" Margin="0,2"
+                            Visibility="{Binding DataContext.ShowThumbnails, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+                      <Grid><TextBlock Text="—" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/>
+                        <Image Source="{Binding Preview.InputImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock FontSize="11" Text="{Binding Preview.Input}" ToolTip="{Binding Preview.Input}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <iconPacks:PackIconMaterial Grid.Column="1" Kind="ArrowRight" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                  <StackPanel Grid.Column="2" Margin="3,1">
+                    <TextBlock FontSize="11" Text="{Binding Preview[Workbench.Flow.Output]}" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                    <Border Height="54" Background="{DynamicResource OpenVision.Workbench.CanvasBrush}" CornerRadius="3" Margin="0,2"
+                            Visibility="{Binding DataContext.ShowThumbnails, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+                      <Grid><TextBlock Text="{Binding Preview.Status}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/>
+                        <Image Source="{Binding Preview.OutputImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock FontSize="11" Text="{Binding Preview.Output}" ToolTip="{Binding Preview.Output}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </Button>
               </Grid>
             </Border>
             <DataTemplate.Triggers>
@@ -1327,7 +1486,8 @@
             </DataTemplate.Triggers>
           </DataTemplate></ListBox.ItemTemplate>
         </ListBox>
-      </Grid>
+        </Grid>
+      </DockPanel>
       <TextBlock Grid.Row="4" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource OpenVision.Workbench.ErrorBrush}" Visibility="{Binding HasStatus, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
       <Grid Grid.Row="5" Margin="0,10,0,0" AutomationProperties.AutomationId="WorkbenchFinalVerdict">
         <Border Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6">
@@ -1340,7 +1500,13 @@
               </Style.Triggers></Style></TextBlock.Style>
             </TextBlock>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding TraceVerdictCommand}" Content="{Binding [Workbench.Flow.TraceDecision]}"
+                        MinHeight="22" Padding="6,1" FontSize="11" AutomationProperties.AutomationId="TraceDecision"
+                        Visibility="{Binding CanTraceVerdict, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"
+                        Style="{StaticResource OpenVision.Workbench.ButtonStyle}"/>
               <TextBlock x:Name="workbenchVerdictTitle" Text="{Binding [Workbench.Verdict.Title]}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+              </DockPanel>
               <TextBlock x:Name="workbenchVerdictDetail" Text="{Binding VerdictDetail}" TextWrapping="Wrap" TextTrimming="WordEllipsis" MaxHeight="34" LineHeight="16" FontSize="11" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" ToolTip="{Binding VerdictDetail}"/>
             </StackPanel>
           </Grid>
@@ -1349,25 +1515,41 @@
       </Grid>
     </Grid>
   </Border>
-  <Border x:Name="toolRailBorder" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" Padding="8" MaxHeight="{Binding Workbench.ToolPaletteMaximum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+</Grid>
+  <Border x:Name="toolRailBorder" AutomationProperties.AutomationId="WorkbenchToolPalette" Panel.ZIndex="40"
+          Visibility="{Binding Workbench.IsToolPaletteExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+          BorderBrush="{DynamicResource OpenVision.Workbench.StrongLineBrush}" MaxHeight="{Binding Workbench.ToolPaletteMaximum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
     <Border.Style>
       <Style TargetType="Border">
-        <Setter Property="Grid.Row" Value="1"/>
+        <Setter Property="Grid.Column" Value="2"/>
+        <Setter Property="Width" Value="420"/>
+        <Setter Property="Margin" Value="0,6,0,6"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
         <Style.Triggers>
           <DataTrigger Binding="{Binding Workbench.IsLeftCollapsed, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True">
-            <Setter Property="Grid.Row" Value="0"/>
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
           </DataTrigger>
         </Style.Triggers>
       </Style>
     </Border.Style>
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
                     <Button x:Name="btnToggleToolRail"
-                            Grid.Row="0"
+                            Grid.Row="0" Visibility="{Binding Workbench.IsLeftCollapsed, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"
                             Height="30"
                             Padding="8,0"
                             Margin="0,0,0,8"
@@ -1395,6 +1577,90 @@
                                        FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
+
+      <DockPanel Margin="2,0,0,9" Visibility="{Binding Workbench.IsLeftExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Width="30" Height="30" Padding="0" Margin="6,0,0,0"
+                AutomationProperties.AutomationId="ToolPaletteClose" AutomationProperties.Name="{Binding Workbench[Workbench.Palette.Close], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
+                Command="{Binding Workbench.CloseToolPaletteCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" ToolTip="{Binding Workbench[Workbench.Palette.Close], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+          <iconPacks:PackIconMaterial Kind="Close" Width="16" Height="16"/>
+        </Button>
+        <Button DockPanel.Dock="Right" Command="{Binding Workbench.PinToolPaletteCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="ToolPalettePin"
+                MinHeight="30" Padding="9,3" AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}">
+          <Button.ContentTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal">
+                <iconPacks:PackIconMaterial Kind="PinOutline" Width="15" Height="15" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </DataTemplate>
+          </Button.ContentTemplate>
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+              <Setter Property="Content" Value="{Binding Workbench[Workbench.Palette.Pin], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Workbench.IsToolPalettePinned, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="True">
+                  <Setter Property="Content" Value="{Binding Workbench[Workbench.Palette.Unpin], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/>
+                  <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                  <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <iconPacks:PackIconMaterial Kind="ViewGridOutline" Width="17" Height="17" Margin="0,0,8,0" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+          <TextBlock Text="{Binding Workbench[Workbench.Tools.Title], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+        </StackPanel>
+      </DockPanel>
+      <StackPanel Grid.Row="2" Margin="0,5,0,2" Visibility="{Binding Workbench.IsLeftExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+        <UniformGrid Columns="3">
+                            <Button Content="{Binding Workbench[Workbench.Palette.All], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="ToolPaletteAll" Margin="2,0" MinHeight="30" Padding="6,3"
+                                    Command="{Binding Workbench.Palette.SelectTabCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" CommandParameter="All">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Workbench.Palette.Tab, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="All">
+                                                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{Binding Workbench[Workbench.Palette.Favorites], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="ToolPaletteFavorites" Margin="2,0" MinHeight="30" Padding="6,3"
+                                    Command="{Binding Workbench.Palette.SelectTabCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" CommandParameter="Favorites">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Workbench.Palette.Tab, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="Favorites">
+                                                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{Binding Workbench[Workbench.Palette.Recent], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="ToolPaletteRecent" Margin="2,0" MinHeight="30" Padding="6,3"
+                                    Command="{Binding Workbench.Palette.SelectTabCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" CommandParameter="Recent">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Workbench.Palette.Tab, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="Recent">
+                                                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+        </UniformGrid>
+        <Button Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Margin="0,6,2,0" HorizontalAlignment="Right" Padding="7,3"
+                Visibility="{Binding Workbench.Palette.ShowClearRecent, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" AutomationProperties.AutomationId="ToolPaletteClearRecent"
+                Content="{Binding Workbench[Workbench.Palette.ClearRecent], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Command="{Binding Workbench.Palette.ClearRecentCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/>
+      </StackPanel>
                     <Grid Visibility="{Binding Workbench.IsToolPaletteSearchVisible, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" x:Name="toolSearchPanel"
                           Grid.Row="1"
                           Margin="0,0,0,4">
@@ -1402,10 +1668,8 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Border Height="30"
-                                Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
-                                BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
-                                BorderThickness="1">
+                        <Border MinHeight="38" Padding="2,1" CornerRadius="6" Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+                                BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="28" />
@@ -1425,11 +1689,11 @@
                                              ToolTip="{Binding ToolSearchHintText}"
                                              Text="{Binding ToolSearchText, UpdateSourceTrigger=PropertyChanged}"
                                              Style="{StaticResource ShellHost.DarkTextBoxStyle}"
-                                             Padding="0,4"
+                                             Padding="7,4"
                                              BorderThickness="0"
                                              VerticalContentAlignment="Center" />
                                     <TextBlock Text="{Binding ToolSearchHintText}"
-                                               Margin="1,0,0,0"
+                                               Margin="8,0,0,0"
                                                Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"
                                                FontSize="10"
                                                TextTrimming="CharacterEllipsis"
@@ -1474,7 +1738,7 @@
                         </Border>
                         <TextBlock Grid.Row="1"
                                    AutomationProperties.AutomationId="HostToolSearchSummary"
-                                   Text="{Binding ToolSearchSummaryText}"
+                                   Text="{Binding Workbench.Palette.EmptyText, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
                                    Margin="2,4,2,2"
                                    Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"
                                    FontSize="10"
@@ -1482,7 +1746,7 @@
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ToolSearchSummaryText}" Value="">
+                                        <DataTrigger Binding="{Binding Workbench.Palette.EmptyText, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -1500,11 +1764,11 @@
                         </Grid.Style>
                     </Grid>
                     <ScrollViewer Visibility="{Binding Workbench.IsToolPaletteExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" x:Name="toolRailScroll"
-                                  Grid.Row="2"
+                                  Grid.Row="3"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
-                            <ItemsControl x:Name="navHostToolViews" ItemsSource="{Binding WorkbenchToolGroups}" />
+                            <ItemsControl x:Name="navHostToolViews" local:WorkbenchToolboxDrag.IsSource="True" ItemsSource="{Binding Workbench.Palette.Groups, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" />
                             <Button x:Name="mainToolLlmAssistant" AutomationProperties.AutomationId="MainToolLlmAssistant"
                                     AutomationProperties.Name="{Binding Workbench[Workbench.Llm.ToolPalette], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
                                     Command="{Binding Workbench.OpenMainLlmCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Margin="0,8,0,0" Height="26" MinHeight="26" Padding="9,0" FontSize="12"
@@ -1543,7 +1807,6 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
-</Grid>
 
             <Grid Grid.Column="2" Background="{DynamicResource OpenVision.Workbench.CanvasBrush}" AutomationProperties.AutomationId="WorkbenchCenterPanel">
  <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*" MinHeight="{Binding Workbench.ViewerMinimumHeight, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/><RowDefinition Height="5"/><RowDefinition x:Name="logPanelRow" Height="{Binding Workbench.BottomPanelHeight, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Mode=TwoWay}" MinHeight="{Binding Workbench.BottomPanelMinimum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" MaxHeight="{Binding Workbench.BottomPanelMaximum, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/></Grid.RowDefinitions>
@@ -1625,6 +1888,41 @@
             Command="{Binding WorkspaceCommands.OriginalSizeImageCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Content="1:1"
             Visibility="{Binding Workbench.ShowViewerZoomControls, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
     <Menu DataContext="{Binding Workbench, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" Background="Transparent"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
+  <MenuItem Header="{uiText:ViewText Key=Workbench.Detail.Options}" Height="28" Padding="4,0" AutomationProperties.AutomationId="ViewerDetails">
+    <MenuItem Height="Auto" StaysOpenOnClick="True" Padding="2">
+      <MenuItem.Header>
+        <StackPanel Width="370" Margin="6" TextElement.Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+          <WrapPanel>
+           <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" Margin="0,4,12,4" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{uiText:ViewText Key=Workbench.Detail.Points}" IsChecked="{Binding Viewer.PointsVisible, Mode=TwoWay}"/>
+           <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" Margin="0,4,12,4" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{uiText:ViewText Key=Workbench.Detail.Fits}" IsChecked="{Binding Viewer.FitsVisible, Mode=TwoWay}"/>
+           <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" Margin="0,4,12,4" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{uiText:ViewText Key=Workbench.Detail.Measures}" IsChecked="{Binding Viewer.MeasuresVisible, Mode=TwoWay}"/>
+           <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" Margin="0,4,12,4" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{uiText:ViewText Key=Workbench.Detail.Labels}" IsChecked="{Binding Viewer.LabelsVisible, Mode=TwoWay}"/>
+          </WrapPanel>
+          <DockPanel Margin="0,5">
+            <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{uiText:ViewText Key=Workbench.Detail.Compare}" IsChecked="{Binding Viewer.Compare, Mode=TwoWay}"/>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Viewer.Divider, Mode=TwoWay}" Margin="10,0,0,0" IsEnabled="{Binding Viewer.Compare}" AutomationProperties.AutomationId="ViewerDivider"/>
+          </DockPanel>
+          <StackPanel DataContext="{Binding Tool.Detail}" Visibility="{Binding Available, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+            <StackPanel Visibility="{Binding HasRoi, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+              <TextBlock Text="{uiText:ViewText Key=Workbench.Detail.Anchor}" Margin="0,6,0,4"/>
+              <ComboBox Style="{StaticResource OpenVision.Workbench.LanguageComboBoxStyle}" ItemContainerStyle="{StaticResource OpenVision.Workbench.LanguageComboBoxItemStyle}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" ToolTip="{Binding Selected.Title}" AutomationProperties.AutomationId="DetailAnchor" MaxDropDownHeight="280">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate><TextBlock Text="{Binding Title}" MaxWidth="340" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <TextBlock Text="{uiText:ViewText Key=Workbench.Detail.Arrows}" Visibility="{Binding HasDimension, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+            <WrapPanel><WrapPanel Margin="0,3" ><TextBlock VerticalAlignment="Center" Margin="8,0,4,0" Text="X"/><TextBox Style="{StaticResource ShellHost.DarkTextBoxStyle}" Width="76" Height="28" AutomationProperties.AutomationId="DetailX" Text="{Binding X, UpdateSourceTrigger=PropertyChanged}"/><TextBlock VerticalAlignment="Center" Margin="8,0,4,0" Text="Y"/><TextBox Style="{StaticResource ShellHost.DarkTextBoxStyle}" Width="76" Height="28" AutomationProperties.AutomationId="DetailY" Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}"/></WrapPanel><WrapPanel Margin="0,3" Visibility="{Binding HasRoi, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"><TextBlock VerticalAlignment="Center" Margin="8,0,4,0" Text="°"/><TextBox Style="{StaticResource ShellHost.DarkTextBoxStyle}" Width="76" Height="28" AutomationProperties.AutomationId="DetailAngle" Text="{Binding Angle, UpdateSourceTrigger=PropertyChanged}"/></WrapPanel></WrapPanel>
+            <WrapPanel Margin="0,3" Visibility="{Binding HasDimension, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"><TextBlock VerticalAlignment="Center" Text="{uiText:ViewText Key=Workbench.Detail.Text}" /><TextBlock VerticalAlignment="Center" Margin="8,0,4,0" Text="X"/><TextBox Style="{StaticResource ShellHost.DarkTextBoxStyle}" Width="76" Height="28" AutomationProperties.AutomationId="DetailLabelX" Text="{Binding LabelX, UpdateSourceTrigger=PropertyChanged}"/><TextBlock VerticalAlignment="Center" Margin="8,0,4,0" Text="Y"/><TextBox Style="{StaticResource ShellHost.DarkTextBoxStyle}" Width="76" Height="28" AutomationProperties.AutomationId="DetailLabelY" Text="{Binding LabelY, UpdateSourceTrigger=PropertyChanged}"/></WrapPanel>
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Content="{uiText:ViewText Key=Workbench.Detail.Apply}" Command="{Binding ApplyCommand}" AutomationProperties.AutomationId="DetailApply"/>
+              <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Margin="0,0,6,0"/>
+            </DockPanel>
+          </StackPanel>
+        </StackPanel>
+      </MenuItem.Header>
+    </MenuItem>
+  </MenuItem>
   <MenuItem x:Name="workbenchLayerMenu" Padding="4,0" Height="28" ToolTip="{Binding [Workbench.Pane.Layer]}"><MenuItem.Header><iconPacks:PackIconMaterial Kind="LayersOutline" Width="16" Height="16"/></MenuItem.Header>
     <MenuItem Height="Auto" Padding="4" StaysOpenOnClick="True"><MenuItem.Header><ScrollViewer x:Name="hostLayerRowsScrollViewer" MaxHeight="320" MinWidth="200"
                                   Grid.Column="2"
@@ -2258,6 +2556,11 @@
  <Grid.InputBindings><KeyBinding Key="A" Modifiers="Control" Command="{Binding Workbench.Images.SelectAllCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"/></Grid.InputBindings>
  <ScrollViewer Template="{Binding Template, ElementName=workbenchViewerToolbarScroll}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="8,2" AutomationProperties.AutomationId="MainImagesToolbarScroll">
   <StackPanel Orientation="Horizontal">
+    <Button Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Margin="0,0,6,0"
+            AutomationProperties.AutomationId="ImageReplayCompare" Click="OpenImageReplay"
+            Content="{Binding Workbench[VisionTool.Replay.Title], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+      <Button.IsEnabled><Binding Path="Workbench.Pipeline.CanEdit" RelativeSource="{RelativeSource AncestorType=local:OpenVisionShellHostView}"/></Button.IsEnabled>
+    </Button>
    <Menu Background="Transparent" DataContext="{Binding Workbench, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
     <MenuItem Header="{Binding [Workbench.Images.Add]}">
      <MenuItem Header="{Binding [Workbench.Images.AddFile]}" Command="{Binding Workspace.LoadImageCommand}"/>
@@ -2351,7 +2654,7 @@
 </Grid>
      </Grid>
     </TabItem>
-    <TabItem Header="{Binding Workbench[Workbench.Bottom.Results], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="WorkbenchResultsTab">
+    <TabItem Header="{Binding Workbench[Workbench.Bottom.Results], RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" x:Name="guideResults" AutomationProperties.AutomationId="WorkbenchResultsTab">
      <TabItem.HeaderTemplate><DataTemplate><StackPanel Orientation="Horizontal">
       <iconPacks:PackIconMaterial Kind="TableLarge" Width="16" Height="16" Margin="0,0,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"/>
       <TextBlock Text="{Binding}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=TabItem}}"/>
@@ -2395,13 +2698,47 @@
           <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding HasResult}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
         </TextBlock>
         <ScrollViewer AutomationProperties.AutomationId="MainResultsDetailScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding HasResult, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"><Grid>
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
           <Border Background="{DynamicResource OpenVision.Workbench.PanelBrush}" Padding="10,6">
             <WrapPanel Orientation="Horizontal"><iconPacks:PackIconMaterial Kind="{Binding DetailIcon}" Width="16" Height="16" Margin="0,0,8,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/><TextBlock Text="{Binding DetailHeader}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/><Border AutomationProperties.AutomationId="MainResultChip" Tag="{Binding DetailKind}" Style="{StaticResource ShellHost.MainResultChipStyle}" Margin="8,0"><TextBlock Text="{Binding DetailStatus}" VerticalAlignment="Center"/></Border>
               <CheckBox Style="{StaticResource ShellHost.MainResultCheckBoxStyle}" AutomationProperties.AutomationId="MainResultsShowRejected" IsChecked="{Binding ShowRejected, Mode=TwoWay}" Visibility="{Binding IsObjects, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" FontSize="12" Margin="0,4,0,0" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=WrapPanel}}" HorizontalContentAlignment="Stretch"><TextBlock Text="{Binding [Workbench.Results.ShowRejected]}" TextWrapping="Wrap"/></CheckBox>
             </WrapPanel>
           </Border>
-          <Grid Grid.Row="1" Visibility="{Binding IsObjects, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+          <StackPanel Grid.Row="1" Visibility="{Binding HasMeasurementItems, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+            <Border BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+              <TextBlock Text="{Binding [Workbench.Results.Measurements]}" FontSize="12" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+            </Border>
+            <DataGrid AutomationProperties.AutomationId="MainResultsMeasurementItems"
+                      AutomationProperties.Name="{Binding [Workbench.Results.Measurements]}"
+                      Style="{StaticResource ShellHost.MainResultGridStyle}" ItemsSource="{Binding DisplayMeasurementItems}" SelectedItem="{Binding SelectedMeasurement, Mode=TwoWay}"
+                      mvvmBehaviors:InputCommandBehaviors.ScrollSelectedItemIntoView="True"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" MaxHeight="220">
+              <DataGrid.Columns>
+                <DataGridTextColumn Binding="{Binding Id, Mode=OneWay}" Width="SizeToHeader" MinWidth="100" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.MeasurementId], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding SourceId, Mode=OneWay}" Width="*" MinWidth="160" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.MeasurementSourceId], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding State, Mode=OneWay}" Width="SizeToCells" MinWidth="85" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Status], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Metric, Mode=OneWay}" Width="SizeToCells" MinWidth="114" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Metric], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Unit, Mode=OneWay}" Width="SizeToHeader" MinWidth="62" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Unit], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Value, Mode=OneWay, TargetNullValue='', StringFormat={}{0:0.###}}" Width="SizeToCells" MinWidth="90" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Value], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Reason, Mode=OneWay}" Width="SizeToCells" MinWidth="132" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}">
+                  <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.MeasurementReason], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+                </DataGridTextColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+          <Grid Grid.Row="2" Visibility="{Binding IsObjects, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <Grid Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"><Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <Viewbox Stretch="Fill" Height="56" HorizontalAlignment="Stretch"><Canvas Width="500" Height="56">
@@ -2423,7 +2760,7 @@
 <DataGridTextColumn Binding="{Binding Reason}" Width="180" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Reason], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn></DataGrid.Columns></DataGrid>
             <TextBlock Grid.Row="1" Text="{Binding NoObjectsText}" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasObjects}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
           </Grid>
-          <Grid Grid.Row="1" Visibility="{Binding IsMatching, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+          <Grid Grid.Row="2" Visibility="{Binding IsMatching, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
             <DataGrid AutomationProperties.AutomationId="MainResultsCandidates" MinHeight="72" MaxHeight="320" Style="{StaticResource ShellHost.MainResultGridStyle}" ItemsSource="{Binding Objects}" mvvmBehaviors:InputCommandBehaviors.ScrollSelectedItemIntoView="True" SelectedItem="{Binding SelectedObject, Mode=TwoWay}"><DataGrid.Columns><DataGridTextColumn Binding="{Binding Number}" Width="42" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.No], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn>
 <DataGridTextColumn Binding="{Binding ScoreText}" Width="76" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Score], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn>
 <DataGridTextColumn Binding="{Binding CenterXText}" Width="76" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.CenterX], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn>
@@ -2432,7 +2769,7 @@
 <DataGridTextColumn Binding="{Binding SizeText}" Width="100" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Size], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn></DataGrid.Columns></DataGrid>
             <TextBlock Text="{Binding NoObjectsText}" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="10"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasObjects}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
           </Grid>
-          <StackPanel Grid.Row="1" Visibility="{Binding IsMetrics, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+          <StackPanel Grid.Row="2" Visibility="{Binding IsMetrics, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
               <DataGrid AutomationProperties.AutomationId="MainResultsMetrics" Style="{StaticResource ShellHost.MainResultGridStyle}" ItemsSource="{Binding Metrics}" HeadersVisibility="None" MinWidth="300"><DataGrid.Columns><DataGridTextColumn Binding="{Binding Name}" Width="130" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Metric], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn> <DataGridTextColumn Binding="{Binding Value}" Width="240" ElementStyle="{StaticResource ShellHost.MainResultTextStyle}"><DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext[Workbench.Results.Value], RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"/></DataTemplate></DataGridTextColumn.HeaderTemplate></DataGridTextColumn></DataGrid.Columns></DataGrid>
               <Border BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="0,0,0,1" Padding="8,5" Visibility="{Binding HasOutputStatistics, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding [Workbench.Results.Output]}" FontSize="12" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/><TextBlock Grid.Column="1" Text="{Binding OutputStatisticsText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/></Grid></Border>
               <Border Padding="8,5" Visibility="{Binding HasReason, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"><TextBlock Text="{Binding ReasonText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.ErrorBrush}"/></Border>
@@ -2456,7 +2793,7 @@
 
 
             <GridSplitter x:Name="toolInspectorSplitter" Grid.Column="3" Width="5" HorizontalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource OpenVision.Workbench.LineBrush}" ShowsPreview="True" IsEnabled="{Binding Workbench.IsRightExpanded, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" mvvmBehaviors:InputCommandBehaviors.DragCompletedCommand="{Binding Workbench.CommitLayoutCommand, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}" AutomationProperties.AutomationId="WorkbenchRightSplitter"/>
-<Border Grid.Column="4" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1,0,0,0" AutomationProperties.AutomationId="WorkbenchToolPanelEmpty">
+<Border Grid.Column="4" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1,0,0,0" x:Name="guideToolSettings" AutomationProperties.AutomationId="WorkbenchToolPanelEmpty">
  <Grid><Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Border BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="0,0,0,1" Padding="14,0,8,0">
    <DockPanel>
@@ -2509,6 +2846,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" MinHeight="56" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -2651,8 +2989,17 @@
                         </Grid>
                     </Border>
 
+                    <StackPanel Grid.Row="1" DataContext="{Binding Workbench.Tool, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}">
+                        <CheckBox Margin="12,6" IsChecked="{Binding RewireDropTarget, Mode=TwoWay}"
+                                  Visibility="{Binding CanRewireDropTarget, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"
+                                  Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                                  AutomationProperties.AutomationId="WorkbenchDropRewire" AutomationProperties.Name="{Binding DropRewireLabel}">
+                            <TextBlock Text="{Binding DropRewireLabel}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <local:WorkbenchParameterLinkPanel DataContext="{Binding ParameterLinks}"/>
+                    </StackPanel>
                     <ScrollViewer x:Name="dockedToolScrollViewer"
-                                  Grid.Row="1"
+                                  Grid.Row="2"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <ContentControl x:Name="dockedToolContentHost"
@@ -9215,5 +9562,221 @@
                 </StackPanel>
             </Border>
         </Border>
+        <Grid Grid.ColumnSpan="16" Grid.RowSpan="16" Panel.ZIndex="998" Background="#88040B12" IsVisibleChanged="StepPreviewVisibilityChanged"
+              DataContext="{Binding Workbench.Pipeline, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostView}}"
+              Visibility="{Binding HasPreviewDetail, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+              KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.AutomationId="WorkbenchStepPreview">
+          <Grid.Resources>
+            <DataTemplate x:Key="RouteOption">
+              <StackPanel Orientation="Horizontal" ToolTip="{Binding Title}">
+                <Image Width="44" Height="28" Source="{Binding Image}" Stretch="Uniform" Margin="0,0,6,0">
+                  <Image.Style><Style TargetType="Image"><Style.Triggers><DataTrigger Binding="{Binding Image}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Image.Style>
+                </Image>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="190"/>
+                <TextBlock Text="{Binding Reason}" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="11" Opacity="0.85"/>
+              </StackPanel>
+            </DataTemplate>
+          </Grid.Resources>
+          <Grid.InputBindings><KeyBinding Key="Escape" Command="{Binding ClosePreviewCommand}"/></Grid.InputBindings>
+          <Border Width="780" MaxHeight="680" Padding="20" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Background="{DynamicResource OpenVision.Workbench.PanelBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}" BorderThickness="1">
+            <DockPanel TextElement.Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button x:Name="closeStepPreview" DockPanel.Dock="Right" Command="{Binding ClosePreviewCommand}" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Content="{Binding [Workbench.Flow.Close]}" AutomationProperties.AutomationId="CloseStepPreview"/>
+                <TextBlock VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="{Binding PreviewDetail.Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PreviewDetail.Title}"/>
+              </DockPanel>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                  <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,6,0">
+                      <TextBlock Text="{Binding [Workbench.Flow.Input]}" FontWeight="SemiBold"/>
+                      <Border Margin="0,6" Height="214" Background="{DynamicResource OpenVision.Workbench.CanvasBrush}">
+                        <Grid><TextBlock Text="—" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/><Image Stretch="Uniform" Source="{Binding PreviewDetail.InputImage}"/></Grid>
+                      </Border>
+                      <TextBlock Text="{Binding PreviewDetail.Input}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Margin="6,0,0,0">
+                      <TextBlock Text="{Binding [Workbench.Flow.Output]}" FontWeight="SemiBold"/>
+                      <Border Margin="0,6" Height="214" Background="{DynamicResource OpenVision.Workbench.CanvasBrush}">
+                        <Grid><TextBlock Text="{Binding PreviewDetail.Status}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}"/><Image Stretch="Uniform" Source="{Binding PreviewDetail.OutputImage}"/></Grid>
+                      </Border>
+                      <TextBlock Text="{Binding PreviewDetail.Output}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <Border Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Padding="9,6" Margin="0,8,0,0" CornerRadius="4">
+                    <TextBlock Text="{Binding PreviewDetail.Summary}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.AutomationId="OutcomeEvidence"/>
+                  </Border>
+                  <Grid Margin="0,12,0,0" AutomationProperties.AutomationId="ConnectionDiagram">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition/><ColumnDefinition Width="38"/><ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="38"/><ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.Resources>
+                      <DataTemplate x:Key="PreviewLink">
+                        <Button Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Margin="0,3,8,0" HorizontalContentAlignment="Left"
+                                CommandParameter="{Binding Key}" Command="{Binding DataContext.FollowStepCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Value}" TextWrapping="Wrap" MaxWidth="175" ToolTip="{Binding Value}"/>
+                            <StackPanel Orientation="Horizontal">
+                              <Rectangle Width="24" Height="2" Margin="0,0,5,0" Stroke="{DynamicResource OpenVision.Workbench.AccentBrush}">
+                                <Rectangle.Style>
+                                  <Style TargetType="Rectangle">
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding Executed}" Value="False">
+                                        <Setter Property="StrokeDashArray" Value="3,2"/>
+                                        <Setter Property="Opacity" Value="0.6"/>
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </Rectangle.Style>
+                              </Rectangle>
+                              <TextBlock Text="{Binding State}" FontSize="11"/>
+                            </StackPanel>
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </Grid.Resources>
+                    <StackPanel Visibility="{Binding PreviewDetail.HasSources, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+                      <TextBlock Text="{Binding [Workbench.Flow.Origin]}" FontWeight="SemiBold"/>
+                      <ItemsControl ItemTemplate="{StaticResource PreviewLink}" ItemsSource="{Binding PreviewDetail.Sources}"/>
+                    </StackPanel>
+                    <Path Grid.Column="1" Margin="3,20,5,0" Data="M0,6 H27 M21,0 L27,6 21,12" Stroke="{DynamicResource OpenVision.Workbench.AccentBrush}" StrokeThickness="1.7" VerticalAlignment="Center"
+                          Visibility="{Binding PreviewDetail.HasSources, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+                    <Border Grid.Column="2" CornerRadius="5" BorderThickness="1" Padding="6" BorderBrush="{DynamicResource OpenVision.Workbench.AccentBrush}" Margin="0,20,0,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding PreviewDetail.Title}" TextAlignment="Center" TextWrapping="Wrap"/>
+                    </Border>
+                    <Path Grid.Column="3" Margin="5,20,3,0" Data="M0,6 H27 M21,0 L27,6 21,12" Stroke="{DynamicResource OpenVision.Workbench.AccentBrush}" StrokeThickness="1.7" VerticalAlignment="Center"
+                          Visibility="{Binding PreviewDetail.HasConsumers, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}"/>
+                    <StackPanel Grid.Column="4" Visibility="{Binding PreviewDetail.HasConsumers, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}">
+                      <TextBlock Text="{Binding [Workbench.Flow.Consumers]}" FontWeight="SemiBold"/>
+                      <ItemsControl ItemTemplate="{StaticResource PreviewLink}" ItemsSource="{Binding PreviewDetail.Consumers}"/>
+                    </StackPanel>
+                  </Grid>
+                  <Button HorizontalAlignment="Left" Margin="0,6,0,0" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Content="{Binding [Workbench.Edit.Disconnect]}" Command="{Binding DisconnectRouteCommand}" AutomationProperties.AutomationId="WorkbenchDisconnectRoute"/>
+                  <Expander Margin="0,10,0,0" Header="{Binding [Workbench.Flow.Proof]}" AutomationProperties.AutomationId="ExpandEvidence"
+                            AutomationProperties.Name="{Binding [Workbench.Flow.Proof]}" Style="{x:Null}" Focusable="False"
+                            Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
+                            BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" IsExpanded="{Binding PreviewDetail.ShowReason, Mode=OneWay}">
+                    <Expander.Template>
+                      <ControlTemplate TargetType="Expander">
+                        <Border CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                          <StackPanel>
+                            <ToggleButton Style="{x:Null}" x:Name="proofToggle" FocusVisualStyle="{x:Null}" MinHeight="34"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Stretch"
+                                          AutomationProperties.Name="{Binding [Workbench.Flow.Proof]}" AutomationProperties.AutomationId="ToggleDecisionDetails">
+                              <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                  <Border x:Name="header" BorderThickness="1" CornerRadius="5" Padding="10,7" Background="Transparent" BorderBrush="Transparent">
+                                    <DockPanel>
+                                      <iconPacks:PackIconMaterial x:Name="arrow" Kind="ChevronDown" Width="17" Height="17"
+                                                                 Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" DockPanel.Dock="Right" Margin="10,0,0,0"/>
+                                      <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="SemiBold" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                    </DockPanel>
+                                  </Border>
+                                  <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="arrow" Property="Kind" Value="ChevronUp"/></Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="header" Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}"/></Trigger>
+                                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="header" Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/></Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="header" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/></Trigger>
+                                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="header" Property="Opacity" Value="0.65"/></Trigger>
+                                  </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                              </ToggleButton.Template>
+                            </ToggleButton>
+                            <Border x:Name="body" Visibility="Collapsed" BorderThickness="0,1,0,0" BorderBrush="{TemplateBinding BorderBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.PanelBrush}" CornerRadius="0,0,5,5" Padding="11,8,11,10">
+                              <ContentPresenter/>
+                            </Border>
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsExpanded" Value="True"><Setter TargetName="body" Property="Visibility" Value="Visible"/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Expander.Template>
+                    <TextBlock Text="{Binding DecisionDetails}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                               TextWrapping="Wrap" LineHeight="21" AutomationProperties.AutomationId="DecisionDetails"/>
+                  </Expander>
+                  <UniformGrid Columns="2" Margin="0,12,0,0">
+                    <StackPanel Margin="0,0,8,0">
+                      <TextBlock Text="{Binding [Workbench.Flow.ChangeInput]}" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Padding="10,4" Margin="6,0,0,0" Style="{StaticResource OpenVision.Workbench.ButtonStyle}"
+                                Content="{Binding [Workbench.Flow.Apply]}" Command="{Binding ConnectCommand}" AutomationProperties.AutomationId="RouteInputApply"
+                                CommandParameter="{Binding SelectedItem, ElementName=RouteInput}"/>
+                        <Grid><ComboBox x:Name="RouteInput" AutomationProperties.AutomationId="RouteInput" AutomationProperties.Name="{Binding [Workbench.Flow.ChangeInput]}"
+                                  Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" MinHeight="32" MaxDropDownHeight="285"
+                                  ItemsSource="{Binding InputRoutes}" ItemTemplate="{StaticResource RouteOption}" IsEnabled="{Binding CanEdit}"
+                                  ToolTip="{Binding SelectedItem.Title, RelativeSource={RelativeSource Self}}"/>
+                          <TextBlock Text="{Binding PreviewDetail.Input}" VerticalAlignment="Center" IsHitTestVisible="False" Margin="9,0,30,0" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Collapsed"/>
+                              <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RouteInput}" Value="-1"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style></TextBlock.Style>
+                          </TextBlock>
+                        </Grid>
+                      </DockPanel>
+                      <TextBlock Text="{Binding [Workbench.Flow.SelectInput]}" FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
+                      <TextBlock Text="{Binding [Workbench.Flow.ConnectOutput]}" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Padding="10,4" Margin="6,0,0,0" Style="{StaticResource OpenVision.Workbench.ButtonStyle}"
+                                Content="{Binding [Workbench.Flow.Apply]}" Command="{Binding ConnectCommand}" AutomationProperties.AutomationId="RouteOutputApply"
+                                CommandParameter="{Binding SelectedItem, ElementName=RouteOutput}"/>
+                        <Grid><ComboBox x:Name="RouteOutput" AutomationProperties.AutomationId="RouteOutput" AutomationProperties.Name="{Binding [Workbench.Flow.ConnectOutput]}"
+                                  Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" MinHeight="32" MaxDropDownHeight="285"
+                                  ItemsSource="{Binding OutputRoutes}" ItemTemplate="{StaticResource RouteOption}" IsEnabled="{Binding CanEdit}"
+                                  ToolTip="{Binding SelectedItem.Title, RelativeSource={RelativeSource Self}}"/>
+                          <TextBlock Text="{Binding [Workbench.Flow.ChooseTool]}" VerticalAlignment="Center" IsHitTestVisible="False" Margin="9,0,30,0" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Collapsed"/>
+                              <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RouteOutput}" Value="-1"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style></TextBlock.Style>
+                          </TextBlock>
+                        </Grid>
+                      </DockPanel>
+                      <TextBlock Text="{Binding [Workbench.Flow.ConnectHint]}" FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <UniformGrid Columns="2" Margin="0,12,0,0">
+                    <StackPanel Margin="0,0,8,0">
+                      <TextBlock Text="{Binding [Workbench.Flow.When]}" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Padding="10,4" Margin="6,0,0,0" Style="{StaticResource OpenVision.Workbench.ButtonStyle}"
+                                Content="{Binding [Workbench.Flow.Apply]}" Command="{Binding ConnectCommand}" AutomationProperties.AutomationId="RouteConditionApply"
+                                CommandParameter="{Binding SelectedItem, ElementName=RouteCondition}"/>
+                        <Grid><ComboBox x:Name="RouteCondition" AutomationProperties.AutomationId="RouteCondition" AutomationProperties.Name="{Binding [Workbench.Flow.When]}"
+                                  Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" MinHeight="32" MaxDropDownHeight="285"
+                                  ItemsSource="{Binding ConditionRoutes}" ItemTemplate="{StaticResource RouteOption}" IsEnabled="{Binding CanEdit}"
+                                  ToolTip="{Binding SelectedItem.Title, RelativeSource={RelativeSource Self}}"/>
+                          <TextBlock Text="{Binding CurrentCondition}" VerticalAlignment="Center" IsHitTestVisible="False" Margin="9,0,30,0" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Collapsed"/>
+                              <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RouteCondition}" Value="-1"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style></TextBlock.Style>
+                          </TextBlock>
+                        </Grid>
+                      </DockPanel>
+                      <TextBlock Text="{Binding [Workbench.Flow.WhenHint]}" FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Margin="8,0,0,0">
+                      <TextBlock Text="{Binding CurrentRoute}" TextWrapping="Wrap" AutomationProperties.AutomationId="WorkbenchCurrentRoute"/>
+                      <TextBlock Text="{Binding CurrentCondition}" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                      <TextBlock Text="{Binding [Workbench.Flow.Impact]}" Visibility="{Binding HasImpact, Converter={StaticResource ShellHost.BooleanToVisibilityConverter}}" FontWeight="SemiBold" Margin="0,6,0,4"/>
+                      <TextBlock Text="{Binding Impact}" TextWrapping="Wrap" LineHeight="20" AutomationProperties.AutomationId="ConnectionImpact"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <TextBlock Text="{Binding RouteError}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding [Workbench.Flow.Retrace]}" FontWeight="SemiBold" Margin="0,16,0,6"/>
+
+                  <TextBlock Text="{Binding PreviewDetail.Explanation}" TextWrapping="Wrap" LineHeight="21" AutomationProperties.AutomationId="StepPreviewEvidence"/>
+
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -722,12 +722,17 @@ namespace OpenVisionLab
                         WpfTool(VISION_MENU.EdgeDetection, PackIconMaterialKind.ImageFilterHdr),
                         WpfTool(VISION_MENU.RotateAndScale, PackIconMaterialKind.Rotate3dVariant),
                         WpfTool(VISION_MENU.AffineTransform, PackIconMaterialKind.AxisArrow),
+                        WpfTool(VISION_MENU.LineFixture, PackIconMaterialKind.Target),
+                        WpfTool(VISION_MENU.PointFixture, PackIconMaterialKind.LinkVariant),
                         WpfTool(VISION_MENU.Histogram, PackIconMaterialKind.ChartHistogram),
                         WpfTool(VISION_MENU.HSV, PackIconMaterialKind.Palette),
                         WpfTool(VISION_MENU.HsvRange, PackIconMaterialKind.Palette),
                         WpfTool(VISION_MENU.LabColorRange, PackIconMaterialKind.PaletteSwatch),
                         WpfTool(VISION_MENU.LocalSpotRange, PackIconMaterialKind.ContrastCircle),
                         WpfTool(VISION_MENU.Mean, PackIconMaterialKind.Brightness6),
+                        WpfTool(VISION_MENU.MultiMatchMean, PackIconMaterialKind.Brightness6),
+                        WpfTool(VISION_MENU.ReferenceDifference, PackIconMaterialKind.ImageMultipleOutline),
+                        WpfTool(VISION_MENU.OverlayMerge, PackIconMaterialKind.LayersOutline),
                         WpfTool(VISION_MENU.GrayRegionStatistics, PackIconMaterialKind.ChartHistogram)
                     }),
                 new OpenVisionShellNavGroup(
@@ -737,9 +742,17 @@ namespace OpenVisionLab
                         WpfTool(VISION_MENU.Blob, PackIconMaterialKind.VectorCircle),
                         WpfTool(VISION_MENU.Contour, PackIconMaterialKind.VectorSquare),
                         WpfTool(VISION_MENU.Line, PackIconMaterialKind.VectorLine),
+                        WpfTool(VISION_MENU.PinArrayGap, PackIconMaterialKind.ArrowExpandHorizontal),
                         WpfTool(VISION_MENU.Matching, PackIconMaterialKind.CrosshairsGps),
                         WpfTool(VISION_MENU.EdgeBasedMatching, PackIconMaterialKind.ShapeOutline),
                         WpfTool(VISION_MENU.FeatureMatching, PackIconMaterialKind.ImageSearch),
+                        WpfTool(VISION_MENU.Corner, PackIconMaterialKind.CropFree),
+                        WpfTool(VISION_MENU.QrCode, PackIconMaterialKind.Qrcode),
+                        WpfTool(VISION_MENU.CircleGauge, PackIconMaterialKind.VectorCircle),
+                        WpfTool(VISION_MENU.RotatedCaliper, PackIconMaterialKind.VectorLine),
+                        WpfTool(VISION_MENU.CaliperEdgePair, PackIconMaterialKind.SwapHorizontal),
+                        WpfTool(VISION_MENU.CaliperPairTrack, PackIconMaterialKind.AxisArrow),
+                        WpfTool(VISION_MENU.GeometryMeasure, PackIconMaterialKind.VectorRectangle),
                         PipelineTool(VISION_MENU.Pipeline, PackIconMaterialKind.ChartTimelineVariant)
                     })
             };
@@ -761,8 +774,11 @@ namespace OpenVisionLab
                     VISION_MENU.EdgeDetection, VISION_MENU.HSV, VISION_MENU.HsvRange, VISION_MENU.LabColorRange,
                     VISION_MENU.LocalSpotRange, VISION_MENU.Histogram),
                 Group("Workbench.Tools.GroupLocate", VISION_MENU.Matching, VISION_MENU.EdgeBasedMatching, VISION_MENU.FeatureMatching,
-                    VISION_MENU.RotateAndScale, VISION_MENU.AffineTransform),
-                Group("Workbench.Tools.GroupInspect", VISION_MENU.Blob, VISION_MENU.Contour, VISION_MENU.Line, VISION_MENU.Mean, VISION_MENU.GrayRegionStatistics)
+                    VISION_MENU.RotateAndScale, VISION_MENU.AffineTransform, VISION_MENU.LineFixture, VISION_MENU.PointFixture),
+                Group("Workbench.Tools.GroupInspect", VISION_MENU.Blob, VISION_MENU.Contour, VISION_MENU.Line, VISION_MENU.Mean,
+                    VISION_MENU.ReferenceDifference, VISION_MENU.OverlayMerge, VISION_MENU.GrayRegionStatistics, VISION_MENU.Corner, VISION_MENU.QrCode, VISION_MENU.CircleGauge,
+                    VISION_MENU.RotatedCaliper, VISION_MENU.CaliperEdgePair, VISION_MENU.CaliperPairTrack, VISION_MENU.GeometryMeasure),
+                Group("Workbench.Tools.GroupLegacy", VISION_MENU.MultiMatchMean, VISION_MENU.PinArrayGap)
             };
         }
 
@@ -859,6 +875,20 @@ namespace OpenVisionLab
                     return OpenVisionLanguageService.T("Workbench.Search.LocalSpotRange");
                 case VISION_MENU.GrayRegionStatistics:
                     return OpenVisionLanguageService.T("Workbench.Search.GrayRegionStatistics");
+                case VISION_MENU.Corner:
+                case VISION_MENU.QrCode:
+                case VISION_MENU.CircleGauge:
+                case VISION_MENU.RotatedCaliper:
+                case VISION_MENU.CaliperEdgePair:
+                case VISION_MENU.CaliperPairTrack:
+                case VISION_MENU.GeometryMeasure:
+                case VISION_MENU.LineFixture:
+                case VISION_MENU.PointFixture:
+                case VISION_MENU.MultiMatchMean:
+                case VISION_MENU.ReferenceDifference:
+                case VISION_MENU.OverlayMerge:
+                case VISION_MENU.PinArrayGap:
+                    return OpenVisionLanguageService.T("Workbench.Search." + menu);
                 case VISION_MENU.HSV:
                     return "색상 컬러 범위 마스크 hsv color mask hue saturation value huemin huemax";
                 case VISION_MENU.Mean:
@@ -884,8 +914,20 @@ namespace OpenVisionLab
 
         internal static string DisplayName(VISION_MENU menu)
         {
-            return T("VisionMenu." + menu, menu.ToString());
+            string name = menu.ToString();
+            return T(DisplayNameKey(name), name);
         }
+
+        internal static string DisplayNameKey(string name) => name switch
+        {
+            nameof(VISION_MENU.RotatedCaliper) => "Workbench.Tool.Caliper",
+            nameof(VISION_MENU.CaliperEdgePair) => "Workbench.Tool.CaliperPair",
+            nameof(VISION_MENU.Corner) or nameof(VISION_MENU.QrCode) or nameof(VISION_MENU.CircleGauge)
+                or nameof(VISION_MENU.CaliperPairTrack) or nameof(VISION_MENU.GeometryMeasure)
+                or nameof(VISION_MENU.LineFixture) or nameof(VISION_MENU.PointFixture) or nameof(VISION_MENU.MultiMatchMean)
+                or nameof(VISION_MENU.ReferenceDifference) or nameof(VISION_MENU.OverlayMerge) or nameof(VISION_MENU.PinArrayGap) => "Workbench.Tool." + name,
+            _ => "VisionMenu." + name
+        };
 
         // 단계 종류(ToolType)를 맡는 툴 메뉴입니다. Line 메뉴 하나가 LineGauge·LineDistance·LineIntersection을,
         // RotateAndScale 메뉴가 RotateScale을 맡습니다(작업대 단계 카드의 OpenVisionWorkbenchPipelineViewModel.FindToolForStep과 같은 규칙).
@@ -986,10 +1028,18 @@ namespace OpenVisionLab
             RequiresWorkspaceImage = requiresWorkspaceImage;
             RequiresTemplate = requiresTemplate;
             HasGuidedSetup = OpenVisionGuidedSetupCatalog.TryResolveTemplate(menu, out _);
-            searchText = string.Join(" ", Title, CommandId, searchTerms ?? string.Empty);
+            OpenVisionLanguageService.TryGetEntry(OpenVisionShellCommandCatalog.DisplayNameKey(CommandId), out string korean, out string english);
+            searchText = string.Join(" ", Title, CommandId, korean, english, searchTerms ?? string.Empty);
             IsActive = isActive;
         }
 
+
+        private bool favorite;
+        public bool IsFavorite
+        {
+            get => favorite;
+            internal set => SetProperty(ref favorite, value);
+        }
 
         public VISION_MENU Menu { get; }
         public string CommandId { get; }
@@ -1004,7 +1054,8 @@ namespace OpenVisionLab
         public bool HasGuidedSetup { get; }
         public string WorkbenchNoticeText => RequiresTemplate && !hasTemplate ? OpenVisionLanguageService.T("Workbench.Tools.NeedTemplate")
             : Menu == VISION_MENU.Arithmetic ? OpenVisionLanguageService.T("Workbench.Tools.TwoInputs")
-            : Menu == VISION_MENU.HSV || Menu == VISION_MENU.Histogram ? OpenVisionLanguageService.T("Workbench.Tools.NotAddable") : string.Empty;
+            : Menu == VISION_MENU.HSV ? OpenVisionLanguageService.T("Workbench.Tools.MaskOutput")
+            : Menu == VISION_MENU.Histogram ? OpenVisionLanguageService.T("Workbench.Tools.NotAddable") : string.Empty;
         public bool HasWorkbenchNotice => !string.IsNullOrEmpty(WorkbenchNoticeText);
         public bool IsVisible
         {

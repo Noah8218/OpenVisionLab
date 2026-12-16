@@ -383,6 +383,8 @@ Style="{StaticResource VisionTool.LayerComboBoxStyle}"
             </GroupBox>
 
             <StackPanel Grid.Row="2">
+                <ContentControl x:Name="workbenchMatchRepeatHost" ContentTemplate="{StaticResource VisionTool.WorkbenchRepeatMatchTemplate}"
+                                Visibility="Collapsed" Margin="0,0,0,6" AutomationProperties.AutomationId="WorkbenchMatchRepeat" />
                 <ContentControl x:Name="workbenchAcceptanceHost" ContentTemplate="{StaticResource VisionTool.WorkbenchAcceptanceTemplate}"
                                 Visibility="Collapsed" Margin="0,0,0,6" AutomationProperties.AutomationId="WorkbenchToolAcceptance" />
                 <ContentControl x:Name="workbenchResultHost" ContentTemplate="{StaticResource VisionTool.WorkbenchResultTemplate}"

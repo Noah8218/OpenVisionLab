@@ -100,6 +100,9 @@
                                    FontWeight="SemiBold" />
                     </Border>
                 </StackPanel>
+                <Button Grid.Column="3" Padding="12,6" Command="{Binding ReplayCommand}" Content="{Binding ReplayText}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                        AutomationProperties.AutomationId="NImageReplay" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" />
             </Grid>
         </Border>
 

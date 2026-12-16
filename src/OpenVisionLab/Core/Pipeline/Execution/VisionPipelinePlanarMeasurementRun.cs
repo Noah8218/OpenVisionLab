@@ -71,7 +71,7 @@ namespace OpenVisionLab
             if (!VisionPipelineGeometryMeasureService.IsGeometryMeasure(target.ToolType)
                 || !target.Parameters.TryGetValue(VisionPipelineGeometryMeasureService.ModeParameter, out string mode)
                 || !Enum.TryParse(mode, true, out GeometryMeasurementMode measurementMode)
-                || measurementMode != GeometryMeasurementMode.PointLineDistance)
+                || measurementMode is not (GeometryMeasurementMode.PointLineDistance or GeometryMeasurementMode.PointPointDistance))
             {
                 return TargetError("Workbench.PlanarMeasurement.TargetUnsupported");
             }
@@ -110,29 +110,39 @@ namespace OpenVisionLab
             VisionToolResult pointProducer, VisionToolResult lineProducer, VisionToolResult result)
         {
             if (invalidBinding != null) { return Refused(invalidBinding); }
-            if (mode != GeometryMeasurementMode.PointLineDistance)
-                return Refused("the bound step is not PointLineDistance");
+            if (mode is not (GeometryMeasurementMode.PointLineDistance or GeometryMeasurementMode.PointPointDistance))
+                return Refused(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.TargetUnsupported"), step.Name));
             if (step.Parameters.Keys.Any(key => string.Equals(key, ScalarScaleParameter, StringComparison.OrdinalIgnoreCase)))
-                return Refused("the bound step also specifies PIXELPERMM");
+                return Refused(OpenVisionLanguageService.T("Workbench.PlanarMeasurement.ScaleConflict"));
             if (frame.WriteStep != 0 || !string.Equals(frame.Layer, sourceLayer, StringComparison.OrdinalIgnoreCase)
                 || !UsesFrame(pointProducer, frame) || !UsesFrame(lineProducer, frame))
             {
-                return Refused("the consumer and both producers must use the same current native input frame");
+                return Refused(OpenVisionLanguageService.T("Workbench.PlanarMeasurement.DifferentFrame"));
+            }
+
+            PlanarPixelCalibration calibration = binding.Approved.Mapping;
+            if (mode == GeometryMeasurementMode.PointPointDistance)
+            {
+                var status = calibration.MeasureDistanceMillimeters(
+                    new Point2d(point.CenterX, point.CenterY), new Point2d(line.CenterX, line.CenterY), out double? distance);
+                if (status != PlanarCalibrationStatus.Measured || !distance.HasValue || !double.IsFinite(distance.Value))
+                    return Refused(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.DistanceOutside"), status));
+
+                return Measured(distance.Value);
             }
 
             if (!string.Equals(line.FeatureName, "Segment", StringComparison.Ordinal) || lineProducer.LineGauges == null)
-                return Refused("a LineGauge Segment with retained subpixel support is required");
+                return Refused(OpenVisionLanguageService.T("Workbench.PlanarMeasurement.NeedLine"));
             LineGaugeSubpixelEvidence[] candidates = lineProducer.LineGauges
                 .Select(observation => observation.SubpixelEvidence)
                 .Where(evidence => evidence?.HasFit == true)
                 .Take(2).ToArray();
             if (candidates.Length != 1 || candidates[0].SampleCount < 3 || candidates[0].SampleCount != line.SupportCount)
-                return Refused("the selected line has no unique retained subpixel support");
+                return Refused(OpenVisionLanguageService.T("Workbench.PlanarMeasurement.AmbiguousLine"));
 
-            PlanarPixelCalibration calibration = binding.Approved.Mapping;
             var pointStatus = calibration.MapToMillimeters(new Point2d(point.CenterX, point.CenterY), out Point2d? mappedPoint);
             if (pointStatus != PlanarCalibrationStatus.Measured || !mappedPoint.HasValue)
-                return Refused($"point A was rejected by the calibrated domain ({pointStatus})");
+                return Refused(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.OutsidePoint"), pointStatus));
 
             var sourceSupport = candidates[0].Points;
             var mappedSupport = new Point2d[sourceSupport.Count];
@@ -140,7 +150,7 @@ namespace OpenVisionLab
             {
                 var supportStatus = calibration.MapToMillimeters(sourceSupport[i], out Point2d? mapped);
                 if (supportStatus != PlanarCalibrationStatus.Measured || !mapped.HasValue)
-                    return Refused($"line support was rejected by the calibrated domain ({supportStatus})");
+                    return Refused(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.OutsideSupport"), supportStatus));
 
                 mappedSupport[i] = mapped.Value;
             }
@@ -150,20 +160,25 @@ namespace OpenVisionLab
             if (fit.Status != OrthogonalLineFitStatus.Fitted || !projection.HasValue || projection.Value.OutsideObservedSegment
                 || !double.IsFinite(projection.Value.SignedDistance))
             {
-                return Refused("the projected foot cannot be measured within the mapped line support");
+                return Refused(OpenVisionLanguageService.T("Workbench.PlanarMeasurement.OutsideLine"));
             }
 
             var footStatus = calibration.MapToPixels(projection.Value.Foot, out Point2d? _);
             if (footStatus != PlanarCalibrationStatus.Measured)
-                return Refused($"the projected foot was rejected by the calibrated domain ({footStatus})");
+                return Refused(string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.OutsideFoot"), footStatus));
 
-            result.Metrics[VisionPipelineKnownMetrics.GeometryDistanceMm] = Math.Abs(projection.Value.SignedDistance);
-            return $"Planar calibration '{binding.Approved.Id}' applied.";
+            return Measured(Math.Abs(projection.Value.SignedDistance));
+
+            string Measured(double millimeters)
+            {
+                result.Metrics[VisionPipelineKnownMetrics.GeometryDistanceMm] = millimeters;
+                return string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.Applied"), binding.Approved.Id);
+            }
 
             string Refused(string reason)
             {
                 refusedResult = result;
-                refusalMessage = $"Planar measurement unavailable: {reason}.";
+                refusalMessage = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.PlanarMeasurement.Unavailable"), reason);
                 return refusalMessage;
             }
         }
@@ -180,22 +195,22 @@ namespace OpenVisionLab
             VisionBoundNativeAcquisition acquisition = binding.Acquisition;
             if (approved?.Mapping == null || string.IsNullOrWhiteSpace(binding.RequestedCalibrationId)
                 || !string.Equals(binding.RequestedCalibrationId, approved.Id, StringComparison.Ordinal))
-                return "the approved calibration ID does not match the requested revision";
+                return OpenVisionLanguageService.T("Workbench.PlanarMeasurement.Revision");
 
             if (approved.Frame?.IsComplete != true || acquisition?.Frame?.IsComplete != true
                 || approved.Frame != acquisition.Frame)
-                return "camera, optical frame, pixel domain or working plane does not match the approved calibration";
+                return OpenVisionLanguageService.T("Workbench.PlanarMeasurement.FrameMismatch");
 
             if (string.IsNullOrWhiteSpace(acquisition.AcquisitionId) || string.IsNullOrWhiteSpace(acquisition.FrameId)
                 || !string.Equals(acquisition.Layer, sourceLayer, StringComparison.OrdinalIgnoreCase))
-                return "the native acquisition identity or input layer does not match this run";
+                return OpenVisionLanguageService.T("Workbench.PlanarMeasurement.AcquisitionMismatch");
 
             if (sourceSnapshot == null || sourceSnapshot.Size() != approved.Mapping.ImageSize)
-                return "native image dimensions do not match the approved calibration";
+                return OpenVisionLanguageService.T("Workbench.PlanarMeasurement.SizeMismatch");
 
             string actualHash = ComputeNativePixelSha256(sourceSnapshot);
             if (actualHash == null || !string.Equals(acquisition.PixelSha256, actualHash, StringComparison.OrdinalIgnoreCase))
-                return "the exact native pixel hash does not match the identified acquisition";
+                return OpenVisionLanguageService.T("Workbench.PlanarMeasurement.HashMismatch");
 
             return null;
         }

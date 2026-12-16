@@ -23,6 +23,8 @@ namespace OpenVisionLab
 
     internal sealed class VisionToolNImageVerificationSession
     {
+        internal VisionPipelineReplay Replay { get; init; }
+        internal bool DefinitionChanged { get; set; }
         public string InputIdentity { get; init; } = string.Empty;
         public IReadOnlyDictionary<string, string> AdditionalInputPaths { get; init; } = new Dictionary<string, string>();
         public IReadOnlyDictionary<string, string> AdditionalInputSha256 { get; init; } = new Dictionary<string, string>();
@@ -44,6 +46,8 @@ namespace OpenVisionLab
 
     internal sealed class VisionToolNImageVerificationRow
     {
+        internal VisionReplayFile Original { get; init; }
+        internal VisionReplayResult Recorded { get; init; }
         public int Index { get; init; }
         public string ImagePath { get; init; } = string.Empty;
         public string DisplayName { get; init; } = string.Empty;
@@ -212,6 +216,22 @@ namespace OpenVisionLab
             List<VisionToolNImageVerificationRow> rows = new List<VisionToolNImageVerificationRow>(paths.Count);
             bool wasCancelled = false;
 
+            // A missing dependency must still reach the existing per-image error reporting path.
+            VisionPipelineReplay replay = null;
+            IDisposable verified = null;
+            try
+            {
+                replay = new VisionPipelineReplay(pipeline, !(mainTrial && prefixCount > 0) && normalizeInputToGray,
+                    mainTrial && executionPipelineIsNormalized, inputHashes.ToDictionary(
+                        pair => pair.Key, pair => new VisionReplayFile(inputSnapshots[pair.Key], pair.Value)));
+                verified = replay.Verify();
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                replay = null;
+            }
+            using var lockedDependencies = verified;
+
             for (int index = 0; index < paths.Count; index++)
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -221,6 +241,9 @@ namespace OpenVisionLab
                 }
 
                 string path = paths[index];
+                using FileStream lockedInput = OpenInputForReplay(path);
+                VisionReplayFile original = lockedInput == null ? null
+                    : new VisionReplayFile(path, Convert.ToHexString(SHA256.HashData(lockedInput)));
                 if (mainTrial)
                 {
                     progress?.Report(new VisionToolNImageVerificationProgress { IsStarting = true, ImagePath = path, CompletedCount = index, TotalCount = paths.Count });
@@ -243,7 +266,7 @@ namespace OpenVisionLab
                         evidenceDirectory == null ? null : Path.Combine(evidenceDirectory, "reports"), inputSnapshots,
                         pipelineIsNormalized: mainTrial && executionPipelineIsNormalized);
                 VisionToolNImageVerificationRow row = CreateRow(index + 1, path, check, step, prefixCount,
-                    imageIdentities?.TryGetValue(path, out var identity) == true ? identity : (path, string.Empty));
+                    imageIdentities?.TryGetValue(path, out var identity) == true ? identity : (path, string.Empty), original);
                 rows.Add(row);
                 progress?.Report(new VisionToolNImageVerificationProgress
                 {
@@ -270,6 +293,7 @@ namespace OpenVisionLab
             ApplyReviewReasons(summaryPath, rows);
             return new VisionToolNImageVerificationSession
             {
+                Replay = replay,
                 InputIdentity = inputIdentity ?? string.Empty,
                 AdditionalInputPaths = new Dictionary<string, string>(inputSnapshots ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase),
                 AdditionalInputSha256 = inputHashes,
@@ -287,6 +311,13 @@ namespace OpenVisionLab
                 FinishedAt = finishedAt,
                 Rows = rows
             };
+        }
+
+        internal static FileStream OpenInputForReplay(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) { return null; }
+            try { return File.OpenRead(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         }
 
         internal static List<string> NormalizeImagePaths(IEnumerable<string> paths, bool includeMissing = false)
@@ -335,7 +366,7 @@ namespace OpenVisionLab
             int index,
             string imagePath,
             VisionPipelineSampleCheckResult check,
-            VisionPipelineStep target, int prefixCount, (string Path, string Name) identity)
+            VisionPipelineStep target, int prefixCount, (string Path, string Name) identity, VisionReplayFile original)
         {
             VisionPipelineRunReport report = VisionPipelineRunReportStorage.Load(check?.RunReportPath);
             // 판정 조건이 없어도 시퀀스가 NG를 내린 단계(툴 게이트 NG, 앞 단계 검출 없음 → 다음 단계 NG)가 있으면 판정된 결과입니다.
@@ -375,6 +406,8 @@ namespace OpenVisionLab
                 .Select(metric => metric.Name + "=" + metric.Value.ToString("0.###", CultureInfo.InvariantCulture)));
             return new VisionToolNImageVerificationRow
             {
+                Original = original,
+                Recorded = VisionReplayResult.FromReport(ResolveStatus(check, hasAcceptance), report),
                 Index = index,
                 ImagePath = identity.Path,
                 DisplayName = identity.Name,

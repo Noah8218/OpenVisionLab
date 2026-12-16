@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 namespace OpenVisionLab
 {
@@ -24,7 +25,19 @@ namespace OpenVisionLab
         CircleCircleIntersection,
         PointLineProjection,
         PointCircleProjection,
-        PointArcProjection
+        PointArcProjection,
+        FeatureRow,
+        FitLine,
+        FitCircle,
+        FeatureLayout,
+        FitEllipse,
+        ContourDeviation,
+        RadialProfile,
+        ScalarCalculation,
+        ResultFilter,
+        ResultSort,
+        ResultSet,
+        ResultStatistics
     }
 
     internal static class VisionPipelineGeometryMeasureService
@@ -65,6 +78,30 @@ namespace OpenVisionLab
         internal static bool IsCircleIntersection(GeometryMeasurementMode mode) =>
             mode is GeometryMeasurementMode.LineCircleIntersection or GeometryMeasurementMode.CircleCircleIntersection;
 
+        internal static bool IsFit(GeometryMeasurementMode mode) =>
+            mode is GeometryMeasurementMode.FitLine or GeometryMeasurementMode.FitCircle or GeometryMeasurementMode.FitEllipse;
+
+        internal static bool UsesPointCollection(GeometryMeasurementMode mode) =>
+            mode is GeometryMeasurementMode.FeatureRow or GeometryMeasurementMode.FeatureLayout || IsFit(mode);
+
+        internal static bool UsesPointCollection(VisionPipelineStep step) => IsGeometryMeasure(step?.ToolType)
+            && TryGetMode(step, out GeometryMeasurementMode mode) && UsesPointCollection(mode);
+
+        internal static bool UsesSingleSource(VisionPipelineStep step) => IsGeometryMeasure(step?.ToolType)
+            && TryGetMode(step, out var mode) && (UsesPointCollection(mode)
+                || mode is GeometryMeasurementMode.ResultFilter or GeometryMeasurementMode.ResultSort or GeometryMeasurementMode.ResultStatistics);
+
+        internal static bool TryGetMode(VisionPipelineStep step, out GeometryMeasurementMode mode) =>
+            Enum.TryParse(step?.Parameters.FirstOrDefault(parameter =>
+                string.Equals(parameter.Key, ModeParameter, StringComparison.OrdinalIgnoreCase)).Value, true, out mode)
+            && Enum.IsDefined(mode);
+
+        internal static string GetPointCollectionSourceError(VisionPipelineStep step, IReadOnlyList<VisionPipelineStep> earlierEnabled) =>
+            VisionPipelinePointCollection.IsValidSource(step, earlierEnabled) ? null : PointCollectionSourceMessage(step);
+
+        internal static string PointCollectionSourceMessage(VisionPipelineStep step) => VisionPipelineFeatureRowService.IsFeatureRow(step)
+            ? OpenVisionLanguageService.T("Workbench.FeatureRow.InvalidSource") : Message("PointListSource");
+
         internal static bool UsesObservedGeometry(GeometryMeasurementMode mode) =>
             IsCircleIntersection(mode)
             || mode is GeometryMeasurementMode.PointLineProjection or GeometryMeasurementMode.PointCircleProjection
@@ -101,7 +138,8 @@ namespace OpenVisionLab
             Mat input,
             VisionPipelineRunResult runResult,
             VisionPipelinePlanarMeasurementRun planarRun,
-            VisionPipelineSourceFrameId inputFrame)
+            VisionPipelineSourceFrameId inputFrame,
+            CancellationToken token = default)
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
             if (step == null || input == null || input.Empty())
@@ -112,6 +150,29 @@ namespace OpenVisionLab
                     stopwatch.Elapsed);
             }
 
+            bool hasMode = TryGetMode(step, out GeometryMeasurementMode mode);
+            if (hasMode && VisionPipelineResultSeries.IsMode(mode))
+            {
+                return VisionPipelineResultSeries.Execute(step, input, runResult, inputFrame, mode, token);
+            }
+            if (hasMode && mode == GeometryMeasurementMode.ScalarCalculation)
+            {
+                return VisionPipelineScalarCalculation.Execute(step, input, runResult);
+            }
+            if (hasMode && mode == GeometryMeasurementMode.FeatureLayout)
+            {
+                return VisionPipelineFeatureLayoutService.Execute(step, input, runResult, inputFrame, token);
+            }
+            if (hasMode && mode == GeometryMeasurementMode.FitEllipse)
+            {
+                return VisionPipelineEllipseMeasureService.Execute(step, input, runResult, inputFrame, token);
+            }
+            if (hasMode && VisionPipelinePairedProfile.IsMode(mode))
+            {
+                return VisionPipelinePairedProfile.Execute(step, input, runResult, inputFrame, token);
+            }
+            if (hasMode && IsFit(mode)) { return ExecuteFit(step, input, runResult, inputFrame, mode, stopwatch, token); }
+
             Mat resultImage = CreateColor(input);
             Dictionary<string, double> metrics = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
             {
@@ -119,7 +180,7 @@ namespace OpenVisionLab
             };
             List<VisionToolOverlay> overlays = new List<VisionToolOverlay>();
 
-            if (!TryGetEnum(step.Parameters, ModeParameter, out GeometryMeasurementMode mode))
+            if (!hasMode)
             {
                 return Fail(resultImage, stopwatch, $"GeometryMeasure '{ModeParameter}' is missing or invalid.", metrics, overlays);
             }
@@ -131,13 +192,18 @@ namespace OpenVisionLab
                 return Fail(resultImage, stopwatch, arcError, metrics, overlays, includeReasonInImage: false);
             }
 
-            bool sourceAResolved = TryResolve(step, input, runResult, SourceStepAParameter, SourceFeatureAParameter,
+            bool sourceAResolved = TryResolve(step, input, runResult, inputFrame, SourceStepAParameter, SourceFeatureAParameter,
                 out VisionPipelineGeometryFeatureResult a, out VisionToolResult sourceA, out string sourceAError);
-            bool sourceBResolved = TryResolve(step, input, runResult, SourceStepBParameter, SourceFeatureBParameter,
+            bool sourceBResolved = TryResolve(step, input, runResult, inputFrame, SourceStepBParameter, SourceFeatureBParameter,
                 out VisionPipelineGeometryFeatureResult b, out VisionToolResult sourceB, out string sourceBError);
             if (!sourceAResolved || !sourceBResolved)
             {
                 string reason = string.IsNullOrWhiteSpace(sourceAError) ? sourceBError : sourceAError;
+                if ((!sourceAResolved && sourceA is VisionPipelineFeatureRowService.Result or VisionPipelineFeatureLayoutService.Result)
+                    || (!sourceBResolved && sourceB is VisionPipelineFeatureRowService.Result or VisionPipelineFeatureLayoutService.Result))
+                {
+                    return Ng(resultImage, stopwatch, reason, metrics, overlays, includeReasonInImage: false);
+                }
                 return Fail(resultImage, stopwatch, reason, metrics, overlays);
             }
 
@@ -254,10 +320,90 @@ namespace OpenVisionLab
             return result;
         }
 
+        private static VisionToolResult ExecuteFit(VisionPipelineStep step, Mat input, VisionPipelineRunResult run,
+            VisionPipelineSourceFrameId frame, GeometryMeasurementMode mode, Stopwatch timer, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!VisionPipelinePointCollection.TryResolve(step, run, frame, out var collection))
+            {
+                return VisionPipelineJudgment.Ng(PointCollectionSourceMessage(step), timer.Elapsed, input.Clone());
+            }
+
+            Point2d[] points = collection.Select(item => item.Value).ToArray();
+            VisionPipelineGeometryFeatureResult fit = mode == GeometryMeasurementMode.FitLine
+                ? FitLine(step, input, points) : FitCircle(step, input, points, token);
+            token.ThrowIfCancellationRequested();
+            if (fit == null || !TryValidateFeatureGeometry(fit, input.Width, input.Height, out _))
+            {
+                return VisionPipelineJudgment.Ng(Message(mode == GeometryMeasurementMode.FitLine ? "FitLineInvalid" : "FitCircleInvalid"),
+                    timer.Elapsed, input.Clone());
+            }
+
+            Mat image = CreateColor(input);
+            DrawFeature(image, fit, new Scalar(0, 255, 0), fit.FeatureName);
+            var overlays = new List<VisionToolOverlay>();
+            AddFeatureOverlay(overlays, fit, fit.FeatureName);
+            var metrics = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+            {
+                [VisionPipelineKnownMetrics.ResultCount] = 1D
+            };
+            VisionToolResult result = VisionToolResult.Passed(image, timer.Elapsed, metrics, overlays);
+            result.Message = Message("Mode." + mode);
+            if (fit.Kind == VisionPipelineGeometryKind.Circle)
+            {
+                result.Metrics[VisionPipelineKnownMetrics.CircleCenterX] = fit.CenterX;
+                result.Metrics[VisionPipelineKnownMetrics.CircleCenterY] = fit.CenterY;
+                result.Metrics[VisionPipelineKnownMetrics.CircleRadiusPx] = fit.RadiusPx;
+                result.Metrics[VisionPipelineKnownMetrics.CircleDiameterPx] = 2D * fit.RadiusPx;
+                result.Metrics[VisionPipelineKnownMetrics.CircleSupportCount] = fit.SupportCount;
+                result.Metrics[VisionPipelineKnownMetrics.CircleFitResidualPx] = fit.FitResidualPx;
+                VisionPipelineGeometryFeatureStore.Set(result, new[] { fit, VisionPipelineGeometryFeatureCaptureService.CreateCenter(fit) });
+            }
+            else
+            {
+                VisionPipelineGeometryFeatureStore.Set(result, new[] { fit });
+            }
+            return result;
+        }
+
+        private static VisionPipelineGeometryFeatureResult FitLine(VisionPipelineStep step, Mat input, Point2d[] points)
+        {
+            OrthogonalLineFit fit = OrthogonalLineFit.Evaluate(points);
+            if (fit.Status != OrthogonalLineFitStatus.Fitted
+                || !VisionPipelineGeometryFeatureCaptureService.TryGetSupportedEndpoints(fit.Line, out Point2d start, out Point2d end))
+            {
+                return null;
+            }
+
+            double residual = Math.Sqrt(fit.Points.Average(point =>
+            {
+                double distance = point.SignedResidualPixels.GetValueOrDefault();
+                return distance * distance;
+            }));
+            return double.IsFinite(residual)
+                ? VisionPipelineGeometryFeatureCaptureService.CreateSegment(step, input, start, end, points.Length, 1D, residual)
+                : null;
+        }
+
+        private static VisionPipelineGeometryFeatureResult FitCircle(VisionPipelineStep step, Mat input, Point2d[] points,
+            CancellationToken token)
+        {
+            if (points.Length < 3) { return null; }
+            ConcentricCircleFit fit = ConcentricCircleFit.Evaluate(new[] { (IReadOnlyList<Point2d>)points }, cancellationToken: token);
+            if (fit.Status != "Fitted" || fit.Center is not Point2d center || fit.Rings[0].Radius is not double radius
+                || radius <= 0D || radius > int.MaxValue || fit.Rings[0].RmsResidual is not double residual)
+            {
+                return null;
+            }
+
+            return VisionPipelineGeometryFeatureCaptureService.CreateCircle(step, input, center, radius, points.Length, 1D, residual);
+        }
+
         private static bool TryResolve(
             VisionPipelineStep consumer,
             Mat input,
             VisionPipelineRunResult runResult,
+            VisionPipelineSourceFrameId inputFrame,
             string stepKey,
             string featureKey,
             out VisionPipelineGeometryFeatureResult feature,
@@ -287,9 +433,16 @@ namespace OpenVisionLab
             }
 
             VisionPipelineStepResult source = matches[0];
-            if (source.ToolResult?.Success != true || !source.AcceptancePassed)
+            if (source.Skipped || source.ToolResult?.Success != true || !source.AcceptancePassed)
             {
                 error = $"Geometry source Step '{sourceStep}' did not pass its execution and acceptance gates.";
+                return false;
+            }
+
+            if (inputFrame.RunId != Guid.Empty && VisionPipelineGeometryFeatureCatalog.RequiresCurrentFrame(source.Step, featureName)
+                && !VisionPipelineGeometryFeatureStore.UsesFrame(source.ToolResult, inputFrame))
+            {
+                error = Message("WrongFrame");
                 return false;
             }
 
@@ -298,6 +451,23 @@ namespace OpenVisionLab
                 .ToList();
             if (featureMatches.Count != 1)
             {
+                if (source.ToolResult is VisionPipelineFeatureLayoutService.Result layout
+                    && layout.Layout.Sites.Values.FirstOrDefault(site =>
+                        string.Equals(site.Id, featureName, StringComparison.OrdinalIgnoreCase)) is FeatureLayoutSite siteResult)
+                {
+                    producer = layout;
+                    error = Message("LayoutSiteUnavailable", featureName, siteResult.Status);
+                    return false;
+                }
+                if (source.ToolResult is VisionPipelineFeatureRowService.Result row
+                    && featureName.StartsWith("Site", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(featureName.Substring(4), out int site) && site > 0 && site <= row.Row.Sites.Count)
+                {
+                    producer = row;
+                    error = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.FeatureRow.Unavailable"),
+                        featureName, row.Row.Sites[site - 1].Status);
+                    return false;
+                }
                 error = featureMatches.Count == 0
                     ? $"Geometry feature '{sourceStep}/{featureName}' was not produced in this run."
                     : $"Geometry feature '{sourceStep}/{featureName}' is ambiguous.";
@@ -667,7 +837,7 @@ namespace OpenVisionLab
             return outputs;
         }
 
-        private static VisionPipelineGeometryFeatureResult CreatePoint(VisionPipelineStep step, Mat input, string name, Point2d point)
+        internal static VisionPipelineGeometryFeatureResult CreatePoint(VisionPipelineStep step, Mat input, string name, Point2d point)
         {
             return new VisionPipelineGeometryFeatureResult
             {
@@ -743,7 +913,7 @@ namespace OpenVisionLab
             return result;
         }
 
-        private static Mat CreateColor(Mat source)
+        internal static Mat CreateColor(Mat source)
         {
             if (source.Channels() == 1)
             {
@@ -923,21 +1093,16 @@ namespace OpenVisionLab
             return roi.Width > 0 && roi.Height > 0;
         }
 
-        private static bool TryGetEnum<T>(IDictionary<string, string> parameters, string key, out T value) where T : struct
-        {
-            return Enum.TryParse(GetString(parameters, key), true, out value);
-        }
-
-        private static string Message(string key, params object[] values) =>
+        internal static string Message(string key, params object[] values) =>
             string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.GeometryMeasure." + key), values);
 
-        private static string GetString(IDictionary<string, string> parameters, string key) => parameters != null && parameters.TryGetValue(key, out string value) ? value?.Trim() ?? string.Empty : string.Empty;
-        private static double GetDouble(IDictionary<string, string> parameters, string key, double fallback) => double.TryParse(GetString(parameters, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : fallback;
+        internal static string GetString(IDictionary<string, string> parameters, string key) => parameters != null && parameters.TryGetValue(key, out string value) ? value?.Trim() ?? string.Empty : string.Empty;
+        internal static double GetDouble(IDictionary<string, string> parameters, string key, double fallback) => double.TryParse(GetString(parameters, key), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : fallback;
         private static bool GetBool(IDictionary<string, string> parameters, string key, bool fallback) => bool.TryParse(GetString(parameters, key), out bool value) ? value : fallback;
         private static string Normalize(string value) => (value ?? string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty).Trim().ToLowerInvariant();
         private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
         private static OpenCvSharp.Point ToPoint(Point2d value) => new OpenCvSharp.Point((int)Math.Round(value.X), (int)Math.Round(value.Y));
-        private static PointF ToPointF(Point2d value) => new PointF((float)value.X, (float)value.Y);
+        internal static PointF ToPointF(Point2d value) => new PointF((float)value.X, (float)value.Y);
 
         private sealed class Measurement
         {

@@ -29,6 +29,9 @@ namespace OpenVisionLab
             nameof(TextSource), typeof(OpenVisionWorkbenchToolViewModel), typeof(VisionPipelinePointFixtureTableEditor));
         private static readonly DependencyProperty SourceChoicesProperty = DependencyProperty.Register(
             nameof(SourceChoices), typeof(Func<IEnumerable<string>>), typeof(VisionPipelinePointFixtureTableEditor));
+        private static readonly DependencyProperty SourceReadOnlyProperty = DependencyProperty.Register(
+            nameof(SourceReadOnly), typeof(bool), typeof(VisionPipelinePointFixtureTableEditor),
+            new PropertyMetadata(false, (source, _) => ((VisionPipelinePointFixtureTableEditor)source).ApplySourceSelectionMode()));
         private static readonly DependencyProperty ThemeVariantProperty = DependencyProperty.Register(
             nameof(ThemeVariant), typeof(WpgTheme), typeof(VisionPipelinePointFixtureTableEditor),
             new PropertyMetadata(WpgTheme.Default, (source, _) => ((VisionPipelinePointFixtureTableEditor)source).ApplyFieldStyles()));
@@ -95,6 +98,7 @@ namespace OpenVisionLab
 
         public OpenVisionWorkbenchToolViewModel TextSource => (OpenVisionWorkbenchToolViewModel)GetValue(TextSourceProperty);
         private Func<IEnumerable<string>> SourceChoices => (Func<IEnumerable<string>>)GetValue(SourceChoicesProperty);
+        private bool SourceReadOnly => (bool)GetValue(SourceReadOnlyProperty);
         private WpgTheme ThemeVariant => (WpgTheme)GetValue(ThemeVariantProperty);
 
         internal static DataTemplate CreateTemplate(OpenVisionWorkbenchToolViewModel textSource, Func<IEnumerable<string>> sourceChoices)
@@ -102,6 +106,7 @@ namespace OpenVisionLab
             var root = new FrameworkElementFactory(typeof(VisionPipelinePointFixtureTableEditor));
             root.SetValue(TextSourceProperty, textSource);
             root.SetValue(SourceChoicesProperty, sourceChoices);
+            root.SetBinding(SourceReadOnlyProperty, new Binding(nameof(OpenVisionWorkbenchToolViewModel.IsNewTest)) { Source = textSource });
             root.SetBinding(ValueProperty, new Binding("Value") { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
             return new DataTemplate { VisualTree = root };
         }
@@ -179,12 +184,18 @@ namespace OpenVisionLab
                 ItemsSource = choices,
                 ItemTemplate = SourceItemTemplate,
                 IsEditable = true,
+                IsSynchronizedWithCurrentItem = SourceReadOnly ? false : null,
                 StaysOpenOnEdit = true,
                 IsTextSearchEnabled = false,
                 MinWidth = 0,
                 Height = 26,
                 Margin = new Thickness(3, 0, 5, 0)
             };
+            source.SetBinding(ComboBox.IsReadOnlyProperty, new Binding
+            {
+                Source = this,
+                Path = new PropertyPath("(0)", SourceReadOnlyProperty)
+            });
             void RefreshChoices()
             {
                 string[] next = GetChoices();
@@ -303,6 +314,11 @@ namespace OpenVisionLab
         }
 
         private string[] GetChoices() => SourceChoices?.Invoke().ToArray() ?? Array.Empty<string>();
+
+        private void ApplySourceSelectionMode()
+        {
+            foreach (RowControls row in rowControls) { row.Source.IsSynchronizedWithCurrentItem = SourceReadOnly ? false : null; }
+        }
 
         private void ApplyFieldStyles()
         {

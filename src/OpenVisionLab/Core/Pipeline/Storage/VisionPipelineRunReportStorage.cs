@@ -68,9 +68,24 @@ namespace OpenVisionLab
         public List<VisionPipelineInstanceRunReport> Instances { get; set; } = new List<VisionPipelineInstanceRunReport>();
         public List<VisionPipelineGeometryFeatureResult> GeometryFeatures { get; set; } = new List<VisionPipelineGeometryFeatureResult>();
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<VisionPipelineMeasurementItemRunReport> MeasurementItems { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public List<VisionPipelineLineGaugeSubpixelRunReport> LineGaugeSubpixel { get; set; }
 
+        public bool ShouldSerializeMeasurementItems() => MeasurementItems?.Count > 0;
         public bool ShouldSerializeLineGaugeSubpixel() => LineGaugeSubpixel?.Count > 0;
+    }
+
+    public sealed class VisionPipelineMeasurementItemRunReport
+    {
+        public string Id { get; set; }
+        public string SourceId { get; set; }
+        public string SiteId { get; set; }
+        public string State { get; set; }
+        public string Metric { get; set; }
+        public string Unit { get; set; }
+        public double? Value { get; set; }
+        public string Reason { get; set; }
     }
 
     public sealed class VisionPipelineLineGaugeSubpixelRunReport
@@ -461,6 +476,7 @@ namespace OpenVisionLab
                 Objects = CreateObjectReports(summary.ObjectResults),
                 Instances = CreateInstanceReports(summary.InstanceResults),
                 GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures),
+                MeasurementItems = CreateMeasurementItemReports(summary.MeasurementItems),
                 LineGaugeSubpixel = CreateLineGaugeSubpixelReports(summary.LineGaugeSubpixelObservations)
             };
         }
@@ -526,8 +542,26 @@ namespace OpenVisionLab
                 Objects = CreateObjectReports(summary.ObjectResults),
                 Instances = CreateInstanceReports(summary.InstanceResults),
                 GeometryFeatures = CreateGeometryReports(summary.GeometryFeatures),
+                MeasurementItems = CreateMeasurementItemReports(summary.MeasurementItems),
                 LineGaugeSubpixel = CreateLineGaugeSubpixelReports(summary.LineGaugeSubpixelObservations)
             };
+        }
+
+        private static List<VisionPipelineMeasurementItemRunReport> CreateMeasurementItemReports(IReadOnlyList<VisionPipelineMeasurementItem> items)
+        {
+            if (items.Count == 0) { return null; }
+
+            return items.Select(item => new VisionPipelineMeasurementItemRunReport
+            {
+                Id = item.Id,
+                SourceId = item.SourceId,
+                SiteId = item.SiteId,
+                State = item.State,
+                Metric = item.Metric,
+                Unit = item.Unit,
+                Value = item.Value,
+                Reason = item.Reason
+            }).ToList();
         }
 
         private static List<VisionPipelineLineGaugeSubpixelRunReport> CreateLineGaugeSubpixelReports(IReadOnlyList<LineGaugeObservation> observations)

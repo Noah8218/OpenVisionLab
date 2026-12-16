@@ -57,8 +57,17 @@ namespace OpenVisionLab
     internal static class VisionPipelineGeometryFeatureCatalog
     {
         public static IEnumerable<(string FeatureName, VisionPipelineGeometryKind Kind)> GetDeclaredFeatures(
-            VisionPipelineStep step)
+            VisionPipelineStep step, IReadOnlyList<VisionPipelineStep> earlier = null)
         {
+            if (VisionPipelineMatchRepeat.IsEnabled(step))
+            {
+                // Only explicitly assigned sites can be selected across runs.
+                if (earlier != null)
+                {
+                    foreach (var feature in VisionPipelineMatchRepeat.DeclaredFeatures(step, earlier)) { yield return feature; }
+                }
+                yield break;
+            }
             string type = VisionPipelineNormalizer.NormalizeToolType(step?.ToolType);
             if (type == "line" || type == "linegauge")
             {
@@ -67,8 +76,15 @@ namespace OpenVisionLab
                 yield return ("End", VisionPipelineGeometryKind.Point);
                 yield return ("Midpoint", VisionPipelineGeometryKind.Point);
             }
+            else if (type == "caliperedgepair")
+            {
+                yield return ("Start", VisionPipelineGeometryKind.Point);
+                yield return ("End", VisionPipelineGeometryKind.Point);
+                yield return ("Midpoint", VisionPipelineGeometryKind.Point);
+            }
             else if (type == "rotatedcaliper")
             {
+                if (VisionPipelineCaliperProfilePairsTool.IsEnabled(step)) { yield break; }
                 string shape = step.Parameters.FirstOrDefault(parameter =>
                     string.Equals(parameter.Key, nameof(RotatedCaliperToolProperty.Shape), StringComparison.OrdinalIgnoreCase)).Value;
                 if (shape == null)
@@ -83,6 +99,7 @@ namespace OpenVisionLab
                     }
                     else if (parsedShape == CaliperShape.Circle)
                     {
+                        yield return ("Circle", VisionPipelineGeometryKind.Circle);
                         yield return ("Center", VisionPipelineGeometryKind.Point);
                     }
                 }
@@ -105,12 +122,37 @@ namespace OpenVisionLab
                 yield return ("Origin", VisionPipelineGeometryKind.Point);
             }
             else if ((type == "geometrymeasure" || type == "geometricmeasurement")
-                && Enum.TryParse(
-                    GetString(step?.Parameters, VisionPipelineGeometryMeasureService.ModeParameter),
-                    true,
-                    out GeometryMeasurementMode mode))
+                && VisionPipelineGeometryMeasureService.TryGetMode(step, out GeometryMeasurementMode mode))
             {
-                if (mode == GeometryMeasurementMode.LineLineIntersection)
+                if (VisionPipelineResultSeries.IsMode(mode)) { yield break; }
+                if (mode == GeometryMeasurementMode.FeatureRow)
+                {
+                    foreach (string site in VisionPipelineFeatureRowService.SiteNames(step))
+                    {
+                        yield return (site, VisionPipelineGeometryKind.Point);
+                    }
+                }
+                else if (mode == GeometryMeasurementMode.FeatureLayout)
+                {
+                    foreach (string site in VisionPipelineFeatureLayoutService.SiteNames(step))
+                    {
+                        yield return (site, VisionPipelineGeometryKind.Point);
+                    }
+                }
+                else if (mode == GeometryMeasurementMode.FitLine)
+                {
+                    yield return ("Segment", VisionPipelineGeometryKind.Segment);
+                }
+                else if (mode == GeometryMeasurementMode.FitCircle)
+                {
+                    yield return ("Circle", VisionPipelineGeometryKind.Circle);
+                    yield return ("Center", VisionPipelineGeometryKind.Point);
+                }
+                else if (mode == GeometryMeasurementMode.FitEllipse)
+                {
+                    yield return ("Center", VisionPipelineGeometryKind.Point);
+                }
+                else if (mode == GeometryMeasurementMode.LineLineIntersection)
                 {
                     yield return ("Intersection", VisionPipelineGeometryKind.Point);
                 }
@@ -119,7 +161,7 @@ namespace OpenVisionLab
                     yield return ("Intersection1", VisionPipelineGeometryKind.Point);
                     yield return ("Intersection2", VisionPipelineGeometryKind.Point);
                 }
-                else if (mode != GeometryMeasurementMode.LineLineAngle)
+                else if (mode is not (GeometryMeasurementMode.LineLineAngle or GeometryMeasurementMode.ScalarCalculation) && !VisionPipelinePairedProfile.IsMode(mode))
                 {
                     yield return ("MeasureStart", VisionPipelineGeometryKind.Point);
                     yield return ("MeasureEnd", VisionPipelineGeometryKind.Point);
@@ -127,12 +169,14 @@ namespace OpenVisionLab
             }
         }
 
-        private static string GetString(IDictionary<string, string> parameters, string key)
-        {
-            return parameters != null && parameters.TryGetValue(key, out string value)
-                ? value?.Trim() ?? string.Empty
-                : string.Empty;
-        }
+        internal static bool RequiresCurrentFrame(VisionPipelineStep step, string featureName) =>
+            VisionPipelineMatchRepeat.IsEnabled(step) ||
+            (VisionPipelineGeometryMeasureService.IsGeometryMeasure(step?.ToolType)
+                && VisionPipelineGeometryMeasureService.TryGetMode(step, out GeometryMeasurementMode mode)
+                && (VisionPipelineGeometryMeasureService.IsFit(mode) || mode == GeometryMeasurementMode.FeatureLayout))
+            || (VisionPipelineNormalizer.NormalizeToolType(step?.ToolType) == "rotatedcaliper"
+                && string.Equals(featureName, "Circle", StringComparison.OrdinalIgnoreCase));
+
     }
 
     internal static class VisionPipelineGeometryFeatureStore
@@ -165,9 +209,14 @@ namespace OpenVisionLab
             results.Add(result, new Holder { Items = stable });
         }
 
-        internal static void RecordFrame(VisionToolResult result, VisionPipelineSourceFrameId frame)
+        internal static void RecordFrame(VisionToolResult result, VisionPipelineSourceFrameId frame, bool suppliesCenters)
         {
-            if (results.TryGetValue(result, out Holder holder)) holder.Frame = frame;
+            // Multiple accepted objects may supply centers without a single Center feature.
+            if (results.TryGetValue(result, out Holder holder)) { holder.Frame = frame; }
+            else if (suppliesCenters)
+            {
+                results.Add(result, new Holder { Frame = frame });
+            }
         }
 
         internal static bool UsesFrame(VisionToolResult result, VisionPipelineSourceFrameId frame) =>
@@ -225,11 +274,17 @@ namespace OpenVisionLab
                 return;
             }
 
+            if (executedTool is CornerTool corner)
+            {
+                VisionPipelinePointCollection.CaptureCorners(toolResult, corner.results);
+                return;
+            }
+
             if (executedTool is RotatedCaliperTool && toolResult.CaliperMeasurement is CaliperMeasurementEvidence caliper)
             {
                 if (caliper.Shape == CaliperShape.Circle)
                 {
-                    CaptureCaliperCenter(step, input, toolResult, caliper);
+                    CaptureCaliperCircle(step, input, toolResult, caliper);
                 }
                 else
                 {
@@ -244,6 +299,7 @@ namespace OpenVisionLab
                 return;
             }
 
+            VisionPipelineResultSeries.CaptureLines(toolResult, lineTool.resultList ?? new List<LineGaugeResult>());
             if (lineTool.property is LineGaugeToolProperty { UseSubpixelMeasurement: true })
             {
                 CaptureSubpixelGauge(step, input, toolResult.LineGauges.Select(item => item.SubpixelEvidence), toolResult);
@@ -289,7 +345,7 @@ namespace OpenVisionLab
             }
         }
 
-        private static void CaptureCaliperCenter(VisionPipelineStep step, Mat input, VisionToolResult result, CaliperMeasurementEvidence evidence)
+        private static void CaptureCaliperCircle(VisionPipelineStep step, Mat input, VisionToolResult result, CaliperMeasurementEvidence evidence)
         {
             CaliperCircleGeometry circle = evidence.Circle;
             if (evidence.Acceptance != CaliperAcceptance.Accepted || circle == null
@@ -301,7 +357,12 @@ namespace OpenVisionLab
 
             int supportCount = evidence.UsedPointIds.Count;
             double supportRatio = supportCount / (double)evidence.Stations.Count;
-            PublishCenter(step, input, result, circle.CenterX, circle.CenterY, supportCount, supportRatio, evidence.RmsResidual.Value);
+            var feature = CreateCircle(step, input, new Point2d(circle.CenterX, circle.CenterY), circle.Radius,
+                supportCount, supportRatio, evidence.RmsResidual.Value);
+            feature.CoverageDeg = evidence.CircleCoverageDegrees.GetValueOrDefault();
+            var center = CreateCenter(feature);
+            VisionPipelineGeometryFeatureStore.Set(result, double.IsFinite(circle.Radius) && circle.Radius > 0D
+                ? new[] { feature, center } : new[] { center });
         }
 
         private static void CaptureCaliperSegment(VisionPipelineStep step, Mat input, VisionToolResult result, CaliperMeasurementEvidence evidence)
@@ -323,7 +384,7 @@ namespace OpenVisionLab
             }
         }
 
-        private static bool TryGetSupportedEndpoints(ObservedLine2D line, out Point2d start, out Point2d end)
+        internal static bool TryGetSupportedEndpoints(ObservedLine2D line, out Point2d start, out Point2d end)
         {
             start = default;
             end = default;
@@ -365,7 +426,7 @@ namespace OpenVisionLab
             });
         }
 
-        private static VisionPipelineGeometryFeatureResult CreateSegment(VisionPipelineStep step, Mat input, Point2d start, Point2d end,
+        internal static VisionPipelineGeometryFeatureResult CreateSegment(VisionPipelineStep step, Mat input, Point2d start, Point2d end,
             int supportCount, double supportRatio, double residual)
         {
             return new VisionPipelineGeometryFeatureResult
@@ -386,6 +447,28 @@ namespace OpenVisionLab
                 SupportRatio = supportRatio,
                 FitResidualPx = residual
             };
+        }
+
+        internal static VisionPipelineGeometryFeatureResult CreateCircle(VisionPipelineStep step, Mat input, Point2d center, double radius,
+            int supportCount, double supportRatio, double residual)
+        {
+            var circle = VisionPipelineGeometryMeasureService.CreatePoint(step, input, "Circle", center);
+            circle.Kind = VisionPipelineGeometryKind.Circle;
+            circle.RadiusPx = radius;
+            circle.SupportCount = supportCount;
+            circle.SupportRatio = supportRatio;
+            circle.FitResidualPx = residual;
+            return circle;
+        }
+
+        internal static VisionPipelineGeometryFeatureResult CreateCenter(VisionPipelineGeometryFeatureResult circle)
+        {
+            var center = circle.Clone();
+            center.FeatureName = "Center";
+            center.Kind = VisionPipelineGeometryKind.Point;
+            center.RadiusPx = 0D;
+            center.CoverageDeg = 0D;
+            return center;
         }
 
         private static void CaptureMatchingCenter(

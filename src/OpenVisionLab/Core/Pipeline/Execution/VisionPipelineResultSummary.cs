@@ -67,6 +67,9 @@ namespace OpenVisionLab
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<LineGaugeObservation> LineGaugeSubpixelObservations { get; set; } = Array.Empty<LineGaugeObservation>();
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
+        internal FeatureRowInspection FeatureRow { get; set; }
+        internal IReadOnlyList<VisionPipelineCaliperPairStation> CaliperPairsByStation { get; set; } = Array.Empty<VisionPipelineCaliperPairStation>();
+        internal IReadOnlyList<VisionPipelineMeasurementItem> MeasurementItems { get; set; } = Array.Empty<VisionPipelineMeasurementItem>();
         internal VisionPipelineCaliperPairTrackEvidence CaliperPairTrack { get; set; }
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlyList<VisionPipelineContourRefinementChain> ContourRefinementChains { get; internal set; }
@@ -96,6 +99,7 @@ namespace OpenVisionLab
     {
         internal const string ExecutedState = "Executed";
         internal const string DisabledState = "Disabled";
+        internal const string BypassedState = "Bypassed";
         internal const string NotRunAfterFailureState = "NotRunAfterFailure";
         internal const string CancelledState = "Cancelled";
 
@@ -189,7 +193,7 @@ namespace OpenVisionLab
                 Skipped = stepResult?.Skipped == true,
                 Executed = stepResult?.Skipped != true,
                 ExecutionState = stepResult?.Skipped == true
-                    ? DisabledState
+                    ? step?.Enabled == true ? BypassedState : DisabledState
                     : stepResult?.ToolResult?.ErrorCode == VisionToolErrorCode.StepCanceled
                         ? CancelledState
                         : ExecutedState,
@@ -233,6 +237,9 @@ namespace OpenVisionLab
                 LineGaugeSubpixelObservations = toolResult?.LineGauges.Any(item => item.SubpixelEvidence != null) == true
                     ? toolResult.LineGauges
                     : Array.Empty<LineGaugeObservation>(),
+                MeasurementItems = VisionPipelineMeasurementItems.Get(toolResult),
+                CaliperPairsByStation = VisionPipelineCaliperProfilePairsTool.GetEvidence(toolResult),
+                FeatureRow = (toolResult as VisionPipelineFeatureRowService.Result)?.Row,
                 CaliperPairTrack = VisionPipelineCaliperPairTrackTool.GetEvidence(toolResult),
                 ContourRefinementChains = VisionPipelineContourRefinement.GetEvidence(toolResult)
             };
@@ -421,18 +428,18 @@ namespace OpenVisionLab
                 string displayName = VisionPipelineKnownMetrics.GetDisplayName(step.AcceptanceMetricName);
                 if (toolResult == null || !toolResult.Metrics.TryGetValue(step.AcceptanceMetricName, out double metricValue))
                 {
-                    parts.Add($"{displayName} was not produced");
+                    parts.Add(VisionPipelineStepLinks.Format("NotProduced", displayName));
                 }
                 else
                 {
                     if (step.UseAcceptanceMetricMinimum && metricValue < step.AcceptanceMetricMinimum)
                     {
-                        parts.Add($"{displayName}: {metricValue:0.###} is below target {step.AcceptanceMetricMinimum:0.###}");
+                        parts.Add(VisionPipelineStepLinks.Format("Below", displayName, metricValue, step.AcceptanceMetricMinimum));
                     }
 
                     if (step.UseAcceptanceMetricMaximum && metricValue > step.AcceptanceMetricMaximum)
                     {
-                        parts.Add($"{displayName}: {metricValue:0.###} is above target {step.AcceptanceMetricMaximum:0.###}");
+                        parts.Add(VisionPipelineStepLinks.Format("Above", displayName, metricValue, step.AcceptanceMetricMaximum));
                     }
                 }
             }
@@ -457,6 +464,8 @@ namespace OpenVisionLab
                 return string.Empty;
             }
 
+            // A repeated line measurement publishes per-position values, not a single EdgePointCount.
+            if (VisionPipelineMatchRepeat.IsEnabled(step)) return string.Empty;
             switch (NormalizeToolType(step.ToolType))
             {
                 case "blob":

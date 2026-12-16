@@ -40,14 +40,14 @@ namespace OpenVisionLab
                 {
                     this.learnWindowController.OpenLearnForTool(item.Menu);
                 }
-            });
+            }, HasLearnTopic);
             OpenToolSamplesCommand = new RelayCommand<object>(parameter =>
             {
                 if (parameter is OpenVisionShellNavItem item)
                 {
                     this.learnWindowController.OpenSamplesForTool(item.Menu);
                 }
-            });
+            }, HasLearnTopic);
             OpenToolGuidedSetupCommand = new RelayCommand<object>(parameter =>
             {
                 if (parameter is OpenVisionShellNavItem item && item.HasGuidedSetup)
@@ -86,6 +86,9 @@ namespace OpenVisionLab
         {
             CommandManager.InvalidateRequerySuggested();
         }
+
+        private static bool HasLearnTopic(object parameter) =>
+            parameter is OpenVisionShellNavItem item && OpenVisionLearnTopicCatalog.TryResolveForTool(item.Menu, out _);
 
         private void FloatDockedTool()
         {

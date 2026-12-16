@@ -1303,6 +1303,9 @@ Workbench.Search.HsvRange	HSV 범위 hue 색상 마스크 color mask BGR RGB	HSV
 Workbench.Search.GrayRegionStatistics	밝기 통계 마스크 gray stats MaskLayer GrayRegionPixelCount	Gray statistics mask brightness MaskLayer GrayRegionPixelCount 밝기 통계
 Workbench.Search.LabColorRange	Lab 색차 색상 차이 ΔE 델타 E 기준 색상 LabColorRange 색상 마스크	LabColorRange Lab color difference Delta E ΔE reference color color mask 색차
 Workbench.Search.LocalSpotRange	주변 밝기 차이 국소 대비 국소 명암 배경 반경 LocalSpotRange BackgroundRadiusPx	LocalSpotRange Local Contrast local intensity difference local spot background radius BackgroundRadiusPx 주변 밝기 차이
+Workbench.Search.Corner	코너 검출 모서리 꼭짓점 corner detection GoodFeaturesToTrack	corner detection GoodFeaturesToTrack 코너 모서리 꼭짓점
+Workbench.Search.QrCode	QR 코드 판독 큐알 QRCode decode	QR code reading QRCode decode 큐알
+Workbench.Search.CircleGauge	원 측정 원형 게이지 반경 circle gauge circumference radius	circle gauge circle measurement radius 원 측정 원형 게이지 반경
 VisionMenu.Blob	Blob	Blob
 VisionMenu.Contour	Contour	Contour
 VisionMenu.Matching	패턴 매칭	Pattern Matching
@@ -2726,9 +2729,11 @@ Workbench.Tools.NoMatch	검색 결과 없음	No results
 Workbench.Tools.GroupPre	전처리	Preprocess
 Workbench.Tools.GroupLocate	위치·정렬	Locate & align
 Workbench.Tools.GroupInspect	검사·측정	Inspect & measure
+Workbench.Tools.GroupLegacy	기존 레시피 호환	Legacy recipes
 Workbench.Tools.NeedTemplate	템플릿 필요	Template needed
 Workbench.Tools.TwoInputs	입력 2개	Two inputs
 Workbench.Tools.NotAddable	추가 불가	Cannot add
+Workbench.Tools.MaskOutput	마스크 출력	Mask output
 Workbench.Empty.NoStep	선택한 단계 없음	No step selected
 Workbench.Viewer.Fit	맞춤	Fit
 Workbench.Viewer.OriginalSize	원본 크기	Original size
@@ -2849,6 +2854,33 @@ Workbench.Pending.Cancel	취소	Cancel
 Workbench.Pending.DontSave	저장 안 함	Don't save
 Workbench.Pending.Save	저장	Save
 Workbench.Metric.ResultCount	검출 개수	Detection count
+Workbench.Metric.Layout.PresentCount	대응된 기준점	Matched sites
+Workbench.Metric.Layout.MissingCount	누락된 기준점	Missing sites
+Workbench.Metric.Layout.AmbiguousCount	대응이 모호한 기준점	Ambiguous sites
+Workbench.Metric.Layout.DuplicateCount	중복 검출 위치	Duplicate sites
+Workbench.Metric.Layout.ExtraCount	남은 검출점	Unassigned points
+Workbench.Metric.Ellipse.SupportCount	피팅에 사용한 점	Distinct points
+Workbench.Metric.Ellipse.CoverageDeg	관측 각도	Angular coverage
+Workbench.Metric.Ellipse.RadialRmsPx	타원 RMS 잔차	Radial RMS
+Workbench.Metric.Ellipse.CenterX	타원 중심 X	Ellipse center X
+Workbench.Metric.Ellipse.CenterY	타원 중심 Y	Ellipse center Y
+Workbench.Metric.Ellipse.MajorDiameterPx	타원 장축 길이	Major diameter
+Workbench.Metric.Ellipse.MinorDiameterPx	타원 단축 길이	Minor diameter
+Workbench.Metric.Ellipse.AngleDeg	장축 각도	Major axis angle
+Workbench.Metric.Deviation.RaisedArcPx	바깥쪽 한도 이상 길이	Outward arc at or above limit
+Workbench.Metric.Deviation.RecessedArcPx	안쪽 한도 이상 길이	Inward arc at or above limit
+Workbench.Metric.Deviation.UnmeasuredArcPx	미측정 윤곽 길이	Unmeasured arc
+Workbench.Metric.Deviation.ExcludedCount	윤곽 미측정 수	Excluded stations
+Workbench.Metric.Deviation.MinPx	최소 윤곽 편차	Minimum signed deviation
+Workbench.Metric.Deviation.MaxPx	최대 윤곽 편차	Maximum signed deviation
+Workbench.Metric.Deviation.AvgPx	평균 윤곽 편차	Mean signed deviation
+Workbench.Metric.Radial.MissingCount	누락 단면 수	Missing stations
+Workbench.Metric.Radial.ReversedCount	안팎이 뒤바뀐 단면 수	Reversed stations
+Workbench.Metric.Radial.RetainedCount	채택 단면 수	Retained stations
+Workbench.Metric.Radial.ExcludedCount	제외 단면 수	Excluded stations
+Workbench.Metric.Radial.MinPx	최소 두께	Minimum thickness
+Workbench.Metric.Radial.MaxPx	최대 두께	Maximum thickness
+Workbench.Metric.Radial.AvgPx	평균 두께	Mean thickness
 Workbench.Metric.AreaMax	최대 면적	Maximum area
 Workbench.Metric.AreaMin	최소 면적	Minimum area
 Workbench.Metric.AreaAvg	평균 면적	Average area
@@ -2912,7 +2944,7 @@ Workbench.Validate.Detail.18CircleRoi	CircleGauge에는 USE_ROI=true와 확인�
 Workbench.Validate.Detail.19CircleEmpty	CircleGauge에는 비어 있지 않은 CvROI가 필요합니다.	CircleGauge requires a non-empty CvROI.
 Workbench.Validate.Detail.20Mode	MeasurementMode 값: {0}.	MeasurementMode must be one of {0}.
 Workbench.Validate.Detail.21DistinctDatum	기준 A와 B는 서로 다른 Segment 결과를 참조해야 합니다.	datum A and datum B must reference distinct Segment results.
-Workbench.Validate.Detail.22LineSource	LineFixture의 입력 단계 「{0}」에는 Line, LineGauge 또는 직선 모드(Shape=Line)의 RotatedCaliper를 사용하세요.	LineFixture source '{0}' must use Line, LineGauge, or RotatedCaliper in straight-line mode (Shape=Line).
+Workbench.Validate.Detail.22LineSource	입력 단계 「{0}」에서 선분을 얻을 수 없습니다. 직선 피팅, Line Gauge 또는 직선 캘리퍼를 선택하세요.	Step '{0}' does not provide a segment. Choose a line fit, a line gauge, or a straight caliper.
 Workbench.Validate.Detail.23MultiEarlier	다중 매칭 입력 단계 ‘{0}’가 앞의 사용 단계에 없습니다.	multi-match source '{0}' must be an earlier enabled Step.
 Workbench.Validate.Detail.24MultiAmbiguous	다중 매칭 입력 단계 ‘{0}’가 중복됩니다.	multi-match source '{0}' is ambiguous.
 Workbench.Validate.Detail.25MatchingSource	입력 단계 ‘{0}’는 패턴 매칭 또는 형상 매칭이어야 합니다.	source '{0}' must use Matching or EdgeBasedMatching.
@@ -3089,6 +3121,108 @@ Workbench.Results.Angle	각도	Angle
 Workbench.Results.Size	크기	Size
 Workbench.Results.Metric	측정값	Metric
 Workbench.Results.Value	값	Value
+Workbench.Results.Measurements	측정 항목	Measurements
+Workbench.Results.MeasurementId	항목 ID	Item ID
+Workbench.Results.MeasurementSourceId	원본 ID	Source ID
+Workbench.Results.MeasurementReason	사유	Reason
+Workbench.MeasurementText.Measured	측정	Measured
+Workbench.MeasurementText.Present	검출	Detected
+Workbench.MeasurementText.Missing	누락	Missing
+Workbench.MeasurementText.Duplicate	중복	Duplicate
+Workbench.MeasurementText.Ambiguous	판정 보류	Ambiguous
+Workbench.MeasurementText.Unavailable	미측정	Not measured
+Workbench.MeasurementText.Unassigned	미배정	Unassigned
+Workbench.MeasurementText.Extra	추가 검출	Extra
+Workbench.MeasurementText.Reversed	안팎 반전	Reversed
+Workbench.MeasurementText.NoDetection	미검출	Not detected
+Workbench.MeasurementText.NoIntersection	교점 없음	No intersection
+Workbench.MeasurementText.Excluded	제외	Excluded
+Workbench.MeasurementText.NoSupport	관측점 없음	No support
+Workbench.MeasurementText.NoAssignment	대응점 없음	No match
+Workbench.MeasurementText.OrientationAmbiguous	방향 불확정	Orientation ambiguous
+Workbench.MeasurementText.InsufficientPoints	점 부족	Insufficient points
+Workbench.MeasurementText.DegenerateGeometry	피팅 불가	Degenerate geometry
+Workbench.MeasurementText.InsufficientArcCoverage	관측 각도 부족	Insufficient coverage
+Workbench.MeasurementText.ResidualRejected	잔차 초과	Residual too large
+Workbench.MeasurementText.CurvatureUnresolved	곡률 불확정	Unresolved curvature
+Workbench.MeasurementText.PositionX	X 좌표	X position
+Workbench.MeasurementText.PositionY	Y 좌표	Y position
+Workbench.MeasurementText.ErrorX	X 편차	X offset
+Workbench.MeasurementText.ErrorY	Y 편차	Y offset
+Workbench.MeasurementText.Residual	위치 오차	Position error
+Workbench.MeasurementText.Candidate	후보	Candidate
+Workbench.MeasurementText.SupportCount	관측점 수	Point count
+Workbench.MeasurementText.Coverage	관측 각도	Coverage
+Workbench.MeasurementText.RadialRms	RMS 잔차	Radial RMS
+Workbench.MeasurementText.CenterX	중심 X	Center X
+Workbench.MeasurementText.CenterY	중심 Y	Center Y
+Workbench.MeasurementText.MajorDiameter	장축 길이	Major diameter
+Workbench.MeasurementText.MinorDiameter	단축 길이	Minor diameter
+Workbench.MeasurementText.Angle	각도	Angle
+Workbench.MeasurementText.RadialThickness	두께	Thickness
+Workbench.MeasurementText.SignedDeviation	윤곽 편차	Signed deviation
+Workbench.MeasurementText.Position	위치	Position
+Workbench.MeasurementText.Gap	간격	Gap
+Workbench.MeasurementText.Pitch	피치	Pitch
+Workbench.MeasurementText.Width	폭	Width
+Workbench.MeasurementText.count	개	count
+Workbench.MeasurementText.deg	°	°
+Workbench.MeasurementText.MeanValueAvg	평균 밝기	Mean intensity
+Workbench.MeasurementText.LineLengthAvg	평균 선 길이	Mean line length
+Workbench.MeasurementText.AreaMax	최대 면적	Largest area
+Workbench.MeasurementText.ResultCount	검출 수	Count
+Workbench.MeasurementText.Caliper.ObservedPointCount	관측점 수	Point count
+Workbench.MeasurementText.Caliper.RmsResidualPx	RMS 잔차	RMS residual
+Workbench.Repeat.Enable	매칭마다 반복	Repeat for each match
+Workbench.Repeat.RunInstruction	Main 영상에 ROI 하나를 그리고 레시피를 실행하세요. 각 매칭 위치에 같은 ROI를 적용합니다.	Draw one ROI on Main and run the recipe. The same ROI is applied at each match.
+Workbench.Repeat.Source	매칭 단계	Matching step
+Workbench.Repeat.ReferenceX	기준 X (px)	Reference X (px)
+Workbench.Repeat.ReferenceY	기준 Y (px)	Reference Y (px)
+Workbench.Repeat.ReferenceAngle	기준 각도 (°)	Reference angle (°)
+Workbench.Repeat.ReferenceScale	기준 배율	Reference scale
+Workbench.Repeat.ReferenceWidth	기준 영상 너비 (px)	Reference image width (px)
+Workbench.Repeat.ReferenceHeight	기준 영상 높이 (px)	Reference image height (px)
+Workbench.Repeat.MinimumInstances	최소 매칭 개수	Minimum matches
+Workbench.Repeat.MaximumInstances	최대 매칭 개수	Maximum matches
+Workbench.Repeat.ValidPixelRatio	최소 유효 픽셀 비율	Minimum valid pixel ratio
+Workbench.Repeat.RequireAll	모든 위치 통과 필요	Require all positions to pass
+Workbench.Repeat.MinimumPassCount	최소 통과 개수	Minimum passing positions
+Workbench.Repeat.Metric	위치별 측정값	Measurement per position
+Workbench.Repeat.Minimum	위치별 판정 하한	Lower limit per position
+Workbench.Repeat.Maximum	위치별 판정 상한	Upper limit per position
+Workbench.Repeat.AggregateNotice	기존 단계 판정도 전체 집계에 적용합니다.	The existing step acceptance also applies to the aggregate.
+Workbench.Repeat.InvalidSettings	반복 위치, 기준 자세, ROI와 측정 범위를 확인하세요.	Check the repeat positions, reference pose, ROI and measurement limits.
+Workbench.Repeat.InvalidSource	같은 입력에서 둘 이상을 찾는 앞 단계의 매칭을 선택하세요.	Choose an earlier matching step that finds at least two instances on the same input.
+Workbench.Repeat.Unavailable	이 위치에서 측정할 수 없습니다.	This position cannot be measured.
+Workbench.Repeat.Passed	위치별 판정 통과	Position passed
+Workbench.Repeat.Failed	위치별 판정 미달	Position failed
+Workbench.Repeat.SourceDeleteBlocked	'{1}' 단계가 '{0}'의 매칭 결과를 사용합니다. 반복 참조를 바꾸거나 소비 단계를 삭제하세요.	Step '{1}' uses matches from '{0}'. Change the repeat source or remove the consuming step.
+Workbench.Repeat.AggregateMetric	기존 단계 판정에는 전체 위치의 집계 지표를 선택하세요.	Choose an aggregate metric for the existing step acceptance.
+Workbench.Repeat.CaliperFootprint	작성한 선 캘리퍼의 스캔 범위를 각 매칭 위치에 적용합니다.	The configured line-caliper scan is applied at each match.
+Workbench.Repeat.Metric.RepeatValidCount	측정한 위치 수	Measured positions
+Workbench.Repeat.Metric.RepeatExcludedCount	미측정 위치 수	Unmeasured positions
+Workbench.Repeat.Metric.LineLengthAvg	평균 직선 길이	Average line length
+Workbench.Repeat.Metric.Caliper.ObservedPointCount	검출한 캘리퍼 점 수	Observed caliper points
+Workbench.Repeat.Metric.Caliper.RmsResidualPx	캘리퍼 직선 맞춤 RMS 잔차	Caliper line-fit RMS residual
+Workbench.Repeat.Metric.RepeatValueMinGV	최소 밝기	Minimum gray value
+Workbench.Repeat.Metric.RepeatValueMaxGV	최대 밝기	Maximum gray value
+Workbench.Repeat.Metric.RepeatValueAvgGV	평균 밝기	Average gray value
+Workbench.Repeat.Metric.RepeatValueMinCount	최소 개수	Minimum count
+Workbench.Repeat.Metric.RepeatValueMaxCount	최대 개수	Maximum count
+Workbench.Repeat.Metric.RepeatValueAvgCount	평균 개수	Average count
+Workbench.Repeat.Metric.RepeatValueMinPx2	최소 면적	Minimum area
+Workbench.Repeat.Metric.RepeatValueMaxPx2	최대 면적	Maximum area
+Workbench.Repeat.Metric.RepeatValueAvgPx2	평균 면적	Average area
+Workbench.Repeat.Metric.RepeatValueMinPx	최소 측정값	Minimum measurement
+Workbench.Repeat.Metric.RepeatValueMaxPx	최대 측정값	Maximum measurement
+Workbench.Repeat.Metric.RepeatValueAvgPx	평균 측정값	Average measurement
+Workbench.ReferenceDifference.InvalidIntermediate	기준 영상 출력 방식을 확인하세요.	Check the reference image output.
+PropertyGrid.Type.ReferenceDifferenceProperty.ReferenceIntermediateMode.DisplayName	기준 영상 출력	Reference output
+Workbench.ReferenceDifference.Intermediate.None	기존 비교 결과	Comparison result
+Workbench.ReferenceDifference.Intermediate.AlignedReference	정합·보정 기준 영상	Aligned reference image
+Workbench.ReferenceDifference.Intermediate.ValidMask	정합 유효 마스크	Registration validity mask
+Workbench.Results.Unit	단위	Unit
+Workbench.Results.Status	상태	Status
 Workbench.Results.Output	출력 이미지	Output image
 Workbench.Results.Metric.MeanValueMin	최소 밝기	Minimum brightness
 Workbench.Results.Metric.MeanValueMax	최대 밝기	Maximum brightness
@@ -3515,8 +3649,8 @@ PropertyGrid.Type.PipelineFilterToolProperty.SigmaColor.Description	Bilateral �
 PropertyGrid.Type.PipelineFilterToolProperty.SigmaSpace.Description	Bilateral 필터의 공간 Sigma입니다. 클수록 더 넓은 주변 영역을 사용합니다.	Bilateral spatial sigma. Larger values use a wider spatial neighborhood.
 PropertyGrid.Type.GeometryMeasureProperty.SourceA.Description	측정에 쓸 Feature입니다. 앞에 있는 사용 중인 단계가 만든 Feature 중에서 고릅니다.	Feature to measure, produced by an earlier enabled Step.
 PropertyGrid.Type.GeometryMeasureProperty.SourceB.Description	측정에 쓸 두 번째 Feature입니다. 앞에 있는 사용 중인 단계가 만든 Feature 중에서 고릅니다.	Second feature to measure, produced by an earlier enabled Step.
-PropertyGrid.Type.LineFixtureProperty.SourceA.Description	앞선 Line, LineGauge 또는 직선 모드(Shape=Line)의 RotatedCaliper에서 채택한 Segment입니다. Datum A는 좌표 기준의 X축을 정합니다.	Accepted Segment from an earlier Line, LineGauge, or RotatedCaliper step in straight-line mode (Shape=Line). Datum A defines the fixture X axis.
-PropertyGrid.Type.LineFixtureProperty.SourceB.Description	앞선 Line, LineGauge 또는 직선 모드(Shape=Line)의 RotatedCaliper에서 채택한 Segment입니다. Datum A와 다른 Segment를 선택하세요.	Accepted Segment from an earlier Line, LineGauge, or RotatedCaliper step in straight-line mode (Shape=Line). Choose a Segment distinct from Datum A.
+PropertyGrid.Type.LineFixtureProperty.SourceA.Description	기준 X축으로 쓸 선분을 선택하세요. 직선 피팅, Line Gauge, 직선 캘리퍼의 결과를 사용할 수 있습니다.	Choose the segment for the X axis from a line fit, line gauge, or straight caliper.
+PropertyGrid.Type.LineFixtureProperty.SourceB.Description	기준 원점을 정할 두 번째 선분을 선택하세요. 선분 A와 달라야 합니다.	Choose a second segment to locate the origin. It must differ from segment A.
 PropertyGrid.Type.PipelineLinePairProperty.UseGapEdgePair.Description	ROI 안에서 길고 어두운 띠 하나의 위쪽과 아래쪽 에지를 찾아 간격을 측정합니다. 에지 쌍이 하나로 정해지지 않으면 실패로 처리합니다.	Finds the upper and lower edges of one long dark band inside the ROI and measures the gap. Fails when no single edge pair stands out.
 PropertyGrid.Type.PipelineLinePairProperty.GapCannyLow.Description	넓게 지정한 ROI 안에서 경계 후보를 모을 때 사용하는 Canny 하한 임계값입니다.	Lower edge threshold used to collect candidate boundaries inside the coarse ROI.
 PropertyGrid.Type.PipelineLinePairProperty.GapCannyHigh.Description	넓게 지정한 ROI 안에서 경계 후보를 모을 때 사용하는 Canny 상한 임계값입니다.	Upper edge threshold used to collect candidate boundaries inside the coarse ROI.
@@ -3540,10 +3674,39 @@ PropertyGrid.Type.PipelineMatchingProperty.FIXTURE_MAX_SCALE_RATIO.Description	�
 PropertyGrid.Type.PipelineMatchingProperty.FIXTURE_REFERENCE_IMAGE_WIDTH.Description	기준 이미지의 폭입니다. NormalizeImage를 쓰는 단계에 필요합니다.	Width of the reference image. Required by Steps that use NormalizeImage.
 PropertyGrid.Type.PipelineMatchingProperty.FIXTURE_REFERENCE_IMAGE_HEIGHT.Description	기준 이미지의 높이입니다. NormalizeImage를 쓰는 단계에 필요합니다.	Height of the reference image. Required by Steps that use NormalizeImage.
 PropertyGrid.Type.MultiMatchMeanProperty.SourceStep.Description	같은 입력 레이어에서 NUM_MATCH가 2 이상인 앞선 Matching 또는 EdgeBasedMatching 단계를 정확히 지정합니다.	Exact earlier Matching/EdgeBasedMatching Step with NUM_MATCH >= 2 on the same input layer.
-PropertyGrid.Type.MultiMatchMeanProperty.RelativeRoi.Description	기준 이미지에 고정한 ROI입니다. 통과한 모든 매칭을 먼저 정규화한 뒤 이 ROI를 같은 위치에서 측정합니다.	Fixed ROI in the taught reference image. Every accepted match is normalized before this same ROI is measured.
+PropertyGrid.Type.MultiMatchMeanProperty.RelativeRoi.Description	기준 이미지의 ROI를 x,y,너비,높이 순서로 정수로 입력하세요. 통과한 매칭을 정규화한 뒤 같은 위치에서 측정합니다.	Enter x,y,width,height as integers for the fixed ROI in the taught reference image. Each accepted match is normalized before the ROI is measured.
 PropertyGrid.Type.MultiMatchMeanProperty.RowTolerancePx.Description	세로 위치가 이 값 이내인 중심점을 한 행으로 묶고, 행마다 왼쪽에서 오른쪽 순서로 고정된 ID를 붙입니다.	Centers within this vertical tolerance form one row, then receive stable left-to-right IDs.
 PropertyGrid.Type.MultiMatchMeanProperty.MinimumPassCount.Description	Require all을 끈 경우에 필요한 최소 통과 개수입니다.	Minimum number of passing matches. Used when Require all is off.
 PropertyGrid.Type.OverlayMergeProperty.SourceLayers.Description	합칠 앞선 출력 레이어를 쉼표나 세미콜론으로 구분해 적습니다(선택). 비워 두면 앞선 모든 오버레이를 이 이미지에 합칩니다.	Optional comma/semicolon-separated prior output layers. Leave empty to merge every prior overlay into this image.
+Workbench.Tool.OverlayMerge	결과 겹쳐 보기	Overlay results
+Workbench.Tool.PinArrayGap	연속 간격 측정	Array spacing
+Workbench.Search.PinArrayGap	연속 간격 측정 핀 간격 핀 피치 배열 EdgeGap CenterPitch PinArrayGap AdjacentPinGap	array spacing pin spacing edge gap center pitch PinArrayGap AdjacentPinGap 연속 간격 측정
+Workbench.PinArrayGap.Horizontal	X 가로 배열 (왼쪽 → 오른쪽)	X horizontal (left → right)
+Workbench.PinArrayGap.Vertical	Y 세로 배열 (위 → 아래)	Y vertical (top → bottom)
+Workbench.PinArrayGap.EdgeGap	에지 사이 간격	Edge gap
+Workbench.PinArrayGap.CenterPitch	중심 사이 피치	Center pitch
+Workbench.PinArrayGap.RequiredRoi	어두운 대상이 한 줄로 들어 있는 ROI를 입력하세요.	Enter an ROI containing one array of dark objects.
+Workbench.PinArrayGap.InvalidRoi	ROI는 x,y,너비,높이 정수로 입력하세요. 좌표는 0 이상, 크기는 1 이상이어야 합니다.	Enter the ROI as four integers: x,y,width,height. X and Y must be nonnegative and dimensions must be positive.
+Workbench.PinArrayGap.RoiOutsideImage	ROI 전체가 입력 영상 안에 있어야 합니다.	Keep the entire ROI inside the input image.
+Workbench.PinArrayGap.InvalidExpectedPinCount	기준 개수는 2 이상의 정수로 입력하세요.	Enter an expected count of at least 2.
+Workbench.PinArrayGap.InvalidMaximumPitch	최대 중심 간격은 비워 두거나 0보다 큰 수를 입력하세요.	Leave maximum pitch blank or enter a finite number greater than zero.
+Workbench.PinArrayGap.PitchExceeded	중심 간격이 설정한 최대값 {0} px를 넘어 간격을 측정하지 않았습니다.	Pitch exceeds the {0} px limit. Spacing was not measured.
+Workbench.PinArrayGap.InvalidAxis	배열 방향을 X 가로 또는 Y 세로로 선택하세요.	Choose the X horizontal or Y vertical array direction.
+Workbench.PinArrayGap.CountMismatch	기준 {0}개, 검출 {1}개. 간격을 측정하지 않았습니다.	Expected {0}, detected {1}. Spacing was not measured.
+Workbench.PinArrayGap.InvalidLayout	배열 방향과 기준 개수를 확인하세요.	Check the array direction and expected count.
+PropertyGrid.Type.PinArrayGapProperty.MeasurementAxis.DisplayName	배열 방향	Array direction
+PropertyGrid.Type.PinArrayGapProperty.MeasurementAxis.Description	연속한 대상이 늘어선 방향입니다. X는 왼쪽에서 오른쪽, Y는 위에서 아래로 측정합니다.	Choose the order of the array: X measures left to right and Y measures top to bottom.
+PropertyGrid.Type.PinArrayGapProperty.ExpectedPinCount.DisplayName	기준 개수	Expected count
+PropertyGrid.Type.PinArrayGapProperty.ExpectedPinCount.Description	ROI 안에 있어야 하는 대상 개수입니다. 검출 개수가 다르면 간격을 측정하지 않습니다.	Expected number of objects in the ROI. Spacing is measured only when the detected count matches.
+PropertyGrid.Type.PinArrayGapProperty.MaxAdjacentPitchPx.DisplayName	최대 중심 간격 (px)	Maximum pitch (px)
+PropertyGrid.Type.PinArrayGapProperty.MaxAdjacentPitchPx.Description	비우면 제한이 없습니다. 인접한 중심 사이 간격이 이 값을 넘으면 이 줄의 간격을 측정하지 않습니다.	Leave blank for no limit. If any adjacent centers are farther apart, spacing for the array is withheld.
+PropertyGrid.Type.PinArrayGapProperty.Roi.Description	입력 영상에서 x,y,너비,높이를 정수로 입력합니다. ROI에 한 줄만 포함하세요.	Enter x,y,width,height in integer image coordinates. Include one array in the ROI.
+Workbench.Search.OverlayMerge	결과 겹쳐 보기 표시 오버레이 합치기 overlay results overlay merge	overlay results overlay merge review results 결과 겹쳐 보기
+Workbench.OverlayMerge.DraftNoSources	같은 입력 영상에서 결과를 표시할 앞 단계를 추가하세요.	Add an earlier step whose results can be shown on this input image.
+Workbench.OverlayMerge.DraftSelectSources	겹쳐 볼 앞 단계의 결과를 하나 이상 선택하세요.	Select at least one earlier step to show.
+Workbench.OverlayMerge.DraftUnavailableSource	이 위치나 입력 영상에서 사용할 수 없는 결과가 선택돼 있습니다. 해당 선택을 해제하세요.	Uncheck results that are unavailable at this position or on this input image.
+Workbench.OverlayMerge.UnavailableChoice	{0} (사용할 수 없음)	{0} (unavailable)
+Workbench.OverlayMerge.ChecklistName	겹쳐 볼 단계 결과	Step results to show
 PropertyGrid.Type.OverlayMergeProperty.SourceSteps.Description	합칠 앞선 단계 이름을 쉼표나 세미콜론으로 구분해 적습니다(선택). 선택한 내용은 Recipe와 함께 저장됩니다.	Optional comma/semicolon-separated prior Step names. This selection is saved with the recipe.
 PropertyGrid.Type.OverlayMergeProperty.RenderPreset.Description	미리 정해진 색상표입니다. LegacyDefault는 기존 레시피의 색을 그대로 씁니다.	Predefined color palette. LegacyDefault keeps existing recipe colors.
 PropertyGrid.Type.OverlayMergeProperty.LabelMode.Description	NameWithCoordinates는 이름 뒤에 이미지 X/Y 좌표를 덧붙입니다. 라벨은 측정값과 판정에 영향을 주지 않습니다.	NameWithCoordinates appends image X/Y coordinates. Labels do not affect metrics or acceptance.
@@ -3554,11 +3717,23 @@ PropertyGrid.Type.OverlayMergeProperty.LabelMargin.Description	라벨 배경의 
 PropertyGrid.Type.OverlayMergeProperty.MaxPoints.Description	Points 오버레이로 그리는 점의 최대 개수입니다. 0이면 점 집합을 숨기며 결과 측정값은 바뀌지 않습니다.	Maximum number of points drawn for a Points overlay. Zero hides point clouds without changing result metrics.
 PropertyGrid.Type.OverlayMergeProperty.BurnIn.Description	선택한 오버레이를 출력 이미지에 직접 그려 넣습니다.	Draws the selected overlays into the output image.
 PropertyGrid.Type.PinArrayGapProperty.MeasurementMode.Description	EdgeGap은 인접한 핀 사이의 빈 간격을, CenterPitch는 인접한 핀 중심 사이의 거리를 측정합니다. 두 방식 모두 이 편집기에서는 픽셀 단위입니다.	EdgeGap measures adjacent empty clearance. CenterPitch measures adjacent detected pin centers. Both modes are pixel-based in this editor.
-PropertyGrid.Type.PinArrayGapProperty.UseRoi.Description	PinArrayGap에는 어두운 핀이 한 줄만 들어 있는 ROI가 하나 필요합니다.	PinArrayGap needs one ROI that contains exactly one row of dark pins.
-PropertyGrid.Type.PinArrayGapProperty.MinimumDarkCoverageRatio.Description	한 열을 핀의 일부로 인정하려면 필요한, 세로 방향 어두운 픽셀 비율의 최소값입니다.	Minimum vertical dark-pixel coverage required for a column to belong to a pin.
-PropertyGrid.Type.PinArrayGapProperty.MaximumPinBreakWidth.Description	이 픽셀 수 이하로 떨어져 있는 어두운 열 구간은 하나로 합칩니다.	Merge dark column runs separated by no more than this many pixels.
+PropertyGrid.Type.PinArrayGapProperty.UseRoi.Description	어두운 대상이 한 줄로 들어 있는 ROI를 사용합니다.	Use one ROI containing a single array of dark objects.
+PropertyGrid.Type.PinArrayGapProperty.MinimumDarkCoverageRatio.Description	배열을 가로지르는 방향의 어두운 픽셀 비율이 이 값 이상이어야 검출합니다.	Minimum dark-pixel coverage across the array required for detection.
+PropertyGrid.Type.PinArrayGapProperty.MaximumPinBreakWidth.Description	배열 방향에서 이 픽셀 수 이하로 떨어져 있는 어두운 구간은 하나로 합칩니다.	Merge dark runs separated by at most this many pixels along the array.
 PropertyGrid.Type.PinArrayGapProperty.MinimumGapWidth.Description	EdgeGap 모드에서 사용하는 최소 빈 간격입니다. CenterPitch에서는 이 필터를 쓰지 않습니다.	Minimum empty clearance used by EdgeGap mode. CenterPitch does not use this filter.
 PropertyGrid.Type.ReferenceDifferenceProperty.ReferencePath1.Description	비교 기준으로 쓸 Good 이미지입니다(필수).	Good image used as the comparison reference (required).
+Workbench.Tool.ReferenceDifference	기준 영상 비교	Reference difference
+Workbench.Search.ReferenceDifference	기준 영상 비교 기준 이미지 차영상 골든 레퍼런스 reference difference	reference difference reference image comparison golden reference 기준 영상 비교 차영상
+Workbench.ReferenceDifference.SelectReferenceImage	기준 이미지 선택	Select reference image
+Workbench.ReferenceDifference.BrowseReferenceField	{0} 파일 찾아보기	Browse for {0}
+Workbench.ReferenceDifference.DraftRequiredReference	비교에 사용할 기준 이미지 경로 1을 지정하세요.	Choose a reference image for Reference Path 1.
+Workbench.ReferenceDifference.DraftMissingReference	기준 이미지 {0}을 찾을 수 없습니다. 파일을 다시 선택하세요.	Reference image {0} was not found. Select the file again.
+Workbench.ReferenceDifference.DraftDefectLimits	차이 임계값은 0~255, 결함 면적은 양의 정수로 입력하세요. 최소 면적은 최대 면적 이하여야 합니다.	Set the difference threshold from 0 to 255 and defect areas to positive integers. The minimum area must not exceed the maximum.
+Workbench.ReferenceDifference.DraftKernelBorder	모폴로지 커널에는 1~31 사이의 홀수를, 가장자리 제외 폭에는 0~64 사이의 정수를 입력하세요.	Set the morphology kernel to an odd integer from 1 to 31 and the ignore border to an integer from 0 to 64.
+Workbench.ReferenceDifference.DraftRegistration	ORB 특징점은 300개 이상, 매칭 거리 비율은 0.4~0.95, 최소 유효 대응점은 6개 이상, RANSAC 오차 임계값은 0.5 이상으로 입력하세요.	Use at least 300 ORB features, a match ratio from 0.4 to 0.95, at least 6 inliers, and a RANSAC threshold of at least 0.5.
+Workbench.Validate.Detail.ReferenceDifferenceOutputBoolean	차영상 출력(OutputDifference)은 True 또는 False로 지정하세요.	OutputDifference must be true or false.
+PropertyGrid.Type.ReferenceDifferenceProperty.OutputDifference.DisplayName	차영상 출력	Output difference image
+PropertyGrid.Type.ReferenceDifferenceProperty.OutputDifference.Description	기준 영상을 정합한 뒤 픽셀별 밝기 차이를 Gray8로 출력합니다. 끄면 입력 영상에 차이가 난 영역을 표시합니다.	Output the aligned pixel intensity difference as Gray8. Turn off to mark differing regions on the input image.
 PropertyGrid.Type.PipelineAffineTransformToolProperty.UseDetectedSourcePoints.Description	켜면 실행할 때 앞선 단계에서 통과한 Point Feature 3개를 찾아 사용하며, 아래의 고정 원본 좌표는 무시합니다.	When enabled, resolve three earlier accepted Point features at Run time and ignore the fixed source coordinates below.
 PropertyGrid.Type.PipelineAffineTransformToolProperty.ShowAdvancedSettings.Description	출력, 샘플링, 경계, 검증 설정을 펼쳐 보여 줍니다.	Shows output, sampling, border, and validation settings.
 PropertyGrid.Type.PipelineRotateScaleToolProperty.Angle.Description	회전 각도입니다(도 단위). 정렬에 민감한 이미지는 미리보기를 보면서 조금씩 바꿉니다.	Rotation angle in degrees. Use small changes while previewing alignment-sensitive images.
@@ -3786,6 +3961,40 @@ PropertyGrid.Property.CaliperMaximumRmsResidual.DisplayName	최대 RMS (px)	Max 
 PropertyGrid.Property.CaliperMaximumResidual.DisplayName	최대 잔차 (px)	Max residual (px)
 Workbench.Tool.Caliper	회전 캘리퍼	Rotated caliper
 Workbench.Tool.CaliperPair	두 경계 간격	Caliper edge pair
+Workbench.Search.RotatedCaliper	회전 캘리퍼 직선 경계 극성 rotated caliper rising falling	rotated caliper line edge polarity rising falling 회전 캘리퍼
+Workbench.Search.CaliperEdgePair	두 경계 간격 캘리퍼 엣지 쌍 caliper edge pair edge spacing width	caliper edge pair two edges spacing width 두 경계 간격
+PropertyGrid.Property.CaliperPolarity.DisplayName	극성	Polarity
+PropertyGrid.Property.CaliperLeftPolarity.DisplayName	첫째 극성	L · Polarity
+PropertyGrid.Property.CaliperRightPolarity.DisplayName	둘째 극성	R · Polarity
+PropertyGrid.Property.CaliperPolarity.Description	탐색 방향에서 어두움에서 밝음, 밝음에서 어두움 또는 양쪽 밝기 전이를 선택하세요.	Choose dark to light, light to dark, or either brightness transition along the scan direction.
+PropertyGrid.Property.CaliperLeftPolarity.Description	첫 경계의 탐색 방향에서 어두움에서 밝음, 밝음에서 어두움 또는 양쪽 밝기 전이를 선택하세요.	Choose dark to light, light to dark, or either brightness transition along the scan direction for the first edge.
+PropertyGrid.Property.CaliperRightPolarity.Description	둘째 경계의 탐색 방향에서 어두움에서 밝음, 밝음에서 어두움 또는 양쪽 밝기 전이를 선택하세요.	Choose dark to light, light to dark, or either brightness transition along the scan direction for the second edge.
+Workbench.Caliper.Polarity.Rising	어두움 → 밝음	Dark to light
+Workbench.Caliper.Polarity.Falling	밝음 → 어두움	Light to dark
+Workbench.Caliper.Polarity.Either	양방향	Either direction
+Workbench.CaliperDraft.SingleRequired	중심 X와 Y에 숫자를 입력하고 극성을 선택하세요.	Enter the center X and Y coordinates and choose a polarity.
+Workbench.CaliperDraft.PairRequired	두 경계 각각의 중심 X와 Y에 숫자를 입력하고 극성을 선택하세요.	Enter the center X and Y coordinates and choose a polarity for both edges.
+Workbench.CaliperDraft.QualityRequired	선분을 채택하기 전에 품질 검사를 켜세요.	Enable the quality check before accepting line segments.
+Workbench.CaliperDraft.InputGray	회색조 입력을 선택하거나 컬러 → 회색조를 켜세요.	Use a grayscale input or enable Color to gray.
+Workbench.CaliperProfilePairs.Off	기하 피팅	Fit geometry
+Workbench.CaliperProfilePairs.Rising	어두움 → 밝음	Dark → light
+Workbench.CaliperProfilePairs.Falling	밝음 → 어두움	Light → dark
+Workbench.CaliperProfilePairs.InvalidMode	프로파일 쌍 설정을 확인하세요.	Choose a valid profile-pair mode.
+Workbench.CaliperProfilePairs.StationCountRequired	스캔 개수를 1 이상의 정수로 입력하세요.	Enter a scan count of at least 1.
+Workbench.CaliperProfilePairs.CenterRequired	스캔의 중심 X와 Y를 입력하세요.	Enter the scan center X and Y.
+Workbench.CaliperProfilePairs.NoPairs	두 전이가 모두 확인된 엣지 쌍이 없습니다.	No edge pair has two supported transitions.
+PropertyGrid.Property.CaliperProfilePairs.DisplayName	프로파일 쌍	Profile pairs
+PropertyGrid.Property.CaliperProfilePairs.Description	스캔에서 첫 번째 밝기 전이를 선택합니다. 결과에는 각 쌍의 양 끝, 폭, 간격, 중심 피치가 표시됩니다.	Choose the first brightness transition along the scan. The result includes endpoints, width, gap and center pitch for each pair.
+PropertyGrid.Property.CaliperStationCount.DisplayName	스캔 개수	Scan count
+PropertyGrid.Property.CaliperScanSampleCount.DisplayName	스캔당 표본 수	Samples per scan
+Workbench.FeatureRow.Unavailable	{0} 위치를 측정할 수 없습니다. ({1})	Position {0} is unavailable ({1}).
+Workbench.Validate.Detail.CaliperSettings	탐색 길이와 최소 대비는 0보다 커야 합니다. 최소 점 수는 1 이상이고 최대 RMS와 최대 잔차는 0 이상이어야 합니다.	Invalid caliper geometry, sampling or quality configuration.
+Workbench.Validate.Detail.CaliperPoint	{0}에 쉼표로 구분한 유한한 숫자 두 개를 입력하세요. 소수점은 마침표를 사용하세요.	{0} requires two invariant finite numbers separated by a comma.
+Workbench.Validate.Detail.CaliperDirection	방향 벡터의 두 값을 모두 0으로 둘 수 없습니다.	SectionDirection must define a nonzero finite vector.
+Workbench.Validate.Detail.CaliperParallel	허용 각도 차이를 0~90°로 입력하세요.	MaximumParallelAngleDegrees requires a value from 0 to 90 degrees.
+Workbench.Validate.Detail.CaliperNonnegative	{0}에 0 이상의 유한한 픽셀 값을 입력하세요.	{0} requires a finite, nonnegative value in pixels.
+Workbench.Validate.Detail.CaliperSelection	{0}에 Strongest, First, Last 중 하나를 입력하세요.	{0} requires Strongest, First or Last.
+Workbench.Validate.Detail.CaliperRepeat	{0}에는 같은 후보를 한 번만 입력하세요.	{0} cannot repeat a selection mode.
 PropertyGrid.Property.CaliperMode.Description	Strongest(최대 대비), First(처음), Last(마지막) 중 하나를 입력하세요.	Enter Strongest, First or Last.
 PropertyGrid.Property.CaliperQuality.DisplayName	품질 검사	Quality check
 PropertyGrid.Category.HSV_Range	HSV 범위	HSV Range
@@ -5333,6 +5542,7 @@ PropertyGrid.Type.CircleGaugeProperty.MinimumContrast.DisplayName	최소 대비	
 PropertyGrid.Type.CircleGaugeProperty.MinimumRadius.DisplayName	최소 반경 (px)	Minimum radius (px)
 PropertyGrid.Type.CircleGaugeProperty.MinimumSupportRatio.DisplayName	최소 지지점 비율	Minimum support ratio
 PropertyGrid.Type.CircleGaugeProperty.Roi.DisplayName	ROI	ROI
+PropertyGrid.Type.CircleGaugeProperty.Roi.Description	ROI의 x, y, 너비, 높이를 쉼표로 구분한 정수로 입력하세요.	Enter the ROI as four comma-separated integers: x, y, width, height.
 PropertyGrid.Type.CircleGaugeProperty.ScanCount.DisplayName	방사 방향 탐색 횟수	Radial scan count
 PropertyGrid.Type.CircleGaugeProperty.StartAngleDeg.DisplayName	시작 각도 (°)	Start angle (deg)
 PropertyGrid.Type.CircleGaugeProperty.SweepAngleDeg.DisplayName	탐색 각도 범위 (°)	Sweep angle (deg)
@@ -5343,6 +5553,7 @@ PropertyGrid.Type.GeometryMeasureProperty.MaximumParallelAngleDeltaDeg.DisplayNa
 PropertyGrid.Type.GeometryMeasureProperty.MeasurementMode.DisplayName	측정 모드	Measurement mode
 PropertyGrid.Type.GeometryMeasureProperty.RequireResultInImage.DisplayName	결과를 영상 안으로 제한	Require result in image
 PropertyGrid.Type.GeometryMeasureProperty.ResultRoi.DisplayName	결과 ROI	Result ROI
+PropertyGrid.Type.GeometryMeasureProperty.ResultRoi.Description	결과 ROI의 x, y, 너비, 높이를 쉼표로 구분한 정수로 입력하세요.	Enter the result ROI as four comma-separated integers: x, y, width, height.
 PropertyGrid.Type.GeometryMeasureProperty.SourceA.DisplayName	입력 형상 A	Source A
 PropertyGrid.Type.GeometryMeasureProperty.SourceB.DisplayName	입력 형상 B	Source B
 PropertyGrid.Type.GeometryMeasureProperty.UseResultRoi.DisplayName	결과 ROI 사용	Use result ROI
@@ -6612,11 +6823,40 @@ PipelineReview.MatcherDiagnostics.Match.ReportedScore	매칭 점수 (%)	Match sc
 PipelineReview.MatcherDiagnostics.Match.EdgeScore	에지 점수 (%)	Edge score (%)
 PipelineReview.MatcherDiagnostics.Match.ImageScore	영상 점수 (%)	Image score (%)
 PipelineReview.MatcherDiagnostics.Match.SelectionScore	선택 점수 (%)	Selection score (%)
+Workbench.Tool.LineFixture	두 직선 기준 정렬	Line fixture
+Workbench.Search.LineFixture	두 직선 기준 정렬 기준 선분 기준 좌표 line fixture datum frame two lines	line fixture two lines datum coordinate frame 두 직선 기준 정렬
+Workbench.LineFixture.DraftNoSources	선택한 입력 영상에서 기준 선분을 만드는 서로 다른 두 단계를 앞에 추가하세요.	Add two earlier steps that produce datum segments on the selected input image.
+Workbench.LineFixture.DraftSelectSources	앞 단계 목록에서 서로 다른 기준 선분 A와 B를 선택하세요.	Choose two distinct earlier segments as datums A and B.
+Workbench.LineFixture.DraftUnavailableSource	선택한 기준 선분을 이 위치에서 사용할 수 없습니다. 목록에서 다시 선택하세요.	A selected datum segment is unavailable at this position. Choose an available segment from the list.
+Workbench.LineFixture.DraftFrameRequired	기준 좌표 이름을 입력하세요.	Enter a fixture frame name.
+Workbench.LineFixture.DraftFrameDuplicate	다른 단계에서 기준 좌표 {0}을 이미 발행합니다. 다른 이름을 입력하세요.	Another step already publishes the {0} fixture frame. Enter a different name.
+Workbench.LineFixture.DraftReferenceRequired	기준 원점 X와 Y, 기준 X축 각도에 유한한 숫자를 입력하세요.	Enter finite values for the reference origin X and Y and the reference X-axis angle.
+Workbench.LineFixture.DraftImageSize	기준 이미지 너비와 높이에 모두 양의 정수를 입력하거나, 둘 다 비워 두세요.	Enter positive integers for both reference image dimensions or leave both blank.
+Workbench.LineFixture.DraftGates	최소 지지점 수는 1 이상, 최대 잔차와 연장 거리는 0 이상으로 입력하세요. 최대 끼인각은 90° 이하여야 하고 최소 끼인각은 0°보다 커야 합니다.	Enter at least one support point and nonnegative residual and extension limits. Set the maximum included angle to at most 90° and the minimum above 0°.
+Workbench.LineFixture.DraftAngleDelta	최대 각도 차에 0 이상의 유한한 숫자를 입력하세요.	Enter a finite, nonnegative maximum angle delta.
+PropertyGrid.Type.LineFixtureProperty.ReferenceImageWidth.Description	영상 정규화에 사용할 기준 이미지 크기입니다. 너비와 높이를 모두 설정하거나 둘 다 비워 두세요.	For image normalization, enter both reference image dimensions or leave both blank.
+PropertyGrid.Type.LineFixtureProperty.ReferenceImageHeight.Description	영상 정규화에 사용할 기준 이미지 크기입니다. 너비와 높이를 모두 설정하거나 둘 다 비워 두세요.	For image normalization, enter both reference image dimensions or leave both blank.
 Workbench.LineFixture.SourceFrameOverwritten	기준 단계 ‘{0}’가 읽은 레이어 ‘{1}’에 ‘{2}’ 단계가 다시 썼습니다. 기준과 정렬 단계에 같은 원본 레이어를 지정하세요.	Step '{2}' overwrites layer '{1}' after datum step '{0}' reads it. Use the same source image layer for the datum and alignment steps.
 Workbench.PlanarMeasurement.TargetNameRequired	평면 보정을 적용할 단계 이름을 지정하세요.	Specify the step that should use planar calibration.
 Workbench.PlanarMeasurement.TargetMissing	평면 보정 대상 단계 ‘{0}’가 없거나 사용 중지되어 있습니다.	Planar calibration step '{0}' is missing or disabled.
 Workbench.PlanarMeasurement.TargetAmbiguous	이름이 ‘{0}’인 활성 단계가 여러 개입니다. 평면 보정을 적용할 단계에 고유한 이름을 지정하세요.	Multiple enabled steps are named '{0}'. Give the planar calibration step a unique name.
-Workbench.PlanarMeasurement.TargetUnsupported	평면 보정을 적용하려면 ‘{0}’ 단계에 GeometryMeasure의 점–직선 거리 모드를 사용하세요.	To apply planar calibration, set step '{0}' to GeometryMeasure in PointLineDistance mode.
+Workbench.PlanarMeasurement.TargetUnsupported	‘{0}’에서 점과 점 또는 점과 직선 사이 거리를 선택하세요.	Select point-to-point or point-to-line distance for step '{0}'.
+Workbench.PlanarMeasurement.DistanceOutside	교정 범위에서 두 점 사이의 거리를 구할 수 없습니다. ({0})	The two points cannot be measured within the calibrated area ({0}).
+Workbench.PlanarMeasurement.Applied	평면 교정 ‘{0}’ 적용	Planar calibration '{0}' applied.
+Workbench.PlanarMeasurement.Unavailable	평면 교정 미적용 · {0}	Planar measurement unavailable: {0}
+Workbench.PlanarMeasurement.ScaleConflict	평면 교정과 PIXELPERMM을 동시에 적용할 수 없습니다.	the bound step also specifies PIXELPERMM
+Workbench.PlanarMeasurement.DifferentFrame	두 결과와 측정 단계가 같은 원본 영상을 사용해야 합니다.	the consumer and both producers must use the same current native input frame
+Workbench.PlanarMeasurement.NeedLine	서브픽셀 측정점이 남아 있는 Line Gauge 선분이 필요합니다.	a LineGauge Segment with retained subpixel support is required
+Workbench.PlanarMeasurement.AmbiguousLine	선택한 직선의 서브픽셀 측정점을 확정할 수 없습니다.	the selected line has no unique retained subpixel support
+Workbench.PlanarMeasurement.OutsidePoint	점 A가 교정 범위를 벗어났습니다. ({0})	point A was rejected by the calibrated domain ({0})
+Workbench.PlanarMeasurement.OutsideSupport	직선 측정점이 교정 범위를 벗어났습니다. ({0})	line support was rejected by the calibrated domain ({0})
+Workbench.PlanarMeasurement.OutsideLine	투영점이 측정한 선분을 벗어났습니다.	the projected foot cannot be measured within the mapped line support
+Workbench.PlanarMeasurement.OutsideFoot	투영점이 교정 범위를 벗어났습니다. ({0})	the projected foot was rejected by the calibrated domain ({0})
+Workbench.PlanarMeasurement.Revision	요청한 교정 ID가 승인된 ID와 다릅니다.	the approved calibration ID does not match the requested revision
+Workbench.PlanarMeasurement.FrameMismatch	카메라, 광학 설정, 픽셀 좌표계 또는 측정 평면이 교정 조건과 다릅니다.	camera, optical frame, pixel domain or working plane does not match the approved calibration
+Workbench.PlanarMeasurement.AcquisitionMismatch	취득 정보나 입력 레이어가 현재 실행과 다릅니다.	the native acquisition identity or input layer does not match this run
+Workbench.PlanarMeasurement.SizeMismatch	원본 크기가 교정 영상 크기와 다릅니다.	native image dimensions do not match the approved calibration
+Workbench.PlanarMeasurement.HashMismatch	원본 픽셀과 취득 기록의 해시가 다릅니다.	the exact native pixel hash does not match the identified acquisition
 Workbench.Caliper.ReportNotMeasured	측정값 없음	Not measured
 Workbench.Caliper.ReportMeasured	측정 완료	Measured
 Workbench.Caliper.ReportDiagnosticOnly	진단 전용	Diagnostic only
@@ -6651,6 +6891,16 @@ PropertyGrid.Corner.InvalidDistance	최소 코너 간격은 0 이상의 유한�
 PropertyGrid.Corner.InvalidRoi	ROI에 x,y,너비,높이를 정수로 입력하세요.	Enter four integers for the ROI: x,y,width,height.
 PropertyGrid.Corner.InvalidMultiRoi	ROI 목록에 x,y,너비,높이 네 정수를 입력하고 영역을 세미콜론으로 구분하세요.	Enter x,y,width,height as four integers for each ROI and separate regions with semicolons.
 Workbench.Tool.QrCode	QR 코드 판독	QR code reading
+Workbench.Tool.CircleGauge	원 측정	Circle gauge
+Workbench.CircleGauge.RoiOutsideImage	ROI를 입력 영상 안에 지정하세요.	Set the ROI inside the input image.
+Workbench.CircleGauge.CenterRequired	중심 X와 Y에 유한한 숫자를 입력하세요.	Enter finite X and Y coordinates for the center.
+Workbench.CircleGauge.CenterOutsideRoi	ROI 안에 중심을 지정하세요.	Set the center inside the ROI.
+Workbench.CircleGauge.Radii	최소 반경은 0보다 크고 최대 반경보다 작아야 합니다.	Set a minimum radius greater than zero and smaller than the maximum radius.
+Workbench.CircleGauge.StartAngle	시작 각도에 유한한 숫자를 입력하세요.	Enter a finite start angle.
+Workbench.CircleGauge.Sweep	탐색 각도 범위는 0°보다 크고 360° 이하여야 합니다.	Set a sweep angle greater than 0° and at most 360°.
+Workbench.CircleGauge.ScanCount	방사 방향 탐색 횟수를 3 이상으로 설정하세요.	Set the radial scan count to at least 3.
+Workbench.CircleGauge.SupportRatio	최소 지지점 비율은 0보다 크고 1 이하여야 합니다.	Set the minimum support ratio above 0 and at most 1.
+Workbench.CircleGauge.ContrastResidual	최소 대비와 최대 피팅 잔차에 유한한 숫자를 입력하세요.	Enter finite values for minimum contrast and maximum fit residual.
 PropertyGrid.Type.VisionPipelineQrCodeProperty.PipelineStepName.DisplayName	단계 이름	Step name
 PropertyGrid.Type.VisionPipelineQrCodeProperty.ExpectedCodeCount.DisplayName	기대 QR 개수	Expected QR count
 PropertyGrid.Type.VisionPipelineQrCodeProperty.ExpectedCodeCount.Description	찾아야 할 QR 코드 수입니다. 검출된 모든 코드에서 텍스트가 판독되어야 합니다.	Number of QR codes to find. Every detected code must yield text.
@@ -6745,6 +6995,7 @@ PipelineReview.Metric.PairTrack.DisconnectedCount	추적이 끊긴 단면 수	Di
 PipelineReview.Metric.PairTrack.AmbiguousCount	추적이 모호한 단면 수	Ambiguous station count
 PipelineReview.Metric.PairTrack.MeanWidthPx	추적 평균 너비 (px)	Mean tracked width (px)
 Workbench.Tool.CaliperPairTrack	캘리퍼 엣지 쌍 추적	Caliper edge pair tracking
+Workbench.Search.CaliperPairTrack	캘리퍼 엣지 쌍 추적 경계 폭 추적 caliper pair track	caliper edge pair tracking width tracking 캘리퍼 엣지 쌍 추적 폭 추적
 PropertyGrid.Category.Pair_Tracking	엣지 쌍 추적	Pair Tracking
 PropertyGrid.Type.CaliperPairTrackProperty.CenterX.DisplayName	배치 중심 X (px)	Array center X (px)
 PropertyGrid.Type.CaliperPairTrackProperty.CenterY.DisplayName	배치 중심 Y (px)	Array center Y (px)
@@ -6772,6 +7023,12 @@ PropertyGrid.CaliperPairTrack.InvalidPolarity	첫 엣지의 극성을 Rising(어
 PropertyGrid.CaliperPairTrack.InvalidStartCenter	시작 중심 오프셋에 유한한 수를 입력하세요.	Enter a finite start center offset.
 PropertyGrid.CaliperPairTrack.InvalidLimits	시작 위치 허용 거리, 최대 중심 이동, 최대 폭 변화, 모호성 한계에 각각 0 이상의 유한한 수를 입력하세요.	Enter finite, nonnegative values for start distance, center shift, width change, and ambiguity.
 PropertyGrid.CaliperPairTrack.InvalidConversion	회색조 변환을 켜거나 끄세요.	Set grayscale conversion to on or off.
+Workbench.Tool.GeometryMeasure	기하 측정	Geometry measurement
+Workbench.Search.GeometryMeasure	기하 측정 도형 점 직선 선분 원 원호 교점 투영 거리 각도 geometry measurement	geometry measurement point line segment circle arc intersection projection distance angle 기하 측정 교점 투영
+Workbench.GeometryMeasure.DraftNoSources	선택한 측정 방식과 입력 영상에 맞는 도형을 만드는 단계를 앞에 추가하세요.	Add earlier steps that produce the features required by this mode on the selected input image.
+Workbench.GeometryMeasure.DraftSelectSources	앞 단계에서 만들어지는 입력 형상 A와 B를 목록에서 선택하세요.	Choose sources A and B from the lists of earlier step features.
+Workbench.GeometryMeasure.DraftUnavailableSource	선택한 입력 형상을 이 위치에서 사용할 수 없습니다. 목록에서 다시 선택하세요.	A selected feature is unavailable at this position. Choose an available feature from the list.
+Workbench.GeometryMeasure.DraftSelectMode	측정 방식을 선택하세요.	Choose a measurement mode.
 Workbench.GeometryMeasure.Mode.PointPointDistance	점과 점 사이 거리	Point-to-point distance
 Workbench.GeometryMeasure.Mode.PointLineDistance	점과 직선 사이 거리	Point-to-line distance
 Workbench.GeometryMeasure.Mode.SegmentSegmentDistance	두 선분 사이 거리	Segment-to-segment distance
@@ -6810,6 +7067,70 @@ PipelineReview.Metric.Intersection2Y	교차점 2 Y	Intersection 2 Y
 PipelineReview.Metric.ProjectionX	투영점 X	Projection X
 PipelineReview.Metric.ProjectionY	투영점 Y	Projection Y
 Workbench.GeometryMeasure.Mode.PointArcProjection	원호 위의 투영점	Point projection onto an arc
+Workbench.GeometryMeasure.Mode.FeatureRow	축 기준 정렬	Order points along axis
+Workbench.GeometryMeasure.Mode.FitLine	직선 피팅	Fit line
+Workbench.GeometryMeasure.Mode.FitCircle	원 피팅	Fit circle
+Workbench.GeometryMeasure.Mode.FeatureLayout	평면 위치 대응	Match nominal positions
+Workbench.GeometryMeasure.Mode.FitEllipse	타원 피팅	Fit ellipse
+Workbench.GeometryMeasure.Mode.ContourDeviation	윤곽 편차	Contour deviation
+Workbench.GeometryMeasure.Mode.RadialProfile	방사형 두께	Radial thickness
+Workbench.GeometryMeasure.LayoutSitesInvalid	입력 영상의 기준점을 x,y;x,y 형식으로 입력하세요.	Enter nominal points in the input image as x,y;x,y.
+Workbench.GeometryMeasure.LayoutToleranceInvalid	위치 허용 오차를 0 이상으로 입력하세요.	Enter a nonnegative position tolerance.
+Workbench.GeometryMeasure.LayoutSiteUnavailable	{0}의 측정점을 정할 수 없습니다. ({1})	No measured point could be assigned to {0}. ({1})
+Workbench.GeometryMeasure.LayoutNoSitesMeasured	기준 위치에 대응하는 측정점이 없습니다.	No measured points match the nominal positions.
+Workbench.GeometryMeasure.EllipseCoverageInvalid	최소 관측 각도는 0°보다 크고 360° 이하여야 합니다.	Enter a minimum coverage greater than 0° and at most 360°.
+Workbench.GeometryMeasure.EllipseRmsInvalid	최대 RMS 잔차를 0 이상으로 입력하세요.	Enter a nonnegative maximum RMS residual.
+Workbench.GeometryMeasure.EllipseAxisGapInvalid	최소 축 차이 비율은 0 이상, 1 미만이어야 합니다.	Enter a minimum relative axis gap from 0 up to 1, excluding 1.
+Workbench.GeometryMeasure.EllipseUnavailable	선택한 점으로 타원을 구할 수 없습니다. ({0})	Cannot fit an ellipse to the selected points. ({0})
+Workbench.GeometryMeasure.EllipseAngleUnavailable	타원을 찾았습니다. 장축 방향을 정할 수 없습니다.	The ellipse was measured. Its major-axis angle could not be determined.
+Workbench.GeometryMeasure.PairSource	같은 입력 영상에서 서로 다른 기준 단계와 측정 단계를 선택하세요.	Choose two different source steps on the same input image.
+Workbench.GeometryMeasure.DeviationSettings	측정 간격과 편차 한도는 0보다 커야 합니다. 탐색 거리는 편차 한도 이상이어야 합니다.	Enter positive spacing and a positive deviation threshold. The search reach must be at least the threshold.
+Workbench.GeometryMeasure.ContourRequired	두 단계에서 닫힌 윤곽을 하나씩 선택해야 합니다.	Use one closed contour from each source step.
+Workbench.GeometryMeasure.RadialMismatch	중심·방향·측정 순서가 같은 두 원형 캘리퍼가 필요합니다.	Use two circular calipers with the same center, direction, and station order.
+Workbench.GeometryMeasure.PairMissing	유효한 측정 위치가 없습니다.	No valid stations were measured.
+Workbench.GeometryMeasure.DeviationSize	측정 위치가 너무 많습니다. 간격을 늘려 주세요.	Too many measurement stations. Increase the station spacing.
+Workbench.GeometryMeasure.PairSourceDeleteBlocked	'{1}' 단계에서 '{0}'의 결과를 사용합니다. 연결을 바꾸거나 측정 단계를 먼저 삭제하세요.	Step '{1}' uses the result from '{0}'. Change the source or remove the measuring step first.
+PropertyGrid.Type.GeometryMeasureProperty.PointList.DisplayName	점 목록	Point collection
+PropertyGrid.Type.GeometryMeasureProperty.ReferenceContour.DisplayName	기준 윤곽	Reference contour
+PropertyGrid.Type.GeometryMeasureProperty.ObservedContour.DisplayName	측정 윤곽	Observed contour
+PropertyGrid.Type.GeometryMeasureProperty.OuterProfile.DisplayName	바깥쪽 단면	Outer stations
+PropertyGrid.Type.GeometryMeasureProperty.InnerProfile.DisplayName	안쪽 단면	Inner stations
+PropertyGrid.Type.GeometryMeasureProperty.ProfileAcceptanceMetric.DisplayName	판정 지표	Acceptance metric
+PropertyGrid.Type.GeometryMeasureProperty.LayoutSitesPx.DisplayName	기준점 목록 (px)	Nominal points (px)
+PropertyGrid.Type.GeometryMeasureProperty.LayoutSitesPx.Description	입력 영상에서 x,y;x,y 형식으로 점 좌표를 입력합니다. 입력 순서대로 Site1, Site2가 지정됩니다.	Enter points in input image coordinates as x,y;x,y. Their order assigns Site1, Site2, and so on.
+PropertyGrid.Type.GeometryMeasureProperty.LayoutTolerancePx.DisplayName	위치 허용 오차 (px)	Position tolerance (px)
+PropertyGrid.Type.GeometryMeasureProperty.EllipseMinimumCoverageDeg.DisplayName	최소 관측 각도 (°)	Minimum coverage (°)
+PropertyGrid.Type.GeometryMeasureProperty.EllipseMaximumRmsPx.DisplayName	최대 RMS 잔차 (px)	Max. RMS residual (px)
+PropertyGrid.Type.GeometryMeasureProperty.EllipseMinimumAxisGap.DisplayName	최소 축 차이 비율	Min. relative axis gap
+PropertyGrid.Type.GeometryMeasureProperty.DeviationSpacingPx.DisplayName	측정 간격 (px)	Station spacing (px)
+PropertyGrid.Type.GeometryMeasureProperty.DeviationReachPx.DisplayName	탐색 거리 (px)	Search reach (px)
+PropertyGrid.Type.GeometryMeasureProperty.DeviationDepthPx.DisplayName	편차 한도 (px)	Deviation threshold (px)
+Workbench.GeometryMeasure.FitLineInvalid	선택한 점으로 직선을 구할 수 없습니다.	Cannot fit a line to the selected points.
+Workbench.GeometryMeasure.FitCircleInvalid	선택한 점으로 원을 구할 수 없습니다.	Cannot fit a circle to the selected points.
+Workbench.GeometryMeasure.PointListSource	같은 입력 영상을 쓰는 앞 단계의 점 목록을 선택하세요.	Choose a point list from an earlier step on the same input image.
+Workbench.GeometryMeasure.PointListAmbiguous	점 목록을 제공하는 단계를 하나만 지정하세요.	Select a unique source for the point list.
+Workbench.FeatureRow.InvalidAxis	원점과 축 방향을 X,Y로 입력하세요. 축 방향은 0이 될 수 없습니다.	Enter an X,Y origin and a nonzero direction.
+Workbench.FeatureRow.InvalidWidth	축에서 허용할 거리를 0 이상으로 입력하세요.	Enter a nonnegative distance from the axis.
+Workbench.FeatureRow.InvalidSites	기준 위치를 오름차순으로 입력하고 위치 허용 오차를 지정하세요.	Enter increasing positions and a nonnegative tolerance.
+Workbench.FeatureRow.InvalidSource	현재 입력과 같은 좌표계의 앞 단계에서 점 목록을 선택하세요.	Choose a point list from an earlier step in the same image frame.
+Workbench.FeatureRow.NoCenters	축 범위 안에 사용할 중심이 없습니다.	No eligible centers lie within the row.
+Workbench.FeatureRow.AmbiguousSource	같은 이름의 단계가 여러 개입니다. 이름을 확인한 뒤 점 목록을 선택하세요.	Several steps share the source name. Resolve the duplicate before choosing the point list.
+Workbench.FeatureRow.SourceDeleteBlocked	'{1}' 단계에서 '{0}'의 점 목록을 사용합니다. 연결을 바꾸거나 해당 단계를 먼저 삭제하세요.	Step '{1}' uses the point list from '{0}'. Change its source or remove the consuming step, then try again.
+Workbench.GeometryMeasure.PointListSourceDeleteBlocked	'{1}' 단계에서 '{0}'의 점 목록을 사용합니다. 연결을 바꾸거나 해당 단계를 먼저 삭제하세요.	Step '{1}' uses the point list from '{0}'. Change its source or remove the consuming step, then try again.
+PropertyGrid.Type.GeometryMeasureProperty.RowOrigin.DisplayName	축 원점 (x, y)	Axis origin (x, y)
+PropertyGrid.Type.GeometryMeasureProperty.RowOrigin.Description	입력 영상에서 축의 원점을 x,y로 입력합니다.	Enter the axis origin as x,y in the input image.
+PropertyGrid.Type.GeometryMeasureProperty.RowAxisDirection.DisplayName	축 방향 (dx, dy)	Axis direction (dx, dy)
+PropertyGrid.Type.GeometryMeasureProperty.RowAxisDirection.Description	점의 정렬 방향을 dx,dy 벡터로 입력합니다.	Enter dx,dy in the direction in which points should be ordered.
+PropertyGrid.Type.GeometryMeasureProperty.RowHalfWidthPx.DisplayName	행 반폭 (px)	Row half-width (px)
+PropertyGrid.Type.GeometryMeasureProperty.RowHalfWidthPx.Description	축에서 이 거리 안에 있는 점으로 간격을 계산합니다.	Only points within this distance of the axis contribute to pitch.
+PropertyGrid.Type.GeometryMeasureProperty.RowSitesPx.DisplayName	기준 위치 (px)	Nominal stations (px)
+PropertyGrid.Type.GeometryMeasureProperty.RowSitesPx.Description	축을 따라 증가하는 위치를 세미콜론으로 구분합니다. 비우면 관측점만 정렬합니다.	Separate increasing positions along the axis with semicolons. Leave blank to order the observed points.
+PropertyGrid.Type.GeometryMeasureProperty.RowTolerancePx.DisplayName	위치 허용 오차 (px)	Station tolerance (px)
+PropertyGrid.Type.GeometryMeasureProperty.EnableMetricMinimum.DisplayName	판정 하한 사용	Use lower limit
+PropertyGrid.Type.GeometryMeasureProperty.MetricMinimum.DisplayName	판정 하한	Lower limit
+PropertyGrid.Type.GeometryMeasureProperty.EnableMetricMaximum.DisplayName	판정 상한 사용	Use upper limit
+PropertyGrid.Type.GeometryMeasureProperty.MetricMaximum.DisplayName	판정 상한	Upper limit
+PropertyGrid.Type.GeometryMeasureProperty.RowTolerancePx.Description	기준 위치를 입력한 경우 축 방향의 허용 오차를 지정합니다.	Enter the tolerance along the axis when nominal stations are specified.
 PropertyGrid.Type.GeometryMeasureProperty.ArcStartDegrees.DisplayName	원호 시작 각도 (°)	Arc start angle (°)
 PropertyGrid.Type.GeometryMeasureProperty.ArcStartDegrees.Description	오른쪽이 0°입니다. 시계 방향으로 각도가 커집니다.	Enter a finite angle from +X. Positive angles turn clockwise toward +Y in the image.
 PropertyGrid.Type.GeometryMeasureProperty.ArcSweepDegrees.DisplayName	원호 진행 각도 (°)	Arc sweep (°)
@@ -6843,6 +7164,31 @@ Workbench.ContourRefinement.NoRefinedPoints	보정된 윤곽점이 없습니다.
 Workbench.ContourRefinement.RefinedPoints	보정한 윤곽점 수	Refined contour point count
 Workbench.ContourRefinement.ExcludedPoints	제외 윤곽점 수	Excluded contour point count
 Workbench.Tool.PointFixture	대응점 정합	Point alignment
+Workbench.Tool.MultiMatchMean	매칭별 평균 밝기	Mean per match
+Workbench.Search.MultiMatchMean	매칭별 평균 밝기 다중 매칭 평균 multi match mean	mean per match multi match mean brightness 매칭별 평균 밝기
+Workbench.MultiMatchMean.DraftNoSources	같은 원본에서 두 개 이상 찾도록 설정한 매칭 단계를 앞에 두세요.	Add an earlier matching step that requests at least two matches on this source image.
+Workbench.MultiMatchMean.DraftSelectSource	목록에서 매칭 결과를 만든 단계를 선택하세요.	Choose the earlier matching step from the list.
+Workbench.MultiMatchMean.DraftUnavailableSource	선택한 매칭 단계의 결과를 이 위치나 입력 영상에서 사용할 수 없습니다. 목록에서 다시 선택하세요.	The selected matching step is unavailable at this position or on this input image. Choose an available matching step.
+Workbench.MultiMatchMean.DraftReferencePose	기준 중심 X와 Y, 각도에 유한한 수를 입력하고 기준 배율에 0보다 큰 수를 입력하세요.	Enter finite reference center X and Y and angle, and a positive reference scale.
+Workbench.MultiMatchMean.DraftReferenceSize	기준 이미지 너비와 높이에 양의 정수를 입력하세요.	Enter positive integers for the reference image width and height.
+Workbench.MultiMatchMean.DraftInputSize	기준 이미지 크기를 선택한 입력 영상과 같게 설정하세요.	Set the reference image dimensions to match the selected input image.
+Workbench.MultiMatchMean.DraftRoiBounds	기준 ROI를 기준 이미지 안에 지정하세요.	Set the reference ROI inside the reference image.
+Workbench.MultiMatchMean.OutsideSource	매칭 위치에 맞춘 ROI가 입력 영상 범위를 벗어났습니다.	The ROI at this match extends beyond the input image.
+Workbench.MultiMatchMean.DraftCounting	대상 수는 1~64개이고 최소 대상 수는 최대 대상 수 이하여야 합니다. 최소 통과 개수는 1 이상이며 최대 대상 수 이하여야 합니다.	Set a minimum and maximum between 1 and 64 in order. Set the minimum pass count between 1 and the maximum.
+Workbench.MultiMatchMean.DraftMeanLimits	평균 밝기 하한과 상한을 0~255 사이에서 작은 값부터 지정하세요.	Set the lower and upper mean brightness limits in order from 0 to 255.
+Workbench.MultiMatchMean.DraftPoseLimits	허용 각도 차와 행 구분 오차는 0 이상, 배율 범위는 양수, 겹침 비율은 0~1, 유효 픽셀 비율은 0 초과 1 이하로 입력하세요.	Enter nonnegative angle and row tolerances, an ordered positive scale range, overlap from 0 to 1, and a valid-pixel ratio greater than 0 and at most 1.
+PropertyGrid.Type.MultiMatchMeanProperty.DraftAcceptance.DisplayName	판정 기준	Acceptance criterion
+Workbench.MultiMatchMean.DraftAcceptance	전체 판정 통과 (InstanceAggregatePassed = 1)	Aggregate acceptance passes (InstanceAggregatePassed = 1)
+Workbench.Search.PointFixture	대응점 정합 기준점 측정점 좌표계 point alignment point fixture registration	point alignment point fixture registration correspondence 대응점 정합
+Workbench.PointFixture.DraftNoSources	선택한 입력 영상에서 점을 만드는 앞 단계가 필요합니다. 서로 다른 점을 두 개 이상 사용할 수 있게 구성하세요.	Use earlier steps that produce at least two distinct points on the selected input image.
+Workbench.PointFixture.DraftUnavailableSource	선택한 측정점을 이 위치에서 사용할 수 없습니다. 앞 단계에서 측정한 점을 다시 선택하세요.	A selected point is unavailable at this position. Choose an available point from an earlier step.
+Workbench.PointFixture.DraftImageSize	기준 이미지 너비와 높이에 모두 양의 정수를 입력하거나, 두 값을 모두 비워 두세요.	Enter positive integers for both reference image dimensions or leave both blank.
+Workbench.PointFixture.DraftNormalizeSize	이 좌표계로 영상을 정규화하려면 기준 이미지 너비와 높이를 모두 입력하세요.	Enter both reference image dimensions to normalize an image using this frame.
+Workbench.PointFixture.DraftBeforeConsumer	이 좌표계를 사용하는 단계보다 앞에 대응점 정합을 추가하세요.	Add Point alignment before any step that uses this fixture frame.
+PropertyGrid.Type.VisionPipelinePointFixtureTableProperty.ReferenceImageWidth.DisplayName	기준 이미지 너비	Reference image width
+PropertyGrid.Type.VisionPipelinePointFixtureTableProperty.ReferenceImageHeight.DisplayName	기준 이미지 높이	Reference image height
+PropertyGrid.Type.VisionPipelinePointFixtureTableProperty.ReferenceImageWidth.Description	영상 정규화에 사용할 기준 이미지 크기입니다. 너비와 높이를 모두 설정하세요.	For image normalization, enter both reference image dimensions.
+PropertyGrid.Type.VisionPipelinePointFixtureTableProperty.ReferenceImageHeight.Description	영상 정규화에 사용할 기준 이미지 크기입니다. 너비와 높이를 모두 설정하세요.	For image normalization, enter both reference image dimensions.
 PropertyGrid.Type.VisionPipelinePointFixtureProperty.SourcePoints.DisplayName	측정점	Source points
 PropertyGrid.Type.VisionPipelinePointFixtureProperty.SourcePoints.Description	앞 단계의 점 결과를 단계/특징 형식으로 2~128개 입력하세요. 같은 점을 두 번 넣지 말고 세미콜론으로 구분하세요. 예: Left/Center;Right/Center	Enter 2 to 128 distinct points from earlier enabled steps as Step/Feature names separated by semicolons. Example: Left/Center;Right/Center.
 PropertyGrid.Type.VisionPipelinePointFixtureProperty.ReferencePoints.DisplayName	기준점 (px)	Reference points (px)
@@ -6948,3 +7294,707 @@ Workbench.Tool.NImage.AmbiguousFrame	‘{0}’ 단계에서 참조한 보정 좌
 Workbench.Tool.NImage.MissingOverlayLayer	‘{0}’ 단계에서 합칠 결과의 출력 레이어 ‘{1}’을 앞 단계에서 찾을 수 없습니다.	Step “{0}” cannot find an earlier overlay result with output layer “{1}”.
 Workbench.Tool.NImage.NoOverlayMatch	‘{0}’ 단계에서 레이어와 단계 이름 조건을 모두 만족하는 앞 단계가 없습니다.	No earlier step matches both overlay filters in step “{0}”.
 Workbench.Tool.NImage.InvalidResult	‘{0}’ 단계의 참조를 확인하세요. {1}	Check the references in step “{0}”. {1}
+Workbench.GeometryMeasure.Mode.ScalarCalculation	측정값 계산	Calculate measurements
+Workbench.GeometryMeasure.LayoutPoseInvalid	자세를 구한 단계와 기준 자세를 함께 지정하세요. 기준 자세는 x,y,각도(°),배율 순서이며 배율은 양수입니다.	Choose a pose source and enter x,y,angle (°),scale with a positive scale.
+Workbench.GeometryMeasure.LayoutPoseUnavailable	같은 영상에서 매칭 자세가 하나만 검출된 앞 단계를 선택하세요.	Select a previous step with exactly one match in the same image.
+Workbench.GeometryMeasure.ContourTargetInvalid	윤곽 꼭짓점을 선택하고 중심 x,y,최대 거리(px)를 입력하세요. 최대 거리는 0 이상입니다.	Select contour vertices and enter center x,y,maximum distance (px). Use a nonnegative distance.
+Workbench.GeometryMeasure.ContourTargetMissing	지정 거리 안에서 가장 가까운 윤곽을 하나로 결정할 수 없습니다.	No unique nearest contour was found within the specified distance.
+Workbench.GeometryMeasure.NoPoint	선택한 입력 단계의 영상에서 검출점을 먼저 선택하세요.	Select a detected point in the source image first.
+Workbench.GeometryMeasure.AddPoint	선택점 추가	Add selected
+Workbench.GeometryMeasure.RemovePoint	삭제	Remove
+Workbench.GeometryMeasure.MoveUp	위로	Up
+Workbench.GeometryMeasure.MoveDown	아래로	Down
+Workbench.GeometryMeasure.InvalidOperand	같은 영상의 앞 단계에서 측정값 두 개와 계산 방식을 선택하세요.	Select two measurements from earlier steps on the same image and choose a calculation.
+Workbench.GeometryMeasure.NoOperand	두 측정값 중 하나가 없거나 같은 위치의 수치로 확인되지 않습니다.	A measurement is unavailable or the locations do not match.
+Workbench.GeometryMeasure.UnitMismatch	두 측정값의 단위가 일치하지 않거나 알 수 없습니다.	The measurements have different or unknown units.
+Workbench.GeometryMeasure.ZeroDivision	두 번째 값이 0이므로 비율을 계산할 수 없습니다.	Cannot divide by zero.
+Workbench.GeometryMeasure.Difference	차이 (A − B)	Difference (A − B)
+Workbench.GeometryMeasure.AbsoluteDifference	절댓값 차이	Absolute difference
+Workbench.GeometryMeasure.Ratio	비율 (A ÷ B)	Ratio (A ÷ B)
+Workbench.Acc.RequiredCount	최소 수량	Minimum count
+Workbench.Acc.RequiredLocations	필수 위치 ID	Required IDs
+Workbench.Acc.RequirementsInvalid	최소 수량은 0 이상 정수로, 필수 위치는 쉼표로 구분해 입력하세요.	Use a nonnegative whole number and comma-separated location IDs.
+Workbench.Acc.Preview	판정 미리 보기	Preview verdict
+Workbench.Acc.PreviewRerun	비교할 실행값이 없거나 검출 조건이 바뀌었습니다. 다시 실행하세요.	No matching measurements are available. Run again before comparing.
+Workbench.Acc.PreviewResult	기존 {0} → 변경 {1}	Original {0} → preview {1}
+Workbench.Acc.Missing	미측정	Not measured
+Workbench.Acc.Range	허용 범위	Range
+Workbench.Metric.Calculation.Px	계산값 (px)	Calculated length (px)
+Workbench.Metric.Calculation.Mm	계산값 (mm)	Calculated length (mm)
+Workbench.Metric.Calculation.Px2	계산값 (px²)	Calculated area (px²)
+Workbench.Metric.Calculation.Deg	계산값 (°)	Calculated angle (°)
+Workbench.Metric.Calculation.GV	계산값 (GV)	Calculated gray value (GV)
+Workbench.Metric.Calculation.Count	수량 차이	Count difference
+Workbench.Metric.Calculation.Ratio	비율	Ratio
+PropertyGrid.Type.GeometryMeasureProperty.LayoutPoseStep.DisplayName	자세 입력 (선택)	Pose source (optional)
+PropertyGrid.Type.GeometryMeasureProperty.LayoutReferencePose.DisplayName	기준 x,y,각도(°),배율	Ref. x,y,angle (°),scale
+PropertyGrid.Type.GeometryMeasureProperty.ContourTargetA.DisplayName	윤곽 A 중심 x,y,거리 (px)	Contour A x,y,radius (px)
+PropertyGrid.Type.GeometryMeasureProperty.ContourTargetB.DisplayName	윤곽 B 중심 x,y,거리 (px)	Contour B x,y,radius (px)
+PropertyGrid.Type.GeometryMeasureProperty.ContourTargetA.Description	지정한 거리 안에서 중심이 가장 가까운 윤곽을 사용합니다. 비워 두면 윤곽이 하나여야 합니다.	Use the nearest contour center within the radius. Leave blank to require a single contour.
+PropertyGrid.Type.GeometryMeasureProperty.ContourTargetB.Description	지정한 거리 안에서 중심이 가장 가까운 윤곽을 사용합니다. 비워 두면 윤곽이 하나여야 합니다.	Use the nearest contour center within the radius. Leave blank to require a single contour.
+PropertyGrid.Type.GeometryMeasureProperty.Calculation.DisplayName	계산 방식	Calculation
+PropertyGrid.Type.GeometryMeasureProperty.MeasurementA.DisplayName	측정값 A	Measurement A
+PropertyGrid.Type.GeometryMeasureProperty.MeasurementB.DisplayName	측정값 B	Measurement B
+PropertyGrid.Type.GeometryMeasureProperty.LocationA.DisplayName	위치 A ID	Location A ID
+PropertyGrid.Type.GeometryMeasureProperty.LocationB.DisplayName	위치 B ID	Location B ID
+PropertyGrid.Type.GeometryMeasureProperty.RequiredCount.DisplayName	최소 수량	Minimum count
+PropertyGrid.Type.GeometryMeasureProperty.RequiredLocations.DisplayName	필수 위치 ID	Required IDs
+PropertyGrid.Type.GeometryMeasureProperty.CompareAcceptance.DisplayName	판정 비교	Compare verdicts
+Workbench.Flow.Title	입출력	Inputs & outputs
+Workbench.Flow.Input	Input	Input
+Workbench.Flow.Output	Output	Output
+Workbench.Flow.Compact	텍스트	Text
+Workbench.Flow.Thumbnails	썸네일	Thumbnails
+Workbench.Flow.Consumers	사용 단계	Used by
+Workbench.Flow.Origin	입력 출처	Input source
+Workbench.Flow.Detail	연결 및 실행 결과	Connections & results
+Workbench.Flow.Execution	실행	Execution
+Workbench.Flow.Verdict	판정	Decision
+Workbench.Flow.Unavailable	미측정	Not measured
+Workbench.Flow.NoScore	없음	Score unavailable
+Workbench.Flow.Matching	템플릿 {0} · 검색 영역 {1} · 최소 점수 {2} · 검출 {3}개 · 최고점 {4}	Template {0} · Search {1} · Minimum {2} · Found {3} · Best {4}
+Workbench.Flow.Whole	전체 영상	Full image
+Workbench.Flow.Missing	원본에서 검색 영역과 템플릿이 일치하는지 확인하세요.	Check the search region and the template against the original image.
+Workbench.Flow.Points	앞 단계에서 검출된 점과 누락·중복된 기준점을 확인하세요.	Check detected points and missing or duplicate sites in the source step.
+Workbench.Flow.Sites	대응 {0}개 · 누락 {1}개 · 중복 {2}개 · 모호 {3}개	Matched {0} · Missing {1} · Duplicate {2} · Ambiguous {3}
+Workbench.Flow.Distance	측정에 필요한 점이나 선이 앞 단계에 있는지 확인하세요.	Check whether the required points or lines were found in the source step.
+Workbench.Flow.Radial	두 캘리퍼의 중심, 측정 순서와 각도 간격을 확인하세요.	Check the two calipers’ centers, scan order and angular spacing.
+Workbench.Flow.Contour	각 단계에 닫힌 윤곽이 하나씩 있는지, 탐색 거리 안에 교점이 있는지 확인하세요.	Check for one closed outline per source and an intersection within search reach.
+Workbench.Flow.Limit	{0} 항목의 허용 범위를 확인하세요.	Compare the measured value of {0} with the configured range.
+Workbench.Flow.NotProduced	{0} 값이 없습니다. 필요한 입력과 앞 단계의 검출 결과를 확인하세요.	{0} was not measured. Check inputs and detections in the source step.
+Workbench.Flow.Review	입력 영상과 단계별 측정 결과를 확인하세요.	Check the input image and the measurements for each step.
+Workbench.Flow.Retrace	입력 경로	Input path
+Workbench.Flow.Enlarge	입출력 확대	Enlarge previews
+Workbench.Flow.Close	닫기	Close
+Workbench.Flow.Details	단계 정보	Step details
+Workbench.Flow.Click	측정 위치 선택	Select measurement
+Workbench.Flow.Previous	이전 결과 · 다시 실행하세요.	Previous result · Run again.
+Workbench.Flow.Stopped	미실행	Not run
+Workbench.Flow.None	없음	None
+Workbench.Flow.Count	검출 {0}개	Detected {0}
+Workbench.Flow.Candidate	후보가 없습니다.	No candidate.
+Workbench.Flow.Ambiguous	경계 후보가 여러 개입니다. 관측 위치와 검출 방향을 확인하세요.	Multiple edge candidates. Check scan positions and direction.
+Workbench.Flow.MatchSites	위치별 유효 영역과 매칭 개수, 각 측정값을 확인하세요.	Check the number of matches, valid areas and individual measurements.
+Workbench.Flow.Performance	실행 시간과 처리 범위를 확인하세요.	Check the runtime and the processing area.
+Workbench.Flow.Failed	실행 오류	Execution error
+Workbench.Flow.Filter	기준 점수와 검출 수를 확인하세요.	Check the minimum score and detection count.
+Workbench.Flow.SelectSource	입력 단계로 이동	Go to source
+Workbench.Flow.SelectTarget	사용 단계로 이동	Go to consumer
+Workbench.Flow.Demo	원본과 결과 비교	Compare input and output
+Workbench.Repeat.Reference	반복 기준	Repeat reference
+Workbench.Repeat.SetHere	직접 설정	Set here
+Workbench.Repeat.Site	위치 대응	Site assignment
+Workbench.Repeat.Mask	마스크 단계	Mask step
+Workbench.Repeat.None	없음	None
+Workbench.Repeat.InvalidReference	같은 원본에서 기준 자세를 직접 설정한 앞쪽 반복 단계를 선택하세요.	Choose an earlier repeat step with its own reference pose on the same input.
+Workbench.Repeat.InvalidMask	원본 전체를 사용하는 앞쪽 마스크 단계를 선택하세요. Blob에는 이진화, 윤곽에는 HSV 범위를 사용합니다.	Choose an earlier full-image mask step. Use Threshold for Blob or HSV Range for Contour.
+Workbench.Repeat.InvalidSite	같은 매칭 결과를 사용하는 앞쪽 평면 위치 대응 단계를 선택하세요.	Choose an earlier layout step that uses the same matches.
+Workbench.Repeat.PreviewHelp	매칭 단계까지 실행한 뒤 ROI를 확인하세요.	Run through the matching step to check the ROIs.
+Workbench.Repeat.PreviewSummary	원본 안 {0} · 잘림 {1} · 후보 ID {2}	Inside {0} · Clipped {1} · Candidate IDs {2}
+Workbench.Repeat.PreviewClipped	잘린 ROI의 후보 ID {0}	Clipped ROI candidate IDs {0}
+Workbench.Repeat.PreviewBlocked	매칭 개수·겹침·자세와 기준 이미지 크기를 확인하세요.	Check the match count, overlap, pose and reference image size.
+VisionTool.Replay.Title	재현·비교	Replay & compare
+VisionTool.Replay.Run	같은 이미지로 실행	Run on the same images
+VisionTool.Replay.Play	이 단계까지 재실행	Replay through step
+VisionTool.Replay.Save	재현 폴더 저장	Save replay folder
+VisionTool.Replay.Open	재현 폴더 열기	Open replay folder
+VisionTool.Replay.Stop	중지	Stop
+VisionTool.Replay.Close	닫기	Close
+VisionTool.Replay.Reset	초기화	Reset
+VisionTool.Replay.Changed	파일이나 설정이 없거나 변경됐습니다. 확인 후 다시 선택하세요.	A file or setting is missing or has changed. Check and select it again.
+VisionTool.Replay.NoSteps	실행할 단계가 없습니다.	No steps to execute.
+VisionTool.Replay.Image	원본	Source
+VisionTool.Replay.Status	판정	Judgment
+VisionTool.Replay.Count	검출	Detected
+VisionTool.Replay.Missing	미측정	Missing
+VisionTool.Replay.Step	마지막 단계	Last step
+VisionTool.Replay.Setup	선택한 원본과 실행 설정을 확인하세요. 작업 중인 레시피는 유지됩니다.	Review the source and run settings. The active recipe stays unchanged.
+VisionTool.Replay.Pick	XML 선택	Select XML
+VisionTool.Replay.Start	이미지 {0}장 · A를 선택하세요. 비교하려면 B도 선택하세요.	{0} images · Select A. Select B as well to compare.
+VisionTool.Replay.Ready	원본·XML·참조 영상 일치	Source, XML and reference images match
+VisionTool.Replay.NoReceipt	실행 당시의 원본이나 설정을 확인할 수 없습니다.	The original source or settings are unavailable.
+VisionTool.Replay.Copy	원본, XML, 템플릿, 기준 영상과 결과를 새 로컬 폴더에 복사합니다.	The source, XML, templates, reference images and results will be copied into a new local folder.
+VisionTool.Replay.Saved	재현 자료를 저장했습니다.	Replay files saved.
+VisionTool.Replay.Running	실행 중	Running
+VisionTool.Replay.Stopped	중지했습니다.	Stopped.
+VisionTool.Replay.Previous	이전 실행	Previous run
+VisionTool.Replay.Current	재실행	Replay
+VisionTool.Replay.Different	이전 실행의 설정입니다. 현재 작업본과 다릅니다.	These are the previous settings. The active recipe has changed.
+VisionTool.Replay.NA	판정 없음	No judgment
+VisionTool.Replay.Error	실행 오류	Run error
+VisionTool.Replay.FileError	파일을 확인하세요.	Check the file.
+VisionTool.Replay.Compare	NG → OK {0}장 · OK → NG {1}장	NG → OK {0} · OK → NG {1}
+VisionTool.Replay.Details	단계·측정값	Steps & metrics
+VisionTool.Replay.Select	행과 단계를 선택하세요.	Select a row and a step.
+VisionTool.Replay.Rerun	실행한 XML을 확인하려면 행을 선택하세요.	Select a row to inspect the XML used for that run.
+Workbench.Flow.Nominal	기준 위치	Nominal site
+Workbench.Flow.Above	{0} {1:0.###} · 상한 {2:0.###} 초과	{0} {1:0.###} exceeds the upper limit of {2:0.###}
+Workbench.Flow.Below	{0} {1:0.###} · 하한 {2:0.###} 미만	{0} {1:0.###} is below the lower limit of {2:0.###}
+Workbench.Flow.Requirements	측정값 범위, 최소 수량과 필수 위치별 판정을 확인하세요.	Review the range, minimum count and required positions separately.
+Workbench.Flow.CandidateScores	후보별 점수	Candidate scores
+Workbench.Flow.MatchCountMissing	검출 없음 · 연결된 매칭의 ROI와 템플릿을 확인하세요.	No detections. Check the ROI and template of the matching step.
+VisionTool.Replay.Analyze	결과 보기	Review
+VisionTool.Replay.SourceLog	원본·실행 기록	Source & log
+VisionTool.Replay.OutputPair	결과 A / B	Outputs A / B
+VisionTool.Replay.Timing	툴별 시간	Tool timing
+VisionTool.Replay.Distribution	측정값 분포	Distribution
+VisionTool.Replay.Changes	XML 변경	XML changes
+VisionTool.Replay.NeedBoth	A와 B의 XML을 선택하세요.	Select XML files for A and B.
+VisionTool.Replay.NeedPair	A와 B의 XML을 선택하고 같은 이미지로 실행하세요.	Select both XML files and run on the same images.
+VisionTool.Replay.NoImage	출력 영상 없음	No output image
+VisionTool.Replay.TimeDetail	{0}회 · 합계 {1:0.###} ms · {2:P1} · 평균 {3:0.###} ms · P95 {4:0.###} ms	{0} runs · total {1:0.###} ms · {2:P1} · mean {3:0.###} ms · P95 {4:0.###} ms
+VisionTool.Replay.TimingNote	{0} · {1}장 · 기록된 툴 실행 시간 중 비중 · P95 내림차순	{0} · {1} images · share of recorded tool time · highest P95 first
+VisionTool.Replay.NoTiming	기록된 툴 실행 시간이 없습니다.	No tool times recorded.
+VisionTool.Replay.Metric	측정 항목	Metric
+VisionTool.Replay.NoMetric	선택한 단계에 기록된 측정값이 없습니다.	No measurements recorded for this step.
+VisionTool.Replay.Outside	범위 밖	Out of range
+VisionTool.Replay.NoBounds	허용 범위 미설정	No limits set
+VisionTool.Replay.Bounds	허용 범위 {0} … {1} · 범위 밖 {2}장	Limits {0} … {1} · out of range {2}
+VisionTool.Replay.Spread	측정 {0}/{1}장 · 최솟값 … 최댓값 {2} · {3}	Measured {0}/{1} · min … max {2} · {3}
+VisionTool.Replay.Parameter	파라미터	Parameter
+VisionTool.Replay.Added	툴 추가	Tool added
+VisionTool.Replay.Removed	툴 삭제	Tool removed
+VisionTool.Replay.Same	툴과 설정이 같습니다.	Tools and settings are identical.
+Workbench.GeometryMeasure.Mode.ResultFilter	결과 필터	Filter results
+Workbench.GeometryMeasure.Mode.ResultSort	결과 정렬·선택	Sort and select
+Workbench.GeometryMeasure.Mode.ResultSet	결과 집합 비교	Compare result sets
+Workbench.GeometryMeasure.Mode.ResultStatistics	측정값 통계	Statistics
+Workbench.GeometryMeasure.InvalidSeries	같은 영상의 앞 단계에서 결과를 선택하세요. 집합 비교에는 서로 다른 두 단계가 필요합니다.	Choose results from earlier steps on the same image. Use two different sources for comparison.
+Workbench.GeometryMeasure.InvalidFilter	하한과 상한 중 하나 이상에 숫자를 입력하세요. 하한이 상한보다 클 수 없습니다.	Enter at least one numeric limit. The minimum cannot exceed the maximum.
+Workbench.GeometryMeasure.InvalidSort	정렬 방향을 선택하세요. 순번과 개수는 1 이상의 정수를 입력하거나 비워 두세요.	Choose a sort order. Enter positive whole numbers for rank and count, or leave them blank.
+Workbench.GeometryMeasure.InvalidSet	집합 연산을 선택하고 대응 거리를 0 이상으로 입력하세요.	Choose a set operation and a nonnegative match distance.
+Workbench.GeometryMeasure.SeriesUnavailable	같은 좌표계에서 사용할 수 있는 측정값이 없습니다. 입력 단계와 결과 ID를 확인하세요.	No valid measurements in the same frame. Check the input steps and result IDs.
+Workbench.GeometryMeasure.Ascending	오름차순	Ascending
+Workbench.GeometryMeasure.Descending	내림차순	Descending
+Workbench.GeometryMeasure.Common	일대일 공통	One-to-one matches
+Workbench.GeometryMeasure.Exclude	A에만 있음	A only
+Workbench.GeometryMeasure.Duplicates	중복 대응	Multiple matches
+PropertyGrid.Type.GeometryMeasureProperty.ResultSeriesA.DisplayName	결과 A	Results A
+PropertyGrid.Type.GeometryMeasureProperty.ResultSeriesB.DisplayName	결과 B	Results B
+PropertyGrid.Type.GeometryMeasureProperty.FilterMinimum.DisplayName	하한 (포함)	Minimum (inclusive)
+PropertyGrid.Type.GeometryMeasureProperty.FilterMaximum.DisplayName	상한 (포함)	Maximum (inclusive)
+PropertyGrid.Type.GeometryMeasureProperty.SortDirection.DisplayName	정렬 방향	Sort order
+PropertyGrid.Type.GeometryMeasureProperty.FirstRank.DisplayName	시작 순번 (1부터)	First rank (from 1)
+PropertyGrid.Type.GeometryMeasureProperty.TakeCount.DisplayName	선택 수 (빈칸은 전부)	Count (blank for all)
+PropertyGrid.Type.GeometryMeasureProperty.SetOperation.DisplayName	집합 연산	Set operation
+PropertyGrid.Type.GeometryMeasureProperty.SetTolerancePx.DisplayName	대응 거리 (px)	Match distance (px)
+PropertyGrid.Type.GeometryMeasureProperty.ResultSeriesA.Description	거리 기준은 영상 원점 (0, 0)입니다. Ordinal은 원본 목록에서 1부터 시작하는 순번입니다.	Distance is measured from image origin (0, 0). Ordinal starts at 1 in the source list.
+PropertyGrid.Type.GeometryMeasureProperty.SetOperation.Description	거리 안에서 일대일로 짝지어진 A, 짝이 없는 A, 여러 짝이 가능한 A를 구분합니다.	Select A results with a unique match, no match, or multiple possible pairings within the distance.
+Workbench.MeasurementText.AreaPx2	면적	Area
+Workbench.MeasurementText.LengthPx	길이	Length
+Workbench.MeasurementText.AngleDeg	각도	Angle
+Workbench.MeasurementText.BoundsWidthPx	경계 너비	Box width
+Workbench.MeasurementText.BoundsHeightPx	경계 높이	Box height
+Workbench.MeasurementText.DistancePx	원점 거리	Distance to origin
+Workbench.MeasurementText.Ordinal	원본 순번	Source rank
+Workbench.MeasurementText.Score	점수	Score
+Workbench.Metric.Stats.MissingCount	미측정 수	Missing count
+Workbench.Metric.Stats.MinPx	최솟값 (px)	Minimum (px)
+Workbench.Metric.Stats.MaxPx	최댓값 (px)	Maximum (px)
+Workbench.Metric.Stats.MeanPx	평균 (px)	Mean (px)
+Workbench.Metric.Stats.MedianPx	중앙값 (px)	Median (px)
+Workbench.Metric.Stats.StdDevPx	모표준편차 (px)	Population SD (px)
+Workbench.Metric.Stats.RangePx	범위 (px)	Range (px)
+Workbench.Metric.Stats.MinPx2	최솟값 (px²)	Minimum (px²)
+Workbench.Metric.Stats.MaxPx2	최댓값 (px²)	Maximum (px²)
+Workbench.Metric.Stats.MeanPx2	평균 (px²)	Mean (px²)
+Workbench.Metric.Stats.MedianPx2	중앙값 (px²)	Median (px²)
+Workbench.Metric.Stats.StdDevPx2	모표준편차 (px²)	Population SD (px²)
+Workbench.Metric.Stats.RangePx2	범위 (px²)	Range (px²)
+Workbench.Metric.Stats.MinDeg	최솟값 (°)	Minimum (°)
+Workbench.Metric.Stats.MaxDeg	최댓값 (°)	Maximum (°)
+Workbench.Metric.Stats.MeanDeg	평균 (°)	Mean (°)
+Workbench.Metric.Stats.MedianDeg	중앙값 (°)	Median (°)
+Workbench.Metric.Stats.StdDevDeg	모표준편차 (°)	Population SD (°)
+Workbench.Metric.Stats.RangeDeg	범위 (°)	Range (°)
+Workbench.Metric.Stats.MinScore	최솟값 (점수)	Minimum (score)
+Workbench.Metric.Stats.MaxScore	최댓값 (점수)	Maximum (score)
+Workbench.Metric.Stats.MeanScore	평균 (점수)	Mean (score)
+Workbench.Metric.Stats.MedianScore	중앙값 (점수)	Median (score)
+Workbench.Metric.Stats.StdDevScore	모표준편차 (점수)	Population SD (score)
+Workbench.Metric.Stats.RangeScore	범위 (점수)	Range (score)
+Workbench.Metric.Stats.MinCount	최솟값 (개)	Minimum (count)
+Workbench.Metric.Stats.MaxCount	최댓값 (개)	Maximum (count)
+Workbench.Metric.Stats.MeanCount	평균 (개)	Mean (count)
+Workbench.Metric.Stats.MedianCount	중앙값 (개)	Median (count)
+Workbench.Metric.Stats.StdDevCount	모표준편차 (개)	Population SD (count)
+Workbench.Metric.Stats.RangeCount	범위 (개)	Range (count)
+Workbench.Metric.Stats.MinGV	최솟값 (GV)	Minimum (GV)
+Workbench.Metric.Stats.MaxGV	최댓값 (GV)	Maximum (GV)
+Workbench.Metric.Stats.MeanGV	평균 (GV)	Mean (GV)
+Workbench.Metric.Stats.MedianGV	중앙값 (GV)	Median (GV)
+Workbench.Metric.Stats.StdDevGV	모표준편차 (GV)	Population SD (GV)
+Workbench.Metric.Stats.RangeGV	범위 (GV)	Range (GV)
+RoiEditor.Keys	방향키로 1 px 이동 · R로 90° 회전	Arrows move 1 px · R rotates 90°
+RoiEditor.Rotate	90° 회전	Rotate 90°
+RoiEditor.Duplicate	복제	Duplicate
+RoiEditor.Size	크기 통일	Match size
+RoiEditor.CenterX	X 중심 정렬	Align X centers
+RoiEditor.CenterY	Y 중심 정렬	Align Y centers
+RoiEditor.SpaceX	X 등간격	Space X evenly
+RoiEditor.SpaceY	Y 등간격	Space Y evenly
+RoiEditor.Outside	이미지 밖으로 나가서 변경하지 않았습니다.	No change. The ROI would extend beyond the image.
+Workbench.Teaching.Used	현재 결과에 적용	Used in current result
+Workbench.Teaching.Pending	적용 미확인	Use unconfirmed
+Workbench.Teaching.Template	입력 {0} · 템플릿 {1} · {2}	Input {0} · Template {1} · {2}
+Workbench.Teaching.Point	{0} 기준점 ({1}, {2}) px · {3}	{0} reference ({1}, {2}) px · {3}
+Workbench.Teaching.Frame	기준 좌표계 {0} · {1}	Reference frame {0} · {1}
+Workbench.Teaching.Points	{0} 기준점 (px) · {1} · {2}	{0} reference points (px) · {1} · {2}
+Workbench.Teaching.Masks	{0} 마스크 {1}개 · {2}	{0} masks · {1} · {2}
+Workbench.Teaching.Empty	영역 없음	No region
+Workbench.Teaching.Pixels	적용 픽셀 {0:N0}개	{0:N0} pixels used
+Workbench.Teaching.Layer	마스크 원본 {0} · {1}	Mask source {0} · {1}
+Workbench.Teaching.Mask	마스크	Mask
+Workbench.Teaching.Reference	기준점	Reference
+Workbench.Teaching.Current	현재 위치	Current
+Workbench.Teaching.ReferenceRoi	기준 ROI	Reference ROI
+Workbench.Teaching.Projection	변환 ROI	Transformed ROI
+Workbench.Flow.ConditionError	실행 조건에 앞 단계의 판정과 OK 또는 NG를 지정하세요.	Select an earlier step with a decision and choose OK or NG.
+Workbench.Flow.ConditionSkipped	실행 조건 또는 필요한 입력이 충족되지 않아 건너뛰었습니다.	Skipped because a condition or required input was not met.
+Workbench.Flow.StepThrough	한 단계씩 실행	Step through
+Workbench.Flow.NextStep	다음 단계	Next step
+Workbench.Flow.NoImage	출력 영상 없음	No output image
+Workbench.Flow.DisplayOnly	표시 전용 영상	Display only
+Workbench.Flow.NeedsColor	컬러 영상 필요	Color image required
+Workbench.Flow.NeedsMask	단일 채널 영상 필요	Single-channel image required
+Workbench.Flow.DraftBlocked	툴을 열지 못했습니다. 현재 설정을 확인하세요.	Could not open the tool. Check the current settings.
+Workbench.Flow.Always	항상 실행	Always run
+Workbench.Flow.Impact	이 결과를 사용하는 단계	Steps that use this result
+Workbench.Flow.ChangeInput	입력 변경	Change input
+Workbench.Flow.ConnectOutput	이 출력으로 다음 툴 열기	Open a tool with this output
+Workbench.Flow.ConnectHint	입력과 설정을 확인한 뒤 파이프라인에 추가하세요.	Check the input and settings, then add the step to the pipeline.
+Workbench.Flow.When	실행 조건	Run when
+Workbench.Flow.WhenHint	판정이 있는 앞 단계만 선택할 수 있습니다. 출력이 없는 단계의 결과는 사용할 수 없습니다.	Only earlier steps with a decision are listed. Skipped steps supply no data.
+Workbench.Flow.Apply	적용	Apply
+Workbench.Flow.SelectInput	연결할 입력을 고르세요. 점과 선은 기준 좌표계가 같아야 합니다.	Choose a source. Points and lines must share a coordinate frame.
+Workbench.Flow.Disconnect	이 변경의 영향을 받는 단계	Affected steps
+Workbench.Flow.NoEarlier	연결할 수 있는 앞 단계가 없습니다.	No compatible earlier steps.
+Workbench.Flow.DebugWaiting	다음 단계 대기 중	Waiting for the next step
+Workbench.Flow.Geometry	기하 측정	Geometry
+Workbench.Flow.ConditionDelete	이 단계의 판정을 사용하는 실행 조건을 먼저 해제하세요.	Remove the run condition that uses this decision first.
+Workbench.Flow.ChooseTool	툴 선택	Select a tool
+Workbench.Flow.RunToCondition	앞 단계 판정이 필요합니다. ‘이 단계까지 실행’을 사용하세요.	Use Run to step to evaluate the earlier decision.
+Workbench.Flow.Bypassed	건너뜀	Skipped
+Workbench.Flow.Executed	실행 완료	Executed
+Workbench.Flow.Decision	판정 {0}	Decision {0}
+Workbench.Flow.MeasuredCount	측정 {0}개	Measurements {0}
+Workbench.Flow.RejectedCount	제외 {0}개	Excluded {0}
+Workbench.Flow.UnavailableCount	미측정 {0}개	Not measured {0}
+Workbench.Flow.Minimum	하한 {0}	Min {0}
+Workbench.Flow.Maximum	상한 {0}	Max {0}
+Workbench.Flow.SeeTable	전체 항목은 결과 표에서 확인하세요.	See the results table for all entries.
+Workbench.Flow.OnDecision	실행 조건 · {0} 판정이 {1}일 때	Run when {0} is {1}
+Workbench.Flow.ToggleBreak	중단점 설정 / 해제	Toggle breakpoint
+Workbench.Flow.RunBreak	중단점 실행	Run to break
+Workbench.Flow.Continue	계속 실행	Continue
+Workbench.Flow.PauseAt	{0}단계 실행 전 일시 정지 · {1}	Paused before step {0} · {1}
+Workbench.Flow.BreakTip	단계 번호를 눌러 중단점을 설정하세요. 표시한 단계 직전에 멈춥니다.	Click a step number to stop before that step.
+Workbench.Flow.TraceDecision	판정 근거	Details
+Workbench.Flow.Proof	입력과 판정 근거	Inputs and decision details
+Workbench.Flow.PauseHere	중단점 · {0}	Breakpoint · {0}
+Workbench.Flow.Current	현재 결과	Current
+Workbench.Flow.NoPrior	아직 실행하지 않았습니다.	Not run yet.
+Workbench.Status.Bypassed	건너뜀	Skipped
+Workbench.Parts.Toggle	단계 묶음 · {0}	Step selection · {0}
+Workbench.Parts.Help	Ctrl로 추가하거나 Shift로 범위를 선택하세요.	Ctrl adds a step. Shift selects a range.
+Workbench.Parts.Copy	복사	Copy
+Workbench.Parts.Paste	붙여넣기	Paste
+Workbench.Parts.Name	그룹 이름	Group name
+Workbench.Parts.Group	그룹 지정	Group
+Workbench.Parts.Ungroup	그룹 해제	Ungroup
+Workbench.Parts.Save	부분 저장	Save selection
+Workbench.Parts.Load	가져오기	Import
+Workbench.Parts.Apply	끝에 추가	Append
+Workbench.Parts.Cancel	취소	Cancel
+Workbench.Parts.Layer	입력 영상	Input image
+Workbench.Parts.Step	기준 단계	Source step
+Workbench.Parts.Frame	기준 좌표계	Coordinate frame
+Workbench.Parts.Missing	모든 외부 입력을 지정하세요. 선택지가 없으면 먼저 필요한 단계를 추가하세요.	Assign all inputs. If no choices are available, add the required steps first.
+Workbench.Parts.Ambiguous	단계 이름, 출력 레이어 또는 좌표계가 중복됩니다. 서로 다른 이름으로 지정하세요.	Use distinct step, output layer and frame names.
+Workbench.Parts.ReadError	단계가 있는 레시피 XML을 선택하세요.	Choose a recipe XML file with at least one step.
+Workbench.Parts.Saved	부분 레시피를 저장했습니다.	Saved the partial recipe.
+Workbench.Parts.Copied	{0}개 단계를 복사했습니다.	Steps copied · {0}
+Workbench.Parts.Review	{0}개 단계의 외부 입력을 확인하세요.	Confirm external inputs · {0}
+Workbench.Parts.Added	{0}개 단계를 끝에 추가했습니다.	Steps added · {0}
+Workbench.Parts.Stale	작업본이 바뀌었습니다. 다시 붙여넣거나 가져오세요.	The pipeline changed. Paste or import again.
+Workbench.Parts.BadName	그룹 이름을 입력하세요.	Enter a group name.
+Workbench.Detail.Options	표시·비교	Display
+Workbench.Detail.Points	검출점	Points
+Workbench.Detail.Fits	피팅선	Fitted lines
+Workbench.Detail.Measures	측정선	Dimensions
+Workbench.Detail.Labels	문자	Labels
+Workbench.Detail.Compare	원본 ↔ 결과 (같은 크기)	Original ↔ Result (same size)
+Workbench.Detail.Anchor	ROI 기준 · 중심 이동(px)과 추가 회전	ROI anchor · Center offset (px) and rotation
+Workbench.Detail.Fixed	고정	Fixed
+Workbench.Detail.Arrows	화살표 이동 (px)	Arrow offset (px)
+Workbench.Detail.Text	문자 이동 (px)	Text offset (px)
+Workbench.Detail.Apply	적용	Apply
+Workbench.Detail.Missing	기준을 찾지 못했습니다. 앞 단계 결과와 이동 범위를 확인하세요.	Check the reference result and offset bounds.
+Workbench.Detail.BadNumber	유효한 숫자를 입력하세요.	Enter valid numbers.
+Workbench.Detail.BadFeature	같은 입력을 쓰는 앞 단계의 점, 선분 또는 원을 선택하세요.	Choose a point, segment or circle from a previous step on the same input.
+Workbench.Detail.Delete	{1}에서 ROI 기준으로 쓰는 {0}을 먼저 연결 해제하세요.	Remove the ROI reference to {0} in {1} first.
+VisionTool.Replay.ValidationSet	검증 세트	Validation set
+VisionTool.Replay.Range	설정 범위 비교	Compare settings
+VisionTool.Replay.InvalidSet	XML A, 참조 영상과 검증 세트의 원본·측정 단위를 확인하세요.	Check XML A, its references, the source files and measurement units in the set.
+VisionTool.Replay.InvalidRange	설정 범위와 양수 간격을 확인하세요. 최대 50개 설정, 반복 1~100회입니다.	Check the limits and positive increment. Use up to 50 settings and 1–100 passes.
+VisionTool.Replay.Expect	기대 판정	Expected
+VisionTool.Replay.Unset	정답 없음	Unlabeled
+VisionTool.Replay.Target	기대값	Target
+VisionTool.Replay.SaveSet	세트 저장	Save set
+VisionTool.Replay.OpenSet	세트 열기	Open set
+VisionTool.Replay.SetSaved	원본 경로와 기대 결과를 저장했습니다.	Saved image paths and expected results.
+VisionTool.Replay.SetOpened	검증 세트를 열었습니다. 실행하면 결과를 비교합니다.	Set loaded. Run to compare results.
+VisionTool.Replay.SetHint	XML A를 선택하고 실행하거나 세트를 여세요. 이미지별 기대 판정과 측정값은 선택 사항입니다.	Select XML A and run or open a set. Expected judgments and measurements are optional per image.
+VisionTool.Replay.SetHintReady	검증 세트는 XML A와 원본 파일에 연결됩니다. 기대값을 지우면 해당 측정은 집계에서 제외됩니다.	The set references XML A and the original files. Clear a target to exclude it from measurements.
+VisionTool.Replay.SetInvalidValue	측정 항목을 선택하고 숫자를 입력하거나 기대값을 비우세요.	Select a metric and enter a number or clear the target.
+VisionTool.Replay.Judged	판정 대조 {0}건 · 오검출(OK → NG) {1} · 미검출(NG → OK) {2}	Compared {0} · false rejects (OK → NG) {1} · false accepts (NG → OK) {2}
+VisionTool.Replay.NoComparison	대조 가능한 판정 없음	No comparable judgments
+VisionTool.Replay.Outcomes	OK {0} · NG {1} · 판정 없음 {2} · 오류 {3}	OK {0} · NG {1} · unjudged {2} · errors {3}
+VisionTool.Replay.MeanError	평균 절대 오차 {0:G6} {1} ({2}건)	Mean absolute error {0:G6} {1} ({2} values)
+VisionTool.Replay.Unmeasured	측정 대조 불가 {0}건	Unavailable measurements {0}
+VisionTool.Replay.OriginalOnly	A 원본 반복	Repeat A unchanged
+VisionTool.Replay.RangeHint	XML A의 사본을 같은 영상으로 순차 실행합니다. 최대 50개 설정, 반복 1~100회. 시간은 파일 검증과 로딩을 포함합니다.	Run copies of XML A sequentially on the same images. Up to 50 settings, 1–100 passes. Times include file verification and loading.
+VisionTool.Replay.RangeStart	시작	From
+VisionTool.Replay.RangeEnd	끝	To
+VisionTool.Replay.RangeStep	간격	Step
+VisionTool.Replay.Repeats	반복	Passes
+VisionTool.Replay.RunRange	범위 실행	Run series
+VisionTool.Replay.Series	{0}장 × {1}회 · 평균 {2:0.##} ms · P95 {3:0.##} ms · 최대 {4:0.##} ms	{0} images × {1} passes · mean {2:0.##} ms · P95 {3:0.##} ms · max {4:0.##} ms
+VisionTool.Replay.Profile	첫 회 → 끝 회 평균 {0:0.##} → {1:0.##} ms · 프로세스 전용 메모리 {2:0.#} → {3:0.#} MiB · 관측 최대 {4:0.#} MiB	First → last pass mean {0:0.##} → {1:0.##} ms · process private memory {2:0.#} → {3:0.#} MiB · sampled max {4:0.#} MiB
+Workbench.MeasurementText.AreaBelowMinimum	최소 면적 미만	Below minimum area
+Workbench.MeasurementText.AreaAboveMaximum	최대 면적 초과	Above maximum area
+Workbench.MeasurementText.WidthBelowMinimum	최소 폭 미만	Below minimum width
+Workbench.MeasurementText.WidthAboveMaximum	최대 폭 초과	Above maximum width
+Workbench.MeasurementText.HeightBelowMinimum	최소 높이 미만	Below minimum height
+Workbench.MeasurementText.HeightAboveMaximum	최대 높이 초과	Above maximum height
+Workbench.MeasurementText.Masked	마스크로 제외	Excluded by mask
+Workbench.MeasurementText.FillFractionBelowMinimum	최소 채움률 미만	Below minimum fill fraction
+Workbench.MeasurementText.FillFractionAboveMaximum	최대 채움률 초과	Above maximum fill fraction
+Workbench.MeasurementText.EccentricityUndefined	이심률 계산 불가	Eccentricity unavailable
+Workbench.MeasurementText.EccentricityBelowMinimum	최소 이심률 미만	Below minimum eccentricity
+Workbench.MeasurementText.EccentricityAboveMaximum	최대 이심률 초과	Above maximum eccentricity
+Workbench.Flow.EmptyMatch	일치하는 패턴이 없습니다. 검색 영역과 템플릿을 확인하세요.	No match. Check the search region and template.
+Workbench.Parts.Point	기준점	Reference point
+Workbench.Palette.All	전체	All
+Workbench.Palette.Favorites	즐겨찾기	Favorites
+Workbench.Palette.Recent	최근 사용	Recent
+Workbench.Palette.EmptyFavorites	툴 옆의 별표를 눌러 즐겨찾기에 추가하세요.	Select the star next to a tool to add it here.
+Workbench.Palette.EmptyRecent	최근 사용한 툴이 없습니다.	No recently used tools.
+Workbench.Palette.ClearRecent	최근 기록 지우기	Clear recent
+Workbench.Palette.Pin	고정	Pin
+Workbench.Palette.Unpin	고정 해제	Unpin
+Workbench.Palette.Close	툴 목록 닫기	Close tool list
+Workbench.Palette.Favorite	즐겨찾기에 추가	Add to favorites
+Workbench.Palette.RemoveFavorite	즐겨찾기에서 제거	Remove from favorites
+Workbench.Start.Title	시작하기	Getting started
+Workbench.Start.Summary	이미지 열기부터 검사 결과 확인까지	From opening an image to checking the results
+Workbench.Start.Open	이미지 열기	Open an image
+Workbench.Start.Tools	툴 선택	Choose a tool
+Workbench.Start.Region	ROI 설정	Set the ROI
+Workbench.Start.Connect	파이프라인 구성	Build a pipeline
+Workbench.Start.Run	검사 실행	Run the inspection
+Workbench.Start.Result	결과 확인	Check the results
+Workbench.Start.Open.Help	이미지 파일을 뷰어에 끌어다 놓거나 Ctrl+I로 여세요. 준비한 이미지가 없으면 예제 이미지를 열어 보세요.	Drop an image onto the viewer or press Ctrl+I to open a file. You can also start with a sample image.
+Workbench.Start.Tools.Help	파이프라인 위쪽에서 ‘툴 목록’을 열고 이진화를 검색하세요. 자주 쓰는 툴은 별표를 눌러 즐겨찾기에 추가할 수 있습니다.	Open Tools above the pipeline and search for Threshold. Click the star to add a tool to Favorites.
+Workbench.Start.Region.Help	이진화의 임계값을 조정하고 F8로 결과를 확인하세요. Blob에서는 ‘ROI 사용’을 켜고 검사할 영역을 그립니다.	Adjust the threshold and press F8 to preview the tool. In Blob, turn on Use ROI and draw the area to inspect.
+Workbench.Start.Connect.Help	이진화와 Blob을 차례로 추가하세요. Blob의 입력은 이진화의 출력으로 지정합니다.	Use Add to pipeline to add Threshold and then Blob. Set the input of Blob to the output of Threshold.
+Workbench.Start.Run.Help	F5로 전체 파이프라인을 실행하세요. 중간 결과를 확인하려면 ‘한 단계씩 실행’을 누르세요.	Press F5 to run the whole pipeline. Choose Step through to inspect each intermediate result.
+Workbench.Start.Result.Help	검출된 네 곳과 ‘판정 근거’를 확인하세요. 이 예제에서는 검출 개수의 하한과 상한을 모두 4로 설정했습니다.	Check the four detections and open Details. In this example, both limits for the detection count are set to 4.
+Workbench.Start.Skip	건너뛰기	Skip
+Workbench.Start.Close	안내 닫기	Close guide
+Workbench.Start.Next	다음	Next
+Workbench.Start.Back	이전	Back
+Workbench.Start.Done	완료	Finish
+Workbench.Start.Show	화면에서 보기	Show me where
+Workbench.Start.Return	안내로 돌아가기	Back to guide
+Workbench.Start.Pause	일시 정지	Pause
+Workbench.Start.Play	재생	Play
+Workbench.Start.Hint	도움말에서 언제든 다시 볼 수 있습니다.	Reopen this guide from Help at any time.
+Workbench.Start.SaveError	안내 설정을 저장하지 못했습니다. 다음 실행 때 다시 표시될 수 있습니다.	The guide preference could not be saved. This guide may appear at the next launch.
+Workbench.Start.NoMedia	시연 영상을 불러올 수 없습니다. ‘화면에서 보기’로 위치를 확인하세요.	The demo could not be loaded. Use Show me where to find the control.
+Workbench.Start.Hidden	접혀 있는 패널을 펼쳐 해당 위치를 확인하세요.	Expand the collapsed panel to see this control.
+Workbench.Start.Open.Tip	이미지 메뉴에서 파일이나 예제 이미지를 여세요.	Use the Image menu to open a file or a sample image.
+Workbench.Start.Tools.Tip	툴 목록에서 이름을 검색해 툴을 선택하세요.	Search for a tool by name in Tools.
+Workbench.Start.Region.Tip	Blob을 열고 오른쪽 설정에서 ‘ROI 사용’을 켜세요.	Open Blob and turn on Use ROI in the panel on the right.
+Workbench.Start.Connect.Tip	툴을 추가하면 여기에서 각 단계의 입력과 출력을 볼 수 있습니다.	After adding tools, check the input and output of each step here.
+Workbench.Start.Run.Tip	설정한 검사를 실행할 준비가 되면 F5를 누르세요.	Press F5 when you are ready to run the inspection.
+Workbench.Start.Result.Tip	검사 후 결과 탭에서 단계별 측정값을 확인하세요.	After running, open Results to review each step’s measurements.
+Workbench.Edit.Panel	단계 편집	Edit steps
+Workbench.Edit.Disconnect	이미지 입력을 Main으로 되돌리기	Reset image input to Main
+Workbench.Edit.AddAt	{0}번 위치에 추가	Add at position {0}
+Workbench.Edit.DropStale	파이프라인 순서가 바뀌었습니다. 추가할 위치에 툴을 다시 놓으세요.	The pipeline order changed. Drop the tool at the intended position again.
+Workbench.Parts.LibraryLabel	묶음 라이브러리	Bundle library
+Workbench.Parts.BundleNameLabel	묶음 이름	Bundle name
+Workbench.Parts.BundleDescriptionLabel	설명	Description
+Workbench.Parts.SaveBundleLabel	선택 단계 저장	Save selected steps
+Workbench.Parts.SavedBundlesLabel	저장된 묶음	Saved bundles
+Workbench.Parts.OpenBundleLabel	입력 검토 후 추가	Review inputs
+Workbench.Edit.BundleDuplicate	같은 이름의 묶음이 있습니다. 다른 이름을 입력하세요.	A bundle with this name already exists. Enter a different name.
+Workbench.Edit.BundleSaved	단계 묶음을 저장했습니다.	Step bundle saved.
+Workbench.Edit.LibraryError	단계 묶음 파일을 처리할 수 없습니다.	Could not read or write the step bundle.
+Workbench.Edit.BundleReferences	묶음에서 사용하는 외부 이미지 경로	External image paths used by this bundle
+Workbench.Edit.Batch	일괄 편집	Batch edit
+Workbench.Parts.BatchSelectLabel	Ctrl 또는 Shift로 같은 툴의 두 단계 이상을 선택하세요.	Use Ctrl or Shift to select at least two steps of the same tool.
+Workbench.Parts.BatchParameterLabel	공통 파라미터	Common parameter
+Workbench.Parts.BatchValueLabel	새 값	New value
+Workbench.Parts.BatchApplyLabel	선택 단계에 적용	Apply to selected steps
+Workbench.Edit.BatchSelect	같은 툴의 단계와 공통 파라미터를 선택하세요.	Select steps of the same tool and a common parameter.
+Workbench.Edit.BatchApplied	선택 단계에 값을 적용했습니다.	Value applied to the selected steps.
+Workbench.Edit.NoChanges	선택 단계에 이미 이 값이 적용되어 있습니다.	The selected steps already use this value.
+Workbench.Edit.History	편집 이력	Edit history
+Workbench.Edit.Checkpoint	복원 시점	Restore point
+Workbench.Edit.Restore	선택한 시점 복원	Restore selected point
+Workbench.Edit.HistoryBefore	편집 {0}회 전	Before {0} edit(s)
+Workbench.Edit.HistoryAfter	편집 {0}회 다시 적용	After redoing {0} edit(s)
+Workbench.Edit.StepPosition	단계 순서	Step order
+VisionTool.Replay.PackageExport	레시피 내보내기	Export recipe
+VisionTool.Replay.PackageHint	XML A와 참조 파일을 새 폴더에 저장합니다.	Save XML A and its references to a new folder.
+VisionTool.Replay.PackageSet	검증 세트 내보내기	Export test set
+VisionTool.Replay.PackageSetHint	XML A, 참조 파일, 검증 이미지와 입력한 기준값을 함께 복사합니다.	Copy XML A, its references, test images and expected values.
+VisionTool.Replay.PackageOpen	패키지 열기	Open package
+VisionTool.Replay.PackageLoaded	파일 확인 완료 · XML A와 이미지 {0}장을 불러왔습니다.	Files verified · Loaded XML A and {0} images.
+VisionTool.Replay.PackageReady	파일 확인 완료 · XML A를 불러왔습니다. 현재 이미지 목록을 사용합니다.	Files verified · Loaded XML A with the current image list.
+VisionTool.Replay.Report	리포트 저장	Save report
+VisionTool.Replay.ReportHint	원본과 결과 미리보기, 판정과 측정값을 HTML 및 CSV로 저장합니다.	Save originals, output previews, decisions and measurements as HTML and CSV.
+VisionTool.Replay.ReportTitle	검사 결과	Inspection results
+VisionTool.Replay.ReportStep	단계	Step
+VisionTool.Replay.ReportStatus	상태	Status
+VisionTool.Replay.ReportReason	판정 근거	Details
+VisionTool.Replay.ReportValue	측정값	Value
+Workbench.Start.TryExample	예제 따라 하기	Try example
+Workbench.Start.Examples	예제 갤러리	Example gallery
+Workbench.Start.OpenExample	편집용 예제 열기	Open editable example
+Workbench.Start.PracticeHint	새 연습 레시피에 이미지와 파이프라인을 엽니다. 결과는 실행을 눌러 확인하세요.	Open the image and pipeline in a new practice recipe. Select Run to see the result.
+Workbench.Start.OpeningExample	예제 준비 중…	Opening example…
+Workbench.Start.ExampleSaveFirst	현재 편집을 저장하거나 열려 있는 테스트 툴을 닫은 뒤 예제를 열어 주세요.	Save your current edits or close the open tool test before opening an example.
+Workbench.Start.ExampleOpenFailed	예제 레시피를 열 수 없습니다.	Could not open the practice recipe.
+Workbench.Start.ExampleImageFailed	연습 레시피는 열렸지만 예제 이미지를 불러올 수 없습니다.	The practice recipe opened, but its image could not be loaded.
+Workbench.Start.Example.Contacts.Title	밝은 부품 개수 확인	Count bright parts
+Workbench.Start.Example.Contacts.Outcome	예상 결과 · 접점 4개 검출, 판정 OK	Expected result · 4 contacts detected, verdict OK
+Workbench.Start.Example.Shapes.Title	도형 외곽선 추출	Find shape outlines
+Workbench.Start.Example.Shapes.Outcome	예상 결과 · 도형 외곽선 3개 검출, 판정 OK	Expected result · 3 outer contours detected, verdict OK
+Workbench.Tools.Preview	툴 미리보기	Preview tool
+Workbench.ToolHelp.Before	입력 · 처리 전	Input · before
+Workbench.ToolHelp.After	출력 · 처리 후	Output · after
+Workbench.ToolHelp.Illustration	예제 이미지의 처리 전후. 표시 색은 설명용입니다.	Before and after on the example image. Annotation colors are illustrative.
+Workbench.ToolHelp.Settings	주요 설정과 효과	Settings and effects
+Workbench.ToolHelp.Connections	후속 연결 예	Connection examples
+Workbench.ToolHelp.Group.Detect	객체 검출	Object detection
+Workbench.ToolHelp.Group.Refine	마스크 정리	Mask refinement
+Workbench.ToolHelp.Group.Measure	위치·형상 측정	Position and shape measurement
+Workbench.ToolHelp.Group.Judge	판정	Acceptance
+Workbench.ToolHelp.Group.Locate	기준 좌표계	Reference coordinates
+Workbench.ToolHelp.Group.Review	결과 확인	Review
+Workbench.ToolHelp.Group.Process	후속 검사	Downstream inspection
+Workbench.ToolHelp.Connection.MaskToDetection	이진 마스크를 Blob 또는 윤곽선의 입력 레이어로 지정합니다. 예제의 Mask → Blob 또는 Mask → 윤곽선 연결을 참조하세요.	Use the binary mask as the input layer for Blob or Contour. See Mask → Blob or Mask → Contour in the gallery.
+Workbench.ToolHelp.Connection.MaskToMorphology	이진화의 Mask를 모폴로지 입력에 지정합니다. 열기로 작은 전경을 제거한 뒤 Blob에 연결할 수 있습니다.	Set Morphology to read the Threshold mask. Use opening to remove small foreground regions before Blob.
+Workbench.ToolHelp.Connection.BlobToGeometry	기하 측정의 축 기준 정렬에서 입력 레이어에 Mask, 원본 단계와 특징에 Blob의 중심점을 지정해 배치를 확인합니다.	In Geometry measurement → Order points along axis, use Mask as the input and select the Blob centers as the source feature to check part spacing.
+Workbench.ToolHelp.Connection.ContourToGeometry	기하 측정의 타원 피팅에서 입력 레이어에 Mask, 원본 단계와 특징에 윤곽선의 꼭짓점을 지정합니다. 여러 윤곽선이면 목표 위치도 지정하세요.	In Geometry measurement → Fit ellipse, use Mask as the input and select the Contour vertices as the source feature. For multiple contours, set the target position.
+Workbench.ToolHelp.Connection.CountToVerdict	판정 기준에서 검출 개수를 선택하고 허용할 최솟값과 최댓값을 입력하세요.	Select Result Count and enter the minimum and maximum you will accept.
+Workbench.ToolHelp.Connection.MeasurementToVerdict	해당 툴의 판정 기준에서 필요한 결과 항목과 허용 범위를 지정합니다. 실행 후 실제 값과 판정을 비교하세요.	Select an available result metric and set its acceptance limits. After running, compare the measured value with the verdict.
+Workbench.ToolHelp.Connection.MatchToAlign	템플릿 매칭의 자세를 정규화 영상에 전달한 뒤, 정렬 영상에 고정 ROI 검사를 연결할 수 있습니다.	Pass the matched pose to image normalization, then inspect the aligned image using a fixed ROI.
+Workbench.ToolHelp.Connection.MatchToRepeat	여러 매칭 위치마다 같은 ROI 검사를 반복하려면 후속 단계에서 매칭 반복의 원본 단계를 지정합니다.	Set the match step as the repeat source in a downstream inspection to run the same ROI at each matched location.
+Workbench.ToolHelp.Connection.LineToFixture	두 직선의 교차와 방향으로 정렬하려면 두 직선 검출 단계를 직선 기준 정렬에 연결합니다.	Connect two line-detection steps to Line fixture to align using their intersection and direction.
+Workbench.ToolHelp.Connection.ReviewOverlay	겹쳐 표시할 앞 단계의 결과를 합쳐 결과 뷰어에서 비교합니다.	Merge selected upstream overlays for comparison in the result viewer.
+Workbench.ToolHelp.Connection.HistogramToThreshold	밝기 분포에서 배경과 대상의 구간을 살핀 뒤 같은 입력으로 이진화 임계값을 고릅니다.	Use the histogram to find the background and object ranges, then choose a threshold on the same input.
+Workbench.ToolHelp.Connection.ReadCodeResult	실행 결과에서 해독 문자열과 검출 위치를 확인합니다.	Read the decoded values and detected positions in the results.
+Workbench.ToolHelp.Connection.ImageToInspection	현재 단계를 실행해 출력 영상을 확인한 뒤, 그 영상의 형식에 맞는 후속 툴의 입력 레이어로 출력 레이어를 선택합니다.	Inspect the output after running, then select its layer as input to a tool that accepts that image format.
+Workbench.ToolHelp.Threshold.Flow	밝기 영상 → 밝은 영역과 배경을 나눈 이진 마스크	Intensity image → binary mask separating foreground and background
+Workbench.ToolHelp.Threshold.Controls	임계값과 이진화 유형으로 흰색이 될 밝기 범위를 정합니다.	Use the threshold and result type to choose which intensities become white.
+Workbench.ToolHelp.Filter.Flow	입력 영상 → 필터를 적용한 영상	Image → filtered image
+Workbench.ToolHelp.Filter.Controls	필터 종류와 커널 크기로 잡음 완화 정도와 경계 보존의 균형을 잡습니다.	Filter type and kernel size balance noise reduction against edge preservation.
+Workbench.ToolHelp.Morphology.Flow	영상 또는 이진 마스크 → 형태를 정리한 영상	Image or binary mask → morphologically processed image
+Workbench.ToolHelp.Morphology.Controls	연산과 커널 크기를 선택합니다. 열기는 작은 전경을 지우고 닫기는 가까운 틈을 메웁니다.	Choose the operation and kernel size. Opening removes small foreground regions; closing bridges small gaps.
+Workbench.ToolHelp.Arithmetic.Flow	두 입력 레이어 → 픽셀 단위 연산 영상	Two input layers → pixelwise arithmetic result
+Workbench.ToolHelp.Arithmetic.Controls	같은 크기의 두 레이어와 연산을 정합니다. 차이를 강조하려면 절대 차이를 선택합니다.	Choose the operation and two equally sized layers. Absolute difference highlights changes.
+Workbench.ToolHelp.EdgeDetection.Flow	명암 영상 → 경계 영상	Intensity image → edge map
+Workbench.ToolHelp.EdgeDetection.Controls	방법과 임계값에 따라 약한 경계가 드러나는 정도와 잡음이 달라집니다.	The method and thresholds control weak-edge retention and noise.
+Workbench.ToolHelp.HSV.Flow	컬러 영상 → 지정한 HSV 범위의 이진 마스크	Color image → mask of pixels in an HSV range
+Workbench.ToolHelp.HSV.Controls	색상·채도·명도 범위로 남길 색을 정합니다. 빨강처럼 경계를 넘는 색상은 범위 양끝을 확인하세요.	Choose hue, saturation and value limits. Check both ends of the hue scale for colors such as red.
+Workbench.ToolHelp.HsvRange.Flow	컬러 영상 → HSV 범위 마스크	Color image → HSV range mask
+Workbench.ToolHelp.HsvRange.Controls	색상·채도·명도 범위를 좁히면 비슷한 색의 통과가 줄어듭니다.	Tightening hue, saturation and value limits rejects more similar colors.
+Workbench.ToolHelp.LabColorRange.Flow	컬러 영상 → Lab 범위 마스크	Color image → Lab range mask
+Workbench.ToolHelp.LabColorRange.Controls	L은 밝기, a와 b는 색 차이를 제한합니다. 허용 범위가 좁을수록 제외되는 색이 많아집니다.	L limits lightness; a and b limit color differences. Tighter bounds exclude more colors.
+Workbench.ToolHelp.LocalSpotRange.Flow	영상 → 주변 대비로 고른 국소 후보 마스크	Image → mask of local-contrast candidates
+Workbench.ToolHelp.LocalSpotRange.Controls	주변과의 차이, 밝거나 어두운 극성, 대상 크기에 맞는 범위를 지정합니다.	Set the local contrast, bright or dark polarity, and size range for the target.
+Workbench.ToolHelp.Histogram.Flow	입력 영상 → 밝기 분포 그래프	Image → intensity histogram
+Workbench.ToolHelp.Histogram.Controls	관심 영역과 채널에 따라 히스토그램에 포함되는 픽셀이 달라집니다.	The region and channel determine the pixels included in the histogram.
+Workbench.ToolHelp.Matching.Flow	입력 영상과 템플릿 → 일치 위치·자세·점수	Image and template → match positions, poses and scores
+Workbench.ToolHelp.Matching.Controls	점수 하한과 검색 범위로 약한 후보와 불필요한 위치를 줄입니다.	The score limit and search range reject weak matches and irrelevant locations.
+Workbench.ToolHelp.EdgeBasedMatching.Flow	입력 영상과 템플릿 경계 → 일치 위치·자세·점수	Image and template edges → match positions, poses and scores
+Workbench.ToolHelp.EdgeBasedMatching.Controls	경계 임계값과 점수 하한에 따라 남는 윤곽과 일치 후보가 달라집니다.	Edge thresholds and the minimum score control retained edges and match candidates.
+Workbench.ToolHelp.FeatureMatching.Flow	입력 영상과 템플릿 → 특징점 대응과 정합 결과	Image and template → feature correspondences and alignment
+Workbench.ToolHelp.FeatureMatching.Controls	점수와 재투영 오차 허용값으로 남길 대응의 품질을 정합니다.	Use the score and reprojection tolerance to control correspondence quality.
+Workbench.ToolHelp.RotateAndScale.Flow	영상 → 회전·확대·축소된 영상	Image → rotated or scaled image
+Workbench.ToolHelp.RotateAndScale.Controls	각도와 배율로 형상을 변환합니다. 보간에 따라 경계 값이 달라질 수 있습니다.	Set angle and scale to transform the image. Interpolation can affect edge pixels.
+Workbench.ToolHelp.AffineTransform.Flow	영상과 기준점 → 아핀 변환 영상	Image and control points → affine-transformed image
+Workbench.ToolHelp.AffineTransform.Controls	원본과 목적지의 세 대응점을 지정합니다. 한 직선 위의 점으로는 변환을 정할 수 없습니다.	Set three source and destination correspondences. Collinear points cannot define the transform.
+Workbench.ToolHelp.LineFixture.Flow	영상과 검출된 두 직선 → 기준에 정렬된 영상	Image and two detected lines → image aligned to the reference
+Workbench.ToolHelp.LineFixture.Controls	두 원본 단계와 기준선을 지정합니다. 교차각 제한으로 불안정한 정렬을 거릅니다.	Select the two source steps and reference lines. The intersection-angle limit rejects unstable alignment.
+Workbench.ToolHelp.PointFixture.Flow	영상과 대응점 → 기준에 정렬된 영상과 오차	Image and point correspondences → aligned image and residual error
+Workbench.ToolHelp.PointFixture.Controls	대응점, 배율 허용 여부, 오차 상한으로 정렬의 자유도와 수용 범위를 정합니다.	Correspondences, optional scaling and the error limit control the alignment and its acceptance.
+Workbench.ToolHelp.Blob.Flow	이진 마스크 → 연결 성분과 개수·중심·면적	Binary mask → connected components, count, centers and areas
+Workbench.ToolHelp.Blob.Controls	최소 면적과 관심 영역으로 작은 후보와 불필요한 위치를 제외합니다.	Minimum area and the ROI exclude small components and irrelevant locations.
+Workbench.ToolHelp.Contour.Flow	이진 마스크 → 윤곽선과 개수·형상 정보	Binary mask → contours, count and shape data
+Workbench.ToolHelp.Contour.Controls	검출 모드로 외곽선만 찾을지 내부 윤곽선도 포함할지 결정합니다.	Retrieval mode determines whether to find only outer contours or include inner contours.
+Workbench.ToolHelp.Line.Flow	영상의 관심 영역 → 직선과 기울기·위치	Image ROI → line, angle and position
+Workbench.ToolHelp.Line.Controls	검색 방향과 극성에 따라 선택되는 경계가 달라집니다.	Search direction and polarity determine which edge is selected.
+Workbench.ToolHelp.Mean.Flow	영상의 관심 영역 → 평균 밝기	Image ROI → mean intensity
+Workbench.ToolHelp.Mean.Controls	관심 영역과 평균 방식으로 측정 대상 픽셀과 집계 방법을 정합니다.	The ROI and mean mode specify the pixels and how they are averaged.
+Workbench.ToolHelp.ReferenceDifference.Flow	검사 영상과 기준 영상 → 차이 마스크와 차이 측정값	Inspection image and reference → difference mask and measurements
+Workbench.ToolHelp.ReferenceDifference.Controls	기준 영상과 차이 임계값을 지정합니다. 임계값을 낮추면 작은 변화도 검출됩니다.	Select the reference image and difference threshold. Lower thresholds detect smaller changes.
+Workbench.ToolHelp.OverlayMerge.Flow	앞 단계의 표시 결과 → 합쳐진 오버레이	Upstream displays → merged overlay
+Workbench.ToolHelp.OverlayMerge.Controls	포함할 원본 단계와 레이어를 선택합니다. 선택에 따라 겹쳐 보이는 결과가 바뀝니다.	Select the source steps and layers to include in the merged display.
+Workbench.ToolHelp.GrayRegionStatistics.Flow	명암 영상과 영역 → 밝기 통계	Intensity image and region → brightness statistics
+Workbench.ToolHelp.GrayRegionStatistics.Controls	ROI와 픽셀 범위로 통계에 포함되는 픽셀을 정합니다.	The ROI and pixel range determine which pixels contribute to the statistics.
+Workbench.ToolHelp.Corner.Flow	영상의 관심 영역 → 코너 좌표 목록	Image ROI → list of corner coordinates
+Workbench.ToolHelp.Corner.Controls	강도 하한과 최소 간격으로 약한 응답과 서로 가까운 코너를 줄입니다.	Minimum quality and distance suppress weak and crowded corners.
+Workbench.ToolHelp.QrCode.Flow	입력 영상 → QR 문자열과 위치	Image → decoded QR values and positions
+Workbench.ToolHelp.QrCode.Controls	관심 영역을 제한하면 탐색 대상이 줄어듭니다. 코드를 자르면 읽지 못할 수 있습니다.	A smaller ROI narrows the search. Cropping a code can prevent decoding.
+Workbench.ToolHelp.CircleGauge.Flow	영상의 원형 관심 영역 → 중심과 반지름	Circular image ROI → center and radius
+Workbench.ToolHelp.CircleGauge.Controls	기준 원과 검색 폭을 지정합니다. 극성으로 안쪽과 바깥쪽의 경계를 구분합니다.	Set the reference circle and search width. Polarity distinguishes inner and outer edges.
+Workbench.ToolHelp.RotatedCaliper.Flow	영상의 회전 관심 영역 → 경계 위치와 직선	Rotated image ROI → edge positions and line
+Workbench.ToolHelp.RotatedCaliper.Controls	회전 각도, 검색 방향, 극성으로 가로지르는 경계를 정합니다.	Angle, search direction and polarity determine which boundary is crossed.
+Workbench.ToolHelp.CaliperEdgePair.Flow	캘리퍼 관심 영역 → 두 경계와 간격	Caliper ROI → two edges and their spacing
+Workbench.ToolHelp.CaliperEdgePair.Controls	좌우 극성, 대조 하한과 허용 간격으로 경계 쌍을 제한합니다.	Specify both polarities, the contrast threshold and allowed spacing to narrow edge pairs.
+Workbench.ToolHelp.CaliperPairTrack.Flow	여러 캘리퍼 위치 → 위치별 간격과 유효 여부	Multiple caliper positions → per-position widths and validity
+Workbench.ToolHelp.CaliperPairTrack.Controls	샘플 위치와 간격 범위를 설정해 측정할 단면과 유효한 경계 쌍을 정합니다.	Sample locations and width limits determine the sections and accepted pairs.
+Workbench.ToolHelp.GeometryMeasure.Flow	앞 단계의 위치·형상·측정 결과 → 기하 측정값	Upstream positions, shapes or measurements → geometry results
+Workbench.ToolHelp.GeometryMeasure.Controls	측정 방식에 맞는 원본 단계와 특징을 선택합니다. 같은 좌표계의 값을 연결하세요.	Choose source steps and features for the measurement mode. Use values in the same coordinate frame.
+Workbench.ToolHelp.MultiMatchMean.Flow	매칭 위치와 명암 영상 → 위치별 평균 밝기	Matched locations and intensity image → per-location mean brightness
+Workbench.ToolHelp.MultiMatchMean.Controls	템플릿과 위치별 ROI로 검출할 위치와 밝기를 재는 영역을 정합니다.	Template and relative ROIs define match locations and where brightness is measured.
+Workbench.ToolHelp.PinArrayGap.Flow	영상의 번호별 위치 → 간격과 위치별 판정	Indexed locations in an image → spacing and site-level judgments
+Workbench.ToolHelp.PinArrayGap.Controls	기준 위치와 허용 간격을 설정합니다. 누락 위치는 진단 결과에서 확인하세요.	Set reference locations and spacing limits. Check the diagnostic results for missing locations.
+Workbench.Pane.Inspect.AcceptedCandidates	채택 / 후보	Accepted / candidates
+Workbench.Pane.Inspect.After	변경 후	After
+Workbench.Pane.Inspect.Apply	적용	Apply
+Workbench.Pane.Inspect.BaselineCaptured	변경 전 결과를 보관했습니다. 파라미터를 조정해 같은 단계를 실행한 뒤, 뷰어 메뉴에서 결과 전후 비교를 여세요.	Saved the before result. Adjust the parameters, run the same step, then open Compare results in the viewer menu.
+Workbench.Pane.Inspect.Before	변경 전	Before
+Workbench.Pane.Inspect.Black	검정	Black
+Workbench.Pane.Inspect.Cancel	취소	Cancel
+Workbench.Pane.Inspect.CaptureBefore	변경 전 결과 보관	Capture before result
+Workbench.Pane.Inspect.ChangedParameters	변경된 파라미터	Changed parameters
+Workbench.Pane.Inspect.Close	닫기	Close
+Workbench.Pane.Inspect.Color	색상	Color
+Workbench.Pane.Inspect.Compare	결과 전후 비교	Compare results
+Workbench.Pane.Inspect.Cyan	하늘색	Cyan
+Workbench.Pane.Inspect.Default	기본	Default
+Workbench.Pane.Inspect.Detected	검출 개수	Detected count
+Workbench.Pane.Inspect.DrawLine	영상에서 선을 드래그하세요.	Drag a line on the image.
+Workbench.Pane.Inspect.DrawRoi	영상에서 사각형 ROI를 드래그하세요.	Drag a rectangular ROI on the image.
+Workbench.Pane.Inspect.Green	초록색	Green
+Workbench.Pane.Inspect.Histogram	ROI 히스토그램	ROI histogram
+Workbench.Pane.Inspect.HistogramScale	밝기 0–255 · 범위 {0}–{1} · {2:N0}/{3:N0} px	Gray 0–255 · range {0}–{1} · {2:N0}/{3:N0} px
+Workbench.Pane.Inspect.Input	입력 레이어	Input layer
+Workbench.Pane.Inspect.InvalidRange	0–255 범위에서 최솟값 ≤ 최댓값을 입력하세요.	Enter values from 0 to 255 with minimum ≤ maximum.
+Workbench.Pane.Inspect.Line	선 프로파일	Line profile
+Workbench.Pane.Inspect.LineFormat	X {0:0}, Y {1:0} → X {2:0}, Y {3:0} · {4:0.##} px	X {0:0}, Y {1:0} → X {2:0}, Y {3:0} · {4:0.##} px
+Workbench.Pane.Inspect.LineScale	밝기 0–255 · 주황색은 인접 밝기 차이 · 최대 {0} GV	Gray 0–255 · orange shows adjacent gray change · peak {0} GV
+Workbench.Pane.Inspect.Magenta	자홍색	Magenta
+Workbench.Pane.Inspect.Maximum	최댓값	Maximum
+Workbench.Pane.Inspect.MeasuredItems	개별 측정값	Measured values
+Workbench.Pane.Inspect.Minimum	최솟값	Minimum
+Workbench.Pane.Inspect.Opacity	불투명도 (%)	Opacity (%)
+Workbench.Pane.Inspect.Orange	주황색	Orange
+Workbench.Pane.Inspect.Order	그리기 순서 (큰 값이 위)	Drawing order (higher is on top)
+Workbench.Pane.Inspect.Overlay	단계 오버레이 표시	Step overlay appearance
+Workbench.Pane.Inspect.PixelFormat	X {0}  Y {1} · 밝기 {2} · RGB {3},{4},{5} · HSV {6:0.0}°,{7:0.0}%,{8:0.0}%	X {0}  Y {1} · Gray {2} · RGB {3},{4},{5} · HSV {6:0.0}°,{7:0.0}%,{8:0.0}%
+Workbench.Pane.Inspect.Positions	검출 위치	Detected positions
+Workbench.Pane.Inspect.Reset	기본값	Reset
+Workbench.Pane.Inspect.RoiFormat	ROI X {0}, Y {1} · {2}×{3} px	ROI X {0}, Y {1} · {2}×{3} px
+Workbench.Pane.Inspect.White	흰색	White
+Workbench.Pane.Inspect.Width	선 굵기 (DIP)	Line width (DIP)
+VisionTool.Replay.ReportSaved	리포트를 저장했습니다.	Report saved.
+VisionTool.Replay.PackageSaved	패키지를 저장했습니다.	Package saved.
+Workbench.Edit.BatchThresholdRange	임계값은 0~255 범위로 입력하세요.	Enter a threshold from 0 to 255.
+Workbench.ToolHelp.IllustrationThreshold	접점 예제의 이진화 · 임계값 160	Contacts example · binary threshold 160
+Workbench.ToolHelp.IllustrationDilate	접점 마스크의 팽창 · 9×9 사각형 커널	Contacts mask · dilation with a 9×9 rectangular kernel
+Workbench.ToolHelp.IllustrationRotate	도형 예제의 회전 · 90°, 가로·세로 배율 100%	Shapes example · 90° rotation at 100% scale on both axes
+Workbench.ToolHelp.CurrentStepFormat	현재 이미지 실행 결과 · {0}	Current image result · {0}
+Workbench.ToolHelp.NoImagePair	현재 파이프라인에서 이 툴의 실행 결과에 입출력 영상이 있으면 여기에 표시합니다.	Run a matching step in the current pipeline to see its input and output when both are available.
+Workbench.Edit.DropRewire	다음 단계 {0:00} {1}의 입력을 새 단계 출력에 연결	Connect the new output to step {0:00} {1}
+Workbench.Edit.DropRewireUnavailable	다음 단계에 새 출력을 연결할 수 없습니다. 연결 선택을 해제하고 다시 추가하세요.	The new output cannot feed the next step. Clear the connection choice and add again.
+Workbench.Flow.RouteDisabled	이 단계는 비활성 상태입니다.	This step is disabled.
+Workbench.Flow.RouteEdge	{0} → {1} · {2}	{0} → {1} · {2}
+Workbench.Flow.RouteImage	영상 입력	Image input
+Workbench.Flow.RouteImageLayer	영상 {0}	Image {0}
+Workbench.Flow.RouteDecision	{0}일 때 실행	Run on {0}
+Workbench.Flow.RouteDependency	결과 참조	Result dependency
+Workbench.Flow.RouteTypeMismatch	결과 형식은 {0}이며 이 입력에는 {1}이 필요합니다.	The output is {0}. This input requires {1}.
+Workbench.Flow.RouteFrameMismatch	결과는 {0} 좌표계에 있으며 이 입력은 {1} 좌표계를 사용합니다.	The output uses the {0} coordinate frame. This input uses {1}.
+Workbench.Flow.RouteFrameOverwritten	결과가 만들어진 뒤 {0} 레이어가 갱신됐습니다.	Layer {0} was overwritten after this result was produced.
+Workbench.Flow.RoutePoint	점	point
+Workbench.Flow.RouteSegment	선분	line segment
+Workbench.Flow.RouteCircle	원	circle
+Workbench.Flow.RouteNeedsColor	현재 영상은 {0}채널입니다. 컬러 영상이 필요합니다.	The image has {0} channel. A color image is required.
+Workbench.Flow.RouteNeedsMask	현재 영상은 {0}채널입니다. 단일 채널 마스크가 필요합니다.	The image has {0} channels. A single-channel mask is required.
+Workbench.Edit.BundleSavedName	저장된 묶음 이름	Saved bundle name
+Workbench.Edit.BundleSavedDescription	저장된 묶음 설명	Saved bundle description
+Workbench.Edit.BundleUpdate	이름과 설명 저장	Save name and description
+Workbench.Edit.BundleDelete	묶음 삭제	Delete bundle
+Workbench.Edit.BundleDeleteConfirm	‘{0}’ 묶음을 라이브러리에서 삭제할까요?	Delete “{0}” from the bundle library?
+Workbench.Edit.BundleExport	묶음 내보내기	Export bundle
+Workbench.Edit.BundleImport	묶음 가져오기	Import bundle
+Workbench.Edit.BundleExportLibrary	라이브러리 밖의 위치를 선택하세요.	Choose a location outside the bundle library.
+Workbench.Edit.BundleChanged	선택한 묶음 파일이 변경됐습니다. 라이브러리를 다시 열고 확인하세요.	The selected bundle changed. Reopen the library and check the bundle.
+Workbench.Edit.BundleUpdated	묶음 이름과 설명을 저장했습니다.	Bundle name and description saved.
+Workbench.Edit.BundleDeleted	묶음을 삭제했습니다.	Bundle deleted.
+Workbench.Edit.BundleExported	묶음을 내보냈습니다.	Bundle exported.
+Workbench.Edit.BundleImported	묶음을 라이브러리에 가져왔습니다.	Bundle imported into the library.
+Workbench.Edit.StoredCheckpoints	저장한 체크포인트	Saved checkpoints
+Workbench.Edit.StoredCheckpointHint	현재 레시피와 파이프라인의 편집 상태를 다음 실행에서도 복원할 수 있습니다.	Save the current edits for this recipe and pipeline so you can restore them after restarting.
+Workbench.Edit.SaveStoredCheckpoint	체크포인트 저장	Save checkpoint
+Workbench.Edit.ResetStoredCheckpoints	체크포인트 초기화	Reset checkpoints
+Workbench.Edit.StoredCheckpointLabel	{0:g} · {1}개 단계	{0:g} · steps: {1}
+Workbench.Edit.CheckpointSaved	현재 편집 상태를 체크포인트로 저장했습니다.	Current edits saved as a checkpoint.
+Workbench.Edit.CheckpointRestored	체크포인트를 편집 상태로 복원했습니다.	Checkpoint restored to the working pipeline.
+Workbench.Edit.CheckpointStale	저장된 파이프라인의 내용이 달라 이 체크포인트를 사용할 수 없습니다.	This checkpoint belongs to a different version of the saved pipeline.
+Workbench.Edit.CheckpointResetConfirm	현재 레시피와 파이프라인의 저장된 체크포인트를 모두 삭제할까요?	Delete all saved checkpoints for the current recipe and pipeline?
+Workbench.Edit.CheckpointResetDone	현재 파이프라인의 체크포인트를 초기화했습니다.	Saved checkpoints for this pipeline cleared.
+Workbench.Edit.CheckpointStorageError	체크포인트 파일을 처리할 수 없습니다.	The checkpoint files could not be processed.
+Workbench.ParameterLink.Edit	파라미터 연결 편집	Edit parameter links
+Workbench.ParameterLink.Target	대상 파라미터	Target parameter
+Workbench.ParameterLink.Source	앞 단계 결과값	Upstream metric
+Workbench.ParameterLink.Operation	연산	Operation
+Workbench.ParameterLink.UseMetric	결과값을 피연산자로 사용	Use a metric as the operand
+Workbench.ParameterLink.Operand	호환되는 결과값	Compatible metric
+Workbench.ParameterLink.Constant	숫자 피연산자	Numeric operand
+Workbench.ParameterLink.Apply	연결 적용	Apply link
+Workbench.ParameterLink.Remove	연결 해제	Remove link
+Workbench.ParameterLink.Copy	그대로 사용	Use as is
+Workbench.ParameterLink.Add	더하기 (+)	Add (+)
+Workbench.ParameterLink.Subtract	빼기 (−)	Subtract (−)
+Workbench.ParameterLink.Multiply	곱하기 (×)	Multiply (×)
+Workbench.ParameterLink.Divide	나누기 (÷)	Divide (÷)
+Workbench.ParameterLink.Absolute	절댓값	Absolute value
+Workbench.ParameterLink.Difference	절대 차이	Absolute difference
+Workbench.ParameterLink.Ratio	비율	Ratio
+Workbench.ParameterLink.Invalid	{0} 연결의 대상, 앞 단계 또는 연산을 확인하세요.	Check the target, upstream step, and operation for the {0} link.
+Workbench.ParameterLink.UnitMismatch	{0} 연결의 두 결과값 단위가 호환되지 않습니다.	The two metric units are incompatible for the {0} link.
+Workbench.ParameterLink.ZeroDivision	{0} 연결의 분모가 0입니다.	The divisor for the {0} link is zero.
+Workbench.ParameterLink.Missing	이번 실행에 {0} 연결에 필요한 결과값이 없습니다.	This run did not produce a metric required by the {0} link.
+Workbench.ParameterLink.Range	{0} 연결의 결과가 대상 파라미터에 넣을 수 있는 수치가 아닙니다.	The {0} link produced a value outside the parameter’s numeric limits.
+Workbench.ParameterLink.EditRejected	파라미터 연결 변경을 적용할 수 없습니다.	The parameter link change could not be applied.
+Workbench.ParameterLink.DeleteSource	다른 단계에서 이 단계의 결과값을 사용합니다. 파라미터 연결을 먼저 해제하세요.	Another step uses a metric from this step. Remove the parameter link first.
+Workbench.ParameterLink.RunToStep	연결된 결과값을 적용하려면 이 단계까지 실행하세요.	Run through this step to apply the linked metrics.
+Workbench.ParameterLink.InvalidConstant	유한한 숫자를 입력하세요.	Enter a finite number.
+Workbench.ToolHelp.IllustrationExecuted	기본 예제의 입력과 실제 실행 결과	Sample input and recorded tool output
+Workbench.Start.Example.PcbSolder.Title	PCB 납땜부 경계	PCB solder edges
+Workbench.Start.Example.PcbSolder.Outcome	노이즈를 줄인 뒤 Canny 임계값으로 납땜부 경계를 조정합니다.	Reduce noise, then tune the Canny thresholds for solder edges.
+Workbench.Start.Example.CapsuleShell.Title	캡슐 외곽 검출	Capsule outlines
+Workbench.Start.Example.CapsuleShell.Outcome	HSV 색 범위와 최소 면적으로 캡슐 외곽 후보를 조정합니다.	Tune the HSV color range and minimum area to adjust candidate capsule outlines.
+Workbench.Start.Example.MechanicalPart.Title	기계 부품 경계	Mechanical part edges
+Workbench.Start.Example.MechanicalPart.Outcome	실제 부품 사진에서 Canny 임계값을 바꾸고 경계 변화를 확인합니다.	Adjust the Canny thresholds and compare edges on a real component photo.
+Workbench.Pane.Inspect.OverlaySaveFailed	표시 설정을 저장하지 못했습니다. 작업 폴더에 쓸 수 있는지 확인하세요.	Overlay settings could not be saved. Check write access to the workspace.
+Workbench.Pane.Inspect.DetectionImage	검출 이미지	Detection image
+Workbench.Pane.Inspect.DetectionImageSave	검출 이미지 저장 (전체 해상도)	Save detection image at full resolution
+Workbench.Pane.Inspect.ResultSnapshotCapture	결과와 설정 보관	Capture result and settings
+Workbench.Pane.Inspect.ResultSnapshotCaptured	결과와 설정을 보관했습니다. 뷰어 메뉴에서 최근 {0}개까지 고를 수 있습니다.	Result and settings captured. Choose from the latest {0} captures in the viewer menu.
+Workbench.Pane.Inspect.ResultSnapshots	보관한 결과와 설정	Saved results and settings
+Workbench.Pane.Inspect.SavedResult	보관한 결과	Saved result
+Workbench.Pane.Inspect.SnapshotApply	이 설정 적용…	Apply these settings…
+Workbench.Pane.Inspect.SnapshotConfirm	설정 적용 확인	Confirm settings
+Workbench.Pane.Inspect.SnapshotApplyConfirmation	이 결과에 쓰인 단계의 파라미터를 편집 중인 레시피에 적용합니다.	Apply the parameters used for this result to the recipe being edited.
+Workbench.Pane.Inspect.SnapshotApplied	설정을 적용했습니다. 실행해서 확인하거나 실행 취소로 복원할 수 있습니다.	Settings applied. Run to check the result or undo to restore the previous settings.
+Workbench.Pane.Inspect.SnapshotCompareUnavailable	비교하려면 같은 단계에서 새 결과를 실행하세요.	Run the same step for a new result to compare.
+Workbench.Pane.Inspect.SnapshotToolChanged	보관한 단계와 현재 단계의 툴 종류가 다릅니다.	The saved step and the current step use different tool types.

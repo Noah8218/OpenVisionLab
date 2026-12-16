@@ -59,6 +59,12 @@
                 <Setter Property="Foreground" Value="White" />
             </Style>
 
+            <Style x:Key="RoiEditAction" TargetType="Button" BasedOn="{StaticResource RoiToolButtonStyle}">
+                <Setter Property="Padding" Value="7,0"/>
+                <Setter Property="Margin" Value="0,2,4,2"/>
+                <Setter Property="Height" Value="28"/>
+            </Style>
+
             <Style x:Key="RoiViewportButtonStyle"
                    TargetType="Button"
                    BasedOn="{StaticResource RoiToolButtonStyle}">
@@ -170,6 +176,13 @@
                                 MouseUp="ViewportCanvas_MouseUp"
                                 MouseWheel="ViewportCanvas_MouseWheel"
                                 MouseLeave="ViewportCanvas_MouseLeave">
+                            <Canvas.InputBindings>
+                                <KeyBinding Key="Left" Command="{Binding EditCommand}" CommandParameter="Left"/>
+                                <KeyBinding Key="Up" Command="{Binding EditCommand}" CommandParameter="Up"/>
+                                <KeyBinding Key="Right" Command="{Binding EditCommand}" CommandParameter="Right"/>
+                                <KeyBinding Key="Down" Command="{Binding EditCommand}" CommandParameter="Down"/>
+                                <KeyBinding Key="R" Command="{Binding EditCommand}" CommandParameter="Rotate"/>
+                            </Canvas.InputBindings>
                             <Image x:Name="sourceImage"
                                    Source="{Binding SourceImage}"
                                    Stretch="Fill"
@@ -197,7 +210,8 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Column="2">
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="12" />
@@ -322,7 +336,8 @@
                                          Text="{Binding SelectedHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          KeyDown="CoordinateField_KeyDown" />
                             </Grid>
-                            <UniformGrid Grid.Row="4" Columns="3">
+                            <StackPanel Grid.Row="4">
+                            <UniformGrid Columns="3">
                                 <Button AutomationProperties.AutomationId="RoiFullButton"
                                         Style="{StaticResource RoiToolButtonStyle}"
                                         Margin="0,0,6,0"
@@ -345,6 +360,37 @@
                                     </StackPanel>
                                 </Button>
                             </UniformGrid>
+                            <StackPanel x:Name="roiActions" Margin="0,6,0,0">
+                                <TextBlock Text="{DynamicResource RoiEditor.Keys}" TextWrapping="Wrap" FontSize="12"
+                                           Foreground="{DynamicResource RoiActionText}"/>
+                                <WrapPanel>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.Rotate}"
+                                            Command="{Binding EditCommand}" CommandParameter="Rotate"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.Duplicate}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="Duplicate"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.Size}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="Size"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.CenterX}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="CenterX"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.CenterY}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="CenterY"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.SpaceX}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="SpaceX"/>
+                                    <Button Style="{StaticResource RoiEditAction}" Content="{DynamicResource RoiEditor.SpaceY}"
+                                            Visibility="{Binding MultiRoiVisibility}" Command="{Binding EditCommand}" CommandParameter="SpaceY"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding EditError}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource RoiActionText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
@@ -397,6 +443,7 @@
                                        Foreground="{StaticResource OpenVision.TextBrush}" />
                             <ListBox x:Name="roiList"
                                      Grid.Row="2"
+                                     MinHeight="48" MaxHeight="260" SelectedItem="{Binding SelectedRegion,Mode=OneWay}"
                                      ItemsSource="{Binding Regions}"
                                      DisplayMemberPath="DisplayText"
                                      SelectionChanged="RoiList_SelectionChanged" />
@@ -411,6 +458,7 @@
                         </Grid>
                     </Border>
                 </Grid>
+                </ScrollViewer>
             </Grid>
 
             <Grid Grid.Row="2"

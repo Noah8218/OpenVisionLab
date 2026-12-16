@@ -1,0 +1,104 @@
+<UserControl x:Class="OpenVisionLab.WorkbenchParameterLinkPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AutomationProperties.AutomationId="WorkbenchParameterLinks"
+             Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
+    <UserControl.Style>
+        <Style TargetType="UserControl">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Available}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Style>
+    <UserControl.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="../../../../Wpf/OpenVisionLabWpfTheme.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+        <BooleanToVisibilityConverter x:Key="LinkVisibility" />
+        <Style x:Key="LinkSelection" TargetType="ComboBox" BasedOn="{StaticResource OpenVision.Workbench.LanguageComboBoxStyle}">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Margin" Value="0,2,0,6" />
+            <Setter Property="MaxDropDownHeight" Value="300" />
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LinkAction" TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+      </ResourceDictionary>
+    </UserControl.Resources>
+    <Border Margin="0,6,0,0" Padding="8"
+            Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
+            BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1" CornerRadius="5">
+        <StackPanel>
+            <CheckBox x:Name="showLinkEditor" Content="{Binding [Edit]}"
+                      Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                      AutomationProperties.AutomationId="WorkbenchParameterLinkExpand" />
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
+                       AutomationProperties.AutomationId="WorkbenchParameterLinkSummary">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Margin" Value="0,4,0,0" />
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <StackPanel Margin="0,6,0,0" IsEnabled="{Binding CanEdit}"
+                        Visibility="{Binding IsChecked, ElementName=showLinkEditor, Converter={StaticResource LinkVisibility}}">
+                <TextBlock Text="{Binding [Target]}" />
+                <ComboBox Style="{StaticResource LinkSelection}" ItemsSource="{Binding Targets}"
+                          SelectedValuePath="Key" SelectedValue="{Binding Target, Mode=TwoWay}"
+                          AutomationProperties.AutomationId="WorkbenchParameterLinkTarget" AutomationProperties.Name="{Binding [Target]}" />
+                <TextBlock Text="{Binding [Source]}" />
+                <ComboBox Style="{StaticResource LinkSelection}" ItemsSource="{Binding Sources}"
+                          SelectedItem="{Binding SelectedSource, Mode=TwoWay}" ToolTip="{Binding SelectedSource.Title}"
+                          AutomationProperties.AutomationId="WorkbenchParameterLinkSource" AutomationProperties.Name="{Binding [Source]}" />
+                <TextBlock Text="{Binding [Operation]}" />
+                <ComboBox Style="{StaticResource LinkSelection}" ItemsSource="{Binding Operations}"
+                          SelectedValuePath="Key" SelectedValue="{Binding Operation, Mode=TwoWay}"
+                          AutomationProperties.AutomationId="WorkbenchParameterLinkOperation" AutomationProperties.Name="{Binding [Operation]}" />
+                <StackPanel Visibility="{Binding NeedsOperand, Converter={StaticResource LinkVisibility}}">
+                    <CheckBox Content="{Binding [UseMetric]}" IsChecked="{Binding UseMetricOperand, Mode=TwoWay}" Margin="0,0,0,6"
+                              Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                              AutomationProperties.AutomationId="WorkbenchParameterLinkOperandToggle" />
+                    <StackPanel Visibility="{Binding UseConstant, Converter={StaticResource LinkVisibility}}">
+                        <TextBlock Text="{Binding [Constant]}" />
+                        <TextBox Style="{StaticResource OpenVision.ControlTextBoxStyle}" MinHeight="28" Margin="0,2,0,6"
+                                 Text="{Binding Constant, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.AutomationId="WorkbenchParameterLinkConstant" AutomationProperties.Name="{Binding [Constant]}" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding UseMetric, Converter={StaticResource LinkVisibility}}">
+                        <TextBlock Text="{Binding [Operand]}" />
+                        <ComboBox Style="{StaticResource LinkSelection}" ItemsSource="{Binding Operands}"
+                                  SelectedItem="{Binding SelectedOperand, Mode=TwoWay}" ToolTip="{Binding SelectedOperand.Title}"
+                                  AutomationProperties.AutomationId="WorkbenchParameterLinkOperand" AutomationProperties.Name="{Binding [Operand]}" />
+                    </StackPanel>
+                </StackPanel>
+                <WrapPanel>
+                    <Button Style="{StaticResource LinkAction}" Command="{Binding ApplyCommand}" Content="{Binding [Apply]}"
+                            AutomationProperties.AutomationId="WorkbenchParameterLinkApply" />
+                    <Button Style="{StaticResource LinkAction}" Command="{Binding RemoveCommand}" Content="{Binding [Remove]}"
+                            AutomationProperties.AutomationId="WorkbenchParameterLinkRemove" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.ErrorBrush}"
+                           AutomationProperties.AutomationId="WorkbenchParameterLinkFeedback" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

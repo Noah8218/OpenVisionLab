@@ -95,6 +95,12 @@ namespace OpenVisionLab
             double selectedPixels = mask == null || mask.Empty() ? 0D : Cv2.CountNonZero(mask);
             double totalPixels = mask == null || mask.Empty() ? 0D : mask.Rows * mask.Cols;
             double selectedPercent = totalPixels <= 0D ? 0D : selectedPixels * 100D / totalPixels;
+            return CreateHsv(selectedPercent, hueMin, hueMax, saturationMin, saturationMax, valueMin, valueMax);
+        }
+
+        internal static SimplePreprocessResultReview CreateHsv(
+            double selectedPercent, int hueMin, int hueMax, int saturationMin, int saturationMax, int valueMin, int valueMax)
+        {
             string criteria = string.Format(
                 CultureInfo.CurrentCulture,
                 "H {0}-{1} / S {2}-{3} / V {4}-{5}",

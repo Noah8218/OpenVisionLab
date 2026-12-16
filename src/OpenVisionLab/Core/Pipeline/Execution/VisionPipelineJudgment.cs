@@ -46,7 +46,8 @@ namespace OpenVisionLab
         // 이 범위를 MeanValueAvg 판정 조건으로 적용합니다. 파이프라인 실행(F5), 툴 실행(F8), 여러 장 테스트가 같은 판정을 내도록
         // 세 경로가 이 메서드를 쓰며, 실행용 사본에만 적용하고 레시피에 저장된 단계는 바꾸지 않습니다.
         internal static bool UsesIntrinsicMeanAcceptance(VisionPipelineStep step) =>
-            step != null && step.Enabled && !step.UseAcceptance && string.Equals(step.ToolType, "Mean", StringComparison.OrdinalIgnoreCase);
+            step != null && step.Enabled && !step.UseAcceptance && string.Equals(step.ToolType, "Mean", StringComparison.OrdinalIgnoreCase)
+            && !VisionPipelineMatchRepeat.IsEnabled(step);
 
         internal static void ApplyIntrinsicMeanAcceptance(VisionPipelineStep step)
         {

@@ -191,6 +191,8 @@ namespace OpenVisionLab
             try
             {
                 originalInput = captureInput?.Invoke();
+                using var replay = VisionToolNImageBatchCapture.Start(pipeline);
+                ImageReplaySession = null;
                 for (int index = 0; index < targets.Length; index++)
                 {
                     if (disposed || pipeline.IsStopRequested) { batchStopped = true; break; }
@@ -198,16 +200,19 @@ namespace OpenVisionLab
                     batchIndex = index + 1;
                     batchImageName = item.Name;
                     RaiseState();
+                    using var originalFile = replay?.Open(item.Path);
                     bool loaded = string.IsNullOrEmpty(item.Path) && ReferenceEquals(item, original)
                         ? RestoreBatchInput(item, originalInput) : TrySelect(item, batch: true, reload: true);
                     if (!disposed) { BatchProgressed?.Invoke(batchIndex, batchPlanned, batchImageName); }
                     if (!loaded) { item.ReplaceResult(pipeline.CreateImageLoadError(item.Name)); processedItems.Add(item); continue; }
                     await pipeline.RunBatchImageAsync();
                     if (disposed) { return; }
+                    if (originalFile != null) { replay.Record(item, originalFile); }
                     processedItems.Add(item);
                 }
                 if (!disposed)
                 {
+                    ImageReplaySession = replay?.Session;
                     OpenVisionMainBatchHistoryRecorder.TryRecord(pipeline.HistoryRecipeName, pipeline.HistoryPipelineName, batchStartedAt, DateTime.Now, processedItems, batchStopped);
                 }
                 hasBatchSummary = true;
@@ -261,6 +266,7 @@ namespace OpenVisionLab
 
         internal void ClearRecipeResults()
         {
+            ImageReplaySession = null;
             foreach (OpenVisionWorkbenchImageItem item in images) { item.ReplaceResult(null); }
             hasBatchSummary = false; batchStopped = false; batchSummaryStale = false;
             batchPlanned = 0; batchIndex = 0; batchImageName = string.Empty; batchError = string.Empty;
@@ -274,6 +280,7 @@ namespace OpenVisionLab
             {
                 observedRecipeRevision = pipeline.RecipeRevision;
                 if (hasBatchSummary) { batchSummaryStale = true; }
+                if (ImageReplaySession != null) { ImageReplaySession.DefinitionChanged = true; }
                 foreach (OpenVisionWorkbenchImageItem item in images) { item.MarkResultStale(); }
                 RaiseState();
             }
@@ -352,6 +359,7 @@ namespace OpenVisionLab
         }
 
         internal VisionToolNImageVerificationSession NImageTrialSession => trialSession;
+        internal VisionToolNImageVerificationSession ImageReplaySession { get; private set; }
 
         internal void BeginNImageTrial()
         {
@@ -366,6 +374,7 @@ namespace OpenVisionLab
         {
             if (disposed || value == null) { return false; }
             trialSession = value;
+            ImageReplaySession = value;
             trialEvidenceDirectory = value.EvidenceDirectory;
             foreach (var row in value.Rows) { PublishNImageTrial(row); }
             return true;
@@ -374,6 +383,7 @@ namespace OpenVisionLab
         {
             string directory = trialEvidenceDirectory;
             trialEvidenceDirectory = string.Empty;
+            if (ReferenceEquals(ImageReplaySession, trialSession)) { ImageReplaySession = null; }
             trialSession = null;
             if (string.IsNullOrEmpty(directory)) { return; }
             try { if (System.IO.Directory.Exists(directory)) { System.IO.Directory.Delete(directory, true); } }
@@ -434,6 +444,7 @@ namespace OpenVisionLab
             if (removed.Length == 0) { return; }
             OpenVisionWorkbenchImageItem next = images.FirstOrDefault(item => !item.IsSelected);
             if (current?.IsSelected == true && next != null && !TrySelect(next)) { return; }
+            ImageReplaySession = null;
             foreach (OpenVisionWorkbenchImageItem item in removed) { item.PropertyChanged -= OnItemChanged; images.Remove(item); item.Dispose(); }
             if (images.Count == 0) { current = null; clearInput(); }
             RefreshIndices();
@@ -541,6 +552,7 @@ namespace OpenVisionLab
             shell.PropertyChanged -= OnInputChanged;
             OpenVisionLanguageService.LanguageChanged -= OnLanguageChanged;
             ReleaseTrialEvidence();
+            ImageReplaySession = null;
             if (pipeline != null) { pipeline.InspectionCompleted -= OnInspectionCompleted; pipeline.PropertyChanged -= OnPipelineChanged; }
             foreach (OpenVisionWorkbenchImageItem item in images) { item.PropertyChanged -= OnItemChanged; item.Dispose(); }
             images.Clear();

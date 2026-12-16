@@ -26,6 +26,54 @@ namespace OpenVisionLab
 
     internal static class VisionPipelineKnownMetrics
     {
+        internal static readonly (GeometryMeasurementMode Mode, string Key, string Unit)[] ProfileMetrics =
+            new (GeometryMeasurementMode, string, string)[]
+            {
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Px", "px"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Mm", "mm"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Px2", "px²"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Deg", "deg"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Count", "count"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.GV", "GV"),
+                (GeometryMeasurementMode.ScalarCalculation, "Calculation.Ratio", "unitless"),
+                (GeometryMeasurementMode.FeatureLayout, "Layout.PresentCount", "count"),
+                (GeometryMeasurementMode.FeatureLayout, "Layout.MissingCount", "count"),
+                (GeometryMeasurementMode.FeatureLayout, "Layout.AmbiguousCount", "count"),
+                (GeometryMeasurementMode.FeatureLayout, "Layout.DuplicateCount", "count"),
+                (GeometryMeasurementMode.FeatureLayout, "Layout.ExtraCount", "count"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.SupportCount", "count"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.CoverageDeg", "deg"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.RadialRmsPx", "px"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.CenterX", "px"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.CenterY", "px"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.MajorDiameterPx", "px"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.MinorDiameterPx", "px"),
+                (GeometryMeasurementMode.FitEllipse, "Ellipse.AngleDeg", "deg"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.RaisedArcPx", "px"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.RecessedArcPx", "px"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.UnmeasuredArcPx", "px"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.ExcludedCount", "count"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.MinPx", "px"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.MaxPx", "px"),
+                (GeometryMeasurementMode.ContourDeviation, "Deviation.AvgPx", "px"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.MissingCount", "count"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.ReversedCount", "count"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.RetainedCount", "count"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.ExcludedCount", "count"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.MinPx", "px"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.MaxPx", "px"),
+                (GeometryMeasurementMode.RadialProfile, "Radial.AvgPx", "px"),
+                (GeometryMeasurementMode.ResultStatistics, "Stats.MissingCount", "count"),
+            }.Concat(VisionPipelineResultSeries.Units.SelectMany(pair => VisionPipelineResultSeries.Statistics.Select(stat =>
+                (GeometryMeasurementMode.ResultStatistics, "Stats." + stat + pair.Suffix, pair.Unit)))).ToArray();
+
+        internal static IReadOnlyList<string> GetProfileMetricNames(GeometryMeasurementMode mode)
+        {
+            if (VisionPipelineResultSeries.IsMode(mode) && mode != GeometryMeasurementMode.ResultStatistics) { return new[] { ResultCount }; }
+            if (!ProfileMetrics.Any(item => item.Mode == mode)) { return null; }
+            return ProfileMetrics.Where(item => item.Mode == mode).Select(item => item.Key).Prepend(ResultCount).ToArray();
+        }
+
         public const string ResultCount = "ResultCount";
         public const string QrExpectedCount = "QrExpectedCount";
         public const string QrDetectedCount = "QrDetectedCount";
@@ -232,7 +280,7 @@ namespace OpenVisionLab
         public const string CircleCoverageDeg = "CircleCoverageDeg";
         public const string CircleFitResidualPx = "CircleFitResidualPx";
 
-        private static readonly VisionPipelineMetricDefinition[] MetricDefinitions =
+        private static readonly VisionPipelineMetricDefinition[] MetricDefinitions = new[]
         {
             new VisionPipelineMetricDefinition { Name = ResultCount, DisplayName = "Result Count", Description = "Number of result items detected by the tool." },
             new VisionPipelineMetricDefinition { Name = AffineM11, DisplayName = "Affine M11", Description = "First row, first column of the authoritative 2 x 3 affine matrix." },
@@ -275,7 +323,7 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = GeometryExtensionBPx, DisplayName = "Intersection Extension B (px)", Description = "Required extension beyond source segment B to reach the fitted-line intersection." },
             new VisionPipelineMetricDefinition { Name = CircleCenterX, DisplayName = "Circle Center X", Description = "Fitted circle center X in the producer coordinate layer." },
             new VisionPipelineMetricDefinition { Name = CircleCenterY, DisplayName = "Circle Center Y", Description = "Fitted circle center Y in the producer coordinate layer." },
-            new VisionPipelineMetricDefinition { Name = CircleRadiusPx, DisplayName = "Circle Radius (px)", Description = "Robust radial-caliper fitted radius in pixels." },
+            new VisionPipelineMetricDefinition { Name = CircleRadiusPx, DisplayName = "Circle Radius (px)", Description = "Fitted circle radius in pixels." },
             new VisionPipelineMetricDefinition { Name = CircleDiameterPx, DisplayName = "Circle Diameter (px)", Description = "Twice the fitted circle radius in pixels." },
             new VisionPipelineMetricDefinition { Name = CircleRadiusMm, DisplayName = "Circle Radius (mm)", Description = "Fitted circle radius converted by the positive legacy PIXELPERMM value, whose runtime semantics are mm per pixel." },
             new VisionPipelineMetricDefinition { Name = CircleDiameterMm, DisplayName = "Circle Diameter (mm)", Description = "Fitted circle diameter converted by the positive legacy PIXELPERMM value, whose runtime semantics are mm per pixel." },
@@ -398,6 +446,12 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = DistanceMmMax, DisplayName = "Distance Max (mm)", Description = "Maximum distance between paired edge points converted by PIXELPERMM." },
             new VisionPipelineMetricDefinition { Name = DistanceMmAvg, DisplayName = "Distance Avg (mm)", Description = "Average distance between paired edge points converted by PIXELPERMM." },
             new VisionPipelineMetricDefinition { Name = DistanceMmRange, DisplayName = "Distance Range (mm)", Description = "Spread between maximum and minimum paired edge distances converted by PIXELPERMM." },
+            new VisionPipelineMetricDefinition { Name = "Row.MissingCount", DisplayName = "Missing sites", Description = "Missing sites." },
+            new VisionPipelineMetricDefinition { Name = "Row.AmbiguousCount", DisplayName = "Ambiguous sites", Description = "Ambiguous sites." },
+            new VisionPipelineMetricDefinition { Name = "Row.DuplicateCount", DisplayName = "Duplicate sites", Description = "Duplicate sites." },
+            new VisionPipelineMetricDefinition { Name = "Row.UnassignedCount", DisplayName = "Unassigned observations", Description = "Unassigned observations." },
+            new VisionPipelineMetricDefinition { Name = "Row.OutsideCount", DisplayName = "Outside row", Description = "Outside row." },
+            new VisionPipelineMetricDefinition { Name = "Row.InvalidIntervalCount", DisplayName = "Unmeasured intervals", Description = "Unmeasured intervals." },
             new VisionPipelineMetricDefinition { Name = PitchCount, DisplayName = "Pitch Count", Description = "Number of adjacent center-to-center pin pitch measurements." },
             new VisionPipelineMetricDefinition { Name = PitchPxMin, DisplayName = "Pitch Min (px)", Description = "Minimum adjacent pin center-to-center pitch in pixels." },
             new VisionPipelineMetricDefinition { Name = PitchPxMax, DisplayName = "Pitch Max (px)", Description = "Maximum adjacent pin center-to-center pitch in pixels." },
@@ -445,8 +499,16 @@ namespace OpenVisionLab
             new VisionPipelineMetricDefinition { Name = SourceImageChannels, DisplayName = "Source Channels", Description = "Input image channel count used by the tool." },
             new VisionPipelineMetricDefinition { Name = ResultImageWidth, DisplayName = "Result Width", Description = "Result image width returned by the tool." },
             new VisionPipelineMetricDefinition { Name = ResultImageHeight, DisplayName = "Result Height", Description = "Result image height returned by the tool." },
-            new VisionPipelineMetricDefinition { Name = ResultImageChannels, DisplayName = "Result Channels", Description = "Result image channel count returned by the tool." }
-        };
+            new VisionPipelineMetricDefinition { Name = ResultImageChannels, DisplayName = "Result Channels", Description = "Result image channel count returned by the tool." },
+            new VisionPipelineMetricDefinition { Name = VisionPipelineMatchRepeat.ValidCountMetric, DisplayName = "Measured Instance Count", Description = "Matching instances with a valid value for the selected repeated measurement." },
+            new VisionPipelineMetricDefinition { Name = VisionPipelineMatchRepeat.ExcludedCountMetric, DisplayName = "Excluded Instance Count", Description = "Matching instances with no valid value for the selected repeated measurement." },
+            new VisionPipelineMetricDefinition { Name = VisionPipelineMatchRepeat.CaliperRmsResidualMetric, DisplayName = "Caliper RMS Residual (px)", Description = "RMS residual of the accepted caliper fit in pixels." },
+        }.Concat(RepeatValueMetricDefinitions()).Concat(ProfileMetrics.Select(item => new VisionPipelineMetricDefinition
+        {
+            Name = item.Key,
+            DisplayName = item.Key,
+            Description = item.Unit
+        })).ToArray();
 
         private static readonly string[] ImageMetricNames =
         {
@@ -585,10 +647,16 @@ namespace OpenVisionLab
             ["lineintersectiongauge"] = WithImageAndLineMetrics(new[] { ResultCount, EdgeCount, EdgePointCount, IntersectionX, IntersectionY }.Concat(LineOverlayMetricNames).ToArray()),
             ["geometrymeasure"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg,
                 GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx,
-                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint),
+                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint,
+                CircleCenterX, CircleCenterY, CircleRadiusPx, CircleDiameterPx, CircleSupportCount, CircleFitResidualPx,
+                PitchCount, PitchPxMin, PitchPxMax, PitchPxAvg, PitchPxRange,
+                "Row.MissingCount", "Row.AmbiguousCount", "Row.DuplicateCount", "Row.UnassignedCount", "Row.OutsideCount", "Row.InvalidIntervalCount"),
             ["geometricmeasurement"] = WithImageAndLineMetrics(ResultCount, GeometryDistancePx, GeometryDistanceMm, GeometryAngleDeg,
                 GeometrySignedClearancePx, GeometrySignedClearanceMm, GeometryParallelDeltaDeg, GeometryExtensionAPx, GeometryExtensionBPx,
-                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint),
+                IntersectionX, IntersectionY, Intersection1X, Intersection1Y, Intersection2X, Intersection2Y, ProjectionX, ProjectionY, ArcEndpoint,
+                CircleCenterX, CircleCenterY, CircleRadiusPx, CircleDiameterPx, CircleSupportCount, CircleFitResidualPx,
+                PitchCount, PitchPxMin, PitchPxMax, PitchPxAvg, PitchPxRange,
+                "Row.MissingCount", "Row.AmbiguousCount", "Row.DuplicateCount", "Row.UnassignedCount", "Row.OutsideCount", "Row.InvalidIntervalCount"),
             ["linefixture"] = WithImageAndLineMetrics(ResultCount, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight, FixtureLineASupportCount, FixtureLineBSupportCount, FixtureLineAFitResidualPx, FixtureLineBFitResidualPx, FixtureIncludedAngleDeg, GeometryExtensionAPx, GeometryExtensionBPx),
             ["dualedgefixture"] = WithImageAndLineMetrics(ResultCount, FixtureCenterX, FixtureCenterY, FixtureAngle, FixtureScale, FixtureOffsetX, FixtureOffsetY, FixtureAngleDelta, FixtureScaleRatio, FixtureReferenceImageWidth, FixtureReferenceImageHeight, FixtureLineASupportCount, FixtureLineBSupportCount, FixtureLineAFitResidualPx, FixtureLineBFitResidualPx, FixtureIncludedAngleDeg, GeometryExtensionAPx, GeometryExtensionBPx),
             ["pointfixture"] = WithImageMetrics(ResultCount, PointFitRmsPx, PointFitMaxResidualPx, PointFitAngleDegrees, PointFitScale, PointFitPairCount,
@@ -651,6 +719,24 @@ namespace OpenVisionLab
             new VisionPipelineAcceptancePreset { Name = "Merged Overlay Count >= 1", MetricName = MergeOverlayCount, ToolTypes = new[] { "overlaymerge", "resultmerge", "mergeresult" }, UseMinimum = true, Minimum = 1 }
         };
 
+        private static IEnumerable<VisionPipelineMetricDefinition> RepeatValueMetricDefinitions()
+        {
+            string[] summaries = { "Minimum", "Maximum", "Average" };
+            foreach (VisionPipelineMatchRepeat.Unit unit in Enum.GetValues<VisionPipelineMatchRepeat.Unit>())
+            {
+                string[] keys = VisionPipelineMatchRepeat.ValueMetricKeys(unit);
+                for (int index = 0; index < keys.Length; index++)
+                {
+                    yield return new VisionPipelineMetricDefinition
+                    {
+                        Name = keys[index],
+                        DisplayName = $"Repeated Value {summaries[index]} ({VisionPipelineMatchRepeat.UnitLabel(unit)})",
+                        Description = $"{summaries[index]} of valid values for the selected repeated measurement."
+                    };
+                }
+            }
+        }
+
         public static IReadOnlyList<string> GetMetricNames()
         {
             return MetricDefinitions.Select(metric => metric.Name).ToArray();
@@ -692,6 +778,14 @@ namespace OpenVisionLab
             if (string.IsNullOrWhiteSpace(metricName))
             {
                 return string.Empty;
+            }
+
+            var profile = ProfileMetrics.FirstOrDefault(item => string.Equals(item.Key, metricName, StringComparison.OrdinalIgnoreCase));
+            if (profile.Key != null) { return OpenVisionLanguageService.T("Workbench.Metric." + profile.Key); }
+
+            if (VisionPipelineMatchRepeat.TryGetMetricDisplayName(metricName, out string repeatDisplayName))
+            {
+                return repeatDisplayName;
             }
 
             if (string.Equals(metricName, ContourRefinedPointCount, StringComparison.OrdinalIgnoreCase))

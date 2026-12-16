@@ -128,16 +128,46 @@ namespace OpenVisionLab
 
         public static OpenVisionNativePreviewOperation CaptureHsvPreview(SimplePreprocessToolWpfView view)
         {
-            view.Dispatcher.VerifyAccess();
-            int hueMin = Math.Min(view.Parameters.GetInt("HueMin", 0), view.Parameters.GetInt("HueMax", 179));
-            int hueMax = Math.Max(view.Parameters.GetInt("HueMin", 0), view.Parameters.GetInt("HueMax", 179));
-            int satMin = Math.Min(view.Parameters.GetInt("SatMin", 0), view.Parameters.GetInt("SatMax", 255));
-            int satMax = Math.Max(view.Parameters.GetInt("SatMin", 0), view.Parameters.GetInt("SatMax", 255));
-            int valMin = Math.Min(view.Parameters.GetInt("ValMin", 0), view.Parameters.GetInt("ValMax", 255));
-            int valMax = Math.Max(view.Parameters.GetInt("ValMin", 0), view.Parameters.GetInt("ValMax", 255));
+            var (hueMin, hueMax, satMin, satMax, valMin, valMax) = ReadSortedHsvBounds(view);
             SimplePreprocessResultReview? review = null;
             return new OpenVisionNativePreviewOperation(
                 source => ExecuteHsvPreview(source, hueMin, hueMax, satMin, satMax, valMin, valMax, out review),
+                () => { if (review.HasValue) view.ShowResultReview(review.Value); });
+        }
+
+        internal static (int HueMin, int HueMax, int SatMin, int SatMax, int ValMin, int ValMax) ReadSortedHsvBounds(SimplePreprocessToolWpfView view)
+        {
+            view.Dispatcher.VerifyAccess();
+            int hueMin = view.Parameters.GetInt("HueMin", 0);
+            int hueMax = view.Parameters.GetInt("HueMax", 179);
+            int satMin = view.Parameters.GetInt("SatMin", 0);
+            int satMax = view.Parameters.GetInt("SatMax", 255);
+            int valMin = view.Parameters.GetInt("ValMin", 0);
+            int valMax = view.Parameters.GetInt("ValMax", 255);
+            return (Math.Min(hueMin, hueMax), Math.Max(hueMin, hueMax),
+                Math.Min(satMin, satMax), Math.Max(satMin, satMax), Math.Min(valMin, valMax), Math.Max(valMin, valMax));
+        }
+
+        internal static OpenVisionNativePreviewOperation CaptureHsvMaskPreview(SimplePreprocessToolWpfView view, VisionPipelineStep step)
+        {
+            view.Dispatcher.VerifyAccess();
+            VisionHsvRangeValues range = VisionPipelineColorStatisticsAdapter.ReadLegacyHsvRange(step);
+            VisionPipelineHsvMaskTool tool = new VisionPipelineHsvMaskTool(step.Name, new Dictionary<string, string>(step.Parameters));
+            SimplePreprocessResultReview? review = null;
+            return new OpenVisionNativePreviewOperation(
+                source =>
+                {
+                    VisionToolResult result = tool.Execute(source);
+                    if (result.Success)
+                    {
+                        review = SimplePreprocessResultExplanation.CreateHsv(
+                            result.Metrics[VisionPipelineKnownMetrics.MaskPixelRatio] * 100D,
+                            VisionHsvRangeValues.Parse(range.HueMin), VisionHsvRangeValues.Parse(range.HueMax),
+                            VisionHsvRangeValues.Parse(range.SaturationMin), VisionHsvRangeValues.Parse(range.SaturationMax),
+                            VisionHsvRangeValues.Parse(range.ValueMin), VisionHsvRangeValues.Parse(range.ValueMax));
+                    }
+                    return result;
+                },
                 () => { if (review.HasValue) view.ShowResultReview(review.Value); });
         }
 

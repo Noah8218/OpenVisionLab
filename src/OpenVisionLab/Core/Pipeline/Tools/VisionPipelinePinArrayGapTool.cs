@@ -10,6 +10,12 @@ using System.Linq;
 
 namespace OpenVisionLab
 {
+    internal enum PinArrayGapMeasurementAxis
+    {
+        Horizontal,
+        Vertical
+    }
+
     internal enum PinArrayGapMeasurementMode
     {
         EdgeGap,
@@ -17,7 +23,7 @@ namespace OpenVisionLab
     }
 
     /// <summary>
-    /// Measures adjacent edge gaps or center-to-center pitch between vertically continuous dark pins in one taught row ROI.
+    /// Measures adjacent edge gaps or center-to-center pitch between dark runs along the selected axis of a single ROI.
     /// </summary>
     internal sealed class VisionPipelinePinArrayGapTool : IVisionTool
     {
@@ -64,19 +70,32 @@ namespace OpenVisionLab
                     stopwatch.Elapsed);
             }
 
+            if (!TryReadLayout(out PinArrayGapMeasurementAxis axis, out int? expectedCount, out double? maximumPitch))
+            {
+                return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter,
+                    OpenVisionLanguageService.T("Workbench.PinArrayGap.InvalidLayout"), stopwatch.Elapsed);
+            }
+
+            bool vertical = axis == PinArrayGapMeasurementAxis.Vertical;
             using Mat gray = CreateGray(source);
             List<PinRun> pins = FindPinRuns(
                 gray,
                 roi,
+                vertical,
                 Math.Clamp(darkThreshold, 0, 255),
                 Math.Clamp(minimumDarkCoverage, 0.01, 1.0),
                 Math.Max(1, minimumPinWidth),
                 Math.Max(0, maximumPinBreakWidth));
-            List<GapRun> gaps = FindGapRuns(pins, Math.Max(1, minimumGapWidth));
-            List<PitchRun> pitches = FindPitchRuns(pins);
+            // Do not join the two sides of an unobserved position.
+            bool countMismatch = expectedCount.HasValue && pins.Count != expectedCount.Value;
+            IReadOnlyList<PitchRun> pitches = countMismatch ? Array.Empty<PitchRun>() : FindPitchRuns(pins);
+            bool pitchExceeded = maximumPitch is double limit && pitches.Any(pitch => pitch.Distance > limit);
+            if (pitchExceeded) { pitches = Array.Empty<PitchRun>(); }
+            bool withhold = countMismatch || pitchExceeded;
+            IReadOnlyList<GapRun> gaps = withhold ? Array.Empty<GapRun>() : FindGapRuns(pins, Math.Max(1, minimumGapWidth));
 
             int measurementCount = measurementMode == PinArrayGapMeasurementMode.CenterPitch ? pitches.Count : gaps.Count;
-            if (pins.Count < 2 || measurementCount == 0)
+            if (!withhold && (pins.Count < 2 || measurementCount == 0))
             {
                 stopwatch.Stop();
                 return VisionToolResult.Failed(
@@ -87,11 +106,53 @@ namespace OpenVisionLab
 
             Mat resultImage = CreateColorImage(source);
             Dictionary<string, double> metrics = CreateMetrics(source, resultImage, pins, gaps, pitches, measurementMode);
-            List<VisionToolOverlay> overlays = CreateOverlays(roi, pins, gaps, pitches, measurementMode);
-            DrawResult(resultImage, roi, pins, gaps, pitches, measurementMode);
+            string summary = countMismatch
+                ? FormattableString.Invariant($"NG  {pins.Count} / {expectedCount}  |  --")
+                : pitchExceeded ? FormattableString.Invariant($"NG  P > {maximumPitch} px  |  --")
+                : BuildRowSummary(pins, gaps, pitches, measurementMode);
+            List<VisionToolOverlay> overlays = CreateOverlays(roi, pins, gaps, pitches, measurementMode, vertical, summary);
+            DrawResult(resultImage, roi, pins, gaps, pitches, measurementMode, vertical, summary, expectedCount.HasValue || maximumPitch.HasValue || vertical);
 
             stopwatch.Stop();
-            return VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
+            VisionToolResult result = VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
+            if (countMismatch)
+            {
+                VisionPipelineJudgment.MarkNg(result, string.Format(CultureInfo.CurrentCulture,
+                    OpenVisionLanguageService.T("Workbench.PinArrayGap.CountMismatch"), expectedCount, pins.Count));
+            }
+            else if (pitchExceeded)
+            {
+                VisionPipelineJudgment.MarkNg(result, string.Format(CultureInfo.CurrentCulture,
+                    OpenVisionLanguageService.T("Workbench.PinArrayGap.PitchExceeded"), maximumPitch));
+            }
+            return result;
+        }
+
+        private bool TryReadLayout(out PinArrayGapMeasurementAxis axis, out int? count, out double? maximumPitch)
+        {
+            axis = PinArrayGapMeasurementAxis.Horizontal;
+            count = null;
+            maximumPitch = null;
+            foreach (var parameter in parameters)
+            {
+                if (string.Equals(parameter.Key, VisionPipelineStepParameterSchema.PinArrayGapAxisParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!VisionPipelineStepParameterSchema.TryReadPinArrayGapOption(parameter.Value, out axis)) { return false; }
+                }
+                else if (string.Equals(parameter.Key, VisionPipelineStepParameterSchema.PinArrayGapCountParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!int.TryParse(parameter.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) || value < 2)
+                    {
+                        return false;
+                    }
+                    count = value;
+                }
+                else if (string.Equals(parameter.Key, VisionPipelineStepParameterSchema.PinArrayGapMaximumPitchParameter, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!VisionPipelineStepParameterSchema.TryReadPinArrayGapMaximumPitch(parameter.Value, out maximumPitch)) { return false; }
+                }
+            }
+            return true;
         }
 
         private static Mat CreateGray(Mat source)
@@ -131,6 +192,7 @@ namespace OpenVisionLab
         private static List<PinRun> FindPinRuns(
             Mat gray,
             Rect roi,
+            bool vertical,
             int darkThreshold,
             double minimumDarkCoverage,
             int minimumPinWidth,
@@ -138,32 +200,37 @@ namespace OpenVisionLab
         {
             List<PinRun> rawRuns = new List<PinRun>();
             int start = -1;
-            for (int x = roi.X; x < roi.Right; x++)
+            int first = vertical ? roi.Y : roi.X;
+            int last = vertical ? roi.Bottom : roi.Right;
+            int across = vertical ? roi.X : roi.Y;
+            int depth = vertical ? roi.Width : roi.Height;
+            for (int position = first; position < last; position++)
             {
                 int darkPixels = 0;
-                for (int y = roi.Y; y < roi.Bottom; y++)
+                for (int sample = across; sample < across + depth; sample++)
                 {
-                    if (gray.At<byte>(y, x) <= darkThreshold)
+                    byte pixel = vertical ? gray.At<byte>(position, sample) : gray.At<byte>(sample, position);
+                    if (pixel <= darkThreshold)
                     {
                         darkPixels++;
                     }
                 }
 
-                bool isPinColumn = darkPixels / (double)roi.Height >= minimumDarkCoverage;
-                if (isPinColumn && start < 0)
+                bool isPin = darkPixels / (double)depth >= minimumDarkCoverage;
+                if (isPin && start < 0)
                 {
-                    start = x;
+                    start = position;
                 }
-                else if (!isPinColumn && start >= 0)
+                else if (!isPin && start >= 0)
                 {
-                    rawRuns.Add(new PinRun(start, x - 1));
+                    rawRuns.Add(new PinRun(start, position - 1));
                     start = -1;
                 }
             }
 
             if (start >= 0)
             {
-                rawRuns.Add(new PinRun(start, roi.Right - 1));
+                rawRuns.Add(new PinRun(start, last - 1));
             }
 
             List<PinRun> mergedRuns = new List<PinRun>();
@@ -233,6 +300,8 @@ namespace OpenVisionLab
                 [VisionPipelineKnownMetrics.ResultImageChannels] = resultImage.Channels()
             };
 
+            if (distances.Count == 0) { return metrics; }
+
             if (measurementMode == PinArrayGapMeasurementMode.CenterPitch)
             {
                 metrics[VisionPipelineKnownMetrics.PitchCount] = distances.Count;
@@ -263,30 +332,35 @@ namespace OpenVisionLab
             IReadOnlyList<PinRun> pins,
             IReadOnlyList<GapRun> gaps,
             IReadOnlyList<PitchRun> pitches,
-            PinArrayGapMeasurementMode measurementMode)
+            PinArrayGapMeasurementMode measurementMode,
+            bool vertical,
+            string summary)
         {
             List<VisionToolOverlay> overlays = new List<VisionToolOverlay>
             {
                 new VisionToolOverlay
                 {
                     Kind = VisionToolOverlayKind.Rectangle,
-                    Label = "Row ROI | " + BuildRowSummary(pins, gaps, pitches, measurementMode),
+                    Label = "Row ROI | " + summary,
                     Bounds = new RectangleF(roi.X, roi.Y, roi.Width, roi.Height),
                     Center = new PointF(roi.X + roi.Width / 2F, roi.Y + roi.Height / 2F)
                 }
             };
             foreach (PinRun pin in pins)
             {
+                Rect bounds = PinBounds(pin, roi, vertical);
                 overlays.Add(new VisionToolOverlay
                 {
                     Kind = VisionToolOverlayKind.Rectangle,
                     Label = "Pin",
-                    Bounds = new RectangleF(pin.Start, roi.Y, pin.Width, roi.Height),
-                    Center = new PointF(pin.Start + pin.Width / 2F, roi.Y + roi.Height / 2F)
+                    Bounds = new RectangleF(bounds.X, bounds.Y, bounds.Width, bounds.Height),
+                    Center = new PointF(bounds.X + bounds.Width / 2F, bounds.Y + bounds.Height / 2F)
                 });
             }
 
-            float lineY = roi.Y + roi.Height / 2F;
+            PointF OnAxis(float position) => vertical
+                ? new PointF(roi.X + roi.Width / 2F, position)
+                : new PointF(position, roi.Y + roi.Height / 2F);
             int measurementCount = measurementMode == PinArrayGapMeasurementMode.CenterPitch ? pitches.Count : gaps.Count;
             for (int index = 0; index < measurementCount; index++)
             {
@@ -298,14 +372,18 @@ namespace OpenVisionLab
                 {
                     Kind = VisionToolOverlayKind.Line,
                     Label = string.Format(CultureInfo.InvariantCulture, "{0}{1}: {2:0.###}px", prefix, index + 1, distance),
-                    Start = new PointF(start, lineY),
-                    End = new PointF(end, lineY),
-                    Center = new PointF((start + end) / 2F, lineY)
+                    Start = OnAxis(start),
+                    End = OnAxis(end),
+                    Center = OnAxis((start + end) / 2F)
                 });
             }
 
             return overlays;
         }
+
+        private static Rect PinBounds(PinRun pin, Rect roi, bool vertical) => vertical
+            ? new Rect(roi.X, pin.Start, roi.Width, pin.Width)
+            : new Rect(pin.Start, roi.Y, pin.Width, roi.Height);
 
         private static void DrawResult(
             Mat resultImage,
@@ -313,29 +391,41 @@ namespace OpenVisionLab
             IReadOnlyList<PinRun> pins,
             IReadOnlyList<GapRun> gaps,
             IReadOnlyList<PitchRun> pitches,
-            PinArrayGapMeasurementMode measurementMode)
+            PinArrayGapMeasurementMode measurementMode,
+            bool vertical,
+            string summary,
+            bool contrast)
         {
             Scalar roiColor = new Scalar(255, 220, 0);
             Scalar pinColor = new Scalar(0, 220, 90);
             Scalar gapColor = new Scalar(0, 0, 255);
-            float lineY = roi.Y + roi.Height / 2F;
+            int cross = vertical ? roi.X + roi.Width / 2 : roi.Y + roi.Height / 2;
+            OpenCvSharp.Point OnAxis(double position, int offset = 0) => vertical
+                ? new OpenCvSharp.Point(cross + offset, (int)Math.Round(position))
+                : new OpenCvSharp.Point((int)Math.Round(position), cross + offset);
             Cv2.Rectangle(resultImage, roi, roiColor, 1);
-            Cv2.PutText(
-                resultImage,
-                BuildRowSummary(pins, gaps, pitches, measurementMode),
-                new OpenCvSharp.Point(roi.X + 4, Math.Max(12, roi.Y + 14)),
-                HersheyFonts.HersheySimplex,
-                0.36,
-                roiColor,
-                1,
-                LineTypes.AntiAlias);
+            void DrawLabel(string text, OpenCvSharp.Point at, double scale, Scalar color)
+            {
+                if (contrast)
+                {
+                    OpenCvSharp.Size size = Cv2.GetTextSize(text, HersheyFonts.HersheySimplex, scale, 1, out int baseline);
+                    at.X = Math.Clamp(at.X, 2, Math.Max(2, resultImage.Width - size.Width - 3));
+                    at.Y = Math.Clamp(at.Y, size.Height + 2, Math.Max(size.Height + 2, resultImage.Height - baseline - 2));
+                    Cv2.Rectangle(resultImage, new Rect(at.X - 2, at.Y - size.Height - 2, size.Width + 4, size.Height + baseline + 4), Scalar.Black, -1);
+                }
+                Cv2.PutText(resultImage, text, at, HersheyFonts.HersheySimplex, scale, color, 1, LineTypes.AntiAlias);
+            }
+
+            var heading = new OpenCvSharp.Point(roi.X + 4, Math.Max(12, roi.Y + 14));
+            if (contrast) { heading = new OpenCvSharp.Point(vertical ? 4 : roi.X + 4, Math.Max(12, roi.Y - 8)); }
+            DrawLabel(summary, heading, 0.36, roiColor);
             foreach (PinRun pin in pins)
             {
-                Cv2.Rectangle(resultImage, new Rect(pin.Start, roi.Y, pin.Width, roi.Height), pinColor, 1);
+                Cv2.Rectangle(resultImage, PinBounds(pin, roi, vertical), pinColor, 1);
                 if (measurementMode == PinArrayGapMeasurementMode.CenterPitch)
                 {
-                    OpenCvSharp.Point center = new OpenCvSharp.Point((int)Math.Round(pin.Center), (int)lineY);
-                    Cv2.Line(resultImage, new OpenCvSharp.Point(center.X, center.Y - 7), new OpenCvSharp.Point(center.X, center.Y + 7), new Scalar(255, 255, 0), 1, LineTypes.AntiAlias);
+                    OpenCvSharp.Point center = OnAxis(pin.Center);
+                    Cv2.Line(resultImage, OnAxis(pin.Center, -7), OnAxis(pin.Center, 7), new Scalar(255, 255, 0), 1, LineTypes.AntiAlias);
                     Cv2.Circle(resultImage, center, 3, new Scalar(255, 255, 0), 1, LineTypes.AntiAlias);
                 }
             }
@@ -347,18 +437,15 @@ namespace OpenVisionLab
                 double end = measurementMode == PinArrayGapMeasurementMode.CenterPitch ? pitches[index].EndCenter : gaps[index].End;
                 double distance = measurementMode == PinArrayGapMeasurementMode.CenterPitch ? pitches[index].Distance : gaps[index].Width;
                 string prefix = measurementMode == PinArrayGapMeasurementMode.CenterPitch ? "P" : "G";
-                Cv2.Line(resultImage, new OpenCvSharp.Point((int)Math.Round(start), (int)lineY), new OpenCvSharp.Point((int)Math.Round(end), (int)lineY), gapColor, 2, LineTypes.AntiAlias);
+                Cv2.Line(resultImage, OnAxis(start), OnAxis(end), gapColor, 2, LineTypes.AntiAlias);
                 if (index % 2 == 0 || measurementCount <= 8)
                 {
-                    Cv2.PutText(
-                        resultImage,
-                        string.Format(CultureInfo.InvariantCulture, "{0}{1}:{2:0.###}px", prefix, index + 1, distance),
-                        new OpenCvSharp.Point((int)Math.Round(start), Math.Max(10, (int)lineY - 4)),
-                        HersheyFonts.HersheySimplex,
-                        0.32,
-                        gapColor,
-                        1,
-                    LineTypes.AntiAlias);
+                    string text = string.Format(CultureInfo.InvariantCulture, "{0}{1}:{2:0.###}px", prefix, index + 1, distance);
+                    var origin = vertical
+                        ? OnAxis((start + end) / 2, cross + 80 < resultImage.Width ? 8 : -76)
+                        : new OpenCvSharp.Point((int)Math.Round(start), Math.Max(10, cross - 6));
+                    if (!contrast) { origin.Y = Math.Max(10, cross - 4); }
+                    DrawLabel(text, origin, 0.32, contrast ? Scalar.White : gapColor);
                 }
             }
 
@@ -366,7 +453,7 @@ namespace OpenVisionLab
             {
                 foreach (PinRun pin in pins)
                 {
-                    OpenCvSharp.Point center = new OpenCvSharp.Point((int)Math.Round(pin.Center), (int)lineY);
+                    OpenCvSharp.Point center = OnAxis(pin.Center);
                     Cv2.Circle(resultImage, center, 4, new Scalar(255, 255, 0), -1, LineTypes.AntiAlias);
                     Cv2.Circle(resultImage, center, 4, new Scalar(0, 90, 90), 1, LineTypes.AntiAlias);
                 }
@@ -415,8 +502,8 @@ namespace OpenVisionLab
                 && height > 0
                 && x >= 0
                 && y >= 0
-                && roi.Right <= source.Width
-                && roi.Bottom <= source.Height;
+                && (long)x + width <= source.Width
+                && (long)y + height <= source.Height;
         }
 
         private string GetString(string key, string defaultValue)

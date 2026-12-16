@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Controls.WpfPropertyGrid;
 using static OpenVisionLab.PropertyGridEditorFactory;
@@ -34,8 +35,8 @@ namespace OpenVisionLab
         {
             if (property is OverlayMergeProperty overlayMerge)
             {
-                step = overlayMerge.ToStep(inputLayer, outputLayer);
-                return true;
+                step = overlayMerge.GetValidationProblem() == null ? overlayMerge.ToStep(inputLayer, outputLayer) : null;
+                return step != null;
             }
 
             step = null;
@@ -46,6 +47,25 @@ namespace OpenVisionLab
         {
             return property is OverlayMergeProperty;
         }
+
+        internal static bool UsesChecklist(object property) => property is OverlayMergeProperty { UsesChecklist: true };
+
+        internal static bool IsParameterVisible(object property, string name) =>
+            property is not OverlayMergeProperty { IsDraft: true } || name != nameof(OverlayMergeProperty.SourceLayers);
+
+        internal static void SetChecklistContext(object property, VisionPipelinePropertyContext context, bool isDraft)
+        {
+            if (property is OverlayMergeProperty overlayMerge)
+            {
+                overlayMerge.Context = context;
+                overlayMerge.IsDraft = isDraft;
+            }
+        }
+
+        internal static IEnumerable<string> GetSourceChoices(object property) =>
+            property is OverlayMergeProperty { UsesChecklist: true } overlayMerge
+                ? overlayMerge.Context.GetCompatibleOverlayDraftSourceSteps(overlayMerge.InputLayer, overlayMerge.PipelineStepName)
+                : Array.Empty<string>();
 
         public static bool TryResetRenderingDefaults(object property)
         {
@@ -65,10 +85,13 @@ namespace OpenVisionLab
         [CategoryOrder("Acceptance", 20)]
         private sealed class OverlayMergeProperty :
             VisionPipelineStepPropertyMapper.IPipelineStepMetadata,
-            INotifyPropertyChanged
+            INotifyPropertyChanged, IVisionPipelineEditValidation
         {
-            private readonly Dictionary<string, string> baselineParameters;
-            private readonly string toolType;
+            private readonly VisionPipelineStep original;
+            private readonly string originalEditorName;
+            private readonly Dictionary<string, string> originalSettings;
+            private readonly bool savedChecklist;
+            private bool renderingDefaultsReset;
             private VisionPipelineOverlayRenderPreset renderPreset;
             private VisionPipelineOverlayLabelMode labelMode;
             private int lineWidth;
@@ -78,15 +101,11 @@ namespace OpenVisionLab
 
             public OverlayMergeProperty(VisionPipelineStep step, string name)
             {
-                baselineParameters = new Dictionary<string, string>(
-                    step?.Parameters ?? new Dictionary<string, string>(),
-                    StringComparer.OrdinalIgnoreCase);
-                toolType = string.IsNullOrWhiteSpace(step?.ToolType)
-                    ? "OverlayMerge"
-                    : step.ToolType;
+                original = VisionPipelineStepEditService.CopyStep(step);
                 PipelineStepName = string.IsNullOrWhiteSpace(name)
                     ? "OverlayMerge"
                     : name;
+                originalEditorName = PipelineStepName;
                 InputLayer = string.IsNullOrWhiteSpace(step?.InputLayer)
                     ? "Main"
                     : step.InputLayer;
@@ -126,7 +145,14 @@ namespace OpenVisionLab
                     step?.Parameters,
                     VisionPipelineOverlayMergeService.LabelMarginParameter,
                     VisionPipelineOverlayMergeService.DefaultLabelMargin);
+                originalSettings = CaptureSettings();
+                savedChecklist = step.OutputDisplayOnly && string.IsNullOrWhiteSpace(SourceLayers)
+                    && VisionPipelinePropertyContext.TryGetOverlayChecklistSources(SourceSteps, out _);
             }
+
+            internal VisionPipelinePropertyContext Context { get; set; } = VisionPipelinePropertyContext.Empty;
+            internal bool IsDraft { get; set; }
+            internal bool UsesChecklist => IsDraft || savedChecklist;
 
             public event PropertyChangedEventHandler PropertyChanged;
 
@@ -266,44 +292,70 @@ namespace OpenVisionLab
             [DisplayName("Metric Maximum")]
             public double AcceptanceMetricMaximum { get; set; }
 
+            public string GetValidationProblem()
+            {
+                if (!UsesChecklist || (!IsDraft && SourceSteps == originalSettings["SourceSteps"]
+                    && InputLayer == original.InputLayer && PipelineStepName == originalEditorName))
+                {
+                    return null;
+                }
+                return Context.GetOverlayDraftSourceProblem(InputLayer, PipelineStepName, SourceSteps);
+            }
+
             public VisionPipelineStep ToStep(string inputLayer, string outputLayer)
             {
-                VisionPipelineStep step = new VisionPipelineStep
+                VisionPipelineStep step = VisionPipelineStepEditService.CopyStep(original);
+                if (!string.Equals(PipelineStepName, originalEditorName, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(PipelineStepName))
                 {
-                    Name = string.IsNullOrWhiteSpace(PipelineStepName)
-                        ? "OverlayMerge"
-                        : PipelineStepName,
-                    ToolType = toolType,
-                    InputLayer = string.IsNullOrWhiteSpace(inputLayer)
-                        ? InputLayer
-                        : inputLayer,
-                    OutputLayer = string.IsNullOrWhiteSpace(outputLayer)
-                        ? OutputLayer
-                        : outputLayer
-                };
-
-                foreach (KeyValuePair<string, string> item in baselineParameters)
-                {
-                    step.Parameters[item.Key] = item.Value;
+                    step.Name = PipelineStepName;
                 }
+                string originalInput = string.IsNullOrWhiteSpace(original.InputLayer) ? "Main" : original.InputLayer;
+                string originalOutput = string.IsNullOrWhiteSpace(original.OutputLayer) ? "OverlayMerge_Output" : original.OutputLayer;
+                if (!string.Equals(inputLayer, originalInput, StringComparison.Ordinal)) { step.InputLayer = inputLayer; }
+                if (!string.Equals(outputLayer, originalOutput, StringComparison.Ordinal)) { step.OutputLayer = outputLayer; }
+                if (IsDraft) { step.OutputDisplayOnly = true; }
 
-                Set(step, "SourceLayers", SourceLayers);
-                Set(step, "SourceSteps", SourceSteps);
-                Set(step, "BurnIn", BurnIn);
-                Set(step, "AllowEmpty", AllowEmpty);
-                Set(step, "MaxPoints", MaxPoints);
-                Set(step, VisionPipelineOverlayMergeService.RenderPresetParameter, RenderPreset);
-                Set(step, VisionPipelineOverlayMergeService.LabelModeParameter, LabelMode);
-                Set(step, VisionPipelineOverlayMergeService.LineWidthParameter, LineWidth);
-                Set(step, VisionPipelineOverlayMergeService.PointSizeParameter, PointSize);
-                Set(step, VisionPipelineOverlayMergeService.LabelBackgroundParameter, LabelBackground);
-                Set(step, VisionPipelineOverlayMergeService.LabelMarginParameter, LabelMargin);
-                Set(step, "DrawLabels", LabelMode != VisionPipelineOverlayLabelMode.None);
+                foreach (KeyValuePair<string, string> setting in CaptureSettings())
+                {
+                    if (IsDraft || setting.Value != originalSettings[setting.Key] || (renderingDefaultsReset && IsRenderSetting(setting.Key)))
+                    {
+                        if (IsDraft && setting.Key == "SourceLayers") { continue; }
+                        string key = step.Parameters.Keys.FirstOrDefault(item =>
+                            string.Equals(item, setting.Key, StringComparison.OrdinalIgnoreCase)) ?? setting.Key;
+                        step.Parameters[key] = setting.Value;
+                    }
+                }
                 return step;
             }
 
+            private Dictionary<string, string> CaptureSettings()
+            {
+                var values = new Dictionary<string, string>();
+                values["SourceLayers"] = Convert.ToString(SourceLayers, CultureInfo.InvariantCulture) ?? string.Empty;
+                values["SourceSteps"] = Convert.ToString(SourceSteps, CultureInfo.InvariantCulture) ?? string.Empty;
+                values["BurnIn"] = Convert.ToString(BurnIn, CultureInfo.InvariantCulture) ?? string.Empty;
+                values["AllowEmpty"] = Convert.ToString(AllowEmpty, CultureInfo.InvariantCulture) ?? string.Empty;
+                values["MaxPoints"] = Convert.ToString(MaxPoints, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.RenderPresetParameter] = Convert.ToString(RenderPreset, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.LabelModeParameter] = Convert.ToString(LabelMode, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.LineWidthParameter] = Convert.ToString(LineWidth, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.PointSizeParameter] = Convert.ToString(PointSize, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.LabelBackgroundParameter] = Convert.ToString(LabelBackground, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[VisionPipelineOverlayMergeService.LabelMarginParameter] = Convert.ToString(LabelMargin, CultureInfo.InvariantCulture) ?? string.Empty;
+                values["DrawLabels"] = Convert.ToString(LabelMode != VisionPipelineOverlayLabelMode.None, CultureInfo.InvariantCulture) ?? string.Empty;
+                return values;
+            }
+
+            private static bool IsRenderSetting(string key) =>
+                key is VisionPipelineOverlayMergeService.RenderPresetParameter or VisionPipelineOverlayMergeService.LabelModeParameter
+                    or VisionPipelineOverlayMergeService.LineWidthParameter or VisionPipelineOverlayMergeService.PointSizeParameter
+                    or VisionPipelineOverlayMergeService.LabelBackgroundParameter or VisionPipelineOverlayMergeService.LabelMarginParameter
+                    or "DrawLabels";
+
             public void ResetRenderingDefaults()
             {
+                renderingDefaultsReset = true;
                 RenderPreset = VisionPipelineOverlayRenderPreset.LegacyDefault;
                 LabelMode = VisionPipelineOverlayLabelMode.None;
                 LineWidth = VisionPipelineOverlayMergeService.DefaultLineWidth;
@@ -396,11 +448,5 @@ namespace OpenVisionLab
             return false;
         }
 
-        private static void Set(VisionPipelineStep step, string key, object value)
-        {
-            step.Parameters[key] =
-                Convert.ToString(value, CultureInfo.InvariantCulture)
-                ?? string.Empty;
-        }
     }
 }

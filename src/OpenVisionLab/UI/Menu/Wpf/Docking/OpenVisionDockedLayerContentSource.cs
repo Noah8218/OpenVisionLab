@@ -48,7 +48,8 @@ namespace OpenVisionLab
                 MainViewer.ReadImage(pane, image =>
                 {
                     pane.UpdateImage(image);
-                    paneView.UpdateMainPaneImage(image);
+                    using Bitmap preview = image == null ? null : MainViewer.CreateDisplayPreview(pane);
+                    paneView.UpdateMainPaneImage(image, preview);
                 });
                 return paneView;
             }

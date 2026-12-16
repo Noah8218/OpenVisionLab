@@ -1,12 +1,14 @@
 using OpenVisionLab.Vision2D.Pipeline;
-using OpenCvSharp;
 using OpenVisionLab.Vision._1._Tools.OpenCV;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
+using DrawingSize = System.Drawing.Size;
 using System.Windows.Controls.WpfPropertyGrid;
 using static OpenVisionLab.PropertyGridEditorFactory;
+using static OpenVisionLab.VisionPipelineStepParameterSchema;
 
 namespace OpenVisionLab
 {
@@ -40,7 +42,7 @@ namespace OpenVisionLab
         {
             if (property is PinArrayGapProperty pinArrayGap)
             {
-                step = pinArrayGap.ToStep(inputLayer, outputLayer);
+                step = pinArrayGap.GetValidationProblem() == null ? pinArrayGap.ToStep(inputLayer, outputLayer) : null;
                 return true;
             }
 
@@ -152,38 +154,37 @@ namespace OpenVisionLab
                 : defaultValue;
         }
 
-        private static Rect GetRect(
-            IDictionary<string, string> parameters,
-            string key,
-            Rect defaultValue)
+        internal static void SetDraftMode(object property, Func<string, DrawingSize?> getInputSize)
         {
-            string value = GetValue(parameters, key);
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return defaultValue;
-            }
-
-            string[] parts = value.Split(',');
-            if (parts.Length != 4)
-            {
-                return defaultValue;
-            }
-
-            return int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int x)
-                && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int y)
-                && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
-                && int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int height)
-                    ? new Rect(x, y, width, height)
-                    : defaultValue;
+            if (property is PinArrayGapProperty pinArrayGap) { pinArrayGap.GetInputSize = getInputSize; }
         }
 
-        private static void AddParameter(
-            IDictionary<string, string> parameters,
-            string key,
-            object value)
+        internal static string GetDraftSizeProblem(VisionPipelineStep step, DrawingSize? size) =>
+            GetRoiProblem(GetValue(step.Parameters, "CvROI"), size);
+
+        private static string GetRoiProblem(string roi, DrawingSize? size)
         {
-            parameters[key] =
-                Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(roi)) { return OpenVisionLanguageService.T("Workbench.PinArrayGap.RequiredRoi"); }
+            if (!VisionPipelineValidator.TryParseRoi(roi, out int x, out int y, out int width, out int height)
+                || x < 0 || y < 0 || width < 1 || height < 1)
+            {
+                return OpenVisionLanguageService.T("Workbench.PinArrayGap.InvalidRoi");
+            }
+            return size is DrawingSize image && ((long)x + width > image.Width || (long)y + height > image.Height)
+                ? OpenVisionLanguageService.T("Workbench.PinArrayGap.RoiOutsideImage")
+                : null;
+        }
+
+        private static void WriteEdit<T>(VisionPipelineStep step, string key, T value, T baseline)
+        {
+            if (EqualityComparer<T>.Default.Equals(value, baseline)) { return; }
+            string authoredKey = step.Parameters.Keys.FirstOrDefault(candidate => string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase));
+            if (value is string text && text.Length == 0)
+            {
+                if (authoredKey != null) { step.Parameters.Remove(authoredKey); }
+                return;
+            }
+            step.Parameters[authoredKey ?? key] = Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
         [CategoryOrder("Step", -1)]
@@ -191,29 +192,28 @@ namespace OpenVisionLab
         [CategoryOrder("ROI", 1)]
         [CategoryOrder("Pin Detection", 2)]
         [CategoryOrder("Acceptance", 20)]
-        private sealed class PinArrayGapProperty :
-            VisionPipelineStepPropertyMapper.IPipelineStepMetadata
+        internal sealed class PinArrayGapProperty :
+            VisionPipelineStepPropertyMapper.IPipelineStepMetadata, IVisionPipelineEditValidation
         {
-            private readonly Dictionary<string, string> baselineParameters;
-            private readonly string toolType;
+            private readonly VisionPipelineStep original;
+            private IDictionary<string, string> Baseline => original.Parameters;
+
+            internal Func<string, DrawingSize?> GetInputSize { get; set; }
 
             public PinArrayGapProperty(VisionPipelineStep step, string name)
             {
-                baselineParameters = step?.Parameters == null
-                    ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                    : new Dictionary<string, string>(
-                        step.Parameters,
-                        StringComparer.OrdinalIgnoreCase);
-                toolType = string.IsNullOrWhiteSpace(step?.ToolType)
-                    ? "PinArrayGap"
-                    : step.ToolType.Trim();
+                original = VisionPipelineStepEditService.CopyStep(step);
                 NAME = string.IsNullOrWhiteSpace(name) ? "PinArrayGap" : name;
                 MeasurementMode = GetEnum(
                     step?.Parameters,
                     "MeasurementMode",
                     PinArrayGapMeasurementMode.EdgeGap);
-                UseRoi = GetBool(step?.Parameters, "USE_ROI", false);
-                Roi = GetRect(step?.Parameters, "CvROI", default);
+                MeasurementAxis = GetEnum(Baseline, PinArrayGapAxisParameter, PinArrayGapMeasurementAxis.Horizontal);
+                ExpectedPinCount = GetValue(Baseline, PinArrayGapCountParameter) ?? string.Empty;
+                MaxAdjacentPitchPx = GetValue(Baseline, PinArrayGapMaximumPitchParameter) ?? string.Empty;
+                UseRoi = GetBool(Baseline, "USE_ROI", false);
+                Roi = GetValue(Baseline, "CvROI") ?? string.Empty;
+                Enabled = step.Enabled;
                 DarkThreshold = GetInt(step?.Parameters, "DarkThreshold", 128);
                 MinimumDarkCoverageRatio = GetDouble(
                     step?.Parameters,
@@ -263,6 +263,21 @@ namespace OpenVisionLab
             public PinArrayGapMeasurementMode MeasurementMode { get; set; } =
                 PinArrayGapMeasurementMode.EdgeGap;
 
+            [PropertyOrder(1)]
+            [Category("Measurement")]
+            [DisplayName("Array direction")]
+            public PinArrayGapMeasurementAxis MeasurementAxis { get; set; }
+
+            [PropertyOrder(2)]
+            [Category("Measurement")]
+            [DisplayName("Expected count")]
+            public string ExpectedPinCount { get; set; }
+
+            [PropertyOrder(3)]
+            [Category("Measurement")]
+            [DisplayName("Maximum pitch (px)")]
+            public string MaxAdjacentPitchPx { get; set; }
+
             [PropertyOrder(0)]
             [Category("ROI")]
             [DisplayName("Use row ROI")]
@@ -272,7 +287,7 @@ namespace OpenVisionLab
             [PropertyOrder(1)]
             [Category("ROI")]
             [DisplayName("Row ROI")]
-            public Rect Roi { get; set; }
+            public string Roi { get; set; }
 
             [PropertyOrder(0)]
             [Category("Pin Detection")]
@@ -344,47 +359,50 @@ namespace OpenVisionLab
             [Browsable(false)]
             public double AcceptanceMetricMaximum { get; set; }
 
-            public VisionPipelineStep ToStep(string inputLayer, string outputLayer)
+            public string GetValidationProblem()
             {
-                VisionPipelineStep step = new VisionPipelineStep
+                bool draft = GetInputSize != null;
+                string roi = Roi?.Trim() ?? string.Empty;
+                if (draft && !UseRoi) { return OpenVisionLanguageService.T("Workbench.PinArrayGap.RequiredRoi"); }
+                if (draft || UseRoi != GetBool(Baseline, "USE_ROI", false)
+                    || !string.Equals(roi, GetValue(Baseline, "CvROI")?.Trim() ?? string.Empty, StringComparison.Ordinal))
                 {
-                    Name = string.IsNullOrWhiteSpace(NAME) ? "PinArrayGap" : NAME,
-                    ToolType = toolType,
-                    InputLayer = string.IsNullOrWhiteSpace(inputLayer)
-                        ? "Main"
-                        : inputLayer,
-                    OutputLayer = string.IsNullOrWhiteSpace(outputLayer)
-                        ? "PinArrayGap_Output"
-                        : outputLayer
-                };
-                foreach (KeyValuePair<string, string> parameter in baselineParameters)
-                {
-                    step.Parameters[parameter.Key] = parameter.Value;
+                    if ((UseRoi || roi.Length > 0) && GetRoiProblem(roi, GetInputSize?.Invoke(InputLayer)) is string roiProblem)
+                    {
+                        return roiProblem;
+                    }
                 }
 
-                AddParameter(step.Parameters, "MeasurementMode", MeasurementMode);
-                AddParameter(step.Parameters, "USE_ROI", UseRoi);
-                AddParameter(
-                    step.Parameters,
-                    "CvROI",
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "{0},{1},{2},{3}",
-                        Roi.X,
-                        Roi.Y,
-                        Roi.Width,
-                        Roi.Height));
-                AddParameter(step.Parameters, "DarkThreshold", DarkThreshold);
-                AddParameter(
-                    step.Parameters,
-                    "MinDarkCoverageRatio",
-                    MinimumDarkCoverageRatio);
-                AddParameter(step.Parameters, "MinPinWidth", MinimumPinWidth);
-                AddParameter(
-                    step.Parameters,
-                    "MaxPinBreakWidth",
-                    MaximumPinBreakWidth);
-                AddParameter(step.Parameters, "MinGapWidth", MinimumGapWidth);
+                string count = ExpectedPinCount?.Trim() ?? string.Empty;
+                if ((draft || (count.Length > 0 && count != GetValue(Baseline, PinArrayGapCountParameter)?.Trim()))
+                    && !TryValidateValue(PinArrayGapCountParameter, count, out string countProblem, pinArrayGap: true))
+                {
+                    return countProblem;
+                }
+
+                return TryValidateValue(PinArrayGapMaximumPitchParameter, MaxAdjacentPitchPx, out string pitchProblem, pinArrayGap: true)
+                    ? null : pitchProblem;
+            }
+
+            public VisionPipelineStep ToStep(string inputLayer, string outputLayer)
+            {
+                VisionPipelineStep step = VisionPipelineStepEditService.CopyStep(original);
+                step.Name = string.IsNullOrWhiteSpace(NAME) ? original.Name : NAME;
+                step.InputLayer = string.IsNullOrWhiteSpace(inputLayer) ? original.InputLayer : inputLayer;
+                step.OutputLayer = string.IsNullOrWhiteSpace(outputLayer) ? original.OutputLayer : outputLayer;
+                step.Enabled = Enabled;
+                WriteEdit(step, "MeasurementMode", MeasurementMode, GetEnum(Baseline, "MeasurementMode", PinArrayGapMeasurementMode.EdgeGap));
+                WriteEdit(step, PinArrayGapAxisParameter, MeasurementAxis, GetEnum(Baseline, PinArrayGapAxisParameter, PinArrayGapMeasurementAxis.Horizontal));
+                WriteEdit(step, PinArrayGapCountParameter, ExpectedPinCount?.Trim() ?? string.Empty, GetValue(Baseline, PinArrayGapCountParameter)?.Trim() ?? string.Empty);
+                WriteEdit(step, PinArrayGapMaximumPitchParameter, MaxAdjacentPitchPx?.Trim() ?? string.Empty,
+                    GetValue(Baseline, PinArrayGapMaximumPitchParameter)?.Trim() ?? string.Empty);
+                WriteEdit(step, "USE_ROI", UseRoi, GetBool(Baseline, "USE_ROI", false));
+                WriteEdit(step, "CvROI", Roi?.Trim() ?? string.Empty, GetValue(Baseline, "CvROI")?.Trim() ?? string.Empty);
+                WriteEdit(step, "DarkThreshold", DarkThreshold, GetInt(Baseline, "DarkThreshold", 128));
+                WriteEdit(step, "MinDarkCoverageRatio", MinimumDarkCoverageRatio, GetDouble(Baseline, "MinDarkCoverageRatio", 0.55D));
+                WriteEdit(step, "MinPinWidth", MinimumPinWidth, GetInt(Baseline, "MinPinWidth", 5));
+                WriteEdit(step, "MaxPinBreakWidth", MaximumPinBreakWidth, GetInt(Baseline, "MaxPinBreakWidth", 2));
+                WriteEdit(step, "MinGapWidth", MinimumGapWidth, GetInt(Baseline, "MinGapWidth", 3));
                 return step;
             }
         }

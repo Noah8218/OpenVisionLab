@@ -39,8 +39,7 @@ namespace OpenVisionLab
 
         internal static bool IsSupportedSource(VisionPipelineStep source)
         {
-            string toolType = VisionPipelineNormalizer.NormalizeToolType(source?.ToolType);
-            return (toolType == "line" || toolType == "linegauge" || toolType == "rotatedcaliper")
+            return source != null && !source.InputDisplayOnly && !source.OutputDisplayOnly
                 && VisionPipelineGeometryFeatureCatalog.GetDeclaredFeatures(source)
                     .Any(feature => feature.Kind == VisionPipelineGeometryKind.Segment);
         }

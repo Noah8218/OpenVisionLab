@@ -38,10 +38,11 @@ namespace OpenVisionLab
                 application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 using var exceptionPolicy = OpenVisionLabUnhandledExceptionPolicy.Attach(application);
 
+                // Record the profile's initial state before the splash can create localization files.
+                runtimeContext = ApplicationRuntimeContext.CreateDefault();
                 startupLoadingWindow = new OpenVisionStartupLoadingWindow();
                 startupLoadingWindow.ShowReady();
 
-                runtimeContext = ApplicationRuntimeContext.CreateDefault();
                 runtimeContext.Global.RestoreLastRecipe();
                 runtimeContext.Global.System.ApplyLogConfig();
                 OVLog.Write(
@@ -89,6 +90,10 @@ namespace OpenVisionLab
                             args);
                         Environment.ExitCode = smokePassed ? 0 : 1;
                         application.Shutdown(Environment.ExitCode);
+                    }
+                    else if (shellWindow.IsVisible && !application.Dispatcher.HasShutdownStarted)
+                    {
+                        shellWindow.OfferStartGuide(runtimeContext.Global.System);
                     }
                 };
                 shellWindow.ContentRendered += startupContentRendered;

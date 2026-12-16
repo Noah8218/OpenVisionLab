@@ -95,14 +95,7 @@ namespace OpenVisionLab
 
             try
             {
-                double correctionAngle = -angleDelta;
-                double correctionScale = 1d / scaleRatio;
-                using Mat matrix = Cv2.GetRotationMatrix2D(
-                    new Point2f((float)currentX, (float)currentY),
-                    correctionAngle,
-                    correctionScale);
-                matrix.Set(0, 2, matrix.At<double>(0, 2) + referenceX - currentX);
-                matrix.Set(1, 2, matrix.At<double>(1, 2) + referenceY - currentY);
+                using Mat matrix = CreateMatrix(currentX, currentY, referenceX, referenceY, angleDelta, scaleRatio);
 
                 BorderTypes borderType = GetEnum("BorderType", BorderTypes.Constant);
                 VisionPipelineNormalizedSourceFootprint footprint = VisionPipelineNormalizedSourceFootprint.Create(
@@ -138,8 +131,8 @@ namespace OpenVisionLab
                     validPixelRatio,
                     currentX,
                     currentY,
-                    correctionAngle,
-                    correctionScale);
+                    -angleDelta,
+                    1d / scaleRatio);
                 List<VisionToolOverlay> overlays = CreateOverlays(
                     validBounds,
                     referenceX,
@@ -178,6 +171,15 @@ namespace OpenVisionLab
                     stopwatch.Elapsed,
                     ex);
             }
+        }
+
+        internal static Mat CreateMatrix(double currentX, double currentY, double referenceX, double referenceY,
+            double angleDelta, double scaleRatio)
+        {
+            Mat matrix = Cv2.GetRotationMatrix2D(new Point2f((float)currentX, (float)currentY), -angleDelta, 1d / scaleRatio);
+            matrix.Set(0, 2, matrix.At<double>(0, 2) + referenceX - currentX);
+            matrix.Set(1, 2, matrix.At<double>(1, 2) + referenceY - currentY);
+            return matrix;
         }
 
         internal sealed class NormalizedResult : VisionToolResult

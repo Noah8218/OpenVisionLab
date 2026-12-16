@@ -97,7 +97,9 @@ namespace OpenVisionLab
             ApplyResponsiveScale(Width, Height);
         }
 
-        public OpenVisionShellHostView ShellHostForSmoke => contentHost.Content as OpenVisionShellHostView;
+        internal OpenVisionShellHostView WorkbenchHost => contentHost.Content as OpenVisionShellHostView;
+        public OpenVisionShellHostView ShellHostForSmoke => WorkbenchHost;
+        internal void OfferStartGuide(SystemState state) => workbenchPresentation?.StartGuide.Offer(state);
 
         public Task StartupPreparationTask =>
             ShellHostForSmoke?.StartupPreparationTask ?? Task.CompletedTask;
@@ -165,6 +167,47 @@ namespace OpenVisionLab
 
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
+            var guide = workbenchPresentation?.StartGuide;
+            if (guide?.IsGallery == true || workbenchPresentation?.Palette.IsPreviewOpen == true)
+            {
+                if (e.Key == Key.Escape)
+                {
+                    var close = guide?.IsGallery == true ? guide.CloseGalleryCommand : workbenchPresentation.Palette.ClosePreviewCommand;
+                    if (close.CanExecute(null)) close.Execute(null);
+                }
+                else if ((Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.Tab or Key.Space or Key.Enter
+                    or Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown)
+                    || (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.Tab) || e.SystemKey == Key.F4)
+                {
+                    base.OnPreviewKeyDown(e);
+                    return;
+                }
+                e.Handled = true;
+                return;
+            }
+            if (guide?.IsReading == true)
+            {
+                if (e.Key == Key.Escape) guide.CloseCommand.Execute(null);
+                else if (Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.Left or Key.Right)
+                {
+                    var command = e.Key == Key.Left ? guide.BackCommand : guide.NextCommand;
+                    if (command.CanExecute(null)) command.Execute(null);
+                }
+                else if ((Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.Tab or Key.Space or Key.Enter or Key.Up or Key.Down or Key.Home or Key.End)
+                    || (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.Tab) || e.SystemKey == Key.F4)
+                {
+                    base.OnPreviewKeyDown(e);
+                    return;
+                }
+                e.Handled = true;
+                return;
+            }
+            if (guide?.IsTour == true && e.Key == Key.Escape && guide.ReturnCommand.CanExecute(null))
+            {
+                guide.ReturnCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
             if (inlineImageEditHost?.IsActive == true && inlineImageEditHost.HandleKey(e)) { e.Handled = true; return; }
             if (e.Key == Key.Enter && e.KeyboardDevice.Modifiers == ModifierKeys.Control)
             {

@@ -105,6 +105,9 @@ namespace OpenVisionLab
         public string NoObjectsText => this[IsMatching ? "Workbench.Results.NoCandidates" : "Workbench.Results.NoObjects"];
         public IReadOnlyList<OpenVisionWorkbenchResultObjectViewModel> Objects => objects;
         public IReadOnlyList<OpenVisionWorkbenchMetricViewModel> Metrics => metrics;
+        public IReadOnlyList<VisionPipelineMeasurementItem> MeasurementItems => currentSummary?.MeasurementItems ?? Array.Empty<VisionPipelineMeasurementItem>();
+        public bool HasMeasurementItems => HasResult && MeasurementItems.Count > 0;
+        public IReadOnlyList<VisionPipelineMeasurementItem> DisplayMeasurementItems { get; private set; } = Array.Empty<VisionPipelineMeasurementItem>();
         public string ReasonText => HasResult && (!currentSummary.Success || currentSummary.IsAcceptanceNg) ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchFailure(CurrentStep, currentSummary) : string.Empty;
         public bool HasReason => !string.IsNullOrWhiteSpace(ReasonText);
         public string OutputStatisticsText => currentSummary?.HasResultImage != true ? string.Empty
@@ -129,9 +132,89 @@ namespace OpenVisionLab
             set
             {
                 if (disposed || refreshing || (value != null && !objects.Contains(value)) || !SetProperty(ref selectedObject, value)) { return; }
+                if (value != null)
+                {
+                    pickedSource = value.Accepted && !IsPrevious && !trialSelected ? currentSummary : null;
+                    pickedPoint = value.OriginalPoint;
+                }
                 UpdateHighlight();
             }
         }
+        private VisionPipelineMeasurementItem selectedMeasurement;
+
+        public VisionPipelineMeasurementItem SelectedMeasurement
+        {
+            get => selectedMeasurement;
+            set
+            {
+                if (disposed || refreshing || IsPrevious || !HasResult) return;
+                int index = -1;
+                if (value != null)
+                {
+                    for (int i = 0; i < DisplayMeasurementItems.Count; i++)
+                        if (ReferenceEquals(DisplayMeasurementItems[i],value)) { index = i; break; }
+                }
+                if (value != null && index < 0) return;
+                selectedMeasurement = value;
+                OnPropertyChanged(nameof(SelectedMeasurement));
+                var raw = index < 0 ? null : MeasurementItems[index];
+                VisionToolOverlay shape = null;
+                if (raw != null)
+                {
+                    shape = currentSummary.Overlays.FirstOrDefault(o => Identifies(o.Label, raw.Id));
+                    if (shape == null && raw.ExpectedPosition is OpenCvSharp.Point2d point)
+                    {
+                        shape = new VisionToolOverlay
+                        {
+                            Kind = VisionToolOverlayKind.Point,
+                            Center = new PointF((float)point.X, (float)point.Y),
+                            Label = this["Workbench.Flow.Nominal"] + " " + raw.Id
+                        };
+                    }
+                }
+                workbench.Viewer.SetResultObjects(CurrentStep?.OutputLayer, Array.Empty<VisionToolOverlay>(), shape, CurrentStep?.UseAcceptance == true);
+            }
+        }
+
+        private static bool Identifies(string label, string id) => !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(label)
+            && (label == id || label.StartsWith(id + " · ", StringComparison.Ordinal)
+                || label.EndsWith("@" + id, StringComparison.Ordinal));
+
+        internal bool SelectGeometry(VisionToolOverlay shape, string layer)
+        {
+            if (disposed || IsPrevious || !HasResult || trialSelected || currentSummary == null
+                || !VisionPipelineStepLinks.Same(layer, currentSummary.OutputLayer)) return false;
+            int index = -1;
+            for (int i = 0; i < MeasurementItems.Count; i++)
+            {
+                if (Identifies(shape.Label, MeasurementItems[i].Id))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index >= 0)
+            {
+                SelectedMeasurement = DisplayMeasurementItems[index];
+                return true;
+            }
+            if (shape.Kind == VisionToolOverlayKind.Rectangle)
+            {
+                var hit = objects.Where(item => item.Accepted && item.Overlay.Bounds == shape.Bounds).Take(2).ToArray();
+                if (hit.Length == 1) { SelectedObject = hit[0]; return true; }
+            }
+            if (shape.Kind == VisionToolOverlayKind.Point && !string.IsNullOrEmpty(shape.Label))
+            {
+                var match = MeasurementItems.Select((item, i) => (item, i)).FirstOrDefault(entry => entry.item.SiteId == shape.Label);
+                if (match.item != null)
+                {
+                    SelectedMeasurement = DisplayMeasurementItems[match.i];
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public IReadOnlyList<OpenVisionWorkbenchAreaBin> AreaBins => areaBins;
         public double MinimumMarkerX { get; private set; }
         public double MaximumMarkerX { get; private set; }
@@ -166,12 +249,14 @@ namespace OpenVisionLab
                     || detailStepIndex != workbench.Pipeline.SelectedStepIndex || detailTrial != trialSelected)
                 {
                     currentSummary = next;
+                    DisplayMeasurementItems = LocalizeMeasurements();
                     inputRevision = workbench.Pipeline.InputRevision;
                     recipeRevision = workbench.Pipeline.RecipeRevision;
                     detailPrevious = IsPrevious;
                     detailStepIndex = workbench.Pipeline.SelectedStepIndex;
                     detailTrial = trialSelected;
                     selectedObject = null;
+                    selectedMeasurement = null;
                     allObjects = IsObjects ? (currentSummary.ObjectResults ?? Array.Empty<VisionPipelineObjectResult>()).Select(OpenVisionWorkbenchResultObjectViewModel.FromObject).ToArray()
                         : IsMatching ? (currentSummary.MatchResults ?? Array.Empty<VisionPipelineMatchResultEvidence>()).Select((item, index) => OpenVisionWorkbenchResultObjectViewModel.FromMatch(item, index + 1)).ToArray()
                         : Array.Empty<OpenVisionWorkbenchResultObjectViewModel>();
@@ -245,6 +330,17 @@ namespace OpenVisionLab
             MaximumLabel = string.Format(CultureInfo.CurrentCulture, this["Workbench.Results.MaximumAreaFormat"], high);
         }
 
+        private VisionPipelineStepResultSummary pickedSource;
+        private (double X, double Y)? pickedPoint;
+
+        internal (double X, double Y)? SelectedDetection(string sourceName)
+        {
+            if (pickedSource == null || !VisionPipelineStepLinks.Same(pickedSource.Name, sourceName)) return null;
+            int index = pickedSource.Index - 1;
+            return index >= 0 && !workbench.Pipeline.IsResultPrevious(index) && ReferenceEquals(pickedSource, workbench.Pipeline.GetResult(index))
+                ? pickedPoint : null;
+        }
+
         private void UpdateHighlight()
         {
             VisionPipelineStep step = CurrentStep;
@@ -256,7 +352,36 @@ namespace OpenVisionLab
             if (string.IsNullOrEmpty(e.PropertyName)
                 || (ReferenceEquals(sender, workbench.Shell) && e.PropertyName is nameof(OpenVisionShellPreviewViewModel.HasWorkspaceInputImage) or nameof(OpenVisionShellPreviewViewModel.WorkspaceInputName))) { Refresh(); }
         }
-        private void OnLanguageChanged(object sender, EventArgs e) { BuildAreaHistogram(); Refresh(); }
+        private IReadOnlyList<VisionPipelineMeasurementItem> LocalizeMeasurements()
+        {
+            // Preserve exact numeric values, producer IDs and the original codes in reports and exports.
+            if (!HasMeasurementItems) return Array.Empty<VisionPipelineMeasurementItem>();
+            var labels = new Dictionary<string, string>(StringComparer.Ordinal);
+            string Localize(string code)
+            {
+                if (string.IsNullOrWhiteSpace(code)) return code;
+                if (labels.TryGetValue(code, out string cached)) return cached;
+                string key = "Workbench.MeasurementText." + code;
+                string label = OpenVisionLanguageService.T(key);
+                return labels[code] = label == key ? code : label;
+            }
+
+            return MeasurementItems.Select(row => row with
+            {
+                SourceId = string.IsNullOrEmpty(row.SiteId) ? row.SourceId : row.SiteId + " · " + row.SourceId,
+                Metric = Localize(row.Metric),
+                State = Localize(row.State),
+                Unit = Localize(row.Unit),
+                Reason = Localize(row.Reason)
+            }).ToArray();
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            DisplayMeasurementItems = LocalizeMeasurements();
+            BuildAreaHistogram();
+            Refresh();
+        }
         public void Dispose()
         {
             if (disposed) { return; }
@@ -284,6 +409,7 @@ namespace OpenVisionLab
         public double Area { get; private init; }
         public string AreaText => Area.ToString("N0", CultureInfo.CurrentCulture);
         public string StateText => OpenVisionLanguageService.T(Accepted ? "Workbench.Results.Detected" : "Workbench.Results.Rejected");
+        internal (double X, double Y) OriginalPoint { get; private init; }
         public string CenterXText { get; private init; }
         public string CenterYText { get; private init; }
         public string WidthText { get; private init; }
@@ -297,6 +423,7 @@ namespace OpenVisionLab
         internal static OpenVisionWorkbenchResultObjectViewModel FromObject(VisionPipelineObjectResult item) => new()
         {
             Number = item.Accepted ? item.Number.ToString(CultureInfo.InvariantCulture) : "—", Accepted = item.Accepted, Area = item.Area,
+            OriginalPoint = (item.CenterX, item.CenterY),
             CenterXText = item.CenterX.ToString("N1", CultureInfo.CurrentCulture), CenterYText = item.CenterY.ToString("N1", CultureInfo.CurrentCulture),
             WidthText = item.BoundsWidth.ToString(CultureInfo.InvariantCulture), HeightText = item.BoundsHeight.ToString(CultureInfo.InvariantCulture),
             Reason = item.RejectReason,
@@ -305,6 +432,7 @@ namespace OpenVisionLab
         internal static OpenVisionWorkbenchResultObjectViewModel FromMatch(VisionPipelineMatchResultEvidence item, int number) => new()
         {
             Number = number.ToString(CultureInfo.InvariantCulture), Accepted = true,
+            OriginalPoint = (item.CenterX, item.CenterY),
             CenterXText = item.CenterX.ToString("N1", CultureInfo.CurrentCulture), CenterYText = item.CenterY.ToString("N1", CultureInfo.CurrentCulture),
             WidthText = item.BoundsWidth.ToString("0.##", CultureInfo.CurrentCulture), HeightText = item.BoundsHeight.ToString("0.##", CultureInfo.CurrentCulture),
             ScoreText = item.Score.ToString("F3", CultureInfo.CurrentCulture), AngleText = item.Angle.ToString("N2", CultureInfo.CurrentCulture) + "°",

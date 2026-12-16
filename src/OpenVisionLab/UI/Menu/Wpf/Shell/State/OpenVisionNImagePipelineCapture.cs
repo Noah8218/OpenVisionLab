@@ -27,6 +27,7 @@ namespace OpenVisionLab
             VisionPipelineNormalizer.NormalizeForRun(frozen);
 
             var required = new bool[position + 1];
+            var judgedSources = new HashSet<VisionPipelineStep>();
             required[position] = true;
             for (int index = position; index >= 0; index--)
             {
@@ -67,9 +68,18 @@ namespace OpenVisionLab
                 }
 
                 int[] enabled = Enumerable.Range(0, index).Where(earlier => frozen.Steps[earlier]?.Enabled == true).ToArray();
+                if (VisionPipelineRunCondition.Configured(consumer))
+                {
+                    string gate = VisionPipelineStepLinks.Read(consumer, VisionPipelineRunCondition.Source);
+                    int source = UniqueDependency(consumer, gate, enabled, candidate => Names.Equals(frozen.Steps[candidate].Name, gate), "Result");
+                    required[source] = true;
+                    judgedSources.Add(frozen.Steps[source]);
+                }
                 foreach (string name in ResultStepNames(consumer))
                 {
-                    required[UniqueDependency(consumer, name, enabled, candidate => Names.Equals(frozen.Steps[candidate].Name, name), "Result")] = true;
+                    int source = UniqueDependency(consumer, name, enabled, candidate => Names.Equals(frozen.Steps[candidate].Name, name), "Result");
+                    required[source] = true;
+                    if (VisionPipelineMatchRepeat.IsEnabled(consumer)) { judgedSources.Add(frozen.Steps[source]); }
                 }
                 if (VisionPipelineFixtureFrameService.IsConsumer(consumer))
                 {
@@ -86,7 +96,15 @@ namespace OpenVisionLab
             }
 
             List<VisionPipelineStep> prefix = frozen.Steps.Take(position).Where((_, index) => required[index]).ToList();
-            foreach (VisionPipelineStep producer in prefix) { producer.UseAcceptance = false; }
+            foreach (VisionPipelineStep producer in prefix)
+            {
+                // MultiMatchMean requires its aggregate gate even when a later step only displays its results.
+                if (!VisionPipelineMultiMatchMeanService.IsMultiMatchMean(producer.ToolType)
+                    && !VisionPipelineMatchRepeat.IsEnabled(producer) && !judgedSources.Contains(producer))
+                {
+                    producer.UseAcceptance = false;
+                }
+            }
             frozen.Steps.Clear();
             frozen.Steps.AddRange(prefix);
             string output = "NImageResult";
@@ -128,12 +146,30 @@ namespace OpenVisionLab
             if (VisionPipelineGeometryMeasureService.IsGeometryMeasure(step.ToolType))
             {
                 yield return Parameter(step, VisionPipelineGeometryMeasureService.SourceStepAParameter);
-                yield return Parameter(step, VisionPipelineGeometryMeasureService.SourceStepBParameter);
+                if (VisionPipelineGeometryMeasureService.TryGetMode(step, out var mode) && mode == GeometryMeasurementMode.FeatureLayout)
+                {
+                    string poseSource = Parameter(step, VisionPipelineFeatureLayoutService.PoseStepParameter);
+                    if (!string.IsNullOrWhiteSpace(poseSource)) { yield return poseSource; }
+                }
+                if (!VisionPipelineGeometryMeasureService.UsesSingleSource(step))
+                {
+                    yield return Parameter(step, VisionPipelineGeometryMeasureService.SourceStepBParameter);
+                }
             }
             else if (VisionPipelineLineFixtureService.IsLineFixture(step.ToolType))
             {
                 yield return Parameter(step, VisionPipelineLineFixtureService.SourceStepAParameter);
                 yield return Parameter(step, VisionPipelineLineFixtureService.SourceStepBParameter);
+            }
+            else if (VisionPipelineMatchRepeat.IsEnabled(step))
+            {
+                string reference = Parameter(step, VisionPipelineMatchRepeat.ReferenceStep);
+                yield return string.IsNullOrWhiteSpace(reference)
+                    ? Parameter(step, VisionPipelineMultiMatchMeanService.SourceStepParameter) : reference;
+                string site = Parameter(step, VisionPipelineMatchRepeat.SiteStep);
+                string mask = Parameter(step, VisionPipelineMatchRepeat.MaskStep);
+                if (!string.IsNullOrWhiteSpace(site)) { yield return site; }
+                if (!string.IsNullOrWhiteSpace(mask)) { yield return mask; }
             }
             else if (VisionPipelineMultiMatchMeanService.IsMultiMatchMean(step.ToolType))
             {

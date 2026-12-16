@@ -8,10 +8,15 @@ using System.Drawing;
 using System.Reflection;
 using OpenVisionLab.MessageDialogs;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows.Controls.WpfPropertyGrid;
 using System.Windows;
 using System.Windows.Controls.WpfPropertyGrid.Controls;
+using System.Windows.Automation;
+using System.Windows.Data;
+using System.Globalization;
+using WpfControls = System.Windows.Controls;
 
 namespace OpenVisionLab
 {
@@ -157,15 +162,8 @@ namespace OpenVisionLab
             {
                 if (fromFile)
                 {
-                    Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog
-                    {
-                        Title = OpenVisionLanguageService.T("Workbench.Tool.Template"),
-                        Filter = "BMP/PNG/JPEG/TIFF|*.bmp;*.png;*.jpg;*.jpeg;*.tif;*.tiff",
-                        CheckFileExists = true,
-                        Multiselect = false
-                    };
-                    bool? accepted = owner == null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
-                    return accepted == true ? dialog.FileName : null;
+                    return SelectImageFile(OpenVisionLanguageService.T("Workbench.Tool.Template"),
+                        "BMP/PNG/JPEG/TIFF|*.bmp;*.png;*.jpg;*.jpeg;*.tif;*.tiff", owner);
                 }
 
                 using Mat sourceImage = runtime.ImageEditorService.GetSourceImage();
@@ -200,6 +198,19 @@ namespace OpenVisionLab
                     forWorkbench ? OpenVisionLanguageService.T("Workbench.Status.Error") : "Cannot open the template editor.", exception.Message);
                 return null;
             }
+        }
+
+        private static string SelectImageFile(string title, string filter, System.Windows.Window owner)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = title,
+                Filter = filter,
+                CheckFileExists = true,
+                Multiselect = false
+            };
+            bool? accepted = owner == null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+            return accepted == true ? dialog.FileName : null;
         }
 
         private static void LogEditorException(string editorName, Exception exception)
@@ -366,6 +377,75 @@ namespace OpenVisionLab
                     try { propertyValue.StringValue = path; editAction?.Invoke("Workbench.Action.TemplateRegistered"); }
                     catch { editAction?.Invoke("Workbench.Status.Error"); throw; }
                 }
+            }
+        }
+
+        public class WpgReferenceImagePathEditor : PropertyEditor
+        {
+            public WpgReferenceImagePathEditor()
+            {
+                var row = new FrameworkElementFactory(typeof(WpfControls.DockPanel));
+                var browse = new FrameworkElementFactory(typeof(WpfControls.Button), "ReferenceBrowse");
+                browse.SetValue(WpfControls.DockPanel.DockProperty, WpfControls.Dock.Right);
+                browse.SetValue(WpfControls.Button.ContentProperty, "…");
+                browse.SetValue(WpfControls.Button.TabIndexProperty, 1);
+                browse.SetValue(FrameworkElement.MinWidthProperty, 28D);
+                browse.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 0, 0, 0));
+                browse.SetValue(WpfControls.Control.PaddingProperty, new Thickness(4, 0, 4, 0));
+                browse.SetResourceReference(FrameworkElement.StyleProperty, "OpenVision.Workbench.ButtonStyle");
+                browse.SetBinding(AutomationProperties.NameProperty, BrowseCaptionBinding());
+                browse.SetBinding(WpfControls.ToolTipService.ToolTipProperty, BrowseCaptionBinding());
+                browse.AddHandler(WpfControls.Button.ClickEvent, new RoutedEventHandler(Browse));
+                row.AppendChild(browse);
+
+                var path = new FrameworkElementFactory(typeof(WpfControls.TextBox), "PART_editor");
+                path.SetValue(WpfControls.TextBox.TabIndexProperty, 0);
+                path.SetBinding(WpfControls.TextBox.TextProperty, new Binding("StringValue") { Mode = BindingMode.TwoWay });
+                path.SetBinding(WpfControls.TextBox.IsReadOnlyProperty, new Binding("ParentProperty.IsReadOnly"));
+                path.SetBinding(WpfControls.ToolTipService.ToolTipProperty, new Binding("StringValue"));
+                row.AppendChild(path);
+
+                var template = new DataTemplate { VisualTree = row };
+                var readOnly = new DataTrigger { Binding = new Binding("ParentProperty.IsReadOnly"), Value = true };
+                readOnly.Setters.Add(new Setter(UIElement.IsEnabledProperty, false, "ReferenceBrowse"));
+                template.Triggers.Add(readOnly);
+                InlineTemplate = template;
+            }
+
+            private static Binding BrowseCaptionBinding() => new Binding("ParentProperty.DisplayName")
+            {
+                Converter = new ReferenceBrowseCaptionConverter()
+            };
+
+            private static void Browse(object sender, RoutedEventArgs e)
+            {
+                if (sender is not WpfControls.Button { Parent: WpfControls.DockPanel row }
+                    || row.Children.OfType<WpfControls.TextBox>().FirstOrDefault() is not WpfControls.TextBox path
+                    || path.IsReadOnly)
+                {
+                    return;
+                }
+
+                string selected = SelectImageFile(OpenVisionLanguageService.T("Workbench.ReferenceDifference.SelectReferenceImage"),
+                    OpenVisionLanguageService.T("Shell.Dialog.Filter.WorkspaceImages"), System.Windows.Window.GetWindow(path));
+                ApplySelectedPath(path, selected);
+            }
+
+            internal static void ApplySelectedPath(WpfControls.TextBox path, string selected)
+            {
+                if (selected == null || path.IsReadOnly || !path.IsEnabled) { return; }
+                path.SetCurrentValue(WpfControls.TextBox.TextProperty, selected);
+                path.GetBindingExpression(WpfControls.TextBox.TextProperty)?.UpdateSource();
+            }
+
+            private sealed class ReferenceBrowseCaptionConverter : IValueConverter
+            {
+                public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+                    value is string label && !string.IsNullOrWhiteSpace(label)
+                        ? string.Format(culture, OpenVisionLanguageService.T("Workbench.ReferenceDifference.BrowseReferenceField"), label)
+                        : OpenVisionLanguageService.T("Workbench.ReferenceDifference.SelectReferenceImage");
+
+                public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
             }
         }
 

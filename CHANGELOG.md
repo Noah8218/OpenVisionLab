@@ -3,7 +3,24 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-16
+
+### Added
+
+- Edge Matching now shows the position and angle of the matched template with a rotated outline in the step output.
+- Open an editable example from the gallery and run it with F5. The examples include a circuit board, capsules, and mechanical parts.
+- Drag a tool between steps, choose whether to reconnect the next input, and save groups of steps for reuse. Create a checkpoint to restore edits after restarting the Workbench.
+- Use a measurement from an earlier step to set a numeric parameter. Inspect pixels, line profiles, and ROI histograms, then compare results before applying new settings.
+- Export a recipe with its reference files or include test images and expected results. Save an HTML report and CSV from a completed run.
+
+### Changed
+
+- Show input and output thumbnails, the source of each result, and why a step was skipped or a measurement was unavailable.
+- Keep the pipeline visible while searching for tools. Pin the toolbox or open a favorite or recently used tool.
+
+### Fixed
+
+- Release the timeout timer when a step finishes so repeated inspections do not accumulate pending timers.
 
 ## [2.3.0] - 2026-12-14
 

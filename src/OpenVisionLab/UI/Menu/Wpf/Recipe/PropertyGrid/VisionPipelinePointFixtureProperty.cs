@@ -12,7 +12,7 @@ namespace OpenVisionLab
     [CategoryOrder("Step", -1), CategoryOrder("Measurement", 0), CategoryOrder("Fixture", 1)]
     internal class VisionPipelinePointFixtureProperty : VisionPipelineImportedStepProperty
     {
-        private readonly VisionPipelinePropertyContext context;
+        protected VisionPipelinePropertyContext Context { get; set; }
         private readonly double? originalMaximumRms;
         private VisionPointFixtureRows pointPairs;
         private bool estimateScale;
@@ -22,7 +22,7 @@ namespace OpenVisionLab
 
         internal VisionPipelinePointFixtureProperty(VisionPipelineStep step, VisionPipelinePropertyContext context) : base(step)
         {
-            this.context = context;
+            Context = context;
             pointPairs = VisionPointFixtureRows.Parse(Read(SourcePointsParameter), Read(ReferencePointsParameter));
             estimateScale = ReadBool(EstimateScaleParameter);
             double maximumRms = ReadRequiredDouble(MaximumRmsPxParameter);
@@ -79,13 +79,13 @@ namespace OpenVisionLab
         [Description("Required when publishing the fixture frame. Use this name in later steps that need the frame.")]
         public string FrameName { get; set; }
 
-        internal IEnumerable<string> GetPointSourceChoices() => context.GetCompatiblePointFixtureSourceReferences(EffectiveInputLayer);
+        internal virtual IEnumerable<string> GetPointSourceChoices() => Context.GetCompatiblePointFixtureSourceReferences(EffectiveInputLayer);
 
         public override string GetValidationProblem()
         {
             VisionPipelineStep draft = Capture();
-            return draft.Enabled && context != VisionPipelinePropertyContext.Empty
-                ? context.GetImportedSourceError(draft)
+            return draft.Enabled && Context != VisionPipelinePropertyContext.Empty
+                ? Context.GetImportedSourceError(draft)
                 : GetParameterError(draft.Parameters);
         }
 
@@ -116,6 +116,24 @@ namespace OpenVisionLab
         {
         }
 
+        internal bool IsDraft { get; private set; }
+
+        [PropertyOrder(2), Category("Fixture"), DisplayName("Reference image width")]
+        public int? ReferenceImageWidth { get; set; }
+
+        [PropertyOrder(3), Category("Fixture"), DisplayName("Reference image height")]
+        public int? ReferenceImageHeight { get; set; }
+
+        internal void SetDraftContext(VisionPipelinePropertyContext context)
+        {
+            IsDraft = true;
+            Context = context;
+        }
+
+        internal override IEnumerable<string> GetPointSourceChoices() => IsDraft
+            ? Context.GetCompatiblePointFixtureSourceReferences(EffectiveInputLayer, PipelineStepName ?? string.Empty)
+            : base.GetPointSourceChoices();
+
         [Browsable(false)]
         public override string SourcePoints
         {
@@ -140,6 +158,11 @@ namespace OpenVisionLab
 
         public override string GetValidationProblem()
         {
+            if (IsDraft && GetPointSourceChoices().Take(VisionPointFixtureRows.MinimumRows).Count() < VisionPointFixtureRows.MinimumRows)
+            {
+                return Translate("Workbench.PointFixture.DraftNoSources");
+            }
+
             IReadOnlyList<VisionPointFixtureRow> rows = PointPairs.Rows;
             if (rows.Count is < VisionPointFixtureRows.MinimumRows or > VisionPointFixtureRows.MaximumRows)
                 return FormatTableError("RowCount", VisionPointFixtureRows.MinimumRows, VisionPointFixtureRows.MaximumRows);
@@ -171,7 +194,23 @@ namespace OpenVisionLab
                     return FormatTableError("DuplicateReference", rowNumber, referenceRows[reference]);
             }
 
-            return base.GetValidationProblem();
+            if (!IsDraft) { return base.GetValidationProblem(); }
+            if ((ReferenceImageWidth.HasValue || ReferenceImageHeight.HasValue)
+                && (ReferenceImageWidth is not > 0 || ReferenceImageHeight is not > 0))
+            {
+                return Translate("Workbench.PointFixture.DraftImageSize");
+            }
+            return Context.GetPointFixtureDraftProblem(Capture(), validateInsertion: false);
+        }
+
+        protected override void WriteEdits(VisionPipelineStep step)
+        {
+            base.WriteEdits(step);
+            if (IsDraft && ReferenceImageWidth is > 0 && ReferenceImageHeight is > 0)
+            {
+                WriteChanged<int?>(step, VisionPipelineFixtureFrameService.ReferenceImageWidthParameter, null, ReferenceImageWidth);
+                WriteChanged<int?>(step, VisionPipelineFixtureFrameService.ReferenceImageHeightParameter, null, ReferenceImageHeight);
+            }
         }
 
         private static string GetCoordinateError(string text, int rowNumber, string axis, out double value)

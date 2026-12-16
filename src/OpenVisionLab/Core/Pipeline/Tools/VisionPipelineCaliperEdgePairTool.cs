@@ -24,6 +24,7 @@ namespace OpenVisionLab
         private const string RightPrefix = "Right.";
         private const string Selections = "Selections";
 
+        private readonly string inputLayer;
         private readonly Point2d sectionCenter;
         private readonly Point2d sectionDirection;
         private readonly double maximumParallelAngle;
@@ -36,6 +37,7 @@ namespace OpenVisionLab
         internal VisionPipelineCaliperEdgePairTool(VisionPipelineStep step)
         {
             Name = step.Name;
+            inputLayer = step.InputLayer;
             if (step.Artifacts.Count != 0)
             {
                 throw new ArgumentException("CaliperEdgePair does not accept artifact references.");
@@ -111,6 +113,13 @@ namespace OpenVisionLab
                     result.Metrics["SecondIntersectionY"] = secondIntersection.Y;
                     result.Metrics["FirstSupportDistancePx"] = width.FirstSupportDistancePx.Value;
                     result.Metrics["SecondSupportDistancePx"] = width.SecondSupportDistancePx.Value;
+                    VisionPipelineStep origin = new VisionPipelineStep { Name = Name, InputLayer = inputLayer };
+                    VisionPipelineGeometryFeatureStore.Set(result, new[]
+                    {
+                        VisionPipelineGeometryMeasureService.CreatePoint(origin, source, "Start", firstIntersection),
+                        VisionPipelineGeometryMeasureService.CreatePoint(origin, source, "End", secondIntersection),
+                        VisionPipelineGeometryMeasureService.CreatePoint(origin, source, "Midpoint", (firstIntersection + secondIntersection) * 0.5)
+                    });
                     result.Message = "CaliperEdgePair: Measured.";
                     result.Overlays.Add(new VisionToolOverlay
                     {

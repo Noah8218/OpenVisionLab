@@ -28,10 +28,11 @@ namespace OpenVisionLab
         public static IEnumerable<string> GetCompatibleGeometryFeatureReferences(
             IEnumerable<VisionPipelineStep> sources,
             GeometryMeasurementMode mode,
-            bool sourceA)
+            bool sourceA,
+            Func<VisionPipelineStep, string, bool> isAvailable = null, IReadOnlyList<VisionPipelineStep> earlier = null)
         {
             VisionPipelineGeometryKind required = VisionPipelineGeometryMeasureService.GetRequiredSourceKind(mode, sourceA);
-            return sources.SelectMany(GetDeclaredGeometryFeatures)
+            return sources.SelectMany(step => GetDeclaredGeometryFeatures(step, isAvailable, earlier))
                 .Where(item => item.Kind == required)
                 .Select(item => item.Reference)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -53,7 +54,7 @@ namespace OpenVisionLab
                 .Where(candidate => candidate?.Enabled == true
                     && consumer != null
                     && string.Equals(candidate.InputLayer, consumer.InputLayer, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(GetDeclaredGeometryFeatures)
+                .SelectMany(step => GetDeclaredGeometryFeatures(step))
                 .Where(item => item.Kind == VisionPipelineGeometryKind.Point)
                 .Select(item => item.Reference)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -863,6 +864,8 @@ namespace OpenVisionLab
 
             public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext context)
             {
+                IReadOnlyList<string> profileMetrics = VisionPipelineGeometryPropertyAdapter.GetProfileMetricNames(context?.Instance);
+                if (profileMetrics != null) { return new StandardValuesCollection(profileMetrics.ToArray()); }
                 string toolType = ResolveMetricToolType(context?.Instance);
                 IEnumerable<string> metricNames = string.IsNullOrWhiteSpace(toolType)
                     ? VisionPipelineKnownMetrics.GetMetricNames()
@@ -871,13 +874,14 @@ namespace OpenVisionLab
             }
         }
 
-        private static IEnumerable<(string Reference, VisionPipelineGeometryKind Kind)> GetDeclaredGeometryFeatures(VisionPipelineStep step)
+        private static IEnumerable<(string Reference, VisionPipelineGeometryKind Kind)> GetDeclaredGeometryFeatures(
+            VisionPipelineStep step, Func<VisionPipelineStep, string, bool> isAvailable = null, IReadOnlyList<VisionPipelineStep> earlier = null)
         {
             string prefix = (step?.Name ?? string.Empty) + "/";
             foreach ((string FeatureName, VisionPipelineGeometryKind Kind) item
-                in VisionPipelineGeometryFeatureCatalog.GetDeclaredFeatures(step))
+                in VisionPipelineGeometryFeatureCatalog.GetDeclaredFeatures(step, earlier))
             {
-                yield return (prefix + item.FeatureName, item.Kind);
+                if (isAvailable == null || isAvailable(step, item.FeatureName)) { yield return (prefix + item.FeatureName, item.Kind); }
             }
         }
 

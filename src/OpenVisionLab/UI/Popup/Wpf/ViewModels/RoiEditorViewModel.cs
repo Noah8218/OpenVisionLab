@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using OpenVisionLab.Mvvm;
 
 namespace OpenVisionLab
 {
@@ -20,6 +23,7 @@ namespace OpenVisionLab
         private int selectedY;
         private int selectedWidth;
         private int selectedHeight;
+        private string editError = string.Empty;
 
         public RoiEditorViewModel(string mode, double imageWidth, double imageHeight)
         {
@@ -28,9 +32,11 @@ namespace OpenVisionLab
             ImageHeight = imageHeight;
             IsMultiRoiMode = string.Equals(Mode, "MULTI_ROI", StringComparison.OrdinalIgnoreCase);
             IsTrainingMode = string.Equals(Mode, "TRAIN", StringComparison.OrdinalIgnoreCase);
+            EditCommand = new RelayCommand<string>(Edit, CanEdit);
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
+        internal event Action GeometryEdited;
 
         public string Mode { get; }
 
@@ -49,6 +55,12 @@ namespace OpenVisionLab
         public bool IsMultiRoiMode { get; }
 
         public bool IsTrainingMode { get; }
+
+        public string EditError
+        {
+            get => editError;
+            private set => SetField(ref editError, value);
+        }
 
         public Visibility MultiRoiVisibility => IsMultiRoiMode ? Visibility.Visible : Visibility.Collapsed;
 
@@ -80,6 +92,7 @@ namespace OpenVisionLab
                 if (ReferenceEquals(selectedRegion, value)) { return; }
                 if (selectedRegion != null) { selectedRegion.IsSelected = false; }
                 selectedRegion = value;
+                EditError = string.Empty;
                 if (selectedRegion != null) { selectedRegion.IsSelected = true; }
                 OnPropertyChanged();
                 UpdateSelectionSummary();
@@ -122,6 +135,107 @@ namespace OpenVisionLab
             set => SetField(ref selectedHeight, value);
         }
 
+        public ICommand EditCommand { get; }
+
+        internal bool TrySetCoordinates(string x, string y, string width, string height)
+        {
+            if (SelectedRegion == null) { return true; }
+            if (!int.TryParse(x, out int left) || !int.TryParse(y, out int top)
+                || !int.TryParse(width, out int w) || !int.TryParse(height, out int h)
+                || left < 0 || top < 0 || w < 1 || h < 1 || left > ImageWidth - w || top > ImageHeight - h)
+            {
+                EditError = OpenVisionLanguageService.T("InlineImageEdit.InvalidCoordinates");
+                return false;
+            }
+
+            EditError = string.Empty;
+            Rect rect = new Rect(left, top, w, h);
+            if (SelectedRegion.ImageRect != rect)
+            {
+                ReplaceRegion(IndexOf(SelectedRegion), rect);
+                GeometryEdited?.Invoke();
+            }
+            return true;
+        }
+
+        private bool CanEdit(string action) => SelectedRegion != null && action switch
+        {
+            "Left" or "Right" or "Up" or "Down" or "Rotate" => true,
+            "Duplicate" => IsMultiRoiMode,
+            "CenterX" or "CenterY" or "Size" => IsMultiRoiMode && Regions.Count > 1,
+            "SpaceX" or "SpaceY" => IsMultiRoiMode && Regions.Count > 2,
+            _ => false
+        };
+
+        private void Edit(string action)
+        {
+            if (!CanEdit(action)) { return; }
+            Rect anchor = SelectedRegion.ImageRect;
+            EditError = string.Empty;
+            if (action == "Duplicate")
+            {
+                double Shift(double start, double limit) => start < limit ? Math.Min(start + 12, limit) : Math.Max(0, start - 12);
+                AddRegion(new Rect(Shift(anchor.X, ImageWidth - anchor.Width), Shift(anchor.Y, ImageHeight - anchor.Height), anchor.Width, anchor.Height));
+            }
+            else
+            {
+                // Work on a copy so an out-of-image result cannot leave half the list rearranged.
+                var next = Regions.Select(region => region.ImageRect).ToArray();
+                int selected = IndexOf(SelectedRegion);
+                switch (action)
+                {
+                    case "Left": next[selected].Offset(-1, 0); break;
+                    case "Right": next[selected].Offset(1, 0); break;
+                    case "Up": next[selected].Offset(0, -1); break;
+                    case "Down": next[selected].Offset(0, 1); break;
+                    case "Rotate":
+                        // Integer edges only. Keep the same central pixel across repeated quarter turns.
+                        double delta = Math.Floor(anchor.Width / 2) - Math.Floor(anchor.Height / 2);
+                        next[selected] = new Rect(anchor.X + delta, anchor.Y - delta, anchor.Height, anchor.Width);
+                        break;
+                    case "SpaceX":
+                    case "SpaceY":
+                        Distribute(next, action == "SpaceX");
+                        break;
+                    default:
+                        for (int i = 0; i < next.Length; i++)
+                        {
+                            Rect item = next[i];
+                            double w = action == "Size" ? anchor.Width : item.Width;
+                            double h = action == "Size" ? anchor.Height : item.Height;
+                            double x = action == "CenterX" ? anchor.X + (anchor.Width - w) / 2 : item.X + (item.Width - w) / 2;
+                            double y = action == "CenterY" ? anchor.Y + (anchor.Height - h) / 2 : item.Y + (item.Height - h) / 2;
+                            next[i] = new Rect(Math.Round(x), Math.Round(y), w, h);
+                        }
+                        break;
+                }
+
+                if (next.Any(rect => rect.X < 0 || rect.Y < 0 || rect.Right > ImageWidth || rect.Bottom > ImageHeight))
+                {
+                    EditError = OpenVisionLanguageService.T("RoiEditor.Outside");
+                    return;
+                }
+                for (int i = 0; i < next.Length; i++) { Regions[i].ImageRect = next[i]; }
+                UpdateSelectionSummary();
+            }
+            GeometryEdited?.Invoke();
+        }
+
+        private static void Distribute(Rect[] regions, bool horizontal)
+        {
+            double Center(Rect rect) => horizontal ? rect.X + rect.Width / 2 : rect.Y + rect.Height / 2;
+            int[] order = Enumerable.Range(0, regions.Length).OrderBy(i => Center(regions[i])).ToArray();
+            double start = Center(regions[order[0]]);
+            double pitch = (Center(regions[order[^1]]) - start) / (order.Length - 1);
+            for (int rank = 1; rank < order.Length - 1; rank++)
+            {
+                ref Rect rect = ref regions[order[rank]];
+                double center = start + pitch * rank;
+                if (horizontal) { rect.X = Math.Round(center - rect.Width / 2); }
+                else { rect.Y = Math.Round(center - rect.Height / 2); }
+            }
+        }
+
         public RoiEditorRegionViewModel AddRegion(Rect imageRect)
         {
             RoiEditorRegionViewModel region = new RoiEditorRegionViewModel(imageRect);
@@ -162,6 +276,7 @@ namespace OpenVisionLab
         public void ReplaceRegion(int index, Rect imageRect)
         {
             if (index < 0 || index >= Regions.Count) { return; }
+            EditError = string.Empty;
             Regions[index].ImageRect = imageRect;
             if (ReferenceEquals(SelectedRegion, Regions[index]))
             {

@@ -89,7 +89,7 @@ namespace OpenVisionLab
         private bool leftCollapsed;
         private bool rightCollapsed;
         private bool bottomCollapsed;
-        private bool toolsCollapsed;
+        private bool toolsCollapsed = true;
         private bool toolPanelWide;
         private bool hasPreferences;
         private bool autoRunEnabled = true;
@@ -128,11 +128,31 @@ namespace OpenVisionLab
             Chrome = chrome;
             Workspace = workspace;
             Layers = layers;
+            Palette = new WorkbenchToolPalette(Shell, preferenceSnapshot, SavePalette,
+                () => !disposed && IsMainInteractive && Pipeline?.IsRunning != true,
+                () => OnPropertyChanged(nameof(IsMainInteractive)), Chrome?.OpenToolLearnCommand, CurrentToolPreview);
+            StartGuide = new WorkbenchStartGuide(
+                () => !disposed && IsMainInteractive && Pipeline?.IsRunning != true,
+                () => OnPropertyChanged(nameof(IsMainInteractive)),
+                () => ShowMainNotice("Workbench.Start.SaveError", string.Empty),
+                OpenWorkbenchExampleAsync);
             Restore(preferenceSnapshot);
             ToggleLeftPanelCommand = new RelayCommand(() => IsLeftCollapsed = !IsLeftCollapsed);
             ToggleRightPanelCommand = new RelayCommand(() => IsRightCollapsed = !IsRightCollapsed);
             ToggleBottomPanelCommand = new RelayCommand(() => IsBottomCollapsed = !IsBottomCollapsed);
-            ToggleToolPaletteCommand = new RelayCommand(() => IsToolPaletteCollapsed = !IsToolPaletteCollapsed);
+            ToggleToolPaletteCommand = new RelayCommand(() =>
+            {
+                if (IsLeftCollapsed) { IsLeftCollapsed = false; return; }
+                if (toolsCollapsed) OpenPalette();
+                else IsToolPaletteCollapsed = true;
+            });
+            PinToolPaletteCommand = new RelayCommand(() =>
+            {
+                IsToolPalettePinned = !IsToolPalettePinned;
+                OnPropertyChanged(nameof(IsToolPalettePinned));
+                SavePalette();
+            });
+            CloseToolPaletteCommand = new RelayCommand(() => IsToolPaletteCollapsed = true);
             ToggleToolPanelWideCommand = new RelayCommand(() => { toolPanelWide = !toolPanelWide; RaiseLayout(); CommitLayout(); });
             ResetLayoutCommand = new RelayCommand(ResetLayout);
             CommitLayoutCommand = new RelayCommand(CommitLayout);
@@ -148,7 +168,7 @@ namespace OpenVisionLab
             }, () => !disposed && IsMainInteractive && Pipeline?.IsRunning != true && Layers != null);
             CloseLayerManagerCommand = new RelayCommand(() => IsLayerManagerOpen = false, () => !disposed && isLayerManagerOpen);
             OpenRecipeManagerCommand = new RelayCommand(() => RecipeManagerOpenRequested(this, EventArgs.Empty));
-            FocusToolPaletteCommand = new RelayCommand(() => { IsLeftCollapsed = false; IsToolPaletteCollapsed = false; ToolPaletteFocusRequested(this, EventArgs.Empty); });
+            FocusToolPaletteCommand = new RelayCommand(OpenPalette);
             OpenMainLearnCommand = new RelayCommand(OpenMainLearn, () => !disposed && IsMainInteractive && Chrome?.OpenLearnCommand.CanExecute(null) == true);
             OpenShortcutsCommand = new RelayCommand(() => IsShortcutsOpen = true, () => !disposed && IsMainInteractive);
             OpenMainNewPipelineCommand = new RelayCommand(() => OpenMainPipeline(false), () => !disposed && IsMainInteractive && Recipes?.CanCreateMainPipeline == true);
@@ -241,6 +261,8 @@ namespace OpenVisionLab
         {
             if (Tool != null) { Tool.PropertyChanged -= OnMainToolChanged; }
             Tool = tool;
+            tool.SelectedDetection = name => Results?.SelectedDetection(name);
+            tool.PreviewAcceptance = draft => Pipeline.PreviewAcceptance(draft);
             tool.NImagePaths = () => Images?.Images.Select(image => image.Path).ToArray() ?? Array.Empty<string>();
             tool.ConfigureAutoRunPreference(() => IsAutoRunEnabled, value => IsAutoRunEnabled = value);
             tool.PropertyChanged += OnMainToolChanged;
@@ -251,7 +273,51 @@ namespace OpenVisionLab
             get => isShortcutsOpen;
             private set { if (SetProperty(ref isShortcutsOpen, value)) { OnPropertyChanged(nameof(IsMainInteractive)); CommandManager.InvalidateRequerySuggested(); } }
         }
-        public bool IsMainInteractive => !isImageEditOpen && !isShortcutsOpen && !isMainRecipeOpen && !isMainRecipeBusy && !isMainValidationOpen && !isMainHistoryOpen && !isMainLlmOpen && !isLayerManagerOpen;
+        public WorkbenchStartGuide StartGuide { get; }
+        public bool IsMainInteractive => StartGuide?.IsReading != true && StartGuide?.IsGallery != true && StartGuide?.IsOpeningExample != true &&
+            Palette?.IsPreviewOpen != true && !isImageEditOpen && !isShortcutsOpen && !isMainRecipeOpen &&
+            !isMainRecipeBusy && !isMainValidationOpen && !isMainHistoryOpen && !isMainLlmOpen && !isLayerManagerOpen;
+
+        private OpenVisionStepPreview CurrentToolPreview(OpenVisionShellNavItem item)
+        {
+            var pipeline = Pipeline;
+            if (pipeline == null || pipeline.IsRunning) return null;
+            string expected = VisionPipelineNormalizer.NormalizeToolType(item.CommandId);
+            OpenVisionStepPreview FromRow(OpenVisionWorkbenchStepViewModel row)
+            {
+                if (row?.Preview is not { HasInput: true, HasOutput: true } preview || pipeline.IsResultPrevious(row.Index)) return null;
+                string actual = VisionPipelineNormalizer.NormalizeToolType(pipeline.GetStep(row.Index)?.ToolType);
+                return actual == expected || (expected, actual) is ("line", "linegauge") or ("rotateandscale", "rotatescale")
+                    or ("matching", "templatematching") or ("edgebasedmatching", "edgebasedtemplatematching")
+                    or ("edgebasedmatching", "edgetemplatematching") ? preview : null;
+            }
+            return FromRow(pipeline.SelectedRow) ?? pipeline.Rows.Select(FromRow).FirstOrDefault(value => value != null);
+        }
+
+        private async Task<string> OpenWorkbenchExampleAsync(WorkbenchExample example)
+        {
+            if (disposed || Recipes?.CanCreateMainRecipe(false) != true || Images == null || Workspace == null)
+                return this["Workbench.Command.ContextUnavailable"];
+            if (Recipes.HasUnsavedExampleSource || (Tool?.IsOpen == true && !Tool.IsStepEditing))
+                return this["Workbench.Start.ExampleSaveFirst"];
+            if (Tool?.CanChangeSelection == false)
+                return this["Workbench.Command.ContextUnavailable"];
+
+            try
+            {
+                var result = await Recipes.OpenWorkbenchExampleAsync(example);
+                if (result.ImagePath == null)
+                    return this["Workbench.Start.ExampleOpenFailed"] + " " + result.Error;
+                if (disposed || !Workspace.AddExampleImage(result.ImagePath))
+                    return this["Workbench.Start.ExampleImageFailed"];
+                var item = Images.Images.FirstOrDefault(image => string.Equals(image.Path, result.ImagePath, StringComparison.OrdinalIgnoreCase));
+                return Images.TrySelect(item) ? string.Empty : this["Workbench.Start.ExampleImageFailed"];
+            }
+            catch (Exception exception)
+            {
+                return this["Workbench.Start.ExampleOpenFailed"] + " " + exception.GetBaseException().Message;
+            }
+        }
         public bool IsMainValidationOpen
         {
             get => isMainValidationOpen;
@@ -443,9 +509,11 @@ namespace OpenVisionLab
         public PackIconMaterialKind BottomPanelChevron => bottomCollapsed ? PackIconMaterialKind.ChevronUp : PackIconMaterialKind.ChevronDown;
         public string BottomPanelToggleText => this[bottomCollapsed ? "Workbench.Bottom.Expand" : "Workbench.Bottom.Collapse"] + " (Ctrl+3)";
         public bool IsLogPanelVisible => !bottomCollapsed && selectedBottomTab == 2;
+        public WorkbenchToolPalette Palette { get; }
+        public bool IsToolPalettePinned { get; private set; }
         public bool IsToolPaletteExpanded => leftCollapsed || !toolsCollapsed;
         public bool IsToolPaletteSearchVisible => !leftCollapsed && !toolsCollapsed;
-        public PackIconMaterialKind ToolPaletteChevron => toolsCollapsed ? PackIconMaterialKind.ChevronDown : PackIconMaterialKind.ChevronUp;
+        public PackIconMaterialKind ToolPaletteChevron => leftCollapsed ? PackIconMaterialKind.ChevronRight : PackIconMaterialKind.ViewGridOutline;
         public double LeftPanelMinimum => leftCollapsed ? 48D : 248D;
         public double LeftPanelMaximum => leftCollapsed ? 48D : Math.Min(900D, Math.Max(248D, viewportWidth - 2D - 10D - (rightCollapsed ? 0D : RightWidthFloor) - 480D));
         public double RightPanelMinimum => rightCollapsed ? 0D : RightWidthFloor;
@@ -453,7 +521,7 @@ namespace OpenVisionLab
         public double BottomPanelMinimum => bottomCollapsed ? 36D : 200D;
         public double ViewerMinimumHeight => Viewer?.IsSplit4 == true ? 246D : 120D;
         public double BottomPanelMaximum => bottomCollapsed ? 36D : Math.Max(200D, viewportHeight - 241D - ViewerMinimumHeight);
-        public double ToolPaletteMaximum => leftCollapsed ? viewportHeight : Math.Max(36D, (viewportHeight - 116D) * 0.42D);
+        public double ToolPaletteMaximum => leftCollapsed ? viewportHeight : Math.Clamp(viewportHeight - 116D, 320D, 670D);
 
         public GridLength LeftPanelWidth
         {
@@ -476,7 +544,13 @@ namespace OpenVisionLab
         public bool IsLeftCollapsed
         {
             get => leftCollapsed;
-            set { if (SetProperty(ref leftCollapsed, value)) { RaiseLayout(); CommitLayout(); } }
+            set
+            {
+                if (!SetProperty(ref leftCollapsed, value)) return;
+                IsToolPaletteCollapsed = true;
+                RaiseLayout();
+                CommitLayout();
+            }
         }
 
         public bool IsRightCollapsed
@@ -494,7 +568,12 @@ namespace OpenVisionLab
         public bool IsToolPaletteCollapsed
         {
             get => toolsCollapsed;
-            set { if (SetProperty(ref toolsCollapsed, value)) { RaiseLayout(); CommitLayout(); } }
+            set
+            {
+                if (!SetProperty(ref toolsCollapsed, value)) return;
+                if (value) Palette.ResetView();
+                RaiseLayout();
+            }
         }
 
         public int SelectedBottomTab
@@ -507,6 +586,8 @@ namespace OpenVisionLab
         public ICommand ToggleRightPanelCommand { get; }
         public ICommand ToggleBottomPanelCommand { get; }
         public ICommand ToggleToolPaletteCommand { get; }
+        public ICommand PinToolPaletteCommand { get; }
+        public ICommand CloseToolPaletteCommand { get; }
         public ICommand ToggleToolPanelWideCommand { get; }
         public ICommand ResetLayoutCommand { get; }
         public ICommand CommitLayoutCommand { get; }
@@ -543,7 +624,6 @@ namespace OpenVisionLab
             if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0D || height <= 0D) { return; }
             viewportWidth = width;
             viewportHeight = height;
-            if (!hasPreferences) { toolsCollapsed = height < 900D; }
             RaiseLayout();
         }
 
@@ -558,6 +638,7 @@ namespace OpenVisionLab
         private void OpenMainLlm()
         {
             if (!OpenMainLlmCommand.CanExecute(null)) { return; }
+            IsToolPaletteCollapsed = true;
             mainLlmRecipe = Recipes.MainRecipeName; mainLlmPipeline = Recipes.SelectedPipelineOption?.PipelineName ?? string.Empty;
             mainLlmWorking = VisionPipelineExecutionPlan.SerializePipeline(Pipeline.CopyWorkingPipeline());
             mainLlmEditor = Recipes.SelectedStepEditObject; mainLlmImage = Images?.CurrentImage;
@@ -800,6 +881,7 @@ namespace OpenVisionLab
             recentRecipeNames = (preferences.WorkbenchRecentRecipeNames ?? Array.Empty<string>()).Where(RecipeWorkspaceService.IsValidRecipeName).Select(name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToArray();
             autoRunEnabled = preferences.WorkbenchAutoRunEnabled;
             themeName = preferences.WorkbenchThemeName == "Light" ? "Light" : "Dark";
+            IsToolPalettePinned = preferences.WorkbenchToolPalettePinned;
             hasPreferences = preferences.WorkbenchLayoutVersion == 1;
             if (preferences.WorkbenchLayoutVersion != 0 && !hasPreferences) { layoutStatusKey = "Main.DefaultLayoutApplied"; return; }
             if (!hasPreferences) { return; }
@@ -809,7 +891,6 @@ namespace OpenVisionLab
             leftCollapsed = preferences.WorkbenchLeftCollapsed;
             rightCollapsed = preferences.WorkbenchRightCollapsed;
             bottomCollapsed = preferences.WorkbenchBottomCollapsed;
-            toolsCollapsed = preferences.WorkbenchToolsCollapsed;
             selectedBottomTab = Math.Clamp(preferences.WorkbenchBottomTab, 0, 2);
             if (leftWidth != preferences.WorkbenchLeftWidth || rightWidth != preferences.WorkbenchRightWidth
                 || bottomHeight != preferences.WorkbenchBottomHeight || selectedBottomTab != preferences.WorkbenchBottomTab)
@@ -819,6 +900,33 @@ namespace OpenVisionLab
         }
 
         private static double Normalize(double value, double minimum, double maximum) => value == 0D ? 0D : double.IsFinite(value) && value >= minimum && value <= maximum ? value : 0D;
+
+        private void OpenPalette()
+        {
+            IsLeftCollapsed = false;
+            IsToolPaletteCollapsed = false;
+            ToolPaletteFocusRequested(this, EventArgs.Empty);
+        }
+
+        internal void ToolOpened(OpenVisionShellNavItem item)
+        {
+            if (disposed) return;
+            Palette.Used(item);
+            if (!IsToolPalettePinned) IsToolPaletteCollapsed = true;
+        }
+
+        private void SavePalette()
+        {
+            preferenceSnapshot.WorkbenchToolPalettePinned = IsToolPalettePinned;
+            preferenceSnapshot.WorkbenchRecentTools = Palette.Recent;
+            preferenceSnapshot.WorkbenchFavoriteTools = Palette.Favorites;
+            if (!savePreferences(preferenceSnapshot))
+            {
+                layoutStatusKey = "Main.LayoutSaveFailed";
+                OnPropertyChanged(nameof(LayoutStatusText));
+                OnPropertyChanged(nameof(HasLayoutStatus));
+            }
+        }
 
         private void CommitLayout()
         {
@@ -831,7 +939,10 @@ namespace OpenVisionLab
                 WorkbenchLeftCollapsed = leftCollapsed,
                 WorkbenchRightCollapsed = rightCollapsed,
                 WorkbenchBottomCollapsed = bottomCollapsed,
-                WorkbenchToolsCollapsed = toolsCollapsed,
+                WorkbenchToolsCollapsed = true,
+                WorkbenchToolPalettePinned = IsToolPalettePinned,
+                WorkbenchFavoriteTools = Palette.Favorites,
+                WorkbenchRecentTools = Palette.Recent,
                 WorkbenchBottomTab = selectedBottomTab,
                 WorkbenchAutoRunEnabled = autoRunEnabled,
                 WorkbenchRecentRecipeNames = recentRecipeNames.ToArray(),
@@ -849,7 +960,9 @@ namespace OpenVisionLab
         {
             leftWidth = rightWidth = bottomHeight = 0D;
             leftCollapsed = rightCollapsed = bottomCollapsed = toolPanelWide = false;
-            toolsCollapsed = viewportHeight < 900D;
+            IsToolPaletteCollapsed = true;
+            IsToolPalettePinned = false;
+            OnPropertyChanged(nameof(IsToolPalettePinned));
             selectedBottomTab = 0;
             RaiseLayout();
             OnPropertyChanged(nameof(SelectedBottomTab));
@@ -921,6 +1034,7 @@ namespace OpenVisionLab
 
         private void OnMainInputChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (!disposed && e.PropertyName == nameof(OpenVisionShellPreviewViewModel.WorkbenchToolGroups)) Palette.Refresh();
             if (!disposed && e.PropertyName == nameof(OpenVisionShellPreviewViewModel.HasWorkspaceInputImage))
             {
                 PresentMainAction(Shell.HasWorkspaceInputImage ? "Workbench.Action.ImageOpened" : "Workbench.Action.ImageCleared");
@@ -930,6 +1044,8 @@ namespace OpenVisionLab
         private void OnMainPipelineChanged(object sender, PropertyChangedEventArgs e)
         {
             if (disposed) { return; }
+            if (Palette.IsPreviewOpen && e.PropertyName == nameof(OpenVisionWorkbenchPipelineViewModel.Rows))
+                Palette.RefreshPreview();
             if (e.PropertyName == nameof(OpenVisionWorkbenchPipelineViewModel.RestoreActionKey))
             {
                 PresentMainAction(Pipeline.RestoreActionKey);
@@ -994,6 +1110,8 @@ namespace OpenVisionLab
 
         private void OnLanguageChanged(object sender, EventArgs e)
         {
+            StartGuide.RefreshLanguage();
+            Palette.RefreshPreviewLanguage();
             OnPropertyChanged(string.Empty);
             OnPropertyChanged(nameof(LayoutStatusText));
             OnPropertyChanged(nameof(DocumentTitle));
@@ -1012,6 +1130,8 @@ namespace OpenVisionLab
 
         private void OnRecipeChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName is nameof(OpenVisionShellHostRecipeCommandSurface.MainRecipeName) or nameof(OpenVisionShellHostRecipeCommandSurface.SelectedPipelineOption))
+                Palette.ClosePreview();
             OnPropertyChanged(nameof(SavedRecipeRevision));
             if (e.PropertyName is nameof(OpenVisionShellHostRecipeCommandSurface.MainRecipeName) or nameof(OpenVisionShellHostRecipeCommandSurface.RecipeOptions)) { OnPropertyChanged(nameof(RecentRecipes)); }
             if (e.PropertyName == nameof(OpenVisionShellHostRecipeCommandSurface.SavedRevision)) { OnPropertyChanged(nameof(RecipeSaveStatusText)); OnPropertyChanged(nameof(RecipeSaveStatusToolTip)); }

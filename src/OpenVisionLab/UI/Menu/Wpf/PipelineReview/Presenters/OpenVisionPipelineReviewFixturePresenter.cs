@@ -628,7 +628,7 @@ namespace OpenVisionLab
             };
         }
 
-        private static PointF[] TransformReferenceRoi(
+        internal static PointF[] TransformReferenceRoi(
             RectangleF roi,
             double referenceX,
             double referenceY,

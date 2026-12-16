@@ -105,7 +105,15 @@ namespace OpenVisionLab
             DrawResult(resultImage, component.Bounds, profile, roi, metrics);
 
             stopwatch.Stop();
-            return VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
+            VisionToolResult measured = VisionToolResult.Passed(resultImage, stopwatch.Elapsed, metrics, overlays);
+            var rows = profile.ToDictionary(item => item.Y);
+            VisionPipelineMeasurementItems.Set(measured, Enumerable.Range(roi.Y, roi.Height).Select(y =>
+            {
+                bool valid = rows.TryGetValue(y, out var row);
+                return new VisionPipelineMeasurementItem(FormattableString.Invariant($"Y{y}"), string.Empty,
+                    valid ? "Measured" : "Missing", "Width", "px", valid ? row.Width : null, valid ? string.Empty : "NoSupport");
+            }));
+            return measured;
         }
 
         private static Mat CreateGray(Mat source)

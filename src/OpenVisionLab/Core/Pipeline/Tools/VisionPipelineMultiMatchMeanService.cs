@@ -81,7 +81,7 @@ namespace OpenVisionLab
             Dictionary<string, double> metrics =
                 new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
-            if (!TryReadConfiguration(step, input, out Configuration config, out string configError))
+            if (!TryReadConfiguration(step, input.Size(), out Configuration config, out string configError))
             {
                 return Fail(resultImage, stopwatch, configError, metrics, overlays);
             }
@@ -180,13 +180,15 @@ namespace OpenVisionLab
             return result;
         }
 
-        private static VisionPipelineInstanceResult InspectInstance(
+        internal static VisionPipelineInstanceResult InspectInstance(
             Mat input,
             Mat resultImage,
             ICollection<VisionToolOverlay> overlays,
             VisionPipelineMatchResultEvidence match,
             int number,
-            Configuration config)
+            Configuration config,
+            Action<Mat, VisionPipelineInstanceResult, VisionPipelineNormalizedSourceFootprint> measure = null,
+            Func<VisionPipelineNormalizedSourceFootprint, bool> contains = null)
         {
             string id = $"I{number:00}";
             VisionPipelineInstanceResult instance = new VisionPipelineInstanceResult
@@ -273,44 +275,60 @@ namespace OpenVisionLab
                     instance.ValidPixelRatio = validPixelRatio;
                 }
 
-                VisionPipelineStep meanStep = new VisionPipelineStep
+                // A frame can meet its valid-pixel threshold while this ROI samples border padding.
+                if (normalized is not VisionPipelineNormalizeImageTool.NormalizedResult frame
+                    || !(contains?.Invoke(frame.Footprint) ?? frame.Footprint.Contains(config.RelativeRoi)))
                 {
-                    Name = $"Mean {id}",
-                    ToolType = "Mean",
-                    Enabled = true,
-                    InputLayer = "Normalized",
-                    OutputLayer = "Measured"
-                };
-                meanStep.Parameters["Name"] = meanStep.Name;
-                meanStep.Parameters["USE_ROI"] = "true";
-                meanStep.Parameters["CvROI"] = Format(config.RelativeRoi);
-                meanStep.Parameters["USE_THRESHOLD"] = "false";
-                meanStep.Parameters["USE_ADAPTIVE_THRESHOLD"] = "false";
-                meanStep.Parameters["USE_BITWISENOT"] = "false";
-                meanStep.Parameters["MEAN_MIN"] = "0";
-                meanStep.Parameters["MEAN_MAX"] = "255";
+                    instance.RejectReason = OpenVisionLanguageService.T("Workbench.MultiMatchMean.OutsideSource");
+                    DrawInstance(resultImage, overlays, instance, config, angleDelta, false);
+                    return instance;
+                }
 
-                IVisionTool meanTool = VisionPipelineAppToolFactory.Create(meanStep);
-                using IDisposable meanToolLifetime = meanTool as IDisposable;
-                using VisionToolResult meanResult = meanTool.Execute(normalized.ResultImage);
-                if (meanResult?.Success != true
-                    || !meanResult.Metrics.TryGetValue(
-                        VisionPipelineKnownMetrics.MeanValueAvg,
-                        out double meanValue)
-                    || !IsFinite(meanValue))
+                if (measure != null)
                 {
-                    instance.RejectReason = meanResult?.Message
-                        ?? "Mean inspection returned no finite value.";
+                    measure(normalized.ResultImage, instance, frame.Footprint);
                 }
                 else
                 {
-                    instance.MeanValue = meanValue;
-                    instance.Accepted =
-                        meanValue >= config.MinimumMean
-                        && meanValue <= config.MaximumMean;
-                    instance.RejectReason = instance.Accepted
-                        ? string.Empty
-                        : $"Mean {meanValue:0.###} is outside {config.MinimumMean:0.###}..{config.MaximumMean:0.###}";
+                    VisionPipelineStep meanStep = new VisionPipelineStep
+                    {
+                        Name = $"Mean {id}",
+                        ToolType = "Mean",
+                        Enabled = true,
+                        InputLayer = "Normalized",
+                        OutputLayer = "Measured"
+                    };
+                    meanStep.Parameters["Name"] = meanStep.Name;
+                    meanStep.Parameters["USE_ROI"] = "true";
+                    meanStep.Parameters["CvROI"] = Format(config.RelativeRoi);
+                    meanStep.Parameters["USE_THRESHOLD"] = "false";
+                    meanStep.Parameters["USE_ADAPTIVE_THRESHOLD"] = "false";
+                    meanStep.Parameters["USE_BITWISENOT"] = "false";
+                    meanStep.Parameters["MEAN_MIN"] = "0";
+                    meanStep.Parameters["MEAN_MAX"] = "255";
+
+                    IVisionTool meanTool = VisionPipelineAppToolFactory.Create(meanStep);
+                    using IDisposable meanToolLifetime = meanTool as IDisposable;
+                    using VisionToolResult meanResult = meanTool.Execute(normalized.ResultImage);
+                    if (meanResult?.Success != true
+                        || !meanResult.Metrics.TryGetValue(
+                            VisionPipelineKnownMetrics.MeanValueAvg,
+                            out double meanValue)
+                        || !IsFinite(meanValue))
+                    {
+                        instance.RejectReason = meanResult?.Message
+                            ?? "Mean inspection returned no finite value.";
+                    }
+                    else
+                    {
+                        instance.MeanValue = meanValue;
+                        instance.Accepted =
+                            meanValue >= config.MinimumMean
+                            && meanValue <= config.MaximumMean;
+                        instance.RejectReason = instance.Accepted
+                            ? string.Empty
+                            : $"Mean {meanValue:0.###} is outside {config.MinimumMean:0.###}..{config.MaximumMean:0.###}";
+                    }
                 }
             }
             finally
@@ -357,27 +375,30 @@ namespace OpenVisionLab
             instance.RoiHeight = height;
             instance.RoiAngle = angleDelta;
 
-            Scalar color = accepted ? new Scalar(0, 220, 0) : new Scalar(0, 0, 255);
-            RotatedRect rotated = new RotatedRect(
-                new Point2f((float)centerX, (float)centerY),
-                new OpenCvSharp.Size2f((float)width, (float)height),
-                (float)angleDelta);
-            Point2f[] corners = rotated.Points();
-            OpenCvSharp.Point[] polygon = corners
-                .Select(point => new OpenCvSharp.Point(
-                    (int)Math.Round(point.X),
-                    (int)Math.Round(point.Y)))
-                .ToArray();
-            Cv2.Polylines(image, new[] { polygon }, true, color, 2, LineTypes.AntiAlias);
-            Cv2.PutText(
-                image,
-                $"{instance.InstanceId} {instance.StateText} {(IsFinite(instance.MeanValue) ? instance.MeanValue.ToString("0.0", CultureInfo.InvariantCulture) : "-")}",
-                polygon.OrderBy(point => point.Y).ThenBy(point => point.X).First(),
-                HersheyFonts.HersheySimplex,
-                0.46D,
-                color,
-                1,
-                LineTypes.AntiAlias);
+            if (image != null)
+            {
+                Scalar color = accepted ? new Scalar(0, 220, 0) : new Scalar(0, 0, 255);
+                RotatedRect rotated = new RotatedRect(
+                    new Point2f((float)centerX, (float)centerY),
+                    new OpenCvSharp.Size2f((float)width, (float)height),
+                    (float)angleDelta);
+                Point2f[] corners = rotated.Points();
+                OpenCvSharp.Point[] polygon = corners
+                    .Select(point => new OpenCvSharp.Point(
+                        (int)Math.Round(point.X),
+                        (int)Math.Round(point.Y)))
+                    .ToArray();
+                Cv2.Polylines(image, new[] { polygon }, true, color, 2, LineTypes.AntiAlias);
+                Cv2.PutText(
+                    image,
+                    $"{instance.InstanceId} {instance.StateText} {(IsFinite(instance.MeanValue) ? instance.MeanValue.ToString("0.0", CultureInfo.InvariantCulture) : "-")}",
+                    polygon.OrderBy(point => point.Y).ThenBy(point => point.X).First(),
+                    HersheyFonts.HersheySimplex,
+                    0.46D,
+                    color,
+                    1,
+                    LineTypes.AntiAlias);
+            }
 
             overlays.Add(new VisionToolOverlay
             {
@@ -393,9 +414,9 @@ namespace OpenVisionLab
             });
         }
 
-        private static bool TryReadConfiguration(
+        internal static bool TryReadConfiguration(
             VisionPipelineStep step,
-            Mat input,
+            OpenCvSharp.Size input,
             out Configuration config,
             out string error)
         {
@@ -561,7 +582,7 @@ namespace OpenVisionLab
             return true;
         }
 
-        private static bool TryResolveSource(
+        internal static bool TryResolveSource(
             VisionPipelineStep consumer,
             Mat input,
             VisionPipelineRunResult runResult,
@@ -638,7 +659,7 @@ namespace OpenVisionLab
             return true;
         }
 
-        private static List<VisionPipelineMatchResultEvidence> OrderRowMajor(
+        internal static List<VisionPipelineMatchResultEvidence> OrderRowMajor(
             IEnumerable<VisionPipelineMatchResultEvidence> matches,
             double rowTolerance)
         {
@@ -667,7 +688,7 @@ namespace OpenVisionLab
             return ordered;
         }
 
-        private static bool TryFindOverlap(
+        internal static bool TryFindOverlap(
             IReadOnlyList<VisionPipelineMatchResultEvidence> matches,
             double maximumOverlap,
             out string error)
@@ -881,7 +902,7 @@ namespace OpenVisionLab
             return !double.IsNaN(value) && !double.IsInfinity(value);
         }
 
-        private sealed class Configuration
+        internal sealed class Configuration
         {
             public string SourceStep { get; set; } = string.Empty;
             public double ReferenceX { get; set; }

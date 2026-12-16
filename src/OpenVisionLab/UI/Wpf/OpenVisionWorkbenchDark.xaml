@@ -110,6 +110,7 @@
     <FontFamily x:Key="OpenVision.Workbench.FontFamily">/OpenVisionLab;component/UI/Wpf/Fonts/#Pretendard, Segoe UI Variable Text, Segoe UI, Malgun Gothic</FontFamily>
     <FontFamily x:Key="OpenVision.Workbench.MonospaceFontFamily">Cascadia Mono, D2Coding, Consolas</FontFamily>
     <SolidColorBrush x:Key="OpenVision.Workbench.CanvasOkBrush" Color="#3FD17F" />
+    <SolidColorBrush x:Key="OpenVision.Workbench.CanvasMatchFootprintBrush" Color="#48DFFF" />
     <SolidColorBrush x:Key="OpenVision.Workbench.CanvasNgBrush" Color="#FF6161" />
     <SolidColorBrush x:Key="OpenVision.Workbench.CanvasRoiBrush" Color="#F2CB4E" />
     <SolidColorBrush x:Key="OpenVision.Workbench.CanvasSelectionBrush" Color="#FFFFFF" />
