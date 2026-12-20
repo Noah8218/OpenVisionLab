@@ -7,7 +7,7 @@ OpenVisionLab은 Windows용 2D 머신비전 프로그램입니다. 툴을 연결
 
 [English](README.md) | 한국어
 
-현재 버전 `v2.4.0` · [변경 이력](CHANGELOG.md)
+현재 버전 `v2.5.0` · [변경 이력](CHANGELOG.md)
 
 ![기판을 양쪽으로 돌려도 같은 인덕터를 찾고, 그 부품을 가리면 측정을 건너뛰는 과정](docs/assets/demo/readme-workflows/matching.gif)
 
@@ -19,7 +19,7 @@ OpenVisionLab은 Windows용 2D 머신비전 프로그램입니다. 툴을 연결
 
 Windows 10/11 x64 · [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-[Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.4.0/OpenVisionLab-win-x64-framework-dependent.zip)을 새 폴더에 풀고 `OpenVisionLab.exe`를 실행하세요.
+[Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.0/OpenVisionLab-win-x64-framework-dependent.zip)을 새 폴더에 풀고 `OpenVisionLab.exe`를 실행하세요.
 
 1. 처음 실행하면 **예제 따라 하기**를 누르세요. 나중에는 **도움말 → 예제 갤러리 → 밝은 부품 개수 확인**에서 같은 예제를 열 수 있습니다.
 2. **F5**를 누르세요. 이진화 결과에서 흰색으로 남은 부분을 Blob이 찾아 **4개 · OK**로 표시합니다.
@@ -41,11 +41,13 @@ Windows 10/11 x64 · [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/downl
 
 **F8**은 선택한 툴만, **F5**는 전체 파이프라인을 실행합니다. **Ctrl+S**를 누르면 설정과 연결을 레시피에 저장합니다.
 
+**전체 연결**을 펼치면 각 단계가 어떤 이미지와 측정값을 사용하는지 볼 수 있습니다. 선택한 툴에 필요한 단계만 함께 실행하려면 **선행 단계와 실행**을 누르세요. 전체 판정은 **F5**로 다시 검사할 때까지 이전 결과로 표시됩니다.
+
 툴을 두 단계 사이에 놓으면 먼저 설정 화면이 열립니다. 뒤 단계가 새 결과를 사용하려면 **다음 단계의 입력을 새 단계 출력에 연결**하는 옵션을 켜고 **Ctrl+Enter**를 누르세요. 체크하지 않으면 기존 연결을 유지합니다.
 
 ![이진화와 Blob 사이에 단계를 추가하고 입력과 출력 썸네일을 확인하는 과정](docs/assets/demo/readme-workflows/pipeline.gif)
 
-앞 단계의 **측정값**도 연결할 수 있습니다. 예를 들어 이진화의 **파라미터 연결 편집**에서 임계값을 선택하고 앞 단계의 평균 밝기를 지정하면, 사진마다 그 사진에서 측정한 값으로 이진화합니다.
+예를 들어 **Mean**으로 측정한 평균 밝기보다 4만큼 높은 값을 **Threshold**의 임계값으로 쓰려면 **파라미터 연결 편집**에서 평균 밝기를 선택하고 4를 더하세요. 적용하기 전에 식과 단위를 확인할 수 있습니다.
 
 ## 머신비전 툴
 

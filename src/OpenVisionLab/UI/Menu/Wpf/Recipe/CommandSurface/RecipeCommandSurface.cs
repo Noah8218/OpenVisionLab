@@ -390,7 +390,7 @@ namespace OpenVisionLab
             pendingEditTransitionController = new OpenVisionRecipePendingEditTransitionController(
                 decidePendingEdit ?? (_ => OpenVisionRecipePendingEditDecision.Cancel),
                 () => workbenchPipeline == null ? TryApplySelectedStepParameters() : TrySaveSelectedRecipe(),
-                ClearSelectedStepEdit);
+                DiscardSelectedStepEdit);
             selectedStepEditSession.PropertyChanged += OnSelectedStepEditSessionPropertyChanged;
             executionSession.PropertyChanging += OnExecutionSessionPropertyChanging;
             executionSession.PropertyChanged += OnExecutionSessionPropertyChanged;
@@ -7306,6 +7306,16 @@ namespace OpenVisionLab
         private void ClearSelectedStepEdit()
         {
             selectedStepEditSession.Clear();
+        }
+
+        private void DiscardSelectedStepEdit()
+        {
+            if (workbenchPipeline?.IsDirty != true)
+            {
+                HasRecipeSaveFailure = false;
+            }
+
+            ClearSelectedStepEdit();
         }
 
         internal bool TryCloseRecipeManager(bool restoreContextAfterClose = true)

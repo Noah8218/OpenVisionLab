@@ -69,6 +69,7 @@ namespace OpenVisionLab
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         internal FeatureRowInspection FeatureRow { get; set; }
         internal IReadOnlyList<VisionPipelineCaliperPairStation> CaliperPairsByStation { get; set; } = Array.Empty<VisionPipelineCaliperPairStation>();
+        internal IReadOnlyDictionary<string, IReadOnlyList<KeyValuePair<string, Point2d>>> PlacementPoints { get; set; }
         internal IReadOnlyList<VisionPipelineMeasurementItem> MeasurementItems { get; set; } = Array.Empty<VisionPipelineMeasurementItem>();
         internal VisionPipelineCaliperPairTrackEvidence CaliperPairTrack { get; set; }
         [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
@@ -83,6 +84,7 @@ namespace OpenVisionLab
             copy.Overlays = judged ? Overlays.Select(VisionPipelineOverlayMergeService.CloneOverlay).Where(item => item != null).ToArray() : Array.Empty<VisionToolOverlay>();
             copy.ObjectResults = judged ? ObjectResults.ToArray() : Array.Empty<VisionPipelineObjectResult>();
             copy.MatchResults = judged ? MatchResults.ToArray() : Array.Empty<VisionPipelineMatchResultEvidence>();
+            copy.PlacementPoints = judged ? PlacementPoints : null;
             copy.EdgeMatchingPoses = judged ? EdgeMatchingPoses : Array.Empty<MatchingPose>();
             copy.CaliperPairTrack = judged ? CaliperPairTrack : null;
             copy.ContourRefinementChains = judged ? ContourRefinementChains : Array.Empty<VisionPipelineContourRefinementChain>();
@@ -243,6 +245,19 @@ namespace OpenVisionLab
                 CaliperPairTrack = VisionPipelineCaliperPairTrackTool.GetEvidence(toolResult),
                 ContourRefinementChains = VisionPipelineContourRefinement.GetEvidence(toolResult)
             };
+            if (toolResult?.Success == true && stepResult.AcceptancePassed && VisionPipelinePointCollection.SupportsSource(step))
+            {
+                var points = new Dictionary<string, IReadOnlyList<KeyValuePair<string, Point2d>>>(StringComparer.OrdinalIgnoreCase);
+                foreach (string feature in VisionPipelinePointCollection.GetFeatureNames(step, GeometryMeasurementMode.FeatureLayout))
+                {
+                    // Retain one candidate over the repeat limit so an oversized collection stays blocked in preview.
+                    if (VisionPipelinePointCollection.TryRead(step, toolResult, feature, "", out var values))
+                    {
+                        points.Add(feature, Array.AsReadOnly(values.Take(65).ToArray()));
+                    }
+                }
+                summary.PlacementPoints = new ReadOnlyDictionary<string, IReadOnlyList<KeyValuePair<string, Point2d>>>(points);
+            }
             if (summary.HasResultImage && toolResult.ResultImage.Channels() is 1 or 3 or 4)
             {
                 using Mat gray = new Mat();

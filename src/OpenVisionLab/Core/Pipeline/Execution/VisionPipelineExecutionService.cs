@@ -101,7 +101,8 @@ namespace OpenVisionLab
             IReadOnlyList<VisionPipelineNormalizationChange> normalizationChanges = null,
             VisionPipelinePlanarMeasurementRun planarRun = null,
             string primarySourceLayer = VisionRecipeRunner.DefaultInputLayer,
-            Func<int, CancellationToken, Task> beforeNext = null)
+            Func<int, CancellationToken, Task> beforeNext = null,
+            Func<int, VisionPipelineStepResult, CancellationToken, Task> afterStep = null)
         {
             if (pipeline == null) { throw new ArgumentNullException(nameof(pipeline)); }
             if (context == null) { throw new ArgumentNullException(nameof(context)); }
@@ -120,7 +121,7 @@ namespace OpenVisionLab
             {
                 await RunPreparedStepsAsync(
                     pipeline, context, runResult, stepTimeoutMilliseconds,
-                    cancellationToken, stepUpdate, normalizationChanges, planarRun, primarySourceLayer, beforeNext).ConfigureAwait(false);
+                    cancellationToken, stepUpdate, normalizationChanges, planarRun, primarySourceLayer, beforeNext, afterStep).ConfigureAwait(false);
                 return runResult;
             }
             catch
@@ -144,7 +145,8 @@ namespace OpenVisionLab
             IReadOnlyList<VisionPipelineNormalizationChange> normalizationChanges,
             VisionPipelinePlanarMeasurementRun planarRun,
             string primarySourceLayer,
-            Func<int, CancellationToken, Task> beforeNext)
+            Func<int, CancellationToken, Task> beforeNext,
+            Func<int, VisionPipelineStepResult, CancellationToken, Task> afterStep)
         {
             Dictionary<string, VisionPipelineFixtureFrame> fixtureFrames = new Dictionary<string, VisionPipelineFixtureFrame>(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, VisionPipelineFixtureFrame> measurementFrames = new Dictionary<string, VisionPipelineFixtureFrame>(StringComparer.OrdinalIgnoreCase);
@@ -195,10 +197,15 @@ namespace OpenVisionLab
                 NotifyStepResult(stepUpdate, step, canceledStepResult);
             }
 
+            // Preserve existing conditional skip decisions. OverlayMerge selects available sources when it executes.
             int[][] dataLinks = pipeline.Steps.Any(VisionPipelineRunCondition.Configured)
-                ? VisionPipelineStepLinks.Resolve(pipeline.Steps, includeConditions: false) : null;
+                ? VisionPipelineStepLinks.Resolve(pipeline.Steps, includeConditions: false, useLegacyOverlayMergeSkipLinks: true)
+                : null;
             for (int stepIndex = 0; stepIndex < pipeline.Steps.Count; stepIndex++)
             {
+                if (afterStep != null && stepIndex > 0 && !cancellationToken.IsCancellationRequested)
+                    await afterStep(stepIndex - 1, runResult.StepResults[^1], cancellationToken).ConfigureAwait(false);
+
                 VisionPipelineStep step = pipeline.Steps[stepIndex];
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -487,6 +494,12 @@ namespace OpenVisionLab
                 VisionPipelineMetricEnrichmentService.Enrich(toolResult,
                     planarTarget ? VisionPipelinePlanarMeasurementRun.WithoutScalarScale(runtimeStep) : runtimeStep);
                 VisionPipelineFixtureFrameService.AddApplicationMetrics(toolResult, fixtureApplication);
+                if (toolResult.Success && fixtureApplication.HasEffectiveRoi && VisionPipelineFeatureRoi.IsArea(step)
+                    && VisionPipelineFeatureRoi.Configured(step))
+                {
+                    toolResult.Metrics["ROI.WidthPx"] = fixtureApplication.EffectiveRoi.Width;
+                    toolResult.Metrics["ROI.HeightPx"] = fixtureApplication.EffectiveRoi.Height;
+                }
                 VisionPipelineAffinePointBindingService.AddApplicationMetrics(toolResult, affinePointApplication);
                 VisionPipelineFixtureFrame pendingFixtureFrame = null;
                 VisionPipelineFixtureFrame pendingMeasurementFrame = null;
@@ -647,6 +660,8 @@ namespace OpenVisionLab
                 NotifyStepResult(stepUpdate, step, stepResult);
             }
 
+            if (afterStep != null && runResult.StepResults.Count == pipeline.Steps.Count && !cancellationToken.IsCancellationRequested)
+                await afterStep(pipeline.Steps.Count - 1, runResult.StepResults[^1], cancellationToken).ConfigureAwait(false);
         }
 
         // 안정 계약 "검출 결과와 판정 기준": 알고리즘은 판정하지 않고, 정상 실행의 OK·NG·검출 없음은 시퀀스가 정합니다.
@@ -682,6 +697,7 @@ namespace OpenVisionLab
             }
 
             MarkToolRan(result, input);
+            VisionPipelineJudgment.SetObservation(result, VisionPipelineObservation.NoDetection);
             result.Metrics[VisionPipelineKnownMetrics.ResultCount] = 0D;
             return true;
         }
@@ -938,6 +954,7 @@ namespace OpenVisionLab
                 ResultStatus = VisionToolResultStatus.Passed,
                 ResultImage = input != null && !input.Empty() ? input.Clone() : null
             };
+            VisionPipelineJudgment.SetObservation(toolResult, VisionPipelineObservation.Unmeasured);
             result = new VisionPipelineStepResult
             {
                 Step = step,
@@ -1032,8 +1049,15 @@ namespace OpenVisionLab
 
                 using Mat convertedInputLifetime = convertedInput;
                 Mat toolInput = convertedInput ?? input;
-                VisionToolResult result = maskLayer != null
-                    ? VisionPipelineGrayMeasurement.ExecuteMasked((GrayRegionStatisticsTool)tool, toolInput, selectionMask, maskLayer, stepToken)
+                List<Point2d[]> maskPolygons = null;
+                string operation = VisionPipelineStepLinks.Read(step, VisionPipelineRegionMask.Operation);
+                using Mat roiMask = VisionPipelineRegionMask.Configured(step)
+                    && VisionPipelineRegionMask.TryRead(VisionPipelineStepLinks.Read(step, VisionPipelineRegionMask.Regions), operation, out maskPolygons)
+                    ? VisionPipelineRegionMask.Rasterize(maskPolygons, operation, toolInput.Size(), stepToken) : null;
+                if (roiMask != null && selectionMask != null) Cv2.BitwiseAnd(roiMask, selectionMask, roiMask);
+                VisionToolResult result = roiMask != null || maskLayer != null
+                    ? VisionPipelineGrayMeasurement.ExecuteMasked((GrayRegionStatisticsTool)tool, toolInput, roiMask ?? selectionMask,
+                        maskLayer ?? OpenVisionLanguageService.T("Workbench.Region.Mask"), stepToken)
                     : tool is ICancellableVisionTool cancellableTool
                         ? cancellableTool.Execute(toolInput, stepToken)
                         : tool.Execute(toolInput);
@@ -1053,6 +1077,8 @@ namespace OpenVisionLab
                         $"Vision tool '{step?.ToolType ?? "-"}' returned no result.",
                         stopwatch.Elapsed);
                 }
+
+                if (roiMask != null && result.Success) VisionPipelineRegionMask.AddOverlays(result.Overlays, maskPolygons);
 
                 if (tool is QrCodeTool && result.QrCodeReading != null)
                 {
@@ -1373,6 +1399,7 @@ namespace OpenVisionLab
             private static readonly List<StepDeadline> Pending = new List<StepDeadline>();
             private static readonly AutoResetEvent Changed = new AutoResetEvent(false);
             private static Thread watchdog;
+            private static long nextWakeTimestamp = long.MaxValue;
 
             private readonly CancellationTokenSource source;
             private readonly long deadlineTimestamp;
@@ -1405,9 +1432,15 @@ namespace OpenVisionLab
                         };
                         watchdog.Start();
                     }
+
+                    // 완료된 단계의 예약 시각에는 일찍 깰 수 있지만, 더 빠른 마감은 즉시 알려야 합니다.
+                    if (deadline < nextWakeTimestamp)
+                    {
+                        nextWakeTimestamp = deadline;
+                        Changed.Set();
+                    }
                 }
 
-                Changed.Set();
                 return entry;
             }
 
@@ -1430,6 +1463,7 @@ namespace OpenVisionLab
                     lock (Sync)
                     {
                         long now = Stopwatch.GetTimestamp();
+                        nextWakeTimestamp = long.MaxValue;
                         for (int index = Pending.Count - 1; index >= 0; index--)
                         {
                             StepDeadline entry = Pending[index];
@@ -1440,9 +1474,13 @@ namespace OpenVisionLab
                                 continue;
                             }
 
-                            long remaining = (entry.deadlineTimestamp - now) * 1000L / Stopwatch.Frequency + 1L;
-                            int candidate = (int)Math.Min(remaining, int.MaxValue);
-                            waitMilliseconds = waitMilliseconds == Timeout.Infinite ? candidate : Math.Min(waitMilliseconds, candidate);
+                            nextWakeTimestamp = Math.Min(nextWakeTimestamp, entry.deadlineTimestamp);
+                        }
+
+                        if (nextWakeTimestamp != long.MaxValue)
+                        {
+                            long remaining = (nextWakeTimestamp - now) * 1000L / Stopwatch.Frequency + 1L;
+                            waitMilliseconds = (int)Math.Min(remaining, int.MaxValue);
                         }
                     }
 
@@ -1536,6 +1574,23 @@ namespace OpenVisionLab
                     ErrorCode = VisionToolErrorCode.InputLayerMissing,
                     Message = $"Input layer '{step?.InputLayer ?? "-"}' has no image."
                 };
+            }
+
+            if (VisionPipelineRegionMask.Configured(step))
+            {
+                string error = VisionPipelineRegionMask.ValidateSettings(step);
+                if (error != null) return InvalidRoi(step, error);
+
+                VisionPipelineRegionMask.TryRead(VisionPipelineStepLinks.Read(step, VisionPipelineRegionMask.Regions),
+                    VisionPipelineStepLinks.Read(step, VisionPipelineRegionMask.Operation), out var polygons);
+                Size imageSize = input.Size();
+                foreach (Point2d[] polygon in polygons)
+                {
+                    if (!VisionPipelineRegionMask.Fits(polygon, imageSize))
+                        return InvalidRoi(step, OpenVisionLanguageService.T("Workbench.Region.Outside"));
+                    if (sourceCoverage.Producer != null && (!sourceCoverage.TryContains(imageSize, VisionPipelineRegionMask.Bounds(polygon), out bool covered) || !covered))
+                        return InvalidRoi(step, OpenVisionLanguageService.T("Workbench.Region.SourceCoverage"));
+                }
             }
 
             IDictionary<string, string> parameters = step?.Parameters;

@@ -5,7 +5,7 @@
     <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                   TitleIconKind="CrosshairsGps"
                                                   LearnButtonVisibility="Visible"
-                                                  LearnButtonText="Learn Edge Match"
+                                                  LearnButtonText="{local:ViewText Key=View.EdgeBasedMatchingToolWpfView.LearnButtonText}"
                                                   LearnTopicIndex="12"
                                                   TemplateStatusVisibility="Visible"
                                                   ToolContentVisibility="Visible">

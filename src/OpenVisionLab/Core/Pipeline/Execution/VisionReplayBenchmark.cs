@@ -19,7 +19,20 @@ namespace OpenVisionLab
         public int FalseRejects { get; private set; }
         public int FalseAccepts { get; private set; }
         public int Missing { get; private set; }
+        public int? ComparedFalseRejects => Compared == 0 ? null : FalseRejects;
+        public int? ComparedFalseAccepts => Compared == 0 ? null : FalseAccepts;
         internal Dictionary<VisionReplayTarget, (int Count, double MeanAbsolute)> ErrorsByTarget { get; } = new();
+
+        internal Dictionary<VisionReplayTarget, (int Tested, int Outside)> Limits { get; } = new();
+
+        internal static string Transition(string expected, string a, string b)
+        {
+            if (a is not ("OK" or "NG") || b is not ("OK" or "NG")) return "NotComparable";
+            if (a == b) return "Unchanged";
+            if (expected is not ("OK" or "NG")) return "UnlabeledChange";
+            if (expected == b) return "Corrected";
+            return b == "OK" ? "NewFalseAccept" : "NewFalseReject";
+        }
 
         internal void Add(VisionReplayCase item, VisionReplayResult run)
         {
@@ -36,15 +49,32 @@ namespace OpenVisionLab
                 if (item.Expected == "OK" && run.Status == "NG") { FalseRejects++; }
                 if (item.Expected == "NG" && run.Status == "OK") { FalseAccepts++; }
             }
-            if (item.Value is not double expected) { return; }
-            var target = item.Target;
+            foreach (var reference in item.Expectations()) AddMeasurement(reference, run);
+        }
+
+        internal static bool TryRead(VisionReplayExpectation reference, VisionReplayResult run, out double value)
+        {
+            value = default;
+            var target = reference.Target;
             var step = target == null ? null : run.Steps.ElementAtOrDefault(target.Step);
-            if (run.Status is not ("OK" or "NG" or "RUN OK") || step == null || step.Name != target.Name
-                || step.State is not ("OK" or "NG") || !target.Known || !step.Metrics.TryGetValue(target.Metric, out double value)
-                || !double.IsFinite(value - expected))
+            return run.Status is ("OK" or "NG" or "RUN OK") && step != null && step.Name == target.Name
+                && step.State is ("OK" or "NG") && target.Known && step.Metrics.TryGetValue(target.Metric, out value)
+                && double.IsFinite(value - reference.Value);
+        }
+
+        private void AddMeasurement(VisionReplayExpectation reference, VisionReplayResult run)
+        {
+            if (!TryRead(reference, run, out double value))
             {
                 Missing++;
                 return;
+            }
+            double expected = reference.Value;
+            var target = reference.Target;
+            if (reference.Tolerance is double limit)
+            {
+                var previous = Limits.GetValueOrDefault(target);
+                Limits[target] = (previous.Tested + 1, previous.Outside + (Math.Abs(value - expected) > limit ? 1 : 0));
             }
             var (count, mean) = ErrorsByTarget.GetValueOrDefault(target);
             ErrorsByTarget[target] = (count + 1, mean + (Math.Abs(value - expected) - mean) / (count + 1));
@@ -73,6 +103,12 @@ namespace OpenVisionLab
                 }
                 if (tool is "threshold" or "blob" or "contour" && step.Parameters.TryGetValue("USE_THRESHOLD", out var enabled)
                     && bool.TryParse(enabled, out bool use) && use) { Offer("THRESHOLD", 0, 255); }
+                if (tool == "threshold" && step.Parameters.TryGetValue("Mode", out var mode)
+                    && mode.Equals("Threshold", StringComparison.OrdinalIgnoreCase) && !result.Any(s => s.Step == i && s.Key.Equals("Threshold", StringComparison.OrdinalIgnoreCase)))
+                    Offer("Threshold", 0, 255);
+                if (tool is "blob" or "contour" && step.Parameters.TryGetValue("MAX_AREA", out string maximum)
+                    && decimal.TryParse(maximum, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal bound) && bound > 0)
+                    Offer("MIN_AREA", 0, bound, true);
                 if (tool == "referencedifference") { Offer("DifferenceThreshold", 0, 255, true); }
             }
             return result.ToArray();
@@ -98,26 +134,36 @@ namespace OpenVisionLab
         }
     }
 
+    internal sealed record VisionReplayAxis(VisionReplaySetting Setting, decimal Start, decimal End, decimal Increment)
+    {
+        internal string[] Values() => Setting.Values(Start, End, Increment);
+    }
+
     internal sealed record VisionReplayBenchmark(string Value, VisionReplayScore Score, double FirstMean, double LastMean,
         double Mean, double P95, double Maximum, long StartBytes, long EndBytes, long SampledMaxBytes)
     {
         internal static async Task<VisionReplayBenchmark[]> RunAsync(VisionPipelineReplay plan, VisionReplaySet set,
             VisionReplaySetting setting, decimal start, decimal end, decimal increment, int repeats, CancellationToken token,
-            IProgress<(int Done, int Total)> progress = null)
+            IProgress<(int Done, int Total)> progress = null, VisionReplayAxis second = null)
         {
             if (repeats is < 1 or > 100 || setting != null && !VisionReplaySetting.Options(plan).Contains(setting))
             {
                 throw VisionReplaySetting.Invalid();
             }
             string[] values = setting?.Values(start, end, increment) ?? new[] { "" };
+            if (second != null && (setting == null || second.Setting == setting || !VisionReplaySetting.Options(plan).Contains(second.Setting)))
+                throw VisionReplaySetting.Invalid();
+            string[] columns = second?.Values() ?? new[] { "" };
+            if (values.Length * columns.Length > 50) throw VisionReplaySetting.Invalid();
             set.Verify(plan, token);
             using var recipe = plan.Verify();
             using var process = Process.GetCurrentProcess();
             long Bytes() { process.Refresh(); return process.PrivateMemorySize64; }
             int done = 0;
-            int total = checked(values.Length * repeats * set.Cases.Length);
+            int total = checked(values.Length * columns.Length * repeats * set.Cases.Length);
             var results = new List<VisionReplayBenchmark>();
             foreach (string value in values)
+            foreach (string column in columns)
             {
                 token.ThrowIfCancellationRequested();
                 var variant = plan;
@@ -125,6 +171,7 @@ namespace OpenVisionLab
                 {
                     var copy = VisionPipelineStepEditService.Copy(plan.Pipeline);
                     copy.Steps[setting.Step].Parameters[setting.Key] = value;
+                    if (second != null) copy.Steps[second.Setting.Step].Parameters[second.Setting.Key] = column;
                     variant = new VisionPipelineReplay(copy, plan.Gray, plan.Normalized, plan.Inputs);
                 }
                 var score = new VisionReplayScore();
@@ -147,7 +194,8 @@ namespace OpenVisionLab
                 }
                 double first = elapsed.Take(set.Cases.Length).Average(), final = elapsed.TakeLast(set.Cases.Length).Average();
                 elapsed.Sort();
-                results.Add(new(value, score, first, final, elapsed.Average(), elapsed[(int)Math.Ceiling(elapsed.Count * 0.95) - 1],
+                string label = second == null ? value : $"{value}   /   {second.Setting.Key} = {column}";
+                results.Add(new(label, score, first, final, elapsed.Average(), elapsed[(int)Math.Ceiling(elapsed.Count * 0.95) - 1],
                     elapsed[^1], initial, last, peak));
             }
             token.ThrowIfCancellationRequested();

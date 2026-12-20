@@ -46,6 +46,7 @@ namespace OpenVisionLab
         private SystemStateConfig preferenceSnapshot;
         private string[] recentRecipeNames = Array.Empty<string>();
         private bool recentRecipeSaveFailed;
+        private long publishedSavedRecipeRevision;
         private bool isShortcutsOpen;
         private bool isImageEditOpen;
         private bool isLayerManagerOpen;
@@ -114,6 +115,7 @@ namespace OpenVisionLab
         private string mainActionResultKind = string.Empty;
         private string mainActionElapsed = string.Empty;
         private bool mainSingleRunning;
+        private bool mainSinglePaused;
         private bool disposed;
 
         public OpenVisionWorkbenchViewModel(SystemStateConfig preferences, Func<SystemStateConfig, bool> savePreferences,
@@ -125,6 +127,7 @@ namespace OpenVisionLab
             preferenceSnapshot = preferences ?? new SystemStateConfig();
             Shell = shell;
             Recipes = recipes;
+            publishedSavedRecipeRevision = SavedRecipeRevision;
             Chrome = chrome;
             Workspace = workspace;
             Layers = layers;
@@ -285,11 +288,12 @@ namespace OpenVisionLab
             string expected = VisionPipelineNormalizer.NormalizeToolType(item.CommandId);
             OpenVisionStepPreview FromRow(OpenVisionWorkbenchStepViewModel row)
             {
-                if (row?.Preview is not { HasInput: true, HasOutput: true } preview || pipeline.IsResultPrevious(row.Index)) return null;
+                if (row == null || pipeline.IsResultPrevious(row.Index)) return null;
                 string actual = VisionPipelineNormalizer.NormalizeToolType(pipeline.GetStep(row.Index)?.ToolType);
-                return actual == expected || (expected, actual) is ("line", "linegauge") or ("rotateandscale", "rotatescale")
+                bool matches = actual == expected || (expected, actual) is ("line", "linegauge") or ("rotateandscale", "rotatescale")
                     or ("matching", "templatematching") or ("edgebasedmatching", "edgebasedtemplatematching")
-                    or ("edgebasedmatching", "edgetemplatematching") ? preview : null;
+                    or ("edgebasedmatching", "edgetemplatematching");
+                return matches && pipeline.GetPreviewWithImages(row.Index) is { HasInput: true, HasOutput: true } preview ? preview : null;
             }
             return FromRow(pipeline.SelectedRow) ?? pipeline.Rows.Select(FromRow).FirstOrDefault(value => value != null);
         }
@@ -346,6 +350,7 @@ namespace OpenVisionLab
         public PackIconMaterialKind MainActionIcon => mainActionKind switch
         {
             "Running" => PackIconMaterialKind.TimerOutline,
+            "Paused" => PackIconMaterialKind.Pause,
             "Ok" => PackIconMaterialKind.CheckCircle,
             "Ng" => PackIconMaterialKind.CloseCircle,
             "Error" => PackIconMaterialKind.AlertCircle,
@@ -364,11 +369,12 @@ namespace OpenVisionLab
                 + (mainImportNestedExcluded > 0 ? string.Format(CultureInfo.CurrentCulture, this["Workbench.Action.ImagesNestedExcludedSuffixFormat"], mainImportNestedExcluded) : "")
             : mainActionKey is "Workbench.Action.PipelineRunCompletedFormat" or "Workbench.Action.PrefixRunCompletedFormat"
                 or "Workbench.Action.PipelineRunErrorFormat" or "Workbench.Action.PrefixRunErrorFormat"
+                or "Workbench.Action.InputsCompletedFormat" or "Workbench.Action.InputsErrorFormat"
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionResultKind], mainActionElapsed)
             : mainActionKey == "Workbench.Action.RunCompletedFormat"
             ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this["Workbench.Status." + mainActionKind], mainActionElapsed)
             : mainActionKey is "Workbench.Tool.PresetAppliedFormat" or "Workbench.Action.ToolTestOpenedFormat" or "Workbench.Action.ToolTestOpenedRunOnlyFormat" or "Workbench.Action.AddDraftFormat" ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], this[mainActionArgumentKey])
-            : mainActionKey is "Workbench.Action.PrefixRunStartedFormat" or "Workbench.Action.StepRunStartedFormat" or "Workbench.Action.ToolRunStartedFormat" or "Workbench.Action.InputChangedFormat" or "Workbench.Action.OutputChangedFormat" or "Workbench.Action.ImagesOpeningFormat"
+            : mainActionKey is "Workbench.Action.InputsStartedFormat" or "Workbench.Action.PrefixRunStartedFormat" or "Workbench.Action.StepRunStartedFormat" or "Workbench.Action.ToolRunStartedFormat" or "Workbench.Action.InputChangedFormat" or "Workbench.Action.OutputChangedFormat" or "Workbench.Action.ImagesOpeningFormat"
                 ? string.Format(CultureInfo.CurrentCulture, this[mainActionKey], string.IsNullOrEmpty(mainActionArgumentKey) ? mainActionArgument : this[mainActionArgumentKey])
             : mainActionKey is "Workbench.Action.StepRunCompletedFormat" or "Workbench.Action.ToolRunCompletedFormat"
                 or "Workbench.Action.StepRunErrorFormat" or "Workbench.Action.ToolRunErrorFormat"
@@ -1054,14 +1060,22 @@ namespace OpenVisionLab
             bool stopRequested = Pipeline.IsRunning && Pipeline.IsStopRequested;
             if (stopRequested && !mainStopRequested) { PresentMainAction("Workbench.Batch.Stopping", "Warning"); }
             mainStopRequested = stopRequested;
-            if (mainSingleRunning == Pipeline.IsSingleRunning) { return; }
+            if (mainSingleRunning == Pipeline.IsSingleRunning && mainSinglePaused == Pipeline.IsPaused) { return; }
             mainSingleRunning = Pipeline.IsSingleRunning;
-            if (mainSingleRunning) { PresentMainAction(Pipeline.SingleRunPrefix ? "Workbench.Action.PrefixRunStartedFormat" : "Workbench.Action.PipelineRunStarted", "Running", argument: Pipeline.SingleRunTarget); }
+            mainSinglePaused = Pipeline.IsPaused;
+            if (mainSingleRunning)
+            {
+                if (stopRequested) return;
+                if (mainSinglePaused) { PresentMainAction("Workbench.Action.PipelinePaused", "Paused"); }
+                else { PresentMainAction(Pipeline.SingleRunDependencies ? "Workbench.Action.InputsStartedFormat" : Pipeline.SingleRunPrefix ? "Workbench.Action.PrefixRunStartedFormat" : "Workbench.Action.PipelineRunStarted", "Running", argument: Pipeline.SingleRunTarget); }
+            }
             else if (Pipeline.SingleRunCompleted)
             {
                 // 결과가 오류면 "실행 완료 · 오류"가 한 줄에 이어져 모순으로 읽히므로 "완료"가 없는 문구를 씁니다.
                 bool failed = Pipeline.SingleRunResultKind == "Error";
-                string key = Pipeline.SingleRunPrefix
+                string key = Pipeline.SingleRunDependencies
+                    ? (failed ? "Workbench.Action.InputsErrorFormat" : "Workbench.Action.InputsCompletedFormat")
+                    : Pipeline.SingleRunPrefix
                     ? (failed ? "Workbench.Action.PrefixRunErrorFormat" : "Workbench.Action.PrefixRunCompletedFormat")
                     : (failed ? "Workbench.Action.PipelineRunErrorFormat" : "Workbench.Action.PipelineRunCompletedFormat");
                 // 판정 없음·검출 없음은 정상 실행이지만 OK/NG 판정이 아니므로 상태줄 색과 아이콘은 기본값으로 둡니다.
@@ -1132,7 +1146,12 @@ namespace OpenVisionLab
         {
             if (e.PropertyName is nameof(OpenVisionShellHostRecipeCommandSurface.MainRecipeName) or nameof(OpenVisionShellHostRecipeCommandSurface.SelectedPipelineOption))
                 Palette.ClosePreview();
-            OnPropertyChanged(nameof(SavedRecipeRevision));
+            long revision = SavedRecipeRevision;
+            if (publishedSavedRecipeRevision != revision)
+            {
+                publishedSavedRecipeRevision = revision;
+                OnPropertyChanged(nameof(SavedRecipeRevision));
+            }
             if (e.PropertyName is nameof(OpenVisionShellHostRecipeCommandSurface.MainRecipeName) or nameof(OpenVisionShellHostRecipeCommandSurface.RecipeOptions)) { OnPropertyChanged(nameof(RecentRecipes)); }
             if (e.PropertyName == nameof(OpenVisionShellHostRecipeCommandSurface.SavedRevision)) { OnPropertyChanged(nameof(RecipeSaveStatusText)); OnPropertyChanged(nameof(RecipeSaveStatusToolTip)); }
             if (!disposed && e.PropertyName == nameof(OpenVisionShellHostRecipeCommandSurface.SaveActionKey)) { PresentMainAction(Recipes.SaveActionKey, "Ok"); }

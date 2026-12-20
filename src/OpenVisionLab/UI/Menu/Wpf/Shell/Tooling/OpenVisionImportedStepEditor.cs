@@ -138,7 +138,7 @@ namespace OpenVisionLab
             }
 
             var host = new Border();
-            FrameworkElement content = normalized == "rotatedcaliper" ? CreateCaliperRepeatPanel(host, owner) : host;
+            FrameworkElement content = normalized == "rotatedcaliper" ? CreateCaliperRepeatPanel(host, owner, theme) : host;
             View = new Border();
             if (isDraft || !isCaliper)
             {
@@ -335,13 +335,17 @@ namespace OpenVisionLab
             }
         }
 
-        private static ScrollViewer CreateCaliperRepeatPanel(Border host, OpenVisionWorkbenchToolViewModel owner)
+        private static ScrollViewer CreateCaliperRepeatPanel(Border host, OpenVisionWorkbenchToolViewModel owner, OpenVisionWorkbenchViewModel theme)
         {
             var fields = new StackPanel();
             fields.Resources.MergedDictionaries.Add(new SharedResourceDictionary
             {
                 Source = new Uri("/OpenVisionLab;component/UI/VisionTest/Wpf/Tooling/Presentation/VisionToolWpfTheme.xaml", UriKind.Relative)
             });
+            if (theme != null)
+            {
+                fields.SetBinding(OpenVisionWorkbenchThemeBehavior.ThemeNameProperty, new Binding(nameof(theme.ThemeName)) { Source = theme });
+            }
             fields.Children.Add(host);
 
             var converter = new BooleanToVisibilityConverter();

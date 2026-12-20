@@ -161,7 +161,7 @@ namespace OpenVisionLab
         }
 
         internal async Task<VisionReplayResult> RunAsync(VisionReplayFile source, int through, CancellationToken token,
-            Action<VisionRecipeRunResult> captureOutput = null)
+            Action<VisionRecipeRunResult> captureOutput = null, Action<VisionRecipeRunResult> onFailure = null)
         {
             if (through < 1 || through > Pipeline.Steps.Count) { throw new ArgumentOutOfRangeException(nameof(through)); }
             token.ThrowIfCancellationRequested();
@@ -178,11 +178,12 @@ namespace OpenVisionLab
             {
                 foreach (var input in Inputs)
                 {
+                    OpenVisionWorkspaceImageAdmission.EnsureWithinPixelLimit(input.Value.Path);
                     using var other = new Bitmap(input.Value.Path);
                     layers.Add(input.Key, BitmapImageConverter.ToMat(other));
                 }
                 using var result = await new VisionRecipeRunner().RunAsync(copy, image, VisionRecipeRunner.DefaultInputLayer,
-                    VisionRecipeRunner.DefaultStepTimeoutMilliseconds, token, layers, Normalized).ConfigureAwait(false);
+                    VisionRecipeRunner.DefaultStepTimeoutMilliseconds, token, layers, Normalized, onFailure).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 captureOutput?.Invoke(result);
                 return VisionReplayResult.FromRun(result);

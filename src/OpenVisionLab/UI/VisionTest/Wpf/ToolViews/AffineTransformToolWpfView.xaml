@@ -5,7 +5,7 @@
     <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                   TitleIconKind="Rotate3dVariant"
                                                   LearnButtonVisibility="Visible"
-                                                  LearnButtonText="Learn Affine Transform"
+                                                  LearnButtonText="{local:ViewText Key=View.AffineTransformToolWpfView.LearnButtonText}"
                                                   LearnTopicIndex="15"
                                                   ToolContentVisibility="Collapsed" />
 </local:VisionToolSingleInputPropertyToolViewBase>

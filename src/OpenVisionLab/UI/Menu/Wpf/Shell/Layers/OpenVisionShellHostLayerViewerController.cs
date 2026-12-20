@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Data;
 
 namespace OpenVisionLab
 {
@@ -71,15 +72,7 @@ namespace OpenVisionLab
             };
             window.SetTitleIcon(MahApps.Metro.IconPacks.PackIconMaterialKind.ImageMultipleOutline);
 
-            Window owner = ownerProvider();
-            if (owner != null)
-            {
-                window.Owner = owner;
-            }
-            else
-            {
-                window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            }
+            ConfigureWindowOwner(window);
 
             windowRegistry.Add(window);
             window.Show();
@@ -114,15 +107,7 @@ namespace OpenVisionLab
                 toolPreviewWindow.SetTitleIcon(MahApps.Metro.IconPacks.PackIconMaterialKind.ImageMultipleOutline);
                 toolPreviewWindow.Closed += ToolPreviewWindow_Closed;
 
-                Window owner = ownerProvider();
-                if (owner != null)
-                {
-                    toolPreviewWindow.Owner = owner;
-                }
-                else
-                {
-                    toolPreviewWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-                }
+                ConfigureWindowOwner(toolPreviewWindow);
 
                 windowRegistry.Add(toolPreviewWindow);
                 UpdateToolPreview(title, layerTitle);
@@ -187,6 +172,23 @@ namespace OpenVisionLab
                 Bitmap image = lease.Image;
                 viewer.SetLayer(layerTitle, image, BuildStatus(layerTitle, image));
             }
+        }
+
+        private void ConfigureWindowOwner(OpenVisionFloatingToolWindow window)
+        {
+            Window owner = ownerProvider();
+            if (owner == null)
+            {
+                window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                return;
+            }
+
+            window.Owner = owner;
+            window.SetBinding(OpenVisionWorkbenchThemeBehavior.ThemeNameProperty, new Binding
+            {
+                Source = owner,
+                Path = new PropertyPath("(0)", OpenVisionWorkbenchThemeBehavior.ThemeNameProperty)
+            });
         }
 
         private void UpdateToolPreview(string title, string layerTitle)

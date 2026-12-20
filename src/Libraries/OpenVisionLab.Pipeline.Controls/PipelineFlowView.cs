@@ -12,17 +12,28 @@ namespace OpenVisionLab.Pipeline.Controls
 {
     public sealed class PipelineFlowView : UserControl
     {
-        private static readonly Brush SurfaceBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-        private static readonly Brush PanelBrush = new SolidColorBrush(Color.FromRgb(243, 246, 248));
-        private static readonly Brush FlowBorderBrush = new SolidColorBrush(Color.FromRgb(214, 225, 230));
-        private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(21, 124, 134));
-        private static readonly Brush MutedBrush = new SolidColorBrush(Color.FromRgb(92, 111, 130));
-        private static readonly Brush SelectedBrush = new SolidColorBrush(Color.FromRgb(216, 236, 238));
-        private static readonly Brush SelectedBorderBrush = new SolidColorBrush(Color.FromRgb(21, 124, 134));
-        private static readonly Brush BranchBrush = new SolidColorBrush(Color.FromRgb(173, 96, 0));
-        private static readonly Brush BranchBackgroundBrush = new SolidColorBrush(Color.FromRgb(255, 244, 224));
-        private static readonly Brush MissingInputBrush = new SolidColorBrush(Color.FromRgb(176, 66, 48));
-        private static readonly Brush MissingInputBackgroundBrush = new SolidColorBrush(Color.FromRgb(253, 237, 234));
+        private static readonly Brush DefaultSurfaceBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+        private Brush SurfaceBrush => TryFindResource("OpenVision.Workbench.RaisedBrush") as Brush ?? DefaultSurfaceBrush;
+        private static readonly Brush DefaultPanelBrush = new SolidColorBrush(Color.FromRgb(243, 246, 248));
+        private Brush PanelBrush => TryFindResource("OpenVision.Workbench.PanelBrush") as Brush ?? DefaultPanelBrush;
+        private static readonly Brush DefaultFlowBorderBrush = new SolidColorBrush(Color.FromRgb(214, 225, 230));
+        private Brush FlowBorderBrush => TryFindResource("OpenVision.Workbench.LineAltBrush") as Brush ?? DefaultFlowBorderBrush;
+        private static readonly Brush DefaultAccentBrush = new SolidColorBrush(Color.FromRgb(21, 124, 134));
+        private Brush AccentBrush => TryFindResource("OpenVision.Workbench.AccentOnSoftBrush") as Brush ?? DefaultAccentBrush;
+        private static readonly Brush DefaultMutedBrush = new SolidColorBrush(Color.FromRgb(92, 111, 130));
+        private Brush MutedBrush => TryFindResource("OpenVision.Workbench.SecondaryTextBrush") as Brush ?? DefaultMutedBrush;
+        private static readonly Brush DefaultSelectedBrush = new SolidColorBrush(Color.FromRgb(216, 236, 238));
+        private Brush SelectedBrush => TryFindResource("OpenVision.Workbench.AccentSoftBrush") as Brush ?? DefaultSelectedBrush;
+        private static readonly Brush DefaultSelectedBorderBrush = new SolidColorBrush(Color.FromRgb(21, 124, 134));
+        private Brush SelectedBorderBrush => TryFindResource("OpenVision.Workbench.AccentLineBrush") as Brush ?? DefaultSelectedBorderBrush;
+        private static readonly Brush DefaultBranchBrush = new SolidColorBrush(Color.FromRgb(173, 96, 0));
+        private Brush BranchBrush => TryFindResource("OpenVision.Workbench.StaleBrush") as Brush ?? DefaultBranchBrush;
+        private static readonly Brush DefaultBranchBackgroundBrush = new SolidColorBrush(Color.FromRgb(255, 244, 224));
+        private Brush BranchBackgroundBrush => TryFindResource("OpenVision.Workbench.StaleSoftBrush") as Brush ?? DefaultBranchBackgroundBrush;
+        private static readonly Brush DefaultMissingInputBrush = new SolidColorBrush(Color.FromRgb(176, 66, 48));
+        private Brush MissingInputBrush => TryFindResource("OpenVision.Workbench.NgBrush") as Brush ?? DefaultMissingInputBrush;
+        private static readonly Brush DefaultMissingInputBackgroundBrush = new SolidColorBrush(Color.FromRgb(253, 237, 234));
+        private Brush MissingInputBackgroundBrush => TryFindResource("OpenVision.Workbench.NgSoftBrush") as Brush ?? DefaultMissingInputBackgroundBrush;
 
         private readonly StackPanel stepPanel;
         private readonly TextBlock emptyText;
@@ -37,12 +48,9 @@ namespace OpenVisionLab.Pipeline.Controls
 
         public PipelineFlowView()
         {
-            Background = PanelBrush;
+            Background = DefaultPanelBrush;
 
-            Grid root = new Grid
-            {
-                Background = PanelBrush
-            };
+            Grid root = new Grid();
 
             ScrollViewer scrollViewer = new ScrollViewer
             {
@@ -71,7 +79,7 @@ namespace OpenVisionLab.Pipeline.Controls
             Content = root;
 
             SubscribeLanguageChanged();
-            Loaded += (sender, e) => SubscribeLanguageChanged();
+            Loaded += (sender, e) => { SubscribeLanguageChanged(); RefreshPalette(); };
             Unloaded += (sender, e) => UnsubscribeLanguageChanged();
         }
 
@@ -129,6 +137,18 @@ namespace OpenVisionLab.Pipeline.Controls
             UpdateSelectionVisuals();
         }
 
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.Property == BackgroundProperty && IsLoaded) RefreshPalette();
+        }
+
+        private void RefreshPalette()
+        {
+            emptyText.Foreground = MutedBrush;
+            Rebuild();
+        }
+
         private void OnLanguageChanged(object sender, EventArgs e)
         {
             emptyText.Text = OpenVisionLanguageService.T("PipelineFlow.NoSteps");
@@ -182,7 +202,7 @@ namespace OpenVisionLab.Pipeline.Controls
                 Margin = new Thickness(0, 4, 0, 0)
             };
             layerFlow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            layerFlow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+            layerFlow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
             layerFlow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             Border input = CreateLayerPill(ResolveInputPillLabel(step), step.InputLayer, step.HasInputImage, true, step.IsBranch, step.IsInputMissing, step.ExpectedInputLayer);
@@ -239,13 +259,13 @@ namespace OpenVisionLab.Pipeline.Controls
             StepSelected?.Invoke(this, new PipelineFlowStepSelectedEventArgs(step.Index, mode));
         }
 
-        private static Border CreateLayerPill(string label, string layerName, bool hasImage, bool isInput, bool isBranch, bool isMissingInput, string expectedInputLayer)
+        private Border CreateLayerPill(string label, string layerName, bool hasImage, bool isInput, bool isBranch, bool isMissingInput, string expectedInputLayer)
         {
             Brush background = ResolveLayerBackgroundBrush(hasImage, isInput, isBranch, isMissingInput);
             Brush foreground = isMissingInput
                 ? MissingInputBrush
                 : hasImage
-                ? (isInput ? new SolidColorBrush(Color.FromRgb(13, 122, 85)) : new SolidColorBrush(Color.FromRgb(21, 124, 134)))
+                ? (isInput ? (TryFindResource("OpenVision.Workbench.OkBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(13, 122, 85))) : (TryFindResource("OpenVision.Workbench.AccentOnSoftBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(21, 124, 134))))
                 : MutedBrush;
             if (isInput && isBranch && !isMissingInput)
             {
@@ -261,7 +281,7 @@ namespace OpenVisionLab.Pipeline.Controls
             {
                 Text = label,
                 Foreground = foreground,
-                FontSize = 9,
+                FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 TextAlignment = TextAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 1)
@@ -269,6 +289,7 @@ namespace OpenVisionLab.Pipeline.Controls
             content.Children.Add(new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(layerName) ? "-" : layerName.Trim(),
+                TextWrapping = TextWrapping.Wrap,
                 Foreground = foreground,
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
@@ -277,9 +298,10 @@ namespace OpenVisionLab.Pipeline.Controls
             });
             content.Children.Add(new TextBlock
             {
+                Visibility = hasImage && !isMissingInput ? Visibility.Collapsed : Visibility.Visible,
                 Text = ResolveLayerActionText(hasImage, isInput, isMissingInput),
                 Foreground = foreground,
-                FontSize = 9,
+                FontSize = 10,
                 FontWeight = FontWeights.Normal,
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -293,8 +315,8 @@ namespace OpenVisionLab.Pipeline.Controls
                 BorderBrush = ResolveLayerBorderBrush(hasImage, isInput, isBranch, isMissingInput),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
-                MinHeight = 48,
-                Padding = new Thickness(6, 4, 6, 4),
+                MinHeight = 34,
+                Padding = new Thickness(3, 2, 3, 2),
                 Cursor = Cursors.Hand,
                 ToolTip = BuildLayerToolTip(label, layerName, isInput, isBranch, expectedInputLayer),
                 Child = content
@@ -318,7 +340,7 @@ namespace OpenVisionLab.Pipeline.Controls
                 : OpenVisionLanguageService.T("PipelineFlow.ViewOutputImage");
         }
 
-        private static FrameworkElement CreateArrow(bool isBranch)
+        private FrameworkElement CreateArrow(bool isBranch)
         {
             Brush brush = isBranch ? BranchBrush : MutedBrush;
             return new Path
@@ -355,7 +377,7 @@ namespace OpenVisionLab.Pipeline.Controls
                 : OpenVisionLanguageService.T("PipelineFlow.PreviousOutput");
         }
 
-        private static Border CreateStepCard(PipelineFlowStepItem step)
+        private Border CreateStepCard(PipelineFlowStepItem step)
         {
             Grid cardGrid = new Grid();
             cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -367,6 +389,7 @@ namespace OpenVisionLab.Pipeline.Controls
             TextBlock name = new TextBlock
             {
                 Text = FormatStepName(step),
+                TextWrapping = TextWrapping.Wrap,
                 Foreground = AccentBrush,
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
@@ -429,15 +452,15 @@ namespace OpenVisionLab.Pipeline.Controls
                 BorderBrush = FlowBorderBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
-                MinHeight = 56,
-                Padding = new Thickness(8, 6, 8, 6),
+                MinHeight = 44,
+                Padding = new Thickness(6, 4, 6, 4),
                 Cursor = Cursors.Hand,
                 ToolTip = BuildStepToolTip(step),
                 Child = cardGrid
             };
         }
 
-        private static Border CreateFlowBadge(string text)
+        private Border CreateFlowBadge(string text)
         {
             return new Border
             {
@@ -456,7 +479,7 @@ namespace OpenVisionLab.Pipeline.Controls
             };
         }
 
-        private static Border CreateStatusBadge(PipelineFlowStepStatus status, string statusText)
+        private Border CreateStatusBadge(PipelineFlowStepStatus status, string statusText)
         {
             Brush brush = ResolveStatusBrush(status);
             return new Border
@@ -483,7 +506,7 @@ namespace OpenVisionLab.Pipeline.Controls
                 if (rowBorders.TryGetValue(step.Index, out Border row))
                 {
                     row.Background = selected ? SelectedBrush : Brushes.Transparent;
-                    row.Padding = selected ? new Thickness(2) : new Thickness(0);
+                    row.Padding = new Thickness(0);
                     row.BorderThickness = selected ? new Thickness(1) : new Thickness(0);
                     row.BorderBrush = selected ? SelectedBorderBrush : Brushes.Transparent;
                 }
@@ -513,7 +536,7 @@ namespace OpenVisionLab.Pipeline.Controls
             }
         }
 
-        private static Brush ResolveLayerBackgroundBrush(bool hasImage, bool isInput, bool isBranch, bool isMissingInput)
+        private Brush ResolveLayerBackgroundBrush(bool hasImage, bool isInput, bool isBranch, bool isMissingInput)
         {
             if (isMissingInput)
             {
@@ -527,15 +550,15 @@ namespace OpenVisionLab.Pipeline.Controls
 
             if (!hasImage)
             {
-                return new SolidColorBrush(Color.FromRgb(248, 250, 252));
+                return (TryFindResource("OpenVision.Workbench.PanelAltBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(248, 250, 252)));
             }
 
             return isInput
-                ? new SolidColorBrush(Color.FromRgb(225, 246, 235))
-                : new SolidColorBrush(Color.FromRgb(216, 236, 238));
+                ? (TryFindResource("OpenVision.Workbench.OkSoftBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(225, 246, 235)))
+                : (TryFindResource("OpenVision.Workbench.AccentSoftBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(216, 236, 238)));
         }
 
-        private static Brush ResolveLayerBorderBrush(bool hasImage, bool isInput, bool isBranch, bool isMissingInput)
+        private Brush ResolveLayerBorderBrush(bool hasImage, bool isInput, bool isBranch, bool isMissingInput)
         {
             if (isMissingInput)
             {
@@ -553,11 +576,11 @@ namespace OpenVisionLab.Pipeline.Controls
             }
 
             return isInput
-                ? new SolidColorBrush(Color.FromRgb(13, 122, 85))
-                : new SolidColorBrush(Color.FromRgb(21, 124, 134));
+                ? (TryFindResource("OpenVision.Workbench.OkBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(13, 122, 85)))
+                : (TryFindResource("OpenVision.Workbench.AccentOnSoftBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(21, 124, 134)));
         }
 
-        private static Brush ResolveStatusBrush(PipelineFlowStepStatus status)
+        private Brush ResolveStatusBrush(PipelineFlowStepStatus status)
         {
             switch (status)
             {

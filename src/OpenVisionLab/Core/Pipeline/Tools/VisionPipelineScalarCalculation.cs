@@ -13,7 +13,7 @@ namespace OpenVisionLab
     internal static class VisionPipelineScalarCalculation
     {
         private sealed record Operand(double Value, string Unit, string Location, string Site);
-        internal static readonly string[] Operations = { "Difference", "AbsoluteDifference", "Ratio" };
+        internal static readonly string[] Operations = { "Difference", "AbsoluteDifference", "Ratio", "Sum", "Mean" };
 
         internal static bool IsCalculation(VisionPipelineStep step) =>
             IsGeometryMeasure(step?.ToolType) && TryGetMode(step, out var mode) && mode == GeometryMeasurementMode.ScalarCalculation;
@@ -22,7 +22,7 @@ namespace OpenVisionLab
         {
             if (VisionPipelineMatchRepeat.IsEnabled(step))
             {
-                return VisionPipelineMatchRepeat.GetAggregateMetricKeys(step).Append(GetString(step.Parameters, "RepeatMetric"));
+                return VisionPipelineMatchRepeat.GetAggregateMetricKeys(step).Concat(VisionPipelineMatchRepeat.GetSelectedMeasurementKeys(step));
             }
 
             if (IsGeometryMeasure(step.ToolType) && TryGetMode(step, out var mode))
@@ -47,6 +47,13 @@ namespace OpenVisionLab
 
         private static IEnumerable<string> AggregateKeys(VisionPipelineStep step) =>
             VisionPipelineKnownMetrics.GetMetricNamesForTool(step.ToolType).Where(key => OutputKey(TwoDIntegrationMetricUnits.Resolve(key)) != null);
+
+        // These metrics predate the typed links. Preserve their published legacy metadata.
+        internal static string MeasurementUnit(string metric) => metric?.ToUpperInvariant() switch
+        {
+            "MEANVALUEMIN" or "MEANVALUEMAX" or "MEANVALUEAVG" => "GV",
+            _ => TwoDIntegrationMetricUnits.Resolve(metric)
+        };
 
         private static string OutputKey(string unit) => unit switch
         {
@@ -81,8 +88,11 @@ namespace OpenVisionLab
         internal static VisionToolResult Execute(VisionPipelineStep step, Mat input, VisionPipelineRunResult run)
         {
             var clock = Stopwatch.StartNew();
-            VisionToolResult Missing(string reason) => VisionPipelineJudgment.Ng(Message(reason), clock.Elapsed, input.Clone());
+            VisionToolResult Missing(string reason) => VisionPipelineJudgment.Unmeasured(Message(reason), clock.Elapsed, input.Clone());
             if (GetSourceError(step, run.StepResults.Select(row => row.Step).ToArray()) != null) { return Missing("InvalidOperand"); }
+
+            string operation = GetString(step.Parameters, "Calculation");
+            bool typedUnits = operation is "Sum" or "Mean";
 
             Operand Resolve(string side)
             {
@@ -90,13 +100,15 @@ namespace OpenVisionLab
                 string key = GetString(step.Parameters, "SourceFeature" + side);
                 string location = GetString(step.Parameters, "Location" + side);
                 var row = run.StepResults.Single(item => item.Step.Enabled && Same(item.Step.Name, name));
-                if (row.Skipped || !row.AcceptancePassed || row.ToolResult?.Success != true) { return null; }
+                if (row.Skipped || !row.AcceptancePassed || row.ToolResult?.Success != true
+                    || row.ToolResult.HasError || row.ToolResult.ResultStatus != VisionToolResultStatus.Passed
+                    || VisionPipelineJudgment.Observation(row.ToolResult) == VisionPipelineObservation.Unmeasured) { return null; }
                 if (location.Length == 0)
                 {
                     if (!row.ToolResult.Metrics.TryGetValue(key, out double value) || !double.IsFinite(value)) { return null; }
                     var inherited = IsCalculation(row.Step) ? VisionPipelineMeasurementItems.Get(row.ToolResult).SingleOrDefault() : null;
                     string identity = string.IsNullOrEmpty(inherited?.SourceId) ? null : inherited.SourceId;
-                    return new Operand(value, TwoDIntegrationMetricUnits.Resolve(key), identity, inherited?.SiteId);
+                    return new Operand(value, typedUnits ? MeasurementUnit(key) : TwoDIntegrationMetricUnits.Resolve(key), identity, inherited?.SiteId);
                 }
 
                 bool repeat = VisionPipelineMatchRepeat.IsEnabled(row.Step);
@@ -113,12 +125,14 @@ namespace OpenVisionLab
             if (a == null || b == null || a.Location != b.Location
                 || !string.IsNullOrEmpty(a.Site) && !string.IsNullOrEmpty(b.Site) && a.Site != b.Site) { return Missing("NoOperand"); }
             if (a.Unit != b.Unit || OutputKey(a.Unit) == null) { return Missing("UnitMismatch"); }
-            string operation = GetString(step.Parameters, "Calculation");
             if (operation == "Ratio" && b.Value == 0D) { return Missing("ZeroDivision"); }
             double value = operation switch
             {
                 "Difference" => a.Value - b.Value,
                 "AbsoluteDifference" => Math.Abs(a.Value - b.Value),
+                "Sum" => a.Value + b.Value,
+                "Mean" => Math.Sign(a.Value) == Math.Sign(b.Value) && Math.Abs(a.Value) > double.MaxValue - Math.Abs(b.Value)
+                    ? a.Value / 2D + b.Value / 2D : (a.Value + b.Value) / 2D,
                 _ => a.Value / b.Value
             };
             if (!double.IsFinite(value)) { return Missing("NoOperand"); }

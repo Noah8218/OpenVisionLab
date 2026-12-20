@@ -7,6 +7,7 @@ using OpenVisionLab.Vision._1._Tools.OpenCV;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -48,6 +49,10 @@ namespace OpenVisionLab
         private bool disposed;
         private OpenVisionWorkbenchToolViewModel workbenchEditor;
         private long workbenchSession;
+        private System.Windows.Threading.DispatcherTimer livePreviewTimer;
+        private OpenVisionWorkbenchPipelineViewModel livePreviewPipeline;
+        private (long InputRevision, string Context, string Output)? livePreviewScope;
+        private bool livePreviewRunning;
         private OpenVisionWorkbenchViewModel workbenchRoot;
         private bool nImageWindowOpen;
         private bool isWorkbenchDocument;
@@ -65,7 +70,9 @@ namespace OpenVisionLab
         private Func<bool> autoPreviewOptedIn;
         private Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> getTemplateStatus;
         private Func<System.Windows.Media.ImageSource> getTemplateThumbnail;
-        private Func<string, bool> applyTemplatePath;
+        private Action<string, Mat, System.Windows.Media.ImageSource> applyTemplateImage;
+        private Action notifyTemplateChanged;
+        private long? pendingTemplateSession;
         private Func<bool, string> templateSelectionOverrideForTest;
 
         internal OpenVisionNativeToolDocument(
@@ -233,6 +240,7 @@ namespace OpenVisionLab
         public bool HasPreviewResult { get; private set; }
         public string LastStatusText { get; private set; } = string.Empty;
         internal bool IsPreviewRunning => previewExecutionBoundary?.IsRunning == true;
+        internal Task TemplateChangeCompletion { get; private set; } = Task.CompletedTask;
         internal VisionPipelineStep WorkbenchParameterStep => isWorkbenchDocument && workbenchEditor?.IsActive(workbenchSession) == true ? workbenchEditor.CurrentStep : null;
         internal bool IsWorkbenchDraft => isWorkbenchDocument && workbenchEditor?.IsActive(workbenchSession) == true && workbenchEditor.IsNewTest;
 
@@ -261,44 +269,130 @@ namespace OpenVisionLab
             prepareForPipelineAdd = prepare;
         }
 
-        internal void ConfigureTemplateState(Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> status,
-            Func<System.Windows.Media.ImageSource> thumbnail, Func<string, bool> applyPath)
+        internal void ConfigureTemplateState(
+            Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> status,
+            Func<System.Windows.Media.ImageSource> thumbnail,
+            Action<string, Mat, System.Windows.Media.ImageSource> applyImage,
+            Action notifyChanged)
         {
             getTemplateStatus = status;
             getTemplateThumbnail = thumbnail;
-            applyTemplatePath = applyPath;
+            applyTemplateImage = applyImage;
+            notifyTemplateChanged = notifyChanged;
         }
 
         internal void SetTemplateSelectionForTest(Func<bool, string> select) => templateSelectionOverrideForTest = select;
 
-        private bool? ChangeTemplate(bool fromFile)
+        private void ChangeTemplate(bool fromFile, Action<bool?> completed)
         {
-            using IDisposable imageEditScope = fromFile ? null : PropertyGridEditorFactory.BeginImageEditWriteScope(element);
-            if (disposed || workbenchEditor?.CanEditParameters != true || applyTemplatePath == null) { return null; }
+            if (disposed || workbenchEditor?.CanEditParameters != true || applyTemplateImage == null) { return; }
             OpenVisionWorkbenchToolViewModel editor = workbenchEditor;
             long session = workbenchSession;
+            if (pendingTemplateSession == session) { return; }
+
+            bool IsCurrent() => !disposed && ReferenceEquals(workbenchEditor, editor)
+                && workbenchSession == session && editor.IsActive(session);
             Action<string> editAction = PropertyGridEditorFactory.GetEditActionCallback(element);
-            VisionToolDebouncedPreviewScheduler.CancelPending(element);
+            void ReportFailure(Exception exception)
+            {
+                editAction?.Invoke("Workbench.Status.Error");
+                if (exception != null) { SetStatus(exception.GetBaseException().Message); }
+                completed(false);
+            }
+
+            pendingTemplateSession = session;
+            bool loading = false;
             try
             {
-                CaptureStep();
+                using IDisposable imageEditScope = fromFile ? null : PropertyGridEditorFactory.BeginImageEditWriteScope(element);
+                VisionToolDebouncedPreviewScheduler.CancelPending(element);
                 editor.ParametersChanged(session);
+                string priorPath = getTemplateStatus().Path;
                 string path = templateSelectionOverrideForTest != null ? templateSelectionOverrideForTest(fromFile)
-                    : PropertyGridEditorFactory.SelectTemplate(fromFile, getTemplateStatus().Path, System.Windows.Window.GetWindow(element), true, editAction, element);
-                if (string.IsNullOrWhiteSpace(path) || !editor.IsActive(session)) { return null; }
-                if (!applyTemplatePath(path)) { editAction?.Invoke("Workbench.Status.Error"); return false; }
-                editor.ParametersChanged(session);
-                editAction?.Invoke("Workbench.Action.TemplateRegistered");
-                return true;
+                    : PropertyGridEditorFactory.SelectTemplate(fromFile, priorPath, System.Windows.Window.GetWindow(element), true, editAction, element);
+                if (!IsCurrent()) { return; }
+                if (string.IsNullOrWhiteSpace(path)) { completed(null); return; }
+                TemplateChangeCompletion = Task.Run(() => LoadAndApplyAsync(path, priorPath));
+                loading = true;
             }
-            catch (Exception exception) { editAction?.Invoke("Workbench.Status.Error"); SetStatus(exception.GetBaseException().Message); return false; }
-            finally { VisionToolDebouncedPreviewScheduler.CancelPending(element); }
+            catch (Exception exception)
+            {
+                if (IsCurrent()) { ReportFailure(exception); }
+            }
+            finally
+            {
+                if (!loading && pendingTemplateSession == session) { pendingTemplateSession = null; }
+                if (IsCurrent()) { VisionToolDebouncedPreviewScheduler.CancelPending(element); }
+            }
+
+            async Task LoadAndApplyAsync(string path, string priorPath)
+            {
+                Mat image = null;
+                System.Windows.Media.ImageSource thumbnail = null;
+                Exception failure = null;
+                try
+                {
+                    image = Cv2.ImRead(path);
+                    if (!image.Empty()) { thumbnail = OpenVisionNativePropertyGridToolFactory.CreateTemplateThumbnail(image); }
+                }
+                catch (Exception exception) { failure = exception; }
+
+                try
+                {
+                    await element.Dispatcher.InvokeAsync(() =>
+                    {
+                        if (pendingTemplateSession != session) { return; }
+                        try
+                        {
+                            if (!IsCurrent() || !editor.CanEditParameters
+                                || !string.Equals(priorPath, getTemplateStatus().Path, StringComparison.Ordinal)) { return; }
+                            if (failure != null || image == null || image.Empty() || !System.IO.File.Exists(path))
+                            {
+                                ReportFailure(failure);
+                                return;
+                            }
+                            applyTemplateImage(path, image, thumbnail);
+                            image = null;
+                            notifyTemplateChanged();
+                            editor.ParametersChanged(session);
+                            editAction?.Invoke("Workbench.Action.TemplateRegistered");
+                            completed(true);
+                        }
+                        catch (Exception exception)
+                        {
+                            if (IsCurrent()) { ReportFailure(exception); }
+                        }
+                        finally
+                        {
+                            if (pendingTemplateSession == session) { pendingTemplateSession = null; }
+                            if (IsCurrent()) { VisionToolDebouncedPreviewScheduler.CancelPending(element); }
+                        }
+                    }).Task.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (element.Dispatcher.HasShutdownStarted) { }
+                finally { image?.Dispose(); }
+            }
+        }
+
+        internal Func<string, Mat, System.Windows.Media.ImageSource, bool> CapturePreviewTemplateRefresh()
+        {
+            OpenVisionWorkbenchToolViewModel editor = workbenchEditor;
+            long session = workbenchSession;
+            return (path, image, thumbnail) =>
+            {
+                if (disposed || !ReferenceEquals(workbenchEditor, editor) || workbenchSession != session || editor?.IsActive(session) != true
+                    || !string.Equals(path, getTemplateStatus().Path, StringComparison.Ordinal)) { return false; }
+
+                applyTemplateImage(path, image, thumbnail);
+                return true;
+            };
         }
 
         internal void DeactivateWorkbenchEditor()
         {
             OpenVisionWorkbenchToolViewModel activeEditor = workbenchEditor;
             long activeSession = workbenchSession;
+            DetachLivePreview();
             if (workbenchEditor != null) { workbenchEditor.PropertyChanged -= OnNImageContextChanged; }
             if (workbenchRoot?.Images != null) { workbenchRoot.Images.PropertyChanged -= OnNImageContextChanged; }
             workbenchRoot = null;
@@ -316,6 +410,8 @@ namespace OpenVisionLab
         internal bool ActivateWorkbenchEditor(OpenVisionWorkbenchToolViewModel editor, OpenVisionShellNavItem item, int selectedStep = -1, OpenVisionWorkbenchViewModel theme = null)
         {
             if (!isWorkbenchDocument || captureParameters == null) { return false; }
+            DetachLivePreview();
+            bool supportsLivePreview = toolName is "Threshold" or "Filter" or "Morphology" or "EdgeDetection" or "RotateScale";
             VisionToolSingleInputPropertyToolShell parameterShell = element.FindName("toolShell") as VisionToolSingleInputPropertyToolShell;
             VisionToolDoubleInputCustomToolShell doubleParameterShell = element.FindName("toolShell") as VisionToolDoubleInputCustomToolShell;
             FrameworkElement themeShell = (FrameworkElement)parameterShell ?? doubleParameterShell;
@@ -348,11 +444,19 @@ namespace OpenVisionLab
                 TemplateReady = templateReady,
                 GetTemplateStatus = getTemplateStatus,
                 GetTemplateThumbnail = getTemplateThumbnail,
-                ChangeTemplate = applyTemplatePath == null ? null : ChangeTemplate,
+                ChangeTemplate = applyTemplateImage == null ? null : ChangeTemplate,
                 IsRunning = () => IsPreviewRunning,
                 // Cancel은 실행 세대를 유지하므로 결과는 버려지지 않고 취소로 게시됩니다(CancelAndDiscard와 다름).
                 CanCancelRun = () => previewExecutionBoundary?.CanCancel == true,
-                CancelRun = () => previewExecutionBoundary?.Cancel(),
+                CancelRun = () =>
+                {
+                    if (livePreviewScope.HasValue) { SetLivePreview(false); }
+                    else { previewExecutionBoundary?.Cancel(); }
+                },
+                LivePreviewAvailable = supportsLivePreview ? CanOfferLivePreview : null,
+                IsLivePreviewRunning = () => livePreviewRunning && IsPreviewRunning,
+                GetLivePreview = () => livePreviewScope.HasValue,
+                SetLivePreview = SetLivePreview,
                 AutoPreviewOptedIn = autoPreviewOptedIn,
                 Run = RunPreview,
                 CreateDefaults = createDefaultParameters,
@@ -363,7 +467,12 @@ namespace OpenVisionLab
             long editSession = workbenchSession;
             PropertyGridEditorFactory.SetEditActionCallback(element, key => editor.NotifyEditAction(editSession, key));
             PropertyGridEditorFactory.SetImageEditContext(element, () => editor.IsActive(editSession));
-            if (editor.SupportsAutoRun)
+            if (supportsLivePreview && selectedStep >= 0)
+            {
+                // The saved preference still applies to existing trials. A selected step requires its own opt-in.
+                VisionToolDebouncedPreviewScheduler.SetAllowAutoPreview(element, false);
+            }
+            else if (editor.SupportsAutoRun)
             {
                 BindingOperations.SetBinding(element, VisionToolDebouncedPreviewScheduler.AllowAutoPreviewProperty,
                     new Binding(nameof(OpenVisionWorkbenchToolViewModel.IsAutoRunEnabled)) { Source = editor, Mode = BindingMode.OneWay });
@@ -395,6 +504,18 @@ namespace OpenVisionLab
                 VisionToolChromePresenter.ApplyWorkbenchResult(doubleShell, editor);
             }
             editor.RefreshRoute = RefreshLayerState;
+            if (supportsLivePreview && workbenchRoot?.Pipeline != null)
+            {
+                livePreviewTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, element.Dispatcher)
+                {
+                    Interval = TimeSpan.FromMilliseconds(220)
+                };
+                livePreviewTimer.Tick += OnLivePreviewTick;
+                livePreviewPipeline = workbenchRoot.Pipeline;
+                livePreviewPipeline.PropertyChanged += OnLivePreviewContextChanged;
+                workbenchRoot.PropertyChanged += OnLivePreviewContextChanged;
+                editor.NotifyLivePreviewChanged();
+            }
             RefreshLayerState();
             return true;
         }
@@ -403,8 +524,90 @@ namespace OpenVisionLab
         {
             if (restoringParameters || capturingParameters || disposed) { return; }
             if (!isWorkbenchDocument) { legacySave?.Invoke(); return; }
+            long revision = workbenchRoot?.Pipeline.RecipeRevision ?? 0;
             workbenchEditor?.ParametersChanged(workbenchSession);
             RefreshWorkbenchArithmeticRoute();
+            if (!livePreviewScope.HasValue || workbenchRoot.Pipeline.RecipeRevision == revision) { return; }
+            if (livePreviewRunning) { previewExecutionBoundary.CancelAndDiscard(); }
+            livePreviewTimer.Stop();
+            livePreviewTimer.Start();
+        }
+
+        private bool CanOfferLivePreview()
+        {
+            if (disposed || livePreviewPipeline == null || !ReferenceEquals(livePreviewPipeline, workbenchRoot?.Pipeline)
+                || workbenchRoot.Shell is not { HasWorkspaceInputImage: true } shell
+                || workbenchEditor?.IsActive(workbenchSession) != true || !workbenchEditor.IsStepEditing
+                || !workbenchEditor.ShowNativePreview || !string.Equals(workbenchEditor.InputLayer, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            // A workbench file path identifies the loaded Main image. Live preview only reads the in-memory copy.
+            string path = shell.WorkspaceInputSourcePath;
+            VisionPipelineStep step = workbenchEditor.CurrentStep;
+            return !string.IsNullOrEmpty(path) && path.Length > 2 && path[1] == ':'
+                && System.IO.Path.IsPathFullyQualified(path)
+                && new System.IO.DriveInfo(path.Substring(0, 3)).DriveType is System.IO.DriveType.Fixed or System.IO.DriveType.Removable
+                && step?.Enabled == true && !VisionPipelineParameterLinks.Configured(step);
+        }
+
+        private (long InputRevision, string Context, string Output) CaptureLivePreviewScope() =>
+            (livePreviewPipeline.InputRevision, livePreviewPipeline.ContextKey, workbenchEditor.OutputLayer);
+
+        private void SetLivePreview(bool enabled)
+        {
+            if (enabled == livePreviewScope.HasValue) { return; }
+            if (enabled)
+            {
+                if (livePreviewTimer == null || !CanOfferLivePreview() || !workbenchRoot.IsMainInteractive
+                    || !workbenchEditor.CanUseToolActions) { workbenchEditor?.NotifyLivePreviewChanged(); return; }
+                livePreviewScope = CaptureLivePreviewScope();
+            }
+            else
+            {
+                livePreviewScope = null;
+                livePreviewTimer?.Stop();
+                if (livePreviewRunning) { previewExecutionBoundary.CancelAndDiscard(); }
+            }
+            workbenchEditor?.NotifyLivePreviewChanged();
+        }
+
+        private void OnLivePreviewContextChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (livePreviewPipeline == null || (sender == workbenchRoot && e.PropertyName != nameof(OpenVisionWorkbenchViewModel.IsMainInteractive)
+                && !string.IsNullOrEmpty(e.PropertyName))) { return; }
+            if (livePreviewScope is { } scope
+                && (!workbenchRoot.IsMainInteractive || !livePreviewPipeline.CanEdit || !CanOfferLivePreview() || scope != CaptureLivePreviewScope()))
+            {
+                SetLivePreview(false);
+            }
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OpenVisionWorkbenchViewModel.IsMainInteractive)
+                || e.PropertyName == nameof(OpenVisionWorkbenchPipelineViewModel.Rows))
+            {
+                workbenchEditor?.NotifyLivePreviewChanged();
+            }
+        }
+
+        private void OnLivePreviewTick(object sender, EventArgs e)
+        {
+            if (IsPreviewRunning) { return; }
+            livePreviewTimer.Stop();
+            if (!livePreviewScope.HasValue || !CanOfferLivePreview() || !workbenchRoot.IsMainInteractive
+                || livePreviewScope.Value != CaptureLivePreviewScope()) { SetLivePreview(false); return; }
+            RunPreviewCore(live: true);
+        }
+
+        private void DetachLivePreview()
+        {
+            if (livePreviewTimer == null) { return; }
+            livePreviewTimer.Stop();
+            livePreviewTimer.Tick -= OnLivePreviewTick;
+            livePreviewTimer = null;
+            livePreviewPipeline.PropertyChanged -= OnLivePreviewContextChanged;
+            livePreviewPipeline = null;
+            workbenchRoot.PropertyChanged -= OnLivePreviewContextChanged;
+            SetLivePreview(false);
         }
 
         private void QueueWorkbenchExecutionStateChanged()
@@ -415,6 +618,7 @@ namespace OpenVisionLab
             long session = workbenchSession;
             element.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsPreviewRunning) { livePreviewRunning = false; }
                 if (!disposed && ReferenceEquals(workbenchEditor, editor) && workbenchSession == session) { editor.NotifyExecutionState(session); }
             }));
         }
@@ -442,7 +646,11 @@ namespace OpenVisionLab
             VisionPipelineStep actual;
             bool previous = capturingParameters;
             capturingParameters = true;
-            try { actual = captured ?? createStep?.Invoke(ResolveInputLayer(), ResolveOutputLayer()) ?? CaptureStep(); }
+            try
+            {
+                actual = captured ?? (applyTemplateImage != null ? CaptureStep()
+                    : createStep?.Invoke(ResolveInputLayer(), ResolveOutputLayer()) ?? CaptureStep());
+            }
             finally { capturingParameters = previous; }
             workbenchEditor.ParametersChanged(workbenchSession);
             VisionPipelineStep snapshot = VisionPipelineStepEditService.CopyStep(workbenchEditor.CurrentStep);
@@ -470,6 +678,7 @@ namespace OpenVisionLab
 
         private void RestoreStepParameters(VisionPipelineStep step)
         {
+            SetLivePreview(false);
             bool previous = restoringParameters;
             restoringParameters = true;
             VisionToolDebouncedPreviewScheduler.CancelPending(element);
@@ -639,6 +848,7 @@ namespace OpenVisionLab
 
         public void InvalidatePreviewResultForInputChange()
         {
+            SetLivePreview(false);
             bool wasRunning = previewExecutionBoundary?.IsRunning == true;
             ClearPreviewResult();
             workbenchEditor?.InvalidateResult(workbenchSession);
@@ -654,6 +864,12 @@ namespace OpenVisionLab
         }
 
         public void RunPreview()
+        {
+            SetLivePreview(false);
+            RunPreviewCore(live: false);
+        }
+
+        private void RunPreviewCore(bool live)
         {
             if (isWorkbenchDocument && (workbenchEditor?.IsActive(workbenchSession) != true
                 || !workbenchEditor.CanUseToolActions || workbenchEditor.RepeatMatches.Enabled)) { return; }
@@ -676,6 +892,8 @@ namespace OpenVisionLab
             OpenVisionWorkbenchToolViewModel resultOwner = isWorkbenchDocument ? workbenchEditor : null;
             long resultSession = workbenchSession;
             VisionPipelineStep resultStep = resultOwner == null ? null : CaptureWorkbenchResultStep();
+            if (live && !livePreviewScope.HasValue) { return; }
+            livePreviewRunning = live;
             previewExecutionBoundary.TryStartSingleInput(
                 ResolveInputLayer(),
                 ResolveOutputLayer(),
@@ -688,7 +906,7 @@ namespace OpenVisionLab
                     PublishWorkbenchResult(resultOwner, resultSession, resultStep, result);
                     ApplyPreviewExecutionResult(result, () => routeInteractionController.RefreshSinglePreviews(view));
                     if (resultOwner != null && result?.Success == false && view is EdgeBasedMatchingToolWpfView) { RefreshLayerState(); }
-                    if (resultOwner != null && !result.IsTeachingPreview) { VisionToolChromePresenter.RevealWorkbenchResult(element.FindName("toolShell") as FrameworkElement); }
+                    if (!live && resultOwner != null && !result.IsTeachingPreview) { VisionToolChromePresenter.RevealWorkbenchResult(element.FindName("toolShell") as FrameworkElement); }
                 },
                 () =>
                 {
@@ -1172,6 +1390,7 @@ namespace OpenVisionLab
 
         private void OnLoadPreviewImageRequested(object sender, VisionToolPreviewImageCommandEventArgs e)
         {
+            SetLivePreview(false);
             VisionToolDebouncedPreviewScheduler.CancelPending(element);
             previewImageCommandController.LoadWithDialog(e.Role);
         }

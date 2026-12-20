@@ -38,9 +38,13 @@ namespace OpenVisionLab
         private string recipeName = string.Empty;
         private string pipelineName = string.Empty;
         private byte[] savedXml = Array.Empty<byte>();
+        private (VisionPipeline Pipeline, byte[] SavedXml, List<Guid> StepIds) comparedDirtyState;
+        private bool isDirty;
+        private int changeCount;
+        private bool[] changedSteps = Array.Empty<bool>();
         private List<Guid> stepIds = new List<Guid>();
         private int selectedIndex = -1;
-        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisionPipelineStepResultSummary, OpenVisionStepPreview> imageCache = new();
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisionPipelineStepResultSummary, StepPreviewImages> imageCache = new();
         private bool showThumbnails = true;
         private int runningIndex = -1;
         private int runningStepCount;
@@ -57,6 +61,8 @@ namespace OpenVisionLab
         private bool restoredImageResults;
         private OpenVisionWorkbenchImageResult restoredResult;
         private double lastRunMilliseconds;
+        private int[] dependencyRunIndices;
+        private Dictionary<string, object> dependencyRunSources;
         private bool singleRunPrefix;
         private bool singleRunCompleted;
         private string singleRunTarget = string.Empty;
@@ -116,11 +122,20 @@ namespace OpenVisionLab
             pending = new OpenVisionRecipePendingEditTransitionController(decidePending, recipes.TrySaveSelectedRecipe, Discard);
             ToggleBreakpointCommand = new RelayCommand<int>(ToggleBreakpoint, i => CanEdit && i >= 0 && i < stepIds.Count);
             RunBreakpointsCommand = new RelayCommand(async () => await AdvanceAsync(true),
-                () => IsPaused && !stopRequested || CanRun(false) && stepIds.Any(breakpoints.Contains));
-            TraceVerdictCommand = new RelayCommand(() => ShowPreview(VerdictIndex), () => CanTraceVerdict);
+                () => IsPaused && !stopRequested || CanRun(false) && stepIds.Any(breakpoints.ContainsKey));
+            TraceVerdictCommand = new RelayCommand(() => ShowPreview(VerdictIndex, expandEvidence: true), () => CanTraceVerdict);
+            EditFailureCommand = new RelayCommand(() => SelectStep(FailedStepIndex), () => CanEditFailure);
+            BreakOnNgCommand = BreakAfterCommand("Ng");
+            BreakOnNoDetectionCommand = BreakAfterCommand("NoDetection");
+            BreakOnUnavailableCommand = BreakAfterCommand("Unavailable");
             DebugCommand = new RelayCommand(async () => await AdvanceAsync(false), () => IsPaused && !stopRequested || CanRun(false));
-            ConnectCommand = new RelayCommand<OpenVisionRouteChoice>(Connect,
+            ConnectCommand = new RelayCommand<OpenVisionRouteChoice>(choice => Connect(choice),
                 item => CanEdit && item?.Available == true && item.Index == previewIndex);
+            ReviewRouteCommand = new RelayCommand<OpenVisionRouteChoice>(ReviewRoute,
+                choice => ConnectCommand.CanExecute(choice));
+            ReviewDisconnectRouteCommand = new RelayCommand(() => ReviewRoute(MainRoute), () => CanEdit && MainRoute != null);
+            ApplyReviewedRouteCommand = new RelayCommand(ApplyReviewedRoute, () => ConnectCommand.CanExecute(reviewedRoute));
+            CancelReviewedRouteCommand = new RelayCommand(ClearRouteReview);
             OpenPreviewCommand = new RelayCommand<object>(parameter =>
             {
                 if (parameter is int index) ShowPreview(index);
@@ -133,6 +148,7 @@ namespace OpenVisionLab
             });
             RunCommand = new RelayCommand(async () => await RunAsync(false), () => CanRun(false));
             RunToSelectedCommand = new RelayCommand(async () => await RunAsync(true), () => CanRun(true));
+            RunDependenciesCommand = new RelayCommand(async () => await RunSelectedDependenciesAsync(), () => CanRunSelectedDependencies);
             RunToRowCommand = new RelayCommand<int>(async index => { SelectStep(index); await RunAsync(true); }, index => CanRun(false) && !renaming && index >= 0 && index < pipeline.Steps.Count);
             ToggleRowEnabledCommand = new RelayCommand<int>(index => Edit(VisionPipelineStepEditService.SetEnabled(pipeline, index, !pipeline.Steps[index].Enabled, SourceLayers())),
                 index => CanEdit && index >= 0 && index < pipeline.Steps.Count);
@@ -152,6 +168,12 @@ namespace OpenVisionLab
             CloseCommand = new RelayCommand<CancelEventArgs>(args => args.Cancel = !recipes.TryCloseWorkbench());
             UnavailableCommand = new RelayCommand(() => { }, () => false);
             SelectStepCommand = new RelayCommand<int>(SelectStep, index => CanEdit && !renaming && index >= 0 && index < pipeline.Steps.Count);
+            NavigateConnectionCommand = new RelayCommand<int>(index =>
+            {
+                var row = rows[index];
+                if (row.PartFolded) Parts.FoldCommand.Execute(row.PartGroup);
+                SelectStepCommand.Execute(index);
+            }, index => index < rows.Count && SelectStepCommand.CanExecute(index));
             NewTestCommand = new RelayCommand(() => NewTestRequested(this, EventArgs.Empty), () => CanEditSelected);
             execution.StepUpdated += OnStepUpdated;
             recipes.PropertyChanged += OnRecipeChanged;
@@ -163,8 +185,11 @@ namespace OpenVisionLab
 
         private TaskCompletionSource<bool> nextStep;
         // Session state follows step identities through moves and Undo, never serialized into the recipe.
-        private readonly HashSet<Guid> breakpoints = new();
+        private readonly Dictionary<Guid, string> breakpoints = new();
+        private readonly Dictionary<Guid, string> watchedMetrics = new();
         private int pausedBefore = -1;
+        private string pauseReason = string.Empty;
+        private bool expandDecisionEvidence;
         private volatile bool runningToBreak;
         private long debugPauseTicks;
         private int previewIndex = -1;
@@ -183,9 +208,38 @@ namespace OpenVisionLab
         public ICommand ToggleBreakpointCommand { get; }
         public ICommand RunBreakpointsCommand { get; }
         public ICommand TraceVerdictCommand { get; }
+        public ICommand EditFailureCommand { get; }
+        public ICommand BreakOnNgCommand { get; }
+        public ICommand BreakOnNoDetectionCommand { get; }
+        public ICommand BreakOnUnavailableCommand { get; }
+        private int FailedStepIndex => !hasFinalResult || finalStale ? -1 : results
+            .Where(entry => !stale.Contains(entry.Key) && entry.Value is { Executed: true, Skipped: false, IsToolError: true }
+                && entry.Value.ExecutionState != VisionPipelineResultSummaryService.CancelledState)
+            .Select(entry => entry.Key).DefaultIfEmpty(-1).Min();
+        public bool CanEditFailure => CanEdit && !renaming && FailedStepIndex >= 0;
+        public bool ExpandDecisionEvidence => expandDecisionEvidence || PreviewDetail?.ShowReason == true;
         public string BreakLabel => VisionPipelineStepLinks.Text(IsPaused ? "Continue" : "RunBreak");
-        public string PauseCaption => IsPaused && pausedBefore >= 0 && pausedBefore < pipeline.Steps.Count
-            ? VisionPipelineStepLinks.Format("PauseAt", (pausedBefore + 1).ToString("00", CultureInfo.InvariantCulture), pipeline.Steps[pausedBefore].Name) : string.Empty;
+        public string PauseCaption => IsPaused && pausedBefore >= 0 && pausedBefore < rows.Count
+            ? string.IsNullOrEmpty(pauseReason)
+                ? VisionPipelineStepLinks.Format("PauseAt", rows[pausedBefore].Number, rows[pausedBefore].Name)
+                : VisionPipelineStepLinks.Format("PauseAfter", rows[pausedBefore].Number, rows[pausedBefore].Name, VisionPipelineStepLinks.Text("BreakOn" + pauseReason))
+            : string.Empty;
+        public int PausedResultIndex
+        {
+            get
+            {
+                if (!IsPaused || stopRequested) return -1;
+                for (int index = pausedBefore - (string.IsNullOrEmpty(pauseReason) ? 1 : 0); index >= 0; index--)
+                {
+                    if (!IsResultPrevious(index) && GetResult(index) is { Executed: true, Skipped: false }) return index;
+                }
+
+                return -1;
+            }
+        }
+
+        public bool HasPausedResult => PausedResultIndex >= 0;
+        public string PausedResultLabel => HasPausedResult ? VisionPipelineStepLinks.Format("ViewPausedResult", rows[PausedResultIndex].Number) : string.Empty;
         public string DecisionDetails { get; private set; }
         public bool CanTraceVerdict => !IsRunning && HasVerdict && !finalStale && VerdictIndex >= 0;
 
@@ -209,13 +263,75 @@ namespace OpenVisionLab
 
         private void ToggleBreakpoint(int index)
         {
+            string existing = breakpoints.GetValueOrDefault(stepIds[index]);
+            ToggleBreakpoint(index, existing ?? "Before");
+        }
+
+        private ICommand BreakAfterCommand(string reason) => new RelayCommand<object>(
+            parameter => { if (parameter is int index) { ToggleBreakpoint(index, reason); } },
+            parameter => parameter is int index && CanEdit && index >= 0 && index < stepIds.Count && pipeline.Steps[index].Enabled);
+
+        private void ToggleBreakpoint(int index, string reason)
+        {
             if (!CanEdit || index < 0 || index >= stepIds.Count) return;
             var id = stepIds[index];
-            if (!breakpoints.Remove(id)) breakpoints.Add(id);
+            if (breakpoints.GetValueOrDefault(id) == reason) breakpoints.Remove(id);
+            else breakpoints[id] = reason;
             RefreshRows();
         }
         public ICommand ConnectCommand { get; }
         internal Func<OpenVisionRouteChoice, bool> OpenOutputDraft { get; set; }
+
+        public ICommand ReviewRouteCommand { get; }
+        public ICommand ReviewDisconnectRouteCommand { get; }
+        public ICommand ApplyReviewedRouteCommand { get; }
+        public ICommand CancelReviewedRouteCommand { get; }
+        private OpenVisionRouteChoice reviewedRoute;
+        private long reviewedRouteRevision;
+        public bool HasRouteReview => reviewedRoute != null;
+        public string ProposedInputRoute { get; private set; }
+        public string ProposedRouteImpact { get; private set; }
+
+        private void ReviewRoute(OpenVisionRouteChoice choice)
+        {
+            if (!ConnectCommand.CanExecute(choice)) return;
+            if (choice.Field != "Input")
+            {
+                Connect(choice);
+                return;
+            }
+
+            int index = choice.TargetIndex ?? choice.Index;
+            var copy = CopyWorkingPipeline();
+            if (validation.Success) VisionPipelineNormalizer.NormalizeForRun(copy);
+            var step = copy.Steps[index];
+            if (VisionPipelineStepLinks.Same(step.InputLayer, choice.Layer)) return;
+            string prior = step.InputLayer;
+            OpenVisionWorkbenchRoutes.Apply(step, choice);
+            string impact = OpenVisionWorkbenchRoutes.DescribeImpact(copy.Steps, index);
+            reviewedRoute = choice;
+            reviewedRouteRevision = recipeRevision;
+            ProposedInputRoute = string.Format(CultureInfo.CurrentCulture, this["Workbench.Edit.InputChange"], step.Name, prior, choice.Layer);
+            ProposedRouteImpact = string.IsNullOrWhiteSpace(impact) ? this["Workbench.Edit.NoFollowers"] : impact;
+            OnPropertyChanged(nameof(ProposedInputRoute));
+            OnPropertyChanged(nameof(ProposedRouteImpact));
+            OnPropertyChanged(nameof(HasRouteReview));
+        }
+
+        private void ApplyReviewedRoute()
+        {
+            var choice = reviewedRoute;
+            if (choice == null || reviewedRouteRevision != recipeRevision) { ClearRouteReview(); return; }
+            Connect(choice, reviewedRouteRevision);
+            ClearRouteReview();
+        }
+
+        private void ClearRouteReview()
+        {
+            if (reviewedRoute == null) return;
+            reviewedRoute = null;
+            OnPropertyChanged(nameof(HasRouteReview));
+        }
 
         private void PrepareRoutes(int index)
         {
@@ -225,11 +341,13 @@ namespace OpenVisionLab
             string layer = step.OutputLayer;
             CurrentRoute = OpenVisionWorkbenchRoutes.DescribeRoute(copy.Steps, index);
             Impact = OpenVisionWorkbenchRoutes.DescribeImpact(copy.Steps, index);
-            InputRoutes = OpenVisionWorkbenchRoutes.Inputs(copy, index, rows, GetAvailableInputChannels).ToArray();
+            InputRoutes = OpenVisionWorkbenchRoutes.Inputs(copy, index, GetAvailableInputChannels, RoutePreview).ToArray();
+            OpenVisionStepPreview RoutePreview(int source, string layer) => GetPreviewWithImages(source >= 0 ? source
+                : rows.FirstOrDefault(row => VisionPipelineStepLinks.Same(row.Preview?.Input, layer))?.Index ?? -1);
             int? channels = GetAvailableInputChannels(layer, index + 1);
             var current = IsResultPrevious(index) ? null : GetResult(index);
-            OutputRoutes = OpenVisionWorkbenchRoutes.ExistingTargets(copy, index, rows, GetAvailableInputChannels)
-                .Concat(OpenVisionWorkbenchRoutes.GeometryOutputs(copy, index, rows[index].Preview?.OutputImage))
+            OutputRoutes = OpenVisionWorkbenchRoutes.ExistingTargets(copy, index, GetAvailableInputChannels, PreviewDetail.OutputImage)
+                .Concat(OpenVisionWorkbenchRoutes.GeometryOutputs(copy, index, PreviewDetail.OutputImage))
                 .Concat(tools.SelectMany(group => group.Items).Where(item => item.Menu is
                 DEFINE.VISION_MENU.Threshold or DEFINE.VISION_MENU.Filter or DEFINE.VISION_MENU.Morphology
                 or DEFINE.VISION_MENU.Blob or DEFINE.VISION_MENU.Contour or DEFINE.VISION_MENU.Line
@@ -242,27 +360,38 @@ namespace OpenVisionLab
                     Reason = !step.Enabled || string.IsNullOrWhiteSpace(layer) || current != null && (current.Skipped || !current.HasResultImage || !current.Success)
                         ? VisionPipelineStepLinks.Text("NoImage") : OpenVisionWorkbenchRoutes.Reject(step, item.CommandId, channels)
                 })).OrderByDescending(item => item.Available).ToArray();
+            var clauses = VisionPipelineRunCondition.Clauses(step);
             var conditions = new List<OpenVisionRouteChoice> { new() { Index = index, Field = "Always", Title = VisionPipelineStepLinks.Text("Always") } };
+            if (clauses.Length >= 2)
+            {
+                string mode = VisionPipelineRunCondition.Operator(step) == "AND" ? "OR" : "AND";
+                conditions.Add(new() { Index = index, Field = mode, Title = VisionPipelineStepLinks.Text("Condition." + mode) });
+            }
+
             for (int i = 0; i < index; i++)
             {
                 var source = copy.Steps[i];
-                if (source?.Enabled != true || !source.UseAcceptance) continue;
-                foreach (string code in new[] { "OK", "NG" })
+                if (source?.Enabled != true) continue;
+                foreach (string code in VisionPipelineRunCondition.Decisions)
+                {
+                    if (code is "OK" or "NG" && !source.UseAcceptance) continue;
+                    bool remove = clauses.Any(clause => VisionPipelineStepLinks.Same(source.Name, clause.Step) && code == clause.Outcome);
+                    string caption = $"{i + 1:00}  {source.Name}  ·  {VisionPipelineRunCondition.OutcomeText(code)}";
                     conditions.Add(new OpenVisionRouteChoice { Index = index, SourceIndex = i, Field = code,
-                        Title = $"{i + 1:00}  {source.Name}  ·  {code}", Reference = source.Name });
+                        Title = remove ? VisionPipelineStepLinks.Format("Condition.Remove", caption) : caption, Reference = source.Name });
+                }
             }
             ConditionRoutes = conditions;
-            CurrentCondition = VisionPipelineRunCondition.Configured(step)
-                ? VisionPipelineStepLinks.Read(step, VisionPipelineRunCondition.Source) + " · " + VisionPipelineStepLinks.Read(step, VisionPipelineRunCondition.Decision)
-                : conditions[0].Title;
+            CurrentCondition = VisionPipelineRunCondition.Describe(step);
         }
 
-        private void Connect(OpenVisionRouteChoice choice)
+        private void Connect(OpenVisionRouteChoice choice, long? expectedRevision = null)
         {
             if (!CanEdit || choice?.Available != true || previewIndex != choice.Index ||
                 !(InputRoutes.Contains(choice) || OutputRoutes.Contains(choice) || ConditionRoutes.Contains(choice))) return;
             int index = choice.Index;
-            if (!TryCommitPendingToolEdits() || previewIndex != index) return;
+            if (!TryCommitPendingToolEdits() || previewIndex != index
+                || expectedRevision.HasValue && expectedRevision.Value != recipeRevision) return;
             if (choice.Tool != null)
             {
                 ShowPreview(-1);
@@ -305,7 +434,7 @@ namespace OpenVisionLab
             RaiseState();
         }
 
-        private async Task WaitForNextAsync(int index, System.Threading.CancellationToken token)
+        private async Task WaitForNextAsync(int index, System.Threading.CancellationToken token, string reason = "")
         {
             var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var registration = token.Register(() => gate.TrySetResult(false));
@@ -317,8 +446,9 @@ namespace OpenVisionLab
                     return;
                 }
                 pausedBefore = index;
+                pauseReason = reason;
                 nextStep = gate;
-                runProgressIndex = index;
+                runProgressIndex = string.IsNullOrEmpty(reason) ? index : index + 1;
                 RefreshRows();
             });
             long start = Stopwatch.GetTimestamp();
@@ -326,9 +456,11 @@ namespace OpenVisionLab
             debugPauseTicks += Stopwatch.GetTimestamp() - start;
         }
 
-        private void ShowPreview(int index)
+        private void ShowPreview(int index, bool expandEvidence = false)
         {
-            PreviewDetail = index >= 0 && index < rows.Count && (!IsRunning || IsPaused) ? rows[index].Preview : null;
+            ClearRouteReview();
+            expandDecisionEvidence = expandEvidence;
+            PreviewDetail = index >= 0 && index < rows.Count && (!IsRunning || IsPaused) ? GetPreviewWithImages(index) : null;
             previewIndex = PreviewDetail == null ? -1 : index;
             routeError = string.Empty;
             DecisionDetails = string.Empty;
@@ -352,31 +484,51 @@ namespace OpenVisionLab
             foreach (string key in new[] { nameof(InputRoutes), nameof(OutputRoutes), nameof(ConditionRoutes),
                 nameof(CurrentCondition), nameof(CurrentRoute), nameof(Impact), nameof(HasImpact), nameof(RouteError) }) OnPropertyChanged(key);
             OnPropertyChanged(nameof(DecisionDetails));
+            OnPropertyChanged(nameof(ExpandDecisionEvidence));
             OnPropertyChanged(nameof(PreviewDetail));
             OnPropertyChanged(nameof(HasPreviewDetail));
         }
 
-        private OpenVisionStepPreview PreviewFor(IList<VisionPipelineStep> steps, int[][] links, int index)
+        private VisionPipelineStepResultSummary CurrentPreviewResult(int index) =>
+            IsResultPrevious(index) || IsRunning && !IsPaused ? null : GetResult(index);
+
+        internal OpenVisionStepPreview GetPreviewWithImages(int index)
         {
-            VisionPipelineStepResultSummary Current(int i) => IsResultPrevious(i) || IsRunning && !IsPaused ? null : GetResult(i);
-            var item = OpenVisionStepPreview.Describe(steps, links, index, Current);
-            item.Summary = WorkbenchRunEvidence.Summary(steps[index], Current(index), IsResultPrevious(index));
-            var step = steps[index];
-            var row = Current(index);
-            if (!step.Enabled || row == null || !row.Executed || row.Skipped) return item;
-            if (imageCache.TryGetValue(row, out var cached))
+            if (index < 0 || index >= rows.Count) return null;
+            var row = rows[index];
+            PreviewFor(row);
+            return row.Preview;
+        }
+
+        private void PreviewFor(OpenVisionWorkbenchStepViewModel item)
+        {
+            int index = item.Index;
+            var row = CurrentPreviewResult(index);
+            if (!item.IsEnabled || row == null || !imageCache.TryGetValue(row, out var cached)) return;
+            if (cached.Rendered != null)
             {
-                item.InputImage = cached.InputImage;
-                item.OutputImage = cached.OutputImage;
-                return item;
+                item.UpdatePreviewImages(cached.Rendered);
+                return;
             }
+
+            var steps = connectionSteps;
+            var links = connectionSources;
+            var step = steps[index];
             Bitmap Source(int writer, string layer)
             {
-                if (writer < 0) return HasImage(layer) ? displayManager.GetLayerImageSnapshot(layer) : null;
-                var producer = Current(writer);
+                if (writer < 0)
+                {
+                    if (cached.ExternalInput == null || !cached.ExternalInput.TryGetTarget(out var source)
+                        || !ReferenceEquals(source, displayManager.ImageSpace.GetImage(layer)) || !HasImage(layer)) return null;
+                    var snapshot = displayManager.GetLayerImageSnapshot(layer);
+                    if (ReferenceEquals(source, displayManager.ImageSpace.GetImage(layer))) return snapshot;
+                    snapshot?.Dispose();
+                    return null;
+                }
+                var producer = CurrentPreviewResult(writer);
                 if (producer?.Executed != true || producer.Skipped) return null;
                 if (restoredImageResults) return restoredResult?.CloneOutput(writer);
-                return execution.TryAcquireMainOutputSnapshot(writer, layer, producer, out var output) ? output : null;
+                return TryAcquireRunOutput(writer, layer, producer, out var output) ? output : null;
             }
 
             int origin = VisionPipelineStepLinks.Writer(steps, index, step.InputLayer);
@@ -387,7 +539,7 @@ namespace OpenVisionLab
                 && w > 0 && h > 0) roi = new RectangleF(x,y,w,h);
             var sources = links[index].Where(i => i != origin).SelectMany(i =>
             {
-                var producer = Current(i);
+                var producer = CurrentPreviewResult(i);
                 if (producer == null || !VisionPipelineStepLinks.Same(producer.InputLayer, step.InputLayer))
                     return Array.Empty<OpenVisionLab.Vision2D.Tool.VisionToolOverlay>();
                 string nameA = VisionPipelineStepLinks.Read(step, "SourceStepA");
@@ -399,15 +551,15 @@ namespace OpenVisionLab
                     || (VisionPipelineStepLinks.Same(producer.Name, nameB) && VisionPipelineStepLinks.Same(o.Label, featureB))).ToArray();
                 return specific.Length > 0 ? specific : producer.Overlays.ToArray();
             });
-            item.InputImage = OpenVisionStepPreview.Draw(input, sources, roi);
+            var images = new OpenVisionStepPreview { InputImage = OpenVisionStepPreview.Draw(input, sources, roi) };
             if (!row.IsToolError && !row.IsNoDetection && (row.Success || row.Metrics.GetValueOrDefault("ResultCount") > 0))
             {
                 using Bitmap result = Source(index, step.OutputLayer);
                 var usable = result ?? (row.Overlays.Count > 0 ? input : null);
-                item.OutputImage = OpenVisionStepPreview.Draw(usable, row.Overlays);
+                images.OutputImage = OpenVisionStepPreview.Draw(usable, row.Overlays);
             }
-            imageCache.AddOrUpdate(row,item);
-            return item;
+            cached.Rendered = images;
+            item.UpdatePreviewImages(images);
         }
 
 
@@ -427,12 +579,18 @@ namespace OpenVisionLab
         public bool IsRunning => running || batchRunning || nImageRunning;
         public bool IsSingleRunning => running && !batchRunning;
         internal bool SingleRunPrefix => singleRunPrefix;
+        public bool SingleRunDependencies { get; private set; }
+        public bool CanRunSelectedDependencies => !renaming && CanRun(true) && selectedIndex < pipeline.Steps.Count
+            && pipeline.Steps[selectedIndex]?.Enabled == true;
+        internal string SelectedDependenciesFallbackReason { get; private set; } = string.Empty;
         internal bool SingleRunCompleted => singleRunCompleted;
         internal string SingleRunTarget => singleRunTarget;
         internal string SingleRunResultKind => singleRunResultKind;
         internal bool SingleRunStopped => singleRunStopped;
         internal string SingleRunElapsedText => OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(lastRunMilliseconds);
-        public string RunProgressText => IsSingleRunning ? Format(stopRequested ? "Workbench.Run.StoppingProgress" : "Workbench.Run.Progress", runProgressIndex, runningStepCount) : string.Empty;
+        public string RunProgressText => IsSingleRunning
+            ? Format(stopRequested ? "Workbench.Run.StoppingProgress" : IsPaused ? "Workbench.Run.PausedProgress" : "Workbench.Run.Progress", runProgressIndex, runningStepCount)
+            : string.Empty;
         public double RunProgressValue => runningStepCount > 0 ? Math.Clamp(100D * runProgressIndex / runningStepCount, 0D, 100D) : 0D;
         internal bool HasPersistenceFailure => recipes.HasRecipeSaveFailure || recipes.HasSelectedRecipePersistenceFailure
             || (VisionPipelineStorage.TryGetPersistenceState(recipeName, pipelineName, out VisionPipelinePersistenceState state) && state.IsFailure);
@@ -440,18 +598,15 @@ namespace OpenVisionLab
         internal bool IsBatchRunning => batchRunning;
         internal bool IsStopRequested => stopRequested;
         public bool CanEditSelected => CanEdit && selectedIndex >= 0 && selectedIndex < pipeline.Steps.Count;
-        public bool IsDirty => !savedXml.SequenceEqual(VisionPipelineExecutionPlan.SerializePipeline(pipeline));
+        public bool IsDirty
+        {
+            get { RefreshDirtyState(); return isDirty; }
+        }
         // 저장된 상태와 비교해 추가·삭제·내용이 바뀐 단계 수입니다. 이전에는 실행 취소 기록 수를 써서 PropertyGrid 값을 여러 번 바꾸면
         // 단계 하나만 고쳐도 "변경 26건"처럼 표시됐습니다. 순서만 바뀌어 내용이 같은 단계만 있으면 1로 셉니다.
         public int ChangeCount
         {
-            get
-            {
-                if (!IsDirty) { return 0; }
-                int changed = Enumerable.Range(0, Math.Min(stepIds.Count, pipeline.Steps.Count)).Count(IsStepChanged)
-                    + savedSteps.Keys.Count(id => !stepIds.Contains(id));
-                return Math.Max(1, changed);
-            }
+            get { RefreshDirtyState(); return changeCount; }
         }
         public string StepCountText => Format("Workbench.Pipeline.StepCountFormat", pipeline.Steps.Count);
         public string JudgedCountText => Format("Workbench.Pipeline.JudgedCountFormat", pipeline.Steps.Count(IsJudged));
@@ -493,6 +648,7 @@ namespace OpenVisionLab
             {
                 if (raisingState || IsRunning || value == selectedIndex || (value < 0 && rows.Count > 0)) { return; }
                 selectedIndex = value;
+                if (ShowThumbnails) GetPreviewWithImages(value);
                 Parts.Reset();
                 Parts.Refresh();
                 renaming = false;
@@ -509,6 +665,7 @@ namespace OpenVisionLab
 
         public ICommand RunCommand { get; }
         public ICommand RunToSelectedCommand { get; }
+        public ICommand RunDependenciesCommand { get; }
         public ICommand RunToRowCommand { get; }
         public ICommand ToggleRowEnabledCommand { get; }
         public ICommand MoveStepCommand { get; }
@@ -526,6 +683,14 @@ namespace OpenVisionLab
         public ICommand CloseCommand { get; }
         public ICommand UnavailableCommand { get; }
         public ICommand SelectStepCommand { get; }
+        public ICommand NavigateConnectionCommand { get; }
+
+        private IList<VisionPipelineStep> connectionSteps = Array.Empty<VisionPipelineStep>();
+        private int[][] connectionSources = Array.Empty<int[]>();
+        public IReadOnlyList<OpenVisionWorkbenchConnection> SelectedConnections { get; private set; } = Array.Empty<OpenVisionWorkbenchConnection>();
+        public IEnumerable<OpenVisionWorkbenchConnection> AllConnections =>
+            OpenVisionWorkbenchRoutes.AllConnections(connectionSteps, connectionSources, selectedIndex);
+        public bool HasSelectedConnections => SelectedConnections.Count != 0;
         public ICommand NewTestCommand { get; }
 
         internal VisionPipeline CopyWorkingPipeline() => VisionPipelineStepEditService.Copy(pipeline);
@@ -576,7 +741,10 @@ namespace OpenVisionLab
             if (SerializeStep(pipeline.Steps[index]).SequenceEqual(SerializeStep(step))) { return true; }
             VisionPipelineStepEditResult result = VisionPipelineStepEditService.Replace(pipeline, index, step, SourceLayers());
             error = result.Error;
-            Edit(result, groupOnly: displayOnly);
+            VisionPipelineStep original = pipeline.Steps[index];
+            bool sameRoute = original.Name == step.Name && original.ToolType == step.ToolType && original.Enabled == step.Enabled
+                && original.InputLayer == step.InputLayer && original.OutputLayer == step.OutputLayer;
+            Edit(result, groupOnly: displayOnly, parametersOnly: sameRoute);
             return error.Length == 0;
         }
 
@@ -754,7 +922,7 @@ namespace OpenVisionLab
             {
                 var producer = pipeline.Steps[i];
                 if (!producer.Enabled || !string.Equals(producer.OutputLayer, VisionRecipeRunner.DefaultInputLayer, StringComparison.OrdinalIgnoreCase)) { continue; }
-                if (stale.Contains(i) || !execution.TryAcquireMainOutputSnapshot(i, producer.OutputLayer, GetResult(i), out var output)) { return null; }
+                if (stale.Contains(i) || !TryAcquireRunOutput(i, producer.OutputLayer, GetResult(i), out var output)) { return null; }
                 using (output) { return OpenVisionBitmapImagePreviewFactory.Create(output, 720); }
             }
             using var image = displayManager.ImageSpace?.AcquireImage(VisionRecipeRunner.DefaultInputLayer);
@@ -793,6 +961,20 @@ namespace OpenVisionLab
             catch (NotSupportedException) { return 0; }
         }
 
+        internal bool TryReadRestoredImageOutput(string layerName, Action<Bitmap> read)
+        {
+            if (disposed || !restoredImageResults || string.IsNullOrWhiteSpace(layerName)) { return false; }
+            for (int index = pipeline.Steps.Count - 1; index >= 0; index--)
+            {
+                if (!string.Equals(pipeline.Steps[index]?.OutputLayer, layerName, StringComparison.OrdinalIgnoreCase)) { continue; }
+
+                if (restoredResult is { IsStale: false } current) { current.ReadOutput(index, read); }
+                else { read(null); }
+                return true;
+            }
+            return false;
+        }
+
         internal bool TryAcquireResultSnapshot(string layerName, out System.Drawing.Bitmap snapshot)
         {
             snapshot = null;
@@ -802,7 +984,12 @@ namespace OpenVisionLab
                 if (string.Equals(pipeline.Steps[index]?.OutputLayer, layerName, StringComparison.OrdinalIgnoreCase))
                 {
                     if (restoredImageResults) { snapshot = restoredResult?.CloneOutput(index); return true; }
-                    if (execution.TryAcquireMainOutputSnapshot(index, layerName, GetResult(index), out snapshot)) { return true; }
+                    if (dependencyRunIndices != null)
+                    {
+                        if (!IsResultPrevious(index)) TryAcquireRunOutput(index, layerName, GetResult(index), out snapshot);
+                        return true;
+                    }
+                    if (TryAcquireRunOutput(index, layerName, GetResult(index), out snapshot)) { return true; }
                     // F5 결과가 없거나 그 단계를 F8로 다시 실행해 결과가 바뀌면 호출한 쪽은 화면 레이어 비트맵을 입력으로 읽습니다.
                     // 검출 툴의 화면 비트맵에는 오버레이나 이진 미리보기가 그려져 있지만, 실제 출력(SDK 결과 이미지)은 입력 이미지 사본입니다.
                     // 그래서 검출 단계는 자기 입력 이미지를 돌려줘 F8 단계 실행이 F5와 같은 입력을 쓰게 합니다.
@@ -822,21 +1009,21 @@ namespace OpenVisionLab
         internal bool IsResultPrevious(int index) => stale.Contains(index);
         internal bool NeedsConditionRun(int index)
         {
-            if (index < 0 || index >= pipeline.Steps.Count || !pipeline.Steps.Any(s => VisionPipelineRunCondition.Configured(s) || VisionPipelineFeatureRoi.Configured(s)
+            if (index < 0 || index >= pipeline.Steps.Count || !pipeline.Steps.Any(s => VisionPipelineRunCondition.Configured(s) || VisionPipelineFeatureRoi.Configured(s) || VisionPipelineRegionMask.Configured(s)
                 || VisionPipelineParameterLinks.Configured(s))) return false;
             var normalized = CopyWorkingPipeline();
             if (validation.Success) VisionPipelineNormalizer.NormalizeForRun(normalized);
             var links = VisionPipelineStepLinks.Resolve(normalized.Steps);
-            return VisionPipelineStepLinks.Dependencies(links, index).Any(i => VisionPipelineRunCondition.Configured(normalized.Steps[i]) || VisionPipelineFeatureRoi.Configured(normalized.Steps[i])
+            return VisionPipelineStepLinks.Dependencies(links, index).Any(i => VisionPipelineRunCondition.Configured(normalized.Steps[i]) || VisionPipelineFeatureRoi.Configured(normalized.Steps[i]) || VisionPipelineRegionMask.Configured(normalized.Steps[i])
                 || VisionPipelineParameterLinks.Configured(normalized.Steps[i]));
         }
-        internal void InvalidateToolResult(int index) { MarkStale(index); RefreshRows(); }
+        internal void InvalidateToolResult(int index) { MarkParameterResultsStale(index); RefreshRows(); }
         internal void PublishToolResult(int index, VisionPipelineStepResultSummary summary, bool previous = false)
         {
             if (disposed || index < 0 || index >= pipeline.Steps.Count || summary == null) { return; }
             restoredImageResults = false;
             restoredResult = null;
-            MarkStale(index);
+            MarkParameterResultsStale(index);
             summary.Index = index + 1;
             results[index] = summary;
             if (previous) { stale.Add(index); }
@@ -853,7 +1040,8 @@ namespace OpenVisionLab
             request.ChangeCount = ChangeCount;
             request.TrySave = recipes.TrySaveSelectedRecipe;
             request.SaveError = () => StatusText;
-            return pending.TryLeave(IsDirty || recipes.HasRecipeSaveFailure, request);
+            // A failed legacy Step edit still belongs to its own prompt.
+            return pending.TryLeave(IsDirty || (recipes.HasRecipeSaveFailure && !recipes.IsSelectedStepEditDirty), request);
         }
 
         internal bool TrySave()
@@ -868,8 +1056,8 @@ namespace OpenVisionLab
             }
 
             savedXml = VisionPipelineExecutionPlan.SerializePipeline(pipeline);
-            if (EditHistory.Expanded) EditHistory.RefreshStored();
             RememberSavedSteps();
+            if (EditHistory.Expanded) EditHistory.RefreshStored();
             statusText = string.Empty;
             RefreshRows();
             return true;
@@ -883,6 +1071,7 @@ namespace OpenVisionLab
             pipelineName = recipes.SelectedPipelineOption?.PipelineName ?? string.Empty;
             savedXml = VisionPipelineExecutionPlan.SerializePipeline(pipeline);
             breakpoints.Clear();
+            watchedMetrics.Clear();
             stepIds = pipeline.Steps.Select(_ => Guid.NewGuid()).ToList();
             RememberSavedSteps();
             undo.Clear();
@@ -894,6 +1083,7 @@ namespace OpenVisionLab
             renaming = false;
             results.Clear();
             stale.Clear();
+            dependencyRunSources = null;
             hasFinalResult = false;
             finalStale = false;
             finalKind = string.Empty;
@@ -918,8 +1108,33 @@ namespace OpenVisionLab
             }
         }
 
-        private bool IsStepChanged(int index) => !savedSteps.TryGetValue(stepIds[index], out var saved)
-            || !saved.Xml.SequenceEqual(SerializeStep(pipeline.Steps[index]));
+        private bool IsStepChanged(int index)
+        {
+            RefreshDirtyState();
+            return changedSteps[index];
+        }
+
+        private void RefreshDirtyState()
+        {
+            // Pipeline edits replace the working snapshot. Refresh only when the working or saved snapshot changes.
+            var current = (pipeline, savedXml, stepIds);
+            if (comparedDirtyState == current) { return; }
+
+            bool dirty = !savedXml.SequenceEqual(VisionPipelineExecutionPlan.SerializePipeline(pipeline));
+            var changes = new bool[Math.Min(stepIds.Count, pipeline.Steps.Count)];
+            int count = 0;
+            for (int index = 0; index < changes.Length; index++)
+            {
+                changes[index] = !savedSteps.TryGetValue(stepIds[index], out var saved)
+                    || !saved.Xml.SequenceEqual(SerializeStep(pipeline.Steps[index]));
+                if (changes[index]) { count++; }
+            }
+
+            changedSteps = changes;
+            isDirty = dirty;
+            changeCount = dirty ? Math.Max(1, count + savedSteps.Keys.Count(id => !stepIds.Contains(id))) : 0;
+            comparedDirtyState = current;
+        }
 
         internal string[] PartLayers() => SourceLayers().ToArray();
 
@@ -930,7 +1145,7 @@ namespace OpenVisionLab
             Edit(result, stepIds.Concat(Enumerable.Range(0, added).Select(_ => Guid.NewGuid())).ToArray());
         }
 
-        private void Edit(VisionPipelineStepEditResult result, IReadOnlyList<Guid> nextIds = null, bool groupOnly = false)
+        private void Edit(VisionPipelineStepEditResult result, IReadOnlyList<Guid> nextIds = null, bool groupOnly = false, bool parametersOnly = false)
         {
             if (!CanEdit) { return; }
             if (result.Error.Length > 0)
@@ -948,7 +1163,11 @@ namespace OpenVisionLab
             selectedIndex = result.SelectedIndex;
             renaming = false;
             statusText = string.Empty;
-            if (!groupOnly) MarkStale(result.AffectedIndex);
+            if (!groupOnly)
+            {
+                if (parametersOnly) MarkParameterResultsStale(result.AffectedIndex);
+                else MarkStale(result.AffectedIndex);
+            }
             ClearVerdictWhenEmpty();
             RememberOutputs();
             recipeRevision++;
@@ -1108,7 +1327,7 @@ namespace OpenVisionLab
                 {
                     bool judged = item.Key >= 0 && item.Key < pipeline.Steps.Count && IsJudged(pipeline.Steps[item.Key]);
                     retained[item.Key] = item.Value.CopyForMainRetention(judged);
-                    if (judged && execution.TryAcquireMainOutputSnapshot(item.Key, item.Value.OutputLayer, item.Value, out Bitmap image) && image != null) { images[item.Key] = image; }
+                    if (judged && TryAcquireRunOutput(item.Key, item.Value.OutputLayer, item.Value, out Bitmap image) && image != null) { images[item.Key] = image; }
                 }
                 return new OpenVisionWorkbenchImageResult(ContextKey, recipeRevision, VisionPipelineStepEditService.Copy(pipeline),
                     retained, images, finalKind, lastRunMilliseconds, source);
@@ -1143,20 +1362,49 @@ namespace OpenVisionLab
             RefreshRows();
         }
 
-        private async Task RunAsync(bool prefix, bool batch = false, bool debug = false)
+        internal Task RunSelectedDependenciesAsync() => RunAsync(false, dependencies: true);
+
+        private async Task RunAsync(bool prefix, bool batch = false, bool debug = false, bool dependencies = false)
         {
-            if (!CanRun(prefix, batch)) { return; }
-            if (!batch && (!TryCommitPendingToolEdits() || !CanRun(prefix, batch))) { return; }
-            VisionPipeline snapshot = VisionPipelineStepEditService.Copy(pipeline);
-            // Main counts Mean as a judgment step; use its existing GV range only on the run copy.
-            foreach (VisionPipelineStep step in snapshot.Steps) { VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(step); }
-            int count = prefix ? selectedIndex + 1 : snapshot.Steps.Count;
-            if (prefix) { snapshot.Steps.RemoveRange(count, snapshot.Steps.Count - count); }
-            if (!VisionPipelineStepEditService.Validate(snapshot, SourceLayers()).Success) { RefreshRows(); return; }
+            bool CanStart() => dependencies ? CanRunSelectedDependencies : CanRun(prefix, batch);
+            if (!CanStart()) { return; }
+            if (!batch && (!TryCommitPendingToolEdits() || !CanStart())) { return; }
+
+            VisionPipeline snapshot;
+            int[] originalIndices = null;
+            string[] sources = SourceLayers().ToArray();
+            SelectedDependenciesFallbackReason = string.Empty;
+            if (dependencies)
+            {
+                if (!VisionPipelineRerunPlanner.TryCreateForSelection(pipeline, selectedIndex, sources,
+                    out snapshot, out originalIndices, out string reason))
+                {
+                    SelectedDependenciesFallbackReason = reason;
+                    statusText = this["Workbench.Flow.FullRunRequired"];
+                    RaiseState();
+                    return;
+                }
+            }
+            else
+            {
+                snapshot = VisionPipelineStepEditService.Copy(pipeline);
+                // Main counts Mean as a judgment step; use its existing GV range only on the run copy.
+                foreach (VisionPipelineStep step in snapshot.Steps) { VisionPipelineJudgment.ApplyIntrinsicMeanAcceptance(step); }
+                if (prefix) { snapshot.Steps.RemoveRange(selectedIndex + 1, snapshot.Steps.Count - selectedIndex - 1); }
+                if (!VisionPipelineStepEditService.Validate(snapshot, sources).Success) { RefreshRows(); return; }
+            }
+
+            dependencyRunIndices = originalIndices;
+            dependencyRunSources = dependencies
+                ? sources.ToDictionary(layer => layer, layer => (object)displayManager.ImageSpace.GetImage(layer), StringComparer.OrdinalIgnoreCase)
+                : null;
+            int count = snapshot.Steps.Count;
+            bool partial = prefix || dependencies;
             if (!batch)
             {
                 singleRunPrefix = prefix;
-                singleRunTarget = prefix ? OpenVisionWorkbenchStepViewModel.DisplayName(snapshot.Steps[count - 1].Name, snapshot.Steps[count - 1].ToolType) : string.Empty;
+                SingleRunDependencies = dependencies;
+                singleRunTarget = partial ? OpenVisionWorkbenchStepViewModel.DisplayName(snapshot.Steps[count - 1].Name, snapshot.Steps[count - 1].ToolType) : string.Empty;
                 singleRunCompleted = false;
                 singleRunResultKind = string.Empty;
                 singleRunStopped = false;
@@ -1173,20 +1421,37 @@ namespace OpenVisionLab
             if (!batch) { stopRequested = false; }
             long runInput = inputRevision;
             long runRecipe = recipeRevision;
-            foreach (int index in results.Keys.Where(index => index < count).ToArray()) { results.Remove(index); }
-            foreach (int index in stale.Where(index => index < count).ToArray()) { stale.Remove(index); }
-            if (prefix) { MarkStale(count); }
+            if (dependencies) { MarkStale(0); }
+            else if (prefix) { MarkStale(count); }
+            for (int index = 0; index < count; index++)
+            {
+                int originalIndex = OriginalRunIndex(index);
+                results.Remove(originalIndex);
+                stale.Remove(originalIndex);
+            }
+            if (dependencies) { statusText = string.Empty; }
             RefreshRows();
             try
             {
-                var stops = debug ? stepIds.Select(breakpoints.Contains).ToArray() : null;
+                if (dependencies && (disposed || stopRequested || runInput != inputRevision || runRecipe != recipeRevision))
+                {
+                    singleRunStopped = stopRequested;
+                    return;
+                }
+                var stops = debug ? stepIds.Select(id => breakpoints.GetValueOrDefault(id)).ToArray() : null;
                 int firstEnabled = debug ? snapshot.Steps.FindIndex(step => step.Enabled) : -1;
                 Task Pause(int index, System.Threading.CancellationToken token) =>
-                    (runningToBreak ? stops[index] : index != firstEnabled) ? WaitForNextAsync(index, token) : Task.CompletedTask;
+                    (runningToBreak ? stops[index] == "Before" : index != firstEnabled) ? WaitForNextAsync(index, token) : Task.CompletedTask;
+                Task PauseAfter(int index, VisionPipelineStepResult row, System.Threading.CancellationToken token)
+                {
+                    string reason = stops[index];
+                    return runningToBreak && BreakpointMatches(reason, row) ? WaitForNextAsync(index, token, reason) : Task.CompletedTask;
+                }
                 OpenVisionPipelineReviewExecutionResult result = await execution.RunAsync(snapshot,
-                    OpenVisionPipelineReviewExecutionController.DefaultStepTimeoutMilliseconds, runInput, runRecipe, debug ? Pause : null);
+                    OpenVisionPipelineReviewExecutionController.DefaultStepTimeoutMilliseconds, runInput, runRecipe, debug ? Pause : null, debug ? PauseAfter : null);
                 if (disposed) { return; }
-                if (result.WasSuperseded || runInput != inputRevision || runRecipe != recipeRevision)
+                if (result.WasSuperseded || runInput != inputRevision || runRecipe != recipeRevision
+                    || (dependencies && DependencySourceChanged()))
                 {
                     MarkStale(0);
                     return;
@@ -1194,35 +1459,45 @@ namespace OpenVisionLab
 
                 for (int index = 0; index < count; index++)
                 {
-                    if (execution.TryGetSummary(snapshot.Steps[index], out VisionPipelineStepResultSummary summary)) { results[index] = summary; }
+                    if (execution.TryGetSummary(snapshot.Steps[index], out VisionPipelineStepResultSummary summary))
+                    {
+                        int originalIndex = OriginalRunIndex(index);
+                        summary.Index = originalIndex + 1;
+                        results[originalIndex] = summary;
+                    }
                 }
 
-                evidenceRevision = runInput;
-                evidencePipeline = VisionPipelineStepEditService.Copy(snapshot);
+                evidenceRevision = dependencies ? -1 : runInput;
+                evidencePipeline = dependencies ? null : VisionPipelineStepEditService.Copy(snapshot);
                 measured.Clear();
-                foreach (var entry in results.Where(pair => pair.Key < count)) measured.Add(entry.Key, entry.Value);
+                if (!dependencies)
+                {
+                    foreach (var entry in results.Where(pair => pair.Key < count)) measured.Add(entry.Key, entry.Value);
+                }
 
                 // 중지 명령으로 실행 중인 단계가 취소되면 이 실행은 끝까지 가지 않았습니다. 취소된 단계를 오류로 세어
                 // 최종 판정을 "오류"로 바꾸거나 일괄 검사 결과(오류 장수)에 넣지 않습니다. 이전 판정은 이전 결과로 남고,
                 // 단계 행은 취소·미실행 상태를 그대로 보여 줍니다. InspectionCompleted도 보내지 않습니다.
-                if (stopRequested && results.Any(item => item.Key < count
-                    && item.Value.ExecutionState == VisionPipelineResultSummaryService.CancelledState))
+                if (stopRequested && (debug || dependencies || results.Any(item => item.Key < count
+                    && item.Value.ExecutionState == VisionPipelineResultSummaryService.CancelledState)))
                 {
                     if (!batch) { singleRunStopped = true; }
                     statusText = string.Empty;
                     return;
                 }
 
-                if (!prefix) { UpdateVerdict(); completed = true; }
+                if (!partial) { UpdateVerdict(); completed = true; }
                 if (!batch)
                 {
-                    IEnumerable<VisionPipelineStepResultSummary> fresh = results.Where(item => item.Key < count && !stale.Contains(item.Key)).Select(item => item.Value);
-                    singleRunResultKind = !prefix ? (finalKind == "Done" ? "NoVerdict" : finalKind)
+                    IEnumerable<VisionPipelineStepResultSummary> fresh = results.Where(item =>
+                        (dependencies ? Array.IndexOf(originalIndices, item.Key) >= 0 : item.Key < count)
+                        && !stale.Contains(item.Key)).Select(item => item.Value);
+                    singleRunResultKind = !partial ? (finalKind == "Done" ? "NoVerdict" : finalKind)
                         : fresh.Any(summary => summary.Executed && !summary.Skipped && !summary.Success && !summary.IsAcceptanceNg) ? "Error"
                         : fresh.Any(summary => summary.Executed && !summary.Skipped && summary.IsAcceptanceNg) ? "Ng"
-                        : pipeline.Steps.Any(IsJudged) && pipeline.Steps.Select((step, index) => (Step: step, Index: index)).Where(item => IsJudged(item.Step))
+                        : !dependencies && pipeline.Steps.Any(IsJudged) && pipeline.Steps.Select((step, index) => (Step: step, Index: index)).Where(item => IsJudged(item.Step))
                             .All(item => item.Index < count && results.TryGetValue(item.Index, out VisionPipelineStepResultSummary summary) && !stale.Contains(item.Index) && summary.Executed && !summary.Skipped && summary.Success && !summary.IsAcceptanceNg) ? "Ok"
-                        : !pipeline.Steps.Take(count).Any(IsJudged) && fresh.Any(summary => summary.Executed && !summary.Skipped && summary.IsNoDetection) ? "NoDetection" : "NoVerdict";
+                        : (dependencies || !pipeline.Steps.Take(count).Any(IsJudged)) && fresh.Any(summary => summary.Executed && !summary.Skipped && summary.IsNoDetection) ? "NoDetection" : "NoVerdict";
                     singleRunCompleted = true;
                 }
                 statusText = string.Empty;
@@ -1232,7 +1507,8 @@ namespace OpenVisionLab
                 if (!disposed)
                 {
                     statusText = this["Workbench.Status.Error"] + ": " + ex.GetBaseException().Message;
-                    if (!prefix) { completed = true; hasFinalResult = true; finalStale = false; finalValue = this["Workbench.Status.Error"]; finalKind = "Error"; finalDetailKey = string.Empty; finalDetailStepId = Guid.Empty; finalNotRunCount = 0; finalDetail = statusText; }
+                    if (dependencies) { singleRunResultKind = "Error"; singleRunCompleted = true; }
+                    if (!partial) { completed = true; hasFinalResult = true; finalStale = false; finalValue = this["Workbench.Status.Error"]; finalKind = "Error"; finalDetailKey = string.Empty; finalDetailStepId = Guid.Empty; finalNotRunCount = 0; finalDetail = statusText; }
                 }
             }
             finally
@@ -1248,12 +1524,32 @@ namespace OpenVisionLab
             }
         }
 
+        private int OriginalRunIndex(int index) => dependencyRunIndices == null ? index : dependencyRunIndices[index];
+
+        private bool TryAcquireRunOutput(int originalIndex, string layer, VisionPipelineStepResultSummary summary, out Bitmap output)
+        {
+            int index = dependencyRunIndices == null ? originalIndex : Array.IndexOf(dependencyRunIndices, originalIndex);
+            return execution.TryAcquireMainOutputSnapshot(index, layer, summary, out output);
+        }
+
+        private bool DependencySourceChanged() => dependencyRunSources?.Any(source =>
+            !ReferenceEquals(source.Value, displayManager.ImageSpace.GetImage(source.Key))) == true;
+
         private void OnStepUpdated(object sender, OpenVisionPipelineReviewStepUpdatedEventArgs e)
         {
-            if (disposed || e.InputRevision != inputRevision || e.RecipeRevision != recipeRevision) { return; }
-            if (e.Summary != null) { results[e.Summary.Index - 1] = e.Summary; runningIndex = -1; }
-            else { runningIndex = execution.GetCurrentStepIndex(e.Step); }
-            runProgressIndex = Math.Clamp(e.Summary?.Index ?? runningIndex + 1, 0, runningStepCount);
+            if (disposed || e.InputRevision != inputRevision || e.RecipeRevision != recipeRevision
+                || DependencySourceChanged()) { return; }
+            int index = e.Summary?.Index - 1 ?? execution.GetCurrentStepIndex(e.Step);
+            if (index < 0) { return; }
+            int originalIndex = OriginalRunIndex(index);
+            if (e.Summary != null)
+            {
+                e.Summary.Index = originalIndex + 1;
+                results[originalIndex] = e.Summary;
+                runningIndex = -1;
+            }
+            else { runningIndex = originalIndex; }
+            runProgressIndex = Math.Clamp(index + 1, 0, runningStepCount);
             // 일괄 검사 중에는 단계가 시작·완료될 때마다 행 전체를 다시 만들면(검증·복사·화면 전체 알림) UI 스레드가 묶여
             // 이미지 10장·4단계에 수 초가 걸립니다. 결과는 위에서 기록해 두고, 이미지 한 장이 끝날 때 RunAsync의 finally에서 한 번 갱신합니다.
             if (batchRunning) { return; }
@@ -1358,7 +1654,11 @@ namespace OpenVisionLab
             if (validation.Success) { VisionPipelineNormalizer.NormalizeForRun(displayPipeline); }
             IReadOnlyList<PipelineFlowStepItem> flow = OpenVisionPipelineReviewFlowPresenter.CreateItems(displayPipeline.Steps,
                 layer => !knownOutputs.Contains(layer ?? string.Empty) && HasImage(layer),
-                step => results.TryGetValue(displayPipeline.Steps.IndexOf(step), out VisionPipelineStepResultSummary summary) ? summary : null);
+                step =>
+                {
+                    int index = displayPipeline.Steps.IndexOf(step);
+                    return IsResultPrevious(index) ? null : GetResult(index);
+                });
             OpenVisionWorkbenchStepViewModel[] nextRows = flow.Select(item => new OpenVisionWorkbenchStepViewModel(item, pipeline.Steps[item.Index],
                 results.TryGetValue(item.Index, out VisionPipelineStepResultSummary summary) ? summary : null,
                 stale.Contains(item.Index), IsStepChanged(item.Index), item.Index == runningIndex,
@@ -1367,10 +1667,31 @@ namespace OpenVisionLab
                 FindToolForStep(tools, item.ToolType))).ToArray();
             if (HasPreviewDetail) ShowPreview(-1);
             var links = VisionPipelineStepLinks.Resolve(displayPipeline.Steps);
+            connectionSteps = displayPipeline.Steps;
+            connectionSources = links;
             foreach (var next in nextRows)
             {
-                next.Preview = PreviewFor(displayPipeline.Steps, links, next.Index);
-                next.IsBreakpoint = breakpoints.Contains(stepIds[next.Index]);
+                int index = next.Index;
+                var result = CurrentPreviewResult(index);
+                var step = displayPipeline.Steps[index];
+                next.Preview = OpenVisionStepPreview.Describe(displayPipeline.Steps, links, index, CurrentPreviewResult);
+                next.Preview.Summary = WorkbenchRunEvidence.Summary(step, result, IsResultPrevious(index));
+                if (step.Enabled && result is { Executed: true, Skipped: false } && !imageCache.TryGetValue(result, out _))
+                {
+                    // A delayed preview must not pair an updated source layer with an earlier result.
+                    int writer = VisionPipelineStepLinks.Writer(displayPipeline.Steps, index, step.InputLayer);
+                    var external = writer < 0 ? displayManager.ImageSpace.GetImage(step.InputLayer) : null;
+                    imageCache.Add(result, new StepPreviewImages
+                    {
+                        ExternalInput = external == null ? null : new WeakReference<Bitmap>(external)
+                    });
+                }
+                if (ShowThumbnails && index == selectedIndex) PreviewFor(next);
+                string breakpoint = breakpoints.GetValueOrDefault(stepIds[next.Index]);
+                next.IsBreakpoint = breakpoint != null;
+                next.BreakpointCode = breakpoint switch { "Ng" => "NG", "NoDetection" => "0", "Unavailable" => "—", _ => string.Empty };
+                next.BreakpointHint = VisionPipelineStepLinks.Text(breakpoint is null or "Before" ? "ToggleBreak" : "BreakOn" + breakpoint);
+                next.WatchText = FormatWatchedMetric(next.Index);
             }
             raisingState = true;
             try
@@ -1390,6 +1711,9 @@ namespace OpenVisionLab
 
         private void RaiseState()
         {
+            SelectedConnections = selectedIndex >= 0 && selectedIndex < connectionSources.Length
+                ? OpenVisionWorkbenchRoutes.Connections(connectionSteps, connectionSources, selectedIndex).ToArray()
+                : Array.Empty<OpenVisionWorkbenchConnection>();
             raisingState = true;
             try
             {
@@ -1432,9 +1756,10 @@ namespace OpenVisionLab
             {
                 if (disposed) { return; }
                 object current = displayManager.ImageSpace.GetImage(VisionRecipeRunner.DefaultInputLayer);
-                if (!ReferenceEquals(mainImage, current))
+                if (!ReferenceEquals(mainImage, current) || DependencySourceChanged())
                 {
                     mainImage = current;
+                    dependencyRunSources = null;
                     inputRevision++;
                     MarkStale(0);
                 }
@@ -1469,12 +1794,21 @@ namespace OpenVisionLab
             stepIds.Clear();
             mainImage = null;
         }
+        private sealed class StepPreviewImages
+        {
+            public WeakReference<Bitmap> ExternalInput { get; init; }
+            public OpenVisionStepPreview Rendered { get; set; }
+        }
     }
 
     public sealed class OpenVisionWorkbenchStepViewModel : ObservableObject
     {
         public OpenVisionStepPreview Preview { get; internal set; }
         public bool IsBreakpoint { get; internal set; }
+        public string BreakpointCode { get; internal set; }
+        public string BreakpointHint { get; internal set; }
+        public string WatchText { get; internal set; }
+        public bool HasWatch => !string.IsNullOrEmpty(WatchText);
         public string PartGroup { get; private set; }
         public bool PartHeader { get; private set; }
         public bool PartMarked { get; private set; }
@@ -1510,8 +1844,8 @@ namespace OpenVisionLab
             AcceptanceText = OpenVisionPipelineReviewResultPresenter.FormatWorkbenchAcceptance(step);
             ResultStatusKind = summary == null ? string.Empty : previous ? "Previous" : OpenVisionPipelineReviewResultPresenter.WorkbenchResultKind(step, summary);
             ResultStatusText = string.IsNullOrEmpty(ResultStatusKind) ? "—" : T("Workbench.Status." + ResultStatusKind);
-            ResultElapsedText = summary?.Executed == true && !summary.Skipped ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(summary.ElapsedMilliseconds) : string.Empty;
-            ResultValueText = summary == null ? string.Empty : step.UseAcceptance && !string.IsNullOrWhiteSpace(step.AcceptanceMetricName) && summary.Metrics.TryGetValue(step.AcceptanceMetricName, out double acceptanceValue)
+            ResultElapsedText = !previous && summary?.Executed == true && !summary.Skipped ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(summary.ElapsedMilliseconds) : string.Empty;
+            ResultValueText = previous || summary == null ? string.Empty : step.UseAcceptance && !string.IsNullOrWhiteSpace(step.AcceptanceMetricName) && summary.Metrics.TryGetValue(step.AcceptanceMetricName, out double acceptanceValue)
                 ? OpenVisionPipelineReviewResultPresenter.WorkbenchMetricValue(step.AcceptanceMetricName, acceptanceValue) : OpenVisionPipelineReviewResultPresenter.FormatWorkbenchSummary(summary);
             if (!IsEnabled) { StatusText = T("Workbench.Status.Disabled"); StatusKind = "Disabled"; }
             else if (running) { StatusText = T("Workbench.Status.Running"); StatusKind = "Running"; }
@@ -1521,7 +1855,7 @@ namespace OpenVisionLab
                 StatusKind = OpenVisionPipelineReviewResultPresenter.WorkbenchResultKind(step, summary);
                 StatusText = T("Workbench.Status." + StatusKind);
                 ElapsedText = summary.Executed && !summary.Skipped ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(summary.ElapsedMilliseconds) : string.Empty;
-                if (summary.Executed && !summary.Skipped && (!summary.Success || summary.IsAcceptanceNg)) { ErrorText = OpenVisionPipelineReviewResultPresenter.FormatWorkbenchFailure(step, summary); }
+                if (summary.Executed && !summary.Skipped && StatusKind is "Error" or "Ng") { ErrorText = OpenVisionPipelineReviewResultPresenter.FormatWorkbenchFailure(step, summary); }
             }
 
             if (errors.Count > 0)
@@ -1574,6 +1908,14 @@ namespace OpenVisionLab
         public bool HasElapsed => !string.IsNullOrWhiteSpace(ElapsedText);
         public bool ShowReadiness => IsEnabled && string.IsNullOrEmpty(ResultStatusKind) && (IsInputMissing || !HasStatus);
 
+        internal void UpdatePreviewImages(OpenVisionStepPreview images)
+        {
+            if (ReferenceEquals(Preview.InputImage, images.InputImage) && ReferenceEquals(Preview.OutputImage, images.OutputImage)) return;
+            Preview.InputImage = images.InputImage;
+            Preview.OutputImage = images.OutputImage;
+            OnPropertyChanged(nameof(Preview));
+        }
+
         internal void UpdateFrom(OpenVisionWorkbenchStepViewModel row)
         {
             PartGroup = row.PartGroup;
@@ -1594,6 +1936,9 @@ namespace OpenVisionLab
             ReadinessText = row.ReadinessText;
             BranchTooltip = row.BranchTooltip;
             IsBreakpoint = row.IsBreakpoint;
+            BreakpointCode = row.BreakpointCode;
+            BreakpointHint = row.BreakpointHint;
+            WatchText = row.WatchText;
             Preview = row.Preview;
             IsEnabled = row.IsEnabled;
             IsDirty = row.IsDirty;

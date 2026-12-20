@@ -182,6 +182,9 @@ namespace OpenVisionLab
                 ValidateAcceptance(result, label, step);
                 VisionPipelineRunCondition.Validate(step, enabledSteps.Take(enabledSteps.Count - 1), result, label);
                 VisionPipelineFeatureRoi.Validate(step, enabledSteps.Take(enabledSteps.Count - 1), result.Errors);
+                string regionError = VisionPipelineRegionMask.ValidateSettings(step);
+                if (regionError != null) result.Errors.Add($"{label} '{step.Name}': {regionError}");
+
                 string linkError = VisionPipelineParameterLinks.Validate(step, enabledSteps.Take(enabledSteps.Count - 1));
                 if (linkError != null) result.Errors.Add($"{label} '{step.Name}': {linkError}");
                 ValidateParameters(result, label, VisionPipelineRunCondition.ToolSettings(step));

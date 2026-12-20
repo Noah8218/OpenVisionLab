@@ -388,6 +388,9 @@ namespace OpenVisionLab
                     return OpenVisionLanguageService.T("Workspace.SamplePicker.NoSelection");
                 }
 
+                string sizeError = OpenVisionWorkspaceImageAdmission.GetPixelLimitError(SelectedSample.ImageFullPath);
+                if (sizeError != null) { return sizeError; }
+
                 string category = string.IsNullOrWhiteSpace(SelectedSample.Category) ? "-" : SelectedSample.Category.Trim();
                 return SelectedSample.SampleName
                     + " / "
@@ -1255,6 +1258,7 @@ namespace OpenVisionLab
 
         private static ImageSource LoadImageSource(string path)
         {
+            if (OpenVisionWorkspaceImageAdmission.GetPixelLimitError(path) != null) { return null; }
             return OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(path, decodePixelWidth: 420);
         }
 

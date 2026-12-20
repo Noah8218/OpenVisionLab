@@ -33,7 +33,11 @@ namespace OpenVisionLab
         private bool sync = true;
         private bool overlayVisible = true;
         private bool roiVisible = true;
-        private bool pointsVisible = true, fitsVisible = true, measuresVisible = true, labelsVisible = true, compare;
+        private bool fixtureCoordinatesVisible;
+        private bool pointsVisible = true, fitsVisible = true, measuresVisible = true, labelsVisible = true;
+        private OpenVisionWorkbenchViewerPane comparisonPane;
+        private VisionPipelineStepResultSummary comparisonResult;
+        private Dictionary<OpenVisionWorkbenchViewerPane, OpenVisionImageViewport?> comparisonViewports;
         private double divider = 50;
         private Bitmap original;
         private System.Windows.Media.Imaging.BitmapSource originalPreview;
@@ -41,6 +45,7 @@ namespace OpenVisionLab
         private bool resultObjectsInFinal;
         private IReadOnlyList<VisionToolOverlay> rejectedResultObjects = Array.Empty<VisionToolOverlay>();
         private VisionToolOverlay selectedResultObject;
+        private WorkbenchViewerOverlayAppearance selectedResultAppearance;
 
         internal OpenVisionWorkbenchViewerViewModel(IDisplayManager displayManager, OpenVisionWorkbenchViewModel workbench)
         {
@@ -55,6 +60,7 @@ namespace OpenVisionLab
             };
             ToggleOverlayCommand = new RelayCommand(() => IsOverlayVisible = !IsOverlayVisible, () => !disposed);
             ToggleRoiCommand = new RelayCommand(() => IsRoiVisible = !IsRoiVisible, () => !disposed);
+            ToggleFixtureCoordinatesCommand = new RelayCommand(() => IsFixtureCoordinatesVisible = !IsFixtureCoordinatesVisible, () => !disposed && IsRoiVisible);
             ToggleSyncCommand = new RelayCommand(() => IsSyncEnabled = !IsSyncEnabled, () => !disposed);
             SingleCommand = new RelayCommand(() => SetLayout(1));
             Split2Command = new RelayCommand(() => SetLayout(2));
@@ -91,12 +97,157 @@ namespace OpenVisionLab
         }
         public bool IsOverlayVisible { get => overlayVisible; set { if (!disposed && SetProperty(ref overlayVisible, value)) { NotifySources(); } } }
         public bool IsRoiVisible { get => roiVisible; set { if (!disposed && SetProperty(ref roiVisible, value)) { NotifySources(); } } }
+        public bool IsFixtureCoordinatesVisible
+        {
+            get => fixtureCoordinatesVisible;
+            private set { if (SetProperty(ref fixtureCoordinatesVisible, value)) NotifySources(); }
+        }
+        private Bitmap calibrationImage;
+        private string calibrationHash;
+        private bool calibrationMatches;
+
+        internal (bool Input, System.Windows.Media.Matrix? Alignment, VisionPipelineScaleCalibrationRecord Calibration)
+            PointEvidence(OpenVisionWorkbenchViewerPane pane, Bitmap image)
+        {
+            var pipeline = workbench.Pipeline;
+            string layer = ResolveLayer(pane.Source);
+            if (disposed || image == null || pane.IsSnapshot || pane.Source == "final" || workbench.Tool.IsNewTest)
+                return default;
+            string original = VisionRecipeRunner.DefaultInputLayer;
+            bool input = VisionPipelineStepLinks.Same(layer, original)
+                && !pipeline.Rows.Any(row => row.IsEnabled && VisionPipelineStepLinks.Same(row.OutputLayer, original));
+            if (pipeline.IsRunning || (!input && pipeline.IsResultPrevious(ProducerIndex(pane)))) return (input, null, null);
+
+            VisionPipelineScaleCalibrationRecord calibration = null;
+            if (VisionPipelineScaleCalibrationStorage.TryLoad(workbench.Recipes.SelectedRecipeName, pipeline.SelectedPipelineName,
+                out var record, out _) && VisionPipelineStepLinks.Same(record.CoordinateLayer, layer))
+            {
+                if (!ReferenceEquals(calibrationImage, image) || calibrationHash != record.SourceImageSha256)
+                {
+                    calibrationImage = image;
+                    calibrationHash = record.SourceImageSha256;
+                    calibrationMatches = VisionPipelineScaleCalibrationStorage.TryValidateCurrentSource(record, layer, image, out _);
+                }
+                if (calibrationMatches && image.Width == record.ImageWidth && image.Height == record.ImageHeight) calibration = record;
+            }
+
+            if (!input) return (false, null, calibration);
+            int index = workbench.Tool.IsOpen ? workbench.Tool.TeachingStepIndex : pipeline.SelectedStepIndex;
+            var alignmentStep = pipeline.GetStep(index);
+            int alignmentIndex = index;
+            if (!VisionPipelineStepLinks.Same(alignmentStep?.InputLayer, original))
+            {
+                alignmentIndex = InputWriter(index, ResolveLayer("follow:in"));
+                alignmentStep = pipeline.GetStep(alignmentIndex);
+                if (!VisionPipelineFixtureFrameService.IsNormalizeImageConsumer(alignmentStep)) return (true, null, calibration);
+            }
+            if (!VisionPipelineFixtureFrameService.IsConsumer(alignmentStep)) return (true, null, calibration);
+            var result = pipeline.GetResult(alignmentIndex);
+            if (result is not { Executed: true, Success: true, Skipped: false }
+                || !pipeline.IsCurrentMainInput(alignmentIndex, result, image)) return (true, null, calibration);
+
+            bool Metric(string key, out double value) => result.Metrics.TryGetValue(key, out value) && double.IsFinite(value);
+            if (!VisionPipelineFixtureFrameService.IsNormalizeImageConsumer(alignmentStep))
+            {
+                var roi = VisionPipelineAppToolFactory.GetRect(alignmentStep.Parameters, "CvROI", default);
+                if (roi.Width <= 0 || roi.Height <= 0 || !Metric(VisionPipelineKnownMetrics.FixtureEffectiveRoiX, out double x)
+                    || !Metric(VisionPipelineKnownMetrics.FixtureEffectiveRoiY, out double y)) return (true, null, calibration);
+                return (true, new System.Windows.Media.Matrix(1, 0, 0, 1, roi.X - x, roi.Y - y), calibration);
+            }
+            if (!Metric(VisionPipelineKnownMetrics.FixtureCenterX, out double cx)
+                || !Metric(VisionPipelineKnownMetrics.FixtureCenterY, out double cy)
+                || !Metric(VisionPipelineKnownMetrics.FixtureOffsetX, out double dx)
+                || !Metric(VisionPipelineKnownMetrics.FixtureOffsetY, out double dy)
+                || !Metric(VisionPipelineKnownMetrics.FixtureAngleDelta, out double angle)
+                || !Metric(VisionPipelineKnownMetrics.FixtureScaleRatio, out double scale) || scale <= 0
+                || !Metric(VisionPipelineKnownMetrics.FixtureReferenceImageWidth, out double width) || width != image.Width
+                || !Metric(VisionPipelineKnownMetrics.FixtureReferenceImageHeight, out double height) || height != image.Height)
+                return (true, null, calibration);
+
+            using var matrix = VisionPipelineNormalizeImageTool.CreateMatrix(cx, cy, cx - dx, cy - dy, angle, scale);
+            return (true, new System.Windows.Media.Matrix(matrix.At<double>(0, 0), matrix.At<double>(1, 0),
+                matrix.At<double>(0, 1), matrix.At<double>(1, 1), matrix.At<double>(0, 2), matrix.At<double>(1, 2)), calibration);
+        }
+
+        internal bool ShowFixtureCoordinates(OpenVisionWorkbenchViewerPane pane)
+        {
+            string original = VisionRecipeRunner.DefaultInputLayer;
+            if (disposed || workbench.Tool.IsNewTest || pane.IsSnapshot || pane.Source == "final"
+                || !VisionPipelineStepLinks.Same(ResolveLayer(pane.Source), original)) return false;
+
+            var pipeline = workbench.Pipeline;
+            int index = workbench.Tool.IsOpen ? workbench.Tool.TeachingStepIndex : pipeline.SelectedStepIndex;
+            var step = pipeline.GetStep(index);
+            if (!WorkbenchTeachingPresenter.HasSingleFixtureRoi(step)) return false;
+            string input = ResolveLayer("follow:in");
+            if (VisionPipelineStepLinks.Same(input, original)) return VisionPipelineFixtureFrameService.IsConsumer(step);
+            var writer = pipeline.GetStep(InputWriter(index, input));
+            return VisionPipelineFixtureFrameService.IsNormalizeImageConsumer(writer)
+                && VisionPipelineStepLinks.Same(writer.InputLayer, original);
+        }
         public bool PointsVisible { get => pointsVisible; set { if (SetProperty(ref pointsVisible, value)) NotifySources(); } }
         public bool FitsVisible { get => fitsVisible; set { if (SetProperty(ref fitsVisible, value)) NotifySources(); } }
         public bool MeasuresVisible { get => measuresVisible; set { if (SetProperty(ref measuresVisible, value)) NotifySources(); } }
         public bool LabelsVisible { get => labelsVisible; set { if (SetProperty(ref labelsVisible, value)) NotifySources(); } }
-        public bool Compare { get => compare; set { if (SetProperty(ref compare, value)) { if (!value) { original = null; originalPreview = null; } NotifySources(); } } }
+        public bool Compare
+        {
+            get => comparisonPane != null;
+            set
+            {
+                if (!value && Compare) { StopComparison(); NotifySources(); }
+                else if (value && !Compare && Panes.FirstOrDefault(pane => pane.CanCompareOriginal) is { } pane)
+                {
+                    SetComparison(pane, true);
+                }
+            }
+        }
         public double Divider { get => divider; set { if (SetProperty(ref divider, value)) NotifySources(); } }
+
+        internal bool ShowComparison(OpenVisionWorkbenchViewerPane pane) =>
+            pane.Source == "follow:out" || pane.Source.StartsWith("layer:", StringComparison.Ordinal) && ProducerIndex(pane) >= 0;
+
+        internal bool IsComparing(OpenVisionWorkbenchViewerPane pane) => ReferenceEquals(comparisonPane, pane);
+
+        internal string ComparisonIssue(OpenVisionWorkbenchViewerPane pane)
+        {
+            if (disposed || !ShowComparison(pane)) return "Workbench.Viewer.CompareRun";
+            int index = ProducerIndex(pane);
+            var pipeline = workbench.Pipeline;
+            var result = pipeline.GetResult(index);
+            if (!pane.HasImage || pipeline.IsRunning || workbench.Tool.IsNewTest || IsPrevious(pane)
+                || result?.Executed != true || result.Skipped || result.ResultImageWidth <= 0 || result.ResultImageHeight <= 0)
+            {
+                return "Workbench.Viewer.CompareRun";
+            }
+
+            using var input = displayManager.ImageSpace.AcquireImage(VisionRecipeRunner.DefaultInputLayer);
+            if (input?.Image is not Bitmap originalImage) return "Workbench.Viewer.CompareRun";
+            return originalImage.Size != pane.DisplayedImageSize ? "Workbench.Viewer.CompareSize" : null;
+        }
+
+        internal void SetComparison(OpenVisionWorkbenchViewerPane pane, bool enabled)
+        {
+            if (enabled == IsComparing(pane) || (enabled && !pane.CanCompareOriginal)) return;
+            StopComparison();
+            if (enabled)
+            {
+                comparisonPane = pane;
+                comparisonResult = workbench.Pipeline.GetResult(ProducerIndex(pane));
+                comparisonViewports = layouts.Values.SelectMany(panes => panes).ToDictionary(item => item, item => item.Viewport);
+            }
+            NotifySources();
+        }
+
+        private void StopComparison()
+        {
+            if (comparisonPane == null) return;
+            comparisonPane = null;
+            comparisonResult = null;
+            original = null;
+            originalPreview = null;
+            foreach (var entry in comparisonViewports) entry.Key.SetViewport(entry.Value);
+            comparisonViewports = null;
+        }
 
         internal bool CleanBackground(OpenVisionWorkbenchViewerPane pane)
         {
@@ -114,7 +265,7 @@ namespace OpenVisionLab
 
         internal System.Windows.Media.Imaging.BitmapSource Original(OpenVisionWorkbenchViewerPane pane, Bitmap output, bool clean)
         {
-            if ((!compare && !clean) || disposed || output == null || pane.Source.StartsWith("snap:", StringComparison.Ordinal)
+            if ((!IsComparing(pane) && !clean) || disposed || output == null || pane.Source.StartsWith("snap:", StringComparison.Ordinal)
                 || pane.Source == "follow:in" || (pane.Source != "final" && VisionPipelineStepLinks.Same(ResolveLayer(pane.Source), "Main"))) return null;
             using var lease = displayManager.ImageSpace.AcquireImage("Main");
             var image = lease?.Image;
@@ -144,6 +295,7 @@ namespace OpenVisionLab
 
         public ICommand ToggleOverlayCommand { get; }
         public ICommand ToggleRoiCommand { get; }
+        public ICommand ToggleFixtureCoordinatesCommand { get; }
         public bool IsSingle => layout == 1;
         public bool IsSplit2 => layout == 2;
         public bool IsSplit4 => layout == 4;
@@ -185,7 +337,11 @@ namespace OpenVisionLab
             return source == "follow:in" ? (hasStep ? input : null) ?? "Main" : hasStep ? output : null;
         }
 
-        internal void ReadImage(OpenVisionWorkbenchViewerPane pane, Action<Bitmap> read)
+        internal void ReadImage(OpenVisionWorkbenchViewerPane pane, Action<Bitmap> read) => ReadImage(pane, read, forDisplay: false);
+
+        internal void ReadDisplayImage(OpenVisionWorkbenchViewerPane pane, Action<Bitmap> read) => ReadImage(pane, read, forDisplay: true);
+
+        private void ReadImage(OpenVisionWorkbenchViewerPane pane, Action<Bitmap> read, bool forDisplay)
         {
             if (disposed) { read(null); return; }
             if (pane.Source.StartsWith("snap:", StringComparison.Ordinal))
@@ -195,6 +351,8 @@ namespace OpenVisionLab
                 return;
             }
             string layerName = ResolveLayer(pane.Source);
+            // Docked panes synchronously make their own display copy when the bitmap changes.
+            if (forDisplay && workbench.Pipeline.TryReadRestoredImageOutput(layerName, read)) { return; }
             if (workbench.Pipeline.TryAcquireResultSnapshot(layerName, out Bitmap result))
             {
                 using (result) { read(result); }
@@ -246,8 +404,18 @@ namespace OpenVisionLab
             && !string.Equals(ResolveLayer(pane.Source), "Main", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(workbench.Tool.OutputLayer) && string.Equals(ResolveLayer(pane.Source), workbench.Tool.OutputLayer, StringComparison.OrdinalIgnoreCase);
 
-        internal int ProducerIndex(OpenVisionWorkbenchViewerPane pane) => pane.Source == "final" || pane.Source.StartsWith("snap:", StringComparison.Ordinal) || IsTrialOutput(pane) ? -1
-            : workbench.Pipeline.Rows.ToList().FindLastIndex(row => string.Equals(row.OutputLayer, ResolveLayer(pane.Source), StringComparison.OrdinalIgnoreCase));
+        internal int ProducerIndex(OpenVisionWorkbenchViewerPane pane)
+        {
+            if (pane.Source == "final" || pane.Source.StartsWith("snap:", StringComparison.Ordinal) || IsTrialOutput(pane)) { return -1; }
+
+            string layer = ResolveLayer(pane.Source);
+            var rows = workbench.Pipeline.Rows;
+            for (int index = rows.Count - 1; index >= 0; index--)
+            {
+                if (string.Equals(rows[index].OutputLayer, layer, StringComparison.OrdinalIgnoreCase)) { return index; }
+            }
+            return -1;
+        }
 
         internal bool IsPrevious(OpenVisionWorkbenchViewerPane pane) => pane.Source.StartsWith("snap:", StringComparison.Ordinal) ? false
             : pane.Source == "final" ? workbench.Pipeline.IsVerdictPrevious : IsTrialOutput(pane) ? workbench.Tool.IsResultPrevious : workbench.Pipeline.IsResultPrevious(ProducerIndex(pane));
@@ -410,6 +578,15 @@ namespace OpenVisionLab
             return (index >= 0 ? (index + 1).ToString("00", CultureInfo.InvariantCulture) + " · " : string.Empty) + name;
         }
 
+        internal WorkbenchViewerDetail MaskEditorFor(OpenVisionWorkbenchViewerPane pane)
+        {
+            WorkbenchViewerDetail detail = workbench.Tool?.Detail;
+            return !disposed && !Compare && detail?.CanEditMask == true && pane.Source != "final"
+                && !pane.Source.StartsWith("snap:", StringComparison.Ordinal)
+                && workbench.Tool.TryGetCurrentRoute(out string input, out _)
+                && VisionPipelineStepLinks.Same(input, ResolveLayer(pane.Source)) ? detail : null;
+        }
+
         internal IReadOnlyList<OpenVisionMainPaneOverlay> ReadOverlays(OpenVisionWorkbenchViewerPane pane)
         {
             if (disposed) { return Array.Empty<OpenVisionMainPaneOverlay>(); }
@@ -458,61 +635,119 @@ namespace OpenVisionLab
                                 && feature.StartsWith("Site", StringComparison.Ordinal) ? feature : side;
                         }
                     }
+                    double? matchScale = null;
                     overlays.Add(new OpenVisionMainPaneOverlay(shape, false, !result.Success, IsAcceptedObject: acceptedObject,
                         IsSpacing: spacing, IsStation: station, IsDimension: dimension,
                         ArrowX: dimension ? Shift(0) : 0, ArrowY: dimension ? Shift(1) : 0,
                         LabelX: dimension ? Shift(2) : 0, LabelY: dimension ? Shift(3) : 0, Appearance: appearance,
-                        Footprint: isFinal ? null : WorkbenchEdgeMatchFootprint.Corners(result, overlay)));
+                        Footprint: isFinal ? null : WorkbenchEdgeMatchFootprint.Corners(result, overlay, out matchScale), MatchScale: matchScale));
                 }
             }
             if (isEdgeTrial && !workbench.Tool.IsResultPrevious)
             {
                 overlays.AddRange(WorkbenchEdgeMatchFootprint.Overlays(trialResult));
             }
-            VisionPipelineStep holder = workbench.Tool.IsOpen ? workbench.Tool.CurrentStep : workbench.Pipeline.GetStep(workbench.Pipeline.SelectedStepIndex);
-            if (!isFinal && holder != null)
+            if (!isFinal)
             {
                 var pipeline = workbench.Pipeline;
                 int index = workbench.Tool.IsOpen ? workbench.Tool.TeachingStepIndex : pipeline.SelectedStepIndex;
-                bool current = !pipeline.IsRunning && (workbench.Tool.IsOpen ? !workbench.Tool.IsResultPrevious : !pipeline.IsResultPrevious(index));
-                var result = current ? (workbench.Tool.IsOpen ? workbench.Tool.CurrentResult : pipeline.GetResult(index)) : null;
-                if (VisionPipelineStepLinks.Same(holder.InputLayer, paneLayer))
+                string inputLayer;
+                bool hasStep = workbench.Tool.IsOpen
+                    ? workbench.Tool.TryGetCurrentRoute(out inputLayer, out _)
+                    : pipeline.TryGetStepRoute(index, out inputLayer, out _);
+                VisionPipelineStep CopyHolder() => workbench.Tool.IsOpen ? workbench.Tool.CurrentStep : pipeline.GetStep(index);
+                if (hasStep && VisionPipelineStepLinks.Same(inputLayer, paneLayer))
                 {
-                    WorkbenchTeachingPresenter.AddOverlays(overlays, holder, result);
-                    if (workbench.Tool.IsStepEditing && !pipeline.IsRunning && VisionPipelineFeatureRoi.Configured(holder))
+                    var holder = CopyHolder();
+                    bool current = !pipeline.IsRunning && (workbench.Tool.IsOpen ? !workbench.Tool.IsResultPrevious : !pipeline.IsResultPrevious(index));
+                    var result = current ? (workbench.Tool.IsOpen ? workbench.Tool.CurrentResult : pipeline.GetResult(index)) : null;
+                    bool anchoredArea = VisionPipelineFeatureRoi.IsArea(holder) && VisionPipelineFeatureRoi.Configured(holder);
+                    if (!anchoredArea)
+                    {
+                        WorkbenchTeachingPresenter.AddOverlays(overlays, holder, result,
+                            showDisplacement: IsOriginalFixtureResult(paneLayer, index, result) && WorkbenchTeachingPresenter.HasSingleFixtureRoi(holder));
+                    }
+                    if (workbench.Tool.IsStepEditing && !pipeline.IsRunning
+                        && (VisionPipelineFeatureRoi.Configured(holder) || VisionPipelineRegionMask.Configured(holder)))
                         workbench.Tool.Detail.Preview(overlays, holder);
                 }
-                else if (index > 0 && !pipeline.IsRunning && !string.IsNullOrEmpty(paneLayer))
+                else if (hasStep && index > 0 && !pipeline.IsRunning && !string.IsNullOrEmpty(paneLayer))
                 {
                     // Only the actual normalized input writer maps this ROI back to the original image.
-                    int writer = pipeline.Rows.Take(index).LastOrDefault(row => row.IsEnabled && VisionPipelineStepLinks.Same(row.OutputLayer, holder.InputLayer))?.Index ?? -1;
+                    int writer = InputWriter(index, inputLayer);
                     var source = pipeline.GetStep(writer);
                     if (source?.Enabled == true && VisionPipelineFixtureFrameService.IsNormalizeImageConsumer(source)
                         && VisionPipelineStepLinks.Same(source.InputLayer, paneLayer) && !pipeline.IsResultPrevious(writer))
                     {
-                        WorkbenchTeachingPresenter.AddOverlays(overlays, holder, pipeline.GetResult(writer), normalized: true);
+                        var result = pipeline.GetResult(writer);
+                        var holder = CopyHolder();
+                        WorkbenchTeachingPresenter.AddOverlays(overlays, holder, result, normalized: true,
+                            showDisplacement: IsOriginalFixtureResult(paneLayer, writer, result) && WorkbenchTeachingPresenter.HasSingleFixtureRoi(holder));
                     }
                 }
             }
             if (!string.IsNullOrWhiteSpace(resultObjectLayer) && (pane.Source == "final" ? resultObjectsInFinal : string.Equals(resultObjectLayer, ResolveLayer(pane.Source), StringComparison.OrdinalIgnoreCase)))
             {
                 overlays.AddRange(rejectedResultObjects.Select(shape => new OpenVisionMainPaneOverlay(VisionPipelineOverlayMergeService.CloneOverlay(shape), false, false, IsRejected: true)));
-                if (selectedResultObject != null) { overlays.Add(new(VisionPipelineOverlayMergeService.CloneOverlay(selectedResultObject), false, false, IsSelected: true)); }
+                if (selectedResultObject != null) { overlays.Add(new(VisionPipelineOverlayMergeService.CloneOverlay(selectedResultObject), false, false, IsSelected: true, Appearance: selectedResultAppearance)); }
             }
             return overlays.OrderBy(item => item.IsRoi || item.IsRejected || item.IsSelected ? int.MaxValue : item.Appearance?.Order ?? 0).ToArray();
+        }
+
+        private int InputWriter(int index, string input) => workbench.Pipeline.Rows.Take(index)
+            .LastOrDefault(row => row.IsEnabled && VisionPipelineStepLinks.Same(row.OutputLayer, input))?.Index ?? -1;
+
+        private bool IsOriginalFixtureResult(string layer, int index, VisionPipelineStepResultSummary result)
+        {
+            string original = VisionRecipeRunner.DefaultInputLayer;
+            if (!fixtureCoordinatesVisible || !roiVisible || workbench.Tool.IsNewTest || result == null
+                || !result.Metrics.ContainsKey(VisionPipelineKnownMetrics.FixtureOffsetX)
+                || !VisionPipelineStepLinks.Same(layer, original)
+                || workbench.Pipeline.Rows.Any(row => row.IsEnabled && VisionPipelineStepLinks.Same(row.OutputLayer, original))) return false;
+
+            using var input = displayManager.ImageSpace.AcquireImage(original);
+            return workbench.Pipeline.IsCurrentMainInput(index, result, input?.Image);
         }
 
         internal bool SelectGeometry(VisionToolOverlay shape, string source) =>
             !disposed && !source.StartsWith("snap:", StringComparison.Ordinal) && source != "final"
             && workbench.Results?.SelectGeometry(shape, ResolveLayer(source)) == true;
 
-        internal void SetResultObjects(string layer, IReadOnlyList<VisionToolOverlay> rejected, VisionToolOverlay selected, bool includeInFinal)
+        internal bool ShowMeasuredLocation(VisionPipelineStepResultSummary result, VisionToolOverlay selected, bool trial, string label)
+        {
+            string output = result.OutputLayer;
+            bool ValidPane(OpenVisionWorkbenchViewerPane pane) => pane.Source != "final"
+                && !pane.Source.StartsWith("snap:", StringComparison.Ordinal)
+                && VisionPipelineStepLinks.Same(ResolveLayer(pane.Source), output)
+                && (trial ? IsTrialOutput(pane) : ProducerIndex(pane) == result.Index - 1);
+
+            var pane = Panes.FirstOrDefault(p => p.HasImage && ValidPane(p));
+            bool ownsOutput = !trial && workbench.Pipeline.Rows.LastOrDefault(row =>
+                VisionPipelineStepLinks.Same(row.OutputLayer, output))?.Index == result.Index - 1;
+            if (selected == null || (pane == null && (!ownsOutput || !result.HasResultImage)))
+            {
+                SetResultObjects(null, Array.Empty<VisionToolOverlay>(), null, false);
+                return false;
+            }
+
+            if (pane != null) Activate(pane.Id);
+            IsOverlayVisible = true;
+            // Machine images can contain bare white or black at the measured edge.
+            var highlight = new WorkbenchViewerOverlayAppearance(System.Windows.Media.Color.FromRgb(204, 81, 0), 3, 1, 0);
+            SetResultObjects(output, Array.Empty<VisionToolOverlay>(), selected, false, highlight, label);
+            return true;
+        }
+
+        internal void SetResultObjects(string layer, IReadOnlyList<VisionToolOverlay> rejected, VisionToolOverlay selected, bool includeInFinal,
+            WorkbenchViewerOverlayAppearance selectedAppearance = null, string selectedLabel = null)
         {
             if (disposed) { return; }
             resultObjectLayer = layer;
             resultObjectsInFinal = includeInFinal;
             rejectedResultObjects = rejected.Select(VisionPipelineOverlayMergeService.CloneOverlay).ToArray();
             selectedResultObject = selected == null ? null : VisionPipelineOverlayMergeService.CloneOverlay(selected);
+            selectedResultAppearance = selectedAppearance;
+            if (selectedResultObject != null && selectedLabel != null) selectedResultObject.Label = selectedLabel;
             NotifySources();
         }
 
@@ -533,7 +768,7 @@ namespace OpenVisionLab
                 if (image == null) { return; }
                 string key = "snap:" + Guid.NewGuid().ToString("N");
                 snapshots.Add(key, new Bitmap(image));
-                snapshotOverlays.Add(key, ReadOverlays(pane).Select(overlay => overlay with { Shape = VisionPipelineOverlayMergeService.CloneOverlay(overlay.Shape) }).ToArray());
+                snapshotOverlays.Add(key, ReadOverlays(pane).Where(overlay => !overlay.IsFixtureDisplacement).Select(overlay => overlay with { Shape = VisionPipelineOverlayMergeService.CloneOverlay(overlay.Shape) }).ToArray());
                 string hint = SnapshotParameterHint(pane);
                 snapshotNames.Add(key, DisplayName(pane) + (string.IsNullOrEmpty(hint) ? string.Empty : " (" + hint + ")") + " · " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
                 pane.Source = key;
@@ -591,12 +826,17 @@ namespace OpenVisionLab
         internal void Open(OpenVisionWorkbenchViewerPane pane)
         {
             if (!pane.Source.StartsWith("snap:", StringComparison.Ordinal) && OpenLayerWindow?.Invoke(ResolveLayer(pane.Source)) == true) { return; }
-            ReadImage(pane, image => { if (image != null) { OpenSnapshotWindow?.Invoke(DisplayName(pane), image, ReadOverlays(pane)); } });
+            ReadImage(pane, image => { if (image != null) { OpenSnapshotWindow?.Invoke(DisplayName(pane), image, ReadOverlays(pane).Where(overlay => !overlay.IsFixtureDisplacement).ToArray()); } });
         }
 
         internal void NotifySources()
         {
             if (disposed) { return; }
+            if (comparisonPane != null && (!Panes.Contains(comparisonPane) || ComparisonIssue(comparisonPane) != null
+                || !ReferenceEquals(comparisonResult, workbench.Pipeline.GetResult(ProducerIndex(comparisonPane)))))
+            {
+                StopComparison();
+            }
             foreach (OpenVisionWorkbenchViewerPane pane in layouts.Values.SelectMany(value => value)) { pane.NotifySource(); }
             SourcesChanged(this, EventArgs.Empty);
             CommandManager.InvalidateRequerySuggested();
@@ -607,6 +847,7 @@ namespace OpenVisionLab
         {
             if (disposed) { return; }
             if (layout == count) { OnPropertyChanged(nameof(IsSingle)); OnPropertyChanged(nameof(IsSplit2)); OnPropertyChanged(nameof(IsSplit4)); return; }
+            StopComparison();
             layout = count;
             activeIndex = Math.Min(activeIndex, count - 1);
             OnPropertyChanged(nameof(Layout)); OnPropertyChanged(nameof(IsSingle)); OnPropertyChanged(nameof(IsSplit2)); OnPropertyChanged(nameof(IsSplit4)); OnPropertyChanged(nameof(Panes));
@@ -626,6 +867,7 @@ namespace OpenVisionLab
         }
         private void OnSourceStateChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (disposed) { return; }
             // Pipeline publishes a full snapshot after Rows has synchronously refreshed the active Tool.
             if (ReferenceEquals(sender, workbench.Pipeline))
             {
@@ -640,6 +882,7 @@ namespace OpenVisionLab
         {
             if (disposed) { return; }
             disposed = true;
+            StopComparison();
             original = null;
             originalPreview = null;
             workbench.Pipeline.PropertyChanged -= OnSourceStateChanged;
@@ -660,7 +903,7 @@ namespace OpenVisionLab
     internal sealed record OpenVisionMainPaneOverlay(OpenVisionLab.Vision2D.Tool.VisionToolOverlay Shape, bool IsRoi, bool Failed,
         bool IsSelected = false, bool IsRejected = false, bool IsAcceptedObject = false, bool IsSpacing = false, bool IsStation = false, bool IsDimension = false,
         bool IsProjection = false, double ArrowX = 0, double ArrowY = 0, double LabelX = 0, double LabelY = 0,
-        WorkbenchViewerOverlayAppearance Appearance = null, PointF[] Footprint = null);
+        WorkbenchViewerOverlayAppearance Appearance = null, PointF[] Footprint = null, double? MatchScale = null, bool IsFixtureDisplacement = false);
 
     public sealed class OpenVisionWorkbenchViewerPane : ObservableObject
     {
@@ -694,8 +937,19 @@ namespace OpenVisionLab
             RunToSourceCommand = new RelayCommand(() => owner.RunToSource(this), () => owner.CanRunToSource(this));
         }
         internal IReadOnlyList<OpenVisionMainPaneOverlay> Overlays => owner.ReadOverlays(this).Where(owner.Visible).ToArray();
+        internal (bool Input, System.Windows.Media.Matrix? Alignment, VisionPipelineScaleCalibrationRecord Calibration)
+            PointEvidence(Bitmap image) => owner.PointEvidence(this, image);
+        public bool ShowFixtureCoordinates => owner.ShowFixtureCoordinates(this);
+        public bool IsFixtureCoordinatesVisible => owner.IsFixtureCoordinatesVisible;
+        public ICommand ToggleFixtureCoordinatesCommand => owner.ToggleFixtureCoordinatesCommand;
+        internal WorkbenchViewerDetail MaskEditor => owner.MaskEditorFor(this);
         internal bool ShowLabels => owner.LabelsVisible;
-        internal double Divider => owner.Compare ? owner.Divider : -1;
+        public bool ShowAlignedComparison => owner.ShowComparison(this);
+        public bool CanCompareOriginal => owner.ComparisonIssue(this) == null;
+        public string CompareOriginalHint => owner[owner.ComparisonIssue(this) ?? "Workbench.Viewer.CompareOriginal"];
+        public bool IsComparing { get => owner.IsComparing(this); set => owner.SetComparison(this, value); }
+        public double ComparisonDivider { get => owner.Divider; set => owner.Divider = value; }
+        internal double Divider => IsComparing ? ComparisonDivider : -1;
         internal bool CleanBackground => owner.CleanBackground(this);
         internal System.Windows.Media.Imaging.BitmapSource Original(Bitmap image, bool clean) => owner.Original(this, image, clean);
         internal void ReadOriginal(Action<Bitmap> read) => owner.ReadOriginal(read);
@@ -716,7 +970,7 @@ namespace OpenVisionLab
         internal Bitmap CreateDetectionImage() => owner.CreateDetectionImage(this);
         public OpenVisionImageViewport? Viewport => viewport;
         public ICommand NavigationChangedCommand { get; }
-        internal bool SetViewport(OpenVisionImageViewport value) => SetProperty(ref viewport, value, nameof(Viewport));
+        internal bool SetViewport(OpenVisionImageViewport? value) => SetProperty(ref viewport, value, nameof(Viewport));
         public string Id { get; }
         internal string DefaultSource { get; }
         public string Source
@@ -779,9 +1033,12 @@ namespace OpenVisionLab
         public ICommand LoadImageCommand => owner.Workspace.LoadImageCommand;
         public ICommand OpenFolderCommand => owner.Workspace.OpenFolderCommand;
         public ICommand OpenSampleCommand => owner.Workspace.OpenSampleCommand;
+        internal System.Drawing.Size DisplayedImageSize { get; private set; }
         internal void UpdateImage(Bitmap image)
         {
             hasImage = image != null;
+            DisplayedImageSize = image?.Size ?? default;
+            OnPropertyChanged(nameof(CanCompareOriginal)); OnPropertyChanged(nameof(CompareOriginalHint));
             sizeText = image == null ? string.Empty : image.Width.ToString(CultureInfo.InvariantCulture) + "×" + image.Height.ToString(CultureInfo.InvariantCulture);
             OnPropertyChanged(nameof(HasImage)); OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(SizeText)); OnPropertyChanged(nameof(ShowOpenActions));
             OnPropertyChanged(nameof(IsSnapshot)); OnPropertyChanged(nameof(IsPrevious)); OnPropertyChanged(nameof(ShowRunToAction));

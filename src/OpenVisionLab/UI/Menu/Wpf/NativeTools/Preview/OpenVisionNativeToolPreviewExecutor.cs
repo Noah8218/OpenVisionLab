@@ -269,18 +269,23 @@ namespace OpenVisionLab
             return property != null && (property.USE_THRESHOLD || property.USE_ADAPTIVE_THRESHOLD);
         }
 
-        public static OpenVisionNativePreviewOperation CaptureMatchingPreview(MatchingToolWpfView view)
+        public static OpenVisionNativePreviewOperation CaptureMatchingPreview(
+            MatchingToolWpfView view,
+            Func<MatchingProperty> captureParameters,
+            Func<string, Mat, System.Windows.Media.ImageSource, bool> publishTemplate)
         {
             view.Dispatcher.VerifyAccess();
-            MatchingProperty property = SnapshotRegions(view.CreateProperty());
+            MatchingProperty property = SnapshotRegions(captureParameters?.Invoke() ?? view.CreateProperty());
             Action<IEnumerable<MatchingResult>, TimeSpan?> publishReview = view.CaptureResultReview();
-            property.ImageTemplate = property.ImageTemplate?.Clone();
+            var template = new PreviewMatchingTemplate(property.PATTERN_PATH, property.ImageTemplate, publishTemplate);
+            property.ImageTemplate = null;
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
                 (source, cancellationToken) =>
                 {
                     // 파이프라인 실행과 같은 사전 검사입니다. 배율이 너무 작으면 SDK가 메모리를 수십 GB까지 쓰므로 실행 전에 막습니다.
+                    property.ImageTemplate = template.Load(cancellationToken);
                     VisionPipelineOutputAllocationPreflightResult magnificationCheck =
                         VisionPipelineOutputAllocationGuard.ValidateMatchingMagnification(property.MAGNIFIATION);
                     if (!magnificationCheck.Success)
@@ -293,52 +298,112 @@ namespace OpenVisionLab
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
                     return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed);
                 },
-                () => { if (review != null) publishReview(review, elapsed); },
+                () =>
+                {
+                    template.Publish();
+                    if (review != null) { publishReview(review, elapsed); }
+                },
                 publishEvidenceOnFailure: true,
-                release: () => property.ImageTemplate?.Dispose());
+                release: template.Dispose);
         }
 
-        public static OpenVisionNativePreviewOperation CaptureEdgeBasedMatchingPreview(EdgeBasedMatchingToolWpfView view)
+        public static OpenVisionNativePreviewOperation CaptureEdgeBasedMatchingPreview(
+            EdgeBasedMatchingToolWpfView view,
+            Func<EdgeBasedMatchingProperty> captureParameters,
+            Func<string, Mat, System.Windows.Media.ImageSource, bool> publishTemplate)
         {
             view.Dispatcher.VerifyAccess();
-            EdgeBasedMatchingProperty property = SnapshotRegions(view.CreateProperty());
+            EdgeBasedMatchingProperty property = SnapshotRegions(captureParameters?.Invoke() ?? view.CreateProperty());
             Action<IEnumerable<MatchingResult>, TimeSpan?> publishReview = view.CaptureResultReview();
-            property.ImageTemplate = property.ImageTemplate?.Clone();
+            var template = new PreviewMatchingTemplate(property.PATTERN_PATH, property.ImageTemplate, publishTemplate);
+            property.ImageTemplate = null;
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
                 (source, cancellationToken) =>
                 {
+                    property.ImageTemplate = template.Load(cancellationToken);
                     using EdgeBasedTemplateMatchingTool tool = new EdgeBasedTemplateMatchingTool();
                     tool.SetProperty(property);
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
                     // Lib.Noah draws the taught edge model outline; retain its no-extra-box behavior.
                     return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed, drawResultBoxes: false);
                 },
-                () => { if (review != null) publishReview(review, elapsed); },
+                () =>
+                {
+                    template.Publish();
+                    if (review != null) { publishReview(review, elapsed); }
+                },
                 publishEvidenceOnFailure: true,
-                release: () => property.ImageTemplate?.Dispose());
+                release: template.Dispose);
         }
 
-        public static OpenVisionNativePreviewOperation CaptureFeatureMatchingPreview(FeatureMatchingToolWpfView view)
+        public static OpenVisionNativePreviewOperation CaptureFeatureMatchingPreview(
+            FeatureMatchingToolWpfView view,
+            Func<FeatureMatchingProperty> captureParameters,
+            Func<string, Mat, System.Windows.Media.ImageSource, bool> publishTemplate)
         {
             view.Dispatcher.VerifyAccess();
-            FeatureMatchingProperty property = SnapshotRegions(view.CreateProperty());
+            FeatureMatchingProperty property = SnapshotRegions(captureParameters?.Invoke() ?? view.CreateProperty());
             Action<IEnumerable<MatchingResult>, TimeSpan?> publishReview = view.CaptureResultReview();
-            property.ImageTemplate = property.ImageTemplate?.Clone();
+            var template = new PreviewMatchingTemplate(property.PATTERN_PATH, property.ImageTemplate, publishTemplate);
+            property.ImageTemplate = null;
             MatchingResult[] review = null;
             TimeSpan elapsed = TimeSpan.Zero;
             return new OpenVisionNativePreviewOperation(
                 (source, cancellationToken) =>
                 {
+                    property.ImageTemplate = template.Load(cancellationToken);
                     using SiftTool tool = new SiftTool();
                     tool.SetProperty(property);
                     if (!OpenCvHelper.IsImageEmpty(property.ImageTemplate)) tool.SetTemplateImage(property.ImageTemplate);
                     return ExecuteMatchingPreviewCore(source, tool, cancellationToken, () => tool.results, out review, out elapsed);
                 },
-                () => { if (review != null) publishReview(review, elapsed); },
+                () =>
+                {
+                    template.Publish();
+                    if (review != null) { publishReview(review, elapsed); }
+                },
                 publishEvidenceOnFailure: true,
-                release: () => property.ImageTemplate?.Dispose());
+                release: template.Dispose);
+        }
+
+        private sealed class PreviewMatchingTemplate : IDisposable
+        {
+            private readonly string path;
+            private readonly Func<string, Mat, System.Windows.Media.ImageSource, bool> publish;
+            private Mat image;
+            private System.Windows.Media.ImageSource thumbnail;
+
+            internal PreviewMatchingTemplate(string path, Mat current, Func<string, Mat, System.Windows.Media.ImageSource, bool> publish)
+            {
+                this.path = path;
+                this.publish = string.IsNullOrWhiteSpace(path) ? null : publish;
+                if (this.publish == null) { image = current?.Clone(); }
+            }
+
+            internal Mat Load(CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (publish == null) { return image; }
+
+                // SetTemplateImage copies its input. Keep this Mat until the editor accepts it or the preview is released.
+                image = System.IO.File.Exists(path) ? Cv2.ImRead(path) : new Mat();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!image.Empty()) { thumbnail = OpenVisionNativePropertyGridToolFactory.CreateTemplateThumbnail(image); }
+                cancellationToken.ThrowIfCancellationRequested();
+                return image;
+            }
+
+            internal void Publish()
+            {
+                if (publish != null && image != null && publish(path, image, thumbnail)) { image = null; }
+            }
+
+            public void Dispose()
+            {
+                image?.Dispose();
+            }
         }
 
         private static VisionToolResult ExecuteMatchingPreviewCore(

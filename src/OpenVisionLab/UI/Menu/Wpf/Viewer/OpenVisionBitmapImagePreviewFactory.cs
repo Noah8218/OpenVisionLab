@@ -124,8 +124,9 @@ namespace OpenVisionLab
         {
             try
             {
+                using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 BitmapFrame frame = BitmapFrame.Create(
-                    new Uri(Path.GetFullPath(path), UriKind.Absolute),
+                    stream,
                     BitmapCreateOptions.DelayCreation,
                     BitmapCacheOption.None);
                 return (frame.PixelWidth, frame.PixelHeight);
@@ -173,7 +174,8 @@ namespace OpenVisionLab
                 image.DecodePixelWidth = decodePixelWidth;
             }
 
-            image.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
+            using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            image.StreamSource = stream;
             image.EndInit();
             image.Freeze();
             return image;

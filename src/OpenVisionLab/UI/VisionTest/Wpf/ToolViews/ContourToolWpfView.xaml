@@ -5,7 +5,7 @@
     <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                   TitleIconKind="VectorSquare"
                                                   LearnButtonVisibility="Visible"
-                                                  LearnButtonText="Learn Contour"
+                                                  LearnButtonText="{local:ViewText Key=View.ContourToolWpfView.LearnButtonText}"
                                                   LearnTopicIndex="6"
                                                   ToolContentVisibility="Visible">
         <local:VisionToolSingleInputPropertyToolShell.ToolContent>

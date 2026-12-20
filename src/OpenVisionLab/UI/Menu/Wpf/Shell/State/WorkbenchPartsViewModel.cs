@@ -9,7 +9,7 @@ using System.Windows.Input;
 
 namespace OpenVisionLab
 {
-    public sealed class WorkbenchPartsViewModel : ObservableObject
+    public sealed partial class WorkbenchPartsViewModel : ObservableObject
     {
         private readonly OpenVisionWorkbenchPipelineViewModel owner;
         private readonly HashSet<int> selection = new();
@@ -57,6 +57,7 @@ namespace OpenVisionLab
             UpdateBundleCommand = new RelayCommand(UpdateBundle, () => CanManageBundle() && WorkbenchStepBundle.IsValidName(EditBundleName.Trim()));
             ExportBundleCommand = new RelayCommand(ExportBundle, () => CanManageBundle() && PickOutput != null);
             ImportBundleCommand = new RelayCommand(ImportBundle, () => owner.CanEdit && PickInput != null);
+            ConfigureSettingsCommands();
             ApplyBatchCommand = new RelayCommand(ApplyBatch, () => owner.CanEdit && !owner.IsRenaming
                 && BatchParameters.Contains(BatchParameter, StringComparer.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(BatchValue));
         }
@@ -158,6 +159,7 @@ namespace OpenVisionLab
                 BatchParameters = parameters;
                 if (!parameters.Contains(BatchParameter, StringComparer.OrdinalIgnoreCase)) BatchParameter = null;
             }
+            RefreshSettings();
             foreach (var row in owner.Rows)
             {
                 bool first = row.PartGroup.Length > 0 && seen.Add(row.PartGroup);
@@ -411,6 +413,7 @@ namespace OpenVisionLab
 
         internal void RefreshLanguage()
         {
+            settingsRevision = -1;
             translatedInputs = pending?.Inputs.ToArray();
             message = pending == null ? string.Empty : InputMessage();
         }

@@ -48,9 +48,9 @@
         <Setter Property="Foreground" Value="{StaticResource DockedLayer.SubtleTextBrush}" />
         <Setter Property="Cursor" Value="Arrow" />
         <Setter Property="Focusable" Value="True" />
-        <Setter Property="ToolTip" Value="Close docked view." />
+        <Setter Property="ToolTip" Value="{DynamicResource Docking.CloseView}" />
         <Setter Property="AutomationProperties.AutomationId" Value="DockedLayerCloseButton" />
-        <Setter Property="AutomationProperties.Name" Value="Close docked view" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource Docking.CloseView}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
@@ -342,7 +342,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="SizeAll" />
-        <Setter Property="ToolTip" Value="Drag tab to dock or rearrange." />
+        <Setter Property="ToolTip" Value="{DynamicResource Docking.TabDrag}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Foreground" Value="#FFFFFF" />
@@ -371,7 +371,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="SizeAll" />
-        <Setter Property="ToolTip" Value="Drag tab to dock or rearrange." />
+        <Setter Property="ToolTip" Value="{DynamicResource Docking.TabDrag}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource DockedLayerKeyboardFocusStyle}" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="Template">
@@ -419,7 +419,7 @@
 
     <Style TargetType="{x:Type avalonDockControls:AnchorablePaneTitle}">
         <Setter Property="Cursor" Value="SizeAll" />
-        <Setter Property="ToolTip" Value="Drag title to dock or rearrange." />
+        <Setter Property="ToolTip" Value="{DynamicResource Docking.TitleDrag}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="MinWidth" Value="112" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />

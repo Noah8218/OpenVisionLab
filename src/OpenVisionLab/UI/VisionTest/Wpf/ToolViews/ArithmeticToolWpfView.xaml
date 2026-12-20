@@ -21,7 +21,7 @@
         <local:VisionToolDoubleInputCustomToolShell x:Name="toolShell"
                                                     TitleIconKind="Calculator"
                                                     LearnButtonVisibility="Visible"
-                                                    LearnButtonText="Learn Arithmetic"
+                                                    LearnButtonText="{local:ViewText Key=View.ArithmeticToolWpfView.LearnButtonText}"
                                                     LearnTopicIndex="14" />
 
         <ScrollViewer x:Name="parameterContentHost"

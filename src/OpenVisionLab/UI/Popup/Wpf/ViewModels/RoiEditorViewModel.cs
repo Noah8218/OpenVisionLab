@@ -13,6 +13,7 @@ namespace OpenVisionLab
 {
     internal sealed class RoiEditorViewModel : INotifyPropertyChanged
     {
+        private static Rect? copiedRegion;
         private BitmapSource sourceImage;
         private BitmapSource patternPreviewImage;
         private RoiEditorRegionViewModel selectedRegion;
@@ -65,6 +66,8 @@ namespace OpenVisionLab
         public Visibility MultiRoiVisibility => IsMultiRoiMode ? Visibility.Visible : Visibility.Collapsed;
 
         public Visibility TrainingPreviewVisibility => IsTrainingMode ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility ClipboardVisibility => IsTrainingMode ? Visibility.Collapsed : Visibility.Visible;
 
         public double ImageWidth { get; }
 
@@ -158,7 +161,14 @@ namespace OpenVisionLab
             return true;
         }
 
-        private bool CanEdit(string action) => SelectedRegion != null && action switch
+        private bool CanEdit(string action) => action switch
+        {
+            "Copy" => !IsTrainingMode && SelectedRegion != null,
+            "Paste" => !IsTrainingMode && copiedRegion.HasValue,
+            _ => SelectedRegion != null && CanEditSelected(action)
+        };
+
+        private bool CanEditSelected(string action) => action switch
         {
             "Left" or "Right" or "Up" or "Down" or "Rotate" => true,
             "Duplicate" => IsMultiRoiMode,
@@ -170,6 +180,28 @@ namespace OpenVisionLab
         private void Edit(string action)
         {
             if (!CanEdit(action)) { return; }
+            if (action == "Copy")
+            {
+                Rect rect = SelectedRegion.ImageRect;
+                copiedRegion = new Rect(Math.Round(rect.X), Math.Round(rect.Y), Math.Round(rect.Width), Math.Round(rect.Height));
+                EditError = string.Empty;
+                CommandManager.InvalidateRequerySuggested();
+                return;
+            }
+            if (action == "Paste")
+            {
+                Rect rect = copiedRegion.Value;
+                if (rect.Width < 1 || rect.Height < 1 || rect.X < 0 || rect.Y < 0 || rect.Right > ImageWidth || rect.Bottom > ImageHeight)
+                {
+                    EditError = OpenVisionLanguageService.T("RoiEditor.Outside");
+                    return;
+                }
+                if (SelectedRegion == null) AddRegion(rect);
+                else ReplaceRegion(IndexOf(SelectedRegion), rect);
+                GeometryEdited?.Invoke();
+                return;
+            }
+
             Rect anchor = SelectedRegion.ImageRect;
             EditError = string.Empty;
             if (action == "Duplicate")

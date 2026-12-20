@@ -68,9 +68,9 @@ namespace OpenVisionLab
                 }
 
                 int[] enabled = Enumerable.Range(0, index).Where(earlier => frozen.Steps[earlier]?.Enabled == true).ToArray();
-                if (VisionPipelineRunCondition.Configured(consumer))
+                foreach (var clause in VisionPipelineRunCondition.Clauses(consumer))
                 {
-                    string gate = VisionPipelineStepLinks.Read(consumer, VisionPipelineRunCondition.Source);
+                    string gate = clause.Step;
                     int source = UniqueDependency(consumer, gate, enabled, candidate => Names.Equals(frozen.Steps[candidate].Name, gate), "Result");
                     required[source] = true;
                     judgedSources.Add(frozen.Steps[source]);
@@ -143,6 +143,7 @@ namespace OpenVisionLab
 
         private static IEnumerable<string> ResultStepNames(VisionPipelineStep step)
         {
+            foreach (string key in step.Parameters.Keys.Where(VisionPipelineParameterLinks.IsSourceKey)) yield return Parameter(step, key);
             if (VisionPipelineGeometryMeasureService.IsGeometryMeasure(step.ToolType))
             {
                 yield return Parameter(step, VisionPipelineGeometryMeasureService.SourceStepAParameter);

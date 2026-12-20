@@ -34,7 +34,7 @@
             <SolidColorBrush x:Key="OpenVision.BandBrush" Color="{DynamicResource OpenVision.Workbench.RaisedBrush.Color}" />
             <SolidColorBrush x:Key="OpenVision.AccentSoftBrush" Color="{DynamicResource OpenVision.Workbench.AccentSoftBrush.Color}" />
             <SolidColorBrush x:Key="OpenVision.AccentBrush" Color="{DynamicResource OpenVision.Workbench.AccentBrush.Color}" />
-            <Style x:Key="NImageCellTextStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Style x:Key="NImageCellTextStyle" TargetType="TextBlock" BasedOn="{StaticResource OpenVision.ResultFieldText}">
                 <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" />
             </Style>
             <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />

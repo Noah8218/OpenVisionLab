@@ -14,6 +14,6 @@ namespace OpenVisionLab
         public string BestWhen { get; init; } = string.Empty;
         public string Risk { get; init; } = string.Empty;
         public string CheckAfterPreview { get; init; } = string.Empty;
-        public IReadOnlyList<string> RelatedPropertyNames { get; init; } = new List<string>();
+        public IReadOnlyList<KeyValuePair<string, string>> RelatedProperties { get; init; } = System.Array.Empty<KeyValuePair<string, string>>();
     }
 }

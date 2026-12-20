@@ -20,6 +20,75 @@ namespace OpenVisionLab
             ? null : InputRoutes.FirstOrDefault(route => route.Field == "Input" && route.Available &&
                 VisionPipelineStepLinks.Same(route.Layer, VisionRecipeRunner.DefaultInputLayer));
 
+        internal IReadOnlyList<OpenVisionRouteChoice> GetStepLinkChoices(int source, int target, long revision)
+        {
+            if (!CanEdit || renaming || revision != recipeRevision || source < 0 || source >= target || target >= pipeline.Steps.Count
+                || pipeline.Steps[source]?.Enabled != true || pipeline.Steps[target]?.Enabled != true)
+                return Array.Empty<OpenVisionRouteChoice>();
+
+            var copy = CopyWorkingPipeline();
+            if (validation.Success) VisionPipelineNormalizer.NormalizeForRun(copy);
+            return OpenVisionWorkbenchRoutes.Inputs(copy, target, GetAvailableInputChannels)
+                .Where(route => route.SourceIndex == source).ToArray();
+        }
+
+        internal bool ReviewStepLink(int source, int target, long revision, OpenVisionRouteChoice choice = null)
+        {
+            var candidate = FindStepLinkChoice(GetStepLinkChoices(source, target, revision), source, choice);
+            if (candidate == null) return false;
+
+            ShowPreview(target);
+            if (!CanEdit || revision != recipeRevision || previewIndex != target) return false;
+            // The existing Apply command requires the current preview's candidate instance.
+            var current = FindStepLinkChoice(InputRoutes, source, candidate);
+            if (current == null) return false;
+
+            var draft = GetStep(target);
+            if (current.Field == "Input" && VisionPipelineStepLinks.Same(PreviewDetail.Input, current.Layer)) return false;
+            var original = SerializeStep(draft);
+            OpenVisionWorkbenchRoutes.Apply(draft, current);
+            if (original.SequenceEqual(SerializeStep(draft))) return false;
+            var check = VisionPipelineStepEditService.Replace(pipeline, target, draft, SourceLayers());
+            routeError = !string.IsNullOrEmpty(check.Error) ? check.Error : check.Validation?.Errors.FirstOrDefault() ?? string.Empty;
+            if (routeError.Length != 0)
+            {
+                OnPropertyChanged(nameof(RouteError));
+                return false;
+            }
+            if (current.Field == "Input")
+            {
+                ReviewRoute(current);
+                return HasRouteReview;
+            }
+
+            string key = "SourceStep" + current.Field;
+            string priorSource = VisionPipelineStepLinks.Read(pipeline.Steps[target], key);
+            string priorFeature = VisionPipelineStepLinks.Read(pipeline.Steps[target], "SourceFeature" + current.Field);
+            string prior = priorSource.Length == 0 || priorFeature.Length == 0
+                ? this["Workbench.Flow.None"] : priorSource + "/" + priorFeature;
+            VisionPipelineNormalizer.NormalizeForRun(check.Pipeline);
+            string impact = OpenVisionWorkbenchRoutes.DescribeImpact(check.Pipeline.Steps, target);
+            reviewedRoute = current;
+            reviewedRouteRevision = revision;
+            ProposedInputRoute = string.Format(CultureInfo.CurrentCulture, this["Workbench.Edit.InputChange"],
+                draft.Name + " · " + current.Field, prior, current.Reference);
+            ProposedRouteImpact = string.IsNullOrWhiteSpace(impact) ? this["Workbench.Edit.NoFollowers"] : impact;
+            OnPropertyChanged(nameof(ProposedInputRoute));
+            OnPropertyChanged(nameof(ProposedRouteImpact));
+            OnPropertyChanged(nameof(HasRouteReview));
+            return true;
+        }
+
+        private static OpenVisionRouteChoice FindStepLinkChoice(IEnumerable<OpenVisionRouteChoice> routes, int source,
+            OpenVisionRouteChoice choice)
+        {
+            var matches = routes.Where(route => route.Available && route.SourceIndex == source
+                && (choice == null || (choice.Available && choice.Index == route.Index && choice.SourceIndex == source
+                    && choice.Field == route.Field && VisionPipelineStepLinks.Same(choice.Layer, route.Layer)
+                    && VisionPipelineStepLinks.Same(choice.Reference, route.Reference)))).Take(2).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
+        }
+
         internal bool CanRewireDrop(int index, VisionPipelineStep inserted)
         {
             if (index <= 0 || index >= pipeline.Steps.Count || inserted?.Enabled != true

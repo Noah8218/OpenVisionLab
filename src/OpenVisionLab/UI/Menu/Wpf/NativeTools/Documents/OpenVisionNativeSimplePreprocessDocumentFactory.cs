@@ -48,7 +48,8 @@ namespace OpenVisionLab
                     OpenVisionNativeSimplePreprocessViewConfigurator.ConfigureMeanView,
                     view => OpenVisionNativeSimplePreprocessPreviewExecutor.CaptureMeanPreview(view, document?.WorkbenchParameterStep),
                     (view, inputLayer, outputLayer) => VisionPipelineStepBuilder.FromProperty(
-                        OpenVisionNativeSimplePreprocessPropertyFactory.CreateMeanProperty(view, document?.WorkbenchParameterStep),
+                        OpenVisionNativeSimplePreprocessPropertyFactory.CreateMeanProperty(view,
+                            document?.WorkbenchStepForParameterCapture ?? document?.WorkbenchParameterStep),
                         inputLayer,
                         outputLayer)), forWorkbench);
             return document;

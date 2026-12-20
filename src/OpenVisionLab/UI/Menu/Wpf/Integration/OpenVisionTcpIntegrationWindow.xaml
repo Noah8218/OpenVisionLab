@@ -280,22 +280,22 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Binding="{Binding TransactionIdText}" Width="2*">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding TransactionIdText}" Width="2*">
                                         <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.TransactionHeaderText, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Binding="{Binding CreatedAtText}" Width="1.1*">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding CreatedAtText}" Width="1.1*">
                                         <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.CreatedHeaderText, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Binding="{Binding ProducerText}" Width="1.4*">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding ProducerText}" Width="1.4*">
                                         <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.ProducerHeaderText, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Binding="{Binding TargetText}" Width="1.4*">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding TargetText}" Width="1.4*">
                                         <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.TargetHeaderText, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Binding="{Binding AcknowledgementText}" Width="55">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding AcknowledgementText}" Width="55">
                                         <DataGridTextColumn.Header><TextBlock Text="ACK" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Binding="{Binding ResultText}" Width="62">
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Binding="{Binding ResultText}" Width="62">
                                         <DataGridTextColumn.Header><TextBlock Text="{Binding DataContext.ResultHeaderText, RelativeSource={RelativeSource AncestorType=DataGrid}}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
                                 </DataGrid.Columns>

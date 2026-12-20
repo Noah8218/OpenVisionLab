@@ -32,6 +32,7 @@ namespace OpenVisionLab
         private readonly FrameworkElement pipelineFlowView;
         private readonly PackIconMaterial stepFlowToggleIcon;
         private bool useCompactImageLayout;
+        private double expandedFlowWidth = 300D;
         private bool reviewDetailsExpanded;
         private bool stepFlowExpanded = true;
 
@@ -90,8 +91,10 @@ namespace OpenVisionLab
             UpdateReviewDetailRowHeight();
         }
 
-        internal void OnSizeChanged(double actualHeight)
+        internal void OnSizeChanged(double actualHeight, double actualWidth)
         {
+            expandedFlowWidth = Math.Clamp(actualWidth - 562D, 202D, 300D);
+            UpdateStepFlowLayout();
             bool compact = actualHeight < 650D;
             if (compact == useCompactImageLayout)
             {
@@ -140,7 +143,7 @@ namespace OpenVisionLab
         internal void UpdateStepFlowLayout()
         {
             stepFlowExpanded = stepFlowToggle.IsChecked == true;
-            stepFlowColumn.Width = new GridLength(stepFlowExpanded ? 300D : 44D);
+            stepFlowColumn.Width = new GridLength(stepFlowExpanded ? expandedFlowWidth : 44D);
             stepFlowPanel.Padding = stepFlowExpanded
                 ? new Thickness(10D)
                 : new Thickness(4D);

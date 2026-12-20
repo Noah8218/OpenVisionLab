@@ -15,11 +15,16 @@ namespace OpenVisionLab
 
         public override object ProvideValue(IServiceProvider serviceProvider)
         {
-            return new Binding("[" + Key + "]")
+            return CreateBinding(Key).ProvideValue(serviceProvider);
+        }
+
+        internal static Binding CreateBinding(string key)
+        {
+            return new Binding("[" + key + "]")
             {
                 Source = Catalog,
                 Mode = BindingMode.OneWay
-            }.ProvideValue(serviceProvider);
+            };
         }
 
         private sealed class CatalogSource : INotifyPropertyChanged

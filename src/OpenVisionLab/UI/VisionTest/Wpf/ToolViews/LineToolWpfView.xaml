@@ -16,7 +16,7 @@
         <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                       TitleIconKind="VectorLine"
                                                       LearnButtonVisibility="Visible"
-                                                      LearnButtonText="Learn Line"
+                                                      LearnButtonText="{local:ViewText Key=View.LineToolWpfView.LearnButtonText}"
                                                       LearnTopicIndex="8" />
 
         <StackPanel x:Name="lineToolContentHost"

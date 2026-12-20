@@ -98,6 +98,7 @@ namespace OpenVisionLab
                     $"CircleGauge support ratio {supportRatio:0.###} is below {config.MinimumSupportRatio:0.###} ({points.Count}/{config.ScanCount}).",
                     metrics,
                     overlays);
+                VisionPipelineJudgment.SetObservation(failed, VisionPipelineObservation.Unmeasured);
                 VisionPipelineCircleEvidenceStore.Set(
                     failed,
                     CreateEvidence(source, config, samples, null, null, 0D));
@@ -116,6 +117,7 @@ namespace OpenVisionLab
                     "CircleGauge could not fit a finite circle from the radial support points.",
                     metrics,
                     overlays);
+                VisionPipelineJudgment.SetObservation(failed, VisionPipelineObservation.Unmeasured);
                 VisionPipelineCircleEvidenceStore.Set(
                     failed,
                     CreateEvidence(source, config, samples, null, null, 0D));

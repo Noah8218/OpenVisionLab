@@ -88,8 +88,18 @@ namespace OpenVisionLab
             return string.Join(Environment.NewLine, lines);
         }
 
+        internal static bool HasSingleFixtureRoi(VisionPipelineStep step)
+        {
+            if (step?.Enabled != true || !Flag(step, "USE_ROI") || Flag(step, "USE_MULTI_ROI")
+                || Repeat.IsEnabled(step) || Read(step, Positions.RelativeRoiParameter).Length > 0
+                || VisionPipelineFeatureRoi.Configured(step)) return false;
+
+            var region = VisionPipelineAppToolFactory.GetRect(step.Parameters, "CvROI", default);
+            return region.Width > 0 && region.Height > 0;
+        }
+
         internal static void AddOverlays(List<OpenVisionMainPaneOverlay> overlays, VisionPipelineStep step,
-            VisionPipelineStepResultSummary result, bool normalized = false)
+            VisionPipelineStepResultSummary result, bool normalized = false, bool showDisplacement = false)
         {
             void Rectangles(IEnumerable<OpenCvSharp.Rect> regions, string label, bool mask = false)
             {
@@ -146,7 +156,7 @@ namespace OpenVisionLab
             var region = VisionPipelineAppToolFactory.GetRect(step.Parameters, relative ? Positions.RelativeRoiParameter : "CvROI", default);
             if (region.Width <= 0 || region.Height <= 0) { return; }
             Rectangles(new[] { region }, fixture || repeat ? Caption("ReferenceRoi") : "ROI");
-            if (!Current(result)) { return; }
+            if (!Current(result) && !(showDisplacement && fixture && !normalized && !repeat && result is { Executed: true, Skipped: false })) { return; }
             if (repeat && !normalized)
             {
                 foreach (var item in result.InstanceResults.Where(r => r.RoiWidth > 0 && r.RoiHeight > 0))
@@ -162,9 +172,12 @@ namespace OpenVisionLab
             if (!Metric(Metrics.FixtureCenterX, out double cx) || !Metric(Metrics.FixtureCenterY, out double cy)
                 || !Metric(Metrics.FixtureOffsetX, out double dx) || !Metric(Metrics.FixtureOffsetY, out double dy)) { return; }
             double rx = cx - dx, ry = cy - dy;
-            Point(rx, ry, Caption("Reference"), false);
-            Point(cx, cy, Caption("Current"), true);
             RectangleF bounds = new(region.X, region.Y, region.Width, region.Height);
+            if (!showDisplacement)
+            {
+                Point(rx, ry, Caption("Reference"), false);
+                Point(cx, cy, Caption("Current"), true);
+            }
             if (normalized && Metric(Metrics.FixtureAngleDelta, out double angle) && Metric(Metrics.FixtureScaleRatio, out double scale) && scale > 0)
             {
                 Polygon(OpenVisionPipelineReviewFixturePresenter.TransformReferenceRoi(bounds, rx, ry, cx, cy, angle, scale), Caption("Projection"));
@@ -173,6 +186,18 @@ namespace OpenVisionLab
             {
                 // The translation-only runtime rounds to integer pixels. Use its actual rectangle.
                 Polygon(OpenVisionPipelineReviewFixturePresenter.TransformReferenceRoi(bounds, region.X, region.Y, left, top, 0, 1), Caption("Projection"));
+            }
+            else { return; }
+
+            if (showDisplacement)
+            {
+                Point(rx, ry, Caption("Reference"), false);
+                Point(cx, cy, Caption("Current"), true);
+                overlays.Add(new(new VisionToolOverlay
+                {
+                    Kind = VisionToolOverlayKind.Line, Start = new PointF((float)rx, (float)ry), End = new PointF((float)cx, (float)cy),
+                    Label = Caption("FixtureDisplacement", dx, dy)
+                }, true, false, IsProjection: true, IsFixtureDisplacement: true));
             }
         }
     }

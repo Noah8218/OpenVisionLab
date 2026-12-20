@@ -12,7 +12,7 @@ namespace OpenVisionLab
     {
         public static void ConfigureEdgeDetectionView(SimplePreprocessToolWpfView view)
         {
-            view.SetLearnTopic(OpenVisionLearnTopicIndex.EdgeDetection, "Learn Edge Detection");
+            view.SetLocalizedLearnTopic(OpenVisionLearnTopicIndex.EdgeDetection, "View.Preprocess.Learn.Edge");
             view.SetLocalizedHeader("VisionMenu.EdgeDetection", "Edge Detection", PackIconMaterialKind.Filter);
             view.Parameters.AddChoice(
                 "EdgeType",
@@ -54,7 +54,7 @@ namespace OpenVisionLab
 
         public static void ConfigureRotateScaleView(SimplePreprocessToolWpfView view)
         {
-            view.SetLearnTopic(OpenVisionLearnTopicIndex.GeometryTransform, "Learn Geometry Transform");
+            view.SetLocalizedLearnTopic(OpenVisionLearnTopicIndex.GeometryTransform, "View.Preprocess.Learn.Geometry");
             view.SetLocalizedHeader("VisionMenu.RotateAndScale", "Rotate / Scale", PackIconMaterialKind.Rotate3dVariant);
             view.Parameters.AddSlider("Angle", "Angle", -180, 180, 0, 1, "RotateScale.rjLabel4.Text");
             view.Parameters.AddSlider("ScaleXPercent", "Scale X", 10, 300, 100, 1, "RotateScale.rjLabelScaleX.Text");
@@ -71,7 +71,7 @@ namespace OpenVisionLab
         public static void ConfigureMeanView(SimplePreprocessToolWpfView view)
         {
             MeanProperty property = new MeanProperty("Mean");
-            view.SetLearnTopic(OpenVisionLearnTopicIndex.Mean, "Learn Brightness / Histogram");
+            view.SetLocalizedLearnTopic(OpenVisionLearnTopicIndex.Mean, "View.Preprocess.Learn.Brightness");
             view.SetLocalizedHeader("VisionMenu.Mean", "Mean", PackIconMaterialKind.FunctionVariant);
             view.Parameters.AddChoice(
                 "MeanType",
@@ -97,7 +97,7 @@ namespace OpenVisionLab
 
         public static void ConfigureHsvView(SimplePreprocessToolWpfView view)
         {
-            view.SetLearnTopic(OpenVisionLearnTopicIndex.ColorHsv, "Learn Color / HSV");
+            view.SetLocalizedLearnTopic(OpenVisionLearnTopicIndex.ColorHsv, "View.Preprocess.Learn.Hsv");
             view.SetLocalizedHeader("VisionMenu.HSV", "HSV", PackIconMaterialKind.Palette);
             view.SetAddPipelineVisible(false);
             view.Parameters.AddRangeSliderPair(
@@ -152,7 +152,7 @@ namespace OpenVisionLab
 
         public static void ConfigureHistogramView(SimplePreprocessToolWpfView view)
         {
-            view.SetLearnTopic(OpenVisionLearnTopicIndex.Histogram, "Learn Brightness / Histogram");
+            view.SetLocalizedLearnTopic(OpenVisionLearnTopicIndex.Histogram, "View.Preprocess.Learn.Brightness");
             view.SetLocalizedHeader("VisionMenu.Histogram", "Histogram", PackIconMaterialKind.ChartHistogram);
             view.SetAddPipelineVisible(false);
             view.Parameters.AddChoice(

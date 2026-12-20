@@ -37,6 +37,7 @@ namespace OpenVisionLab
         private readonly VisionToolDebouncedPreviewScheduler autoPreviewScheduler;
         private readonly Action<TProperty> refreshVerificationGuide;
         private readonly VisionToolPresetButtonPresenter<TProperty> presetPresenter;
+        private bool isResultReviewIdle;
 
         private VisionToolSingleInputPropertyToolRuntime(
             FrameworkElement owner,
@@ -287,6 +288,13 @@ namespace OpenVisionLab
                 outputPreview,
                 createOutputLayerButton);
             presetPresenter?.ApplyLocalization();
+            if (isResultReviewIdle)
+            {
+                resultReviewText.Text = VisionToolVerificationText.ResultNotRun;
+                resultReviewText.ToolTip = resultReviewText.Text;
+                resultGuidanceText.Text = VisionToolVerificationText.PreviewNotRunCurrentParameters;
+                resultGuidanceText.ToolTip = resultGuidanceText.Text;
+            }
         }
 
         public void RefreshSelectedObject()
@@ -316,6 +324,7 @@ namespace OpenVisionLab
             IEnumerable<VisionToolResultReviewItem> items,
             string guidance = null)
         {
+            isResultReviewIdle = false;
             VisionToolResultReviewPresenter.Show(owner, resultReviewText, resultReviewChips, summary, isSuccess, items);
             if (!string.IsNullOrWhiteSpace(guidance))
             {
@@ -327,6 +336,7 @@ namespace OpenVisionLab
 
         public void ClearResultReview()
         {
+            isResultReviewIdle = true;
             VisionToolResultReviewPresenter.Clear(owner, resultReviewText, resultReviewChips);
             resultGuidanceText.Text = VisionToolVerificationText.PreviewNotRunCurrentParameters;
             resultGuidanceText.ToolTip = resultGuidanceText.Text;

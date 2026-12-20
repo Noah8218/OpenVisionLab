@@ -121,10 +121,8 @@ namespace OpenVisionLab
             bool legacyDrawLabels = GetBool(parameters, "DrawLabels", false);
             return new MergeOptions
             {
-                SourceLayers = SplitList(GetValue(parameters, "SourceLayers"))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase),
-                SourceSteps = SplitList(GetValue(parameters, "SourceSteps"))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase),
+                SourceLayers = ReadSourceFilter(parameters, "SourceLayers"),
+                SourceSteps = ReadSourceFilter(parameters, "SourceSteps"),
                 BurnIn = GetBool(parameters, "BurnIn", true),
                 RenderPreset = GetEnum(
                     parameters,
@@ -172,11 +170,7 @@ namespace OpenVisionLab
                     continue;
                 }
 
-                bool layerSelected = options.SourceLayers.Count == 0
-                    || options.SourceLayers.Contains(sourceStep.OutputLayer ?? string.Empty);
-                bool stepSelected = options.SourceSteps.Count == 0
-                    || options.SourceSteps.Contains(sourceStep.Name ?? string.Empty);
-                if (layerSelected && stepSelected)
+                if (MatchesSource(sourceStep, options.SourceLayers, options.SourceSteps))
                 {
                     yield return result;
                 }
@@ -506,6 +500,13 @@ namespace OpenVisionLab
                 ? "No SourceLayers/SourceSteps filter was set."
                 : string.Join(" | ", parts);
         }
+
+        internal static bool MatchesSource(VisionPipelineStep source, HashSet<string> layers, HashSet<string> steps) =>
+            (layers.Count == 0 || layers.Contains(source.OutputLayer ?? string.Empty))
+            && (steps.Count == 0 || steps.Contains(source.Name ?? string.Empty));
+
+        internal static HashSet<string> ReadSourceFilter(IDictionary<string, string> parameters, string key) =>
+            SplitList(GetValue(parameters, key)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         private static IEnumerable<string> SplitList(string value)
         {

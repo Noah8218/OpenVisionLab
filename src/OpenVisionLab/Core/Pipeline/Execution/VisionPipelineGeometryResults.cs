@@ -35,6 +35,8 @@ namespace OpenVisionLab
         public double CenterX { get; set; }
         public double CenterY { get; set; }
         public double RadiusPx { get; set; }
+        internal double? BoundsWidthPx { get; set; }
+        internal double? BoundsHeightPx { get; set; }
         public int SupportCount { get; set; }
         public double SupportRatio { get; set; }
         public double CoverageDeg { get; set; }
@@ -264,11 +266,12 @@ namespace OpenVisionLab
             if (executedTool is BlobTool)
             {
                 IEnumerable<VisionObjectObservation> candidates = toolResult.ObjectCandidates;
-                Point2d[] accepted = candidates.Where(candidate => candidate?.Accepted == true)
-                    .Select(candidate => candidate.Center).Take(2).ToArray();
-                if (accepted.Length == 1 && IsCenterInImage(input, accepted[0].X, accepted[0].Y))
+                VisionObjectObservation[] accepted = candidates.Where(candidate => candidate?.Accepted == true).Take(2).ToArray();
+                if (accepted.Length == 1 && IsCenterInImage(input, accepted[0].Center.X, accepted[0].Center.Y))
                 {
-                    PublishCenter(step, input, toolResult, accepted[0].X, accepted[0].Y, 1, 1D, 0D);
+                    VisionObjectObservation blob = accepted[0];
+                    PublishCenter(step, input, toolResult, blob.Center.X, blob.Center.Y, 1, 1D, 0D,
+                        blob.Bounding.Width, blob.Bounding.Height);
                 }
 
                 return;
@@ -496,7 +499,7 @@ namespace OpenVisionLab
         }
 
         private static void PublishCenter(VisionPipelineStep step, Mat input, VisionToolResult result, double x, double y,
-            int supportCount, double supportRatio, double residual)
+            int supportCount, double supportRatio, double residual, double? width = null, double? height = null)
         {
             VisionPipelineGeometryFeatureStore.Set(result, new[]
             {
@@ -512,6 +515,8 @@ namespace OpenVisionLab
                     Y1 = y,
                     CenterX = x,
                     CenterY = y,
+                    BoundsWidthPx = width,
+                    BoundsHeightPx = height,
                     SupportCount = supportCount,
                     SupportRatio = supportRatio,
                     FitResidualPx = residual

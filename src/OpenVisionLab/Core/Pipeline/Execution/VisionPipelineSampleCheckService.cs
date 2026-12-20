@@ -7,6 +7,7 @@ using OpenVisionLab.Vision._1._Tools.OpenCV;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -237,8 +238,9 @@ namespace OpenVisionLab
             bool pipelineIsNormalized = false)
         {
             DateTime checkedAt = DateTime.Now;
+            using FileStream input = File.OpenRead(sample.ImageFullPath);
             ValidateInspectionImageFormat(sample.ImageFullPath);
-            using (Bitmap bitmap = new Bitmap(sample.ImageFullPath))
+            using (Bitmap bitmap = new Bitmap(input))
             using (Mat source = BitmapImageConverter.ToMat(bitmap))
             using (Mat executionSource = normalizeInputToGray ? source.Clone() : null)
             {
@@ -258,7 +260,9 @@ namespace OpenVisionLab
                             result,
                             checkedAt,
                             finishedAt,
-                            sourceImage: source, reportRoot: reportRoot);
+                            sourceImage: source,
+                            sourceSnapshot: input,
+                            reportRoot: reportRoot);
                     List<string> messages = new List<string>();
                     bool expectedFailure = sample.ExpectsFailure;
                     VisionPipelineExpectedFailureEvaluation expectedFailureEvaluation = expectedFailure
@@ -387,6 +391,7 @@ namespace OpenVisionLab
 
         internal static void ValidateInspectionImageFormat(string imagePath)
         {
+            OpenVisionWorkspaceImageAdmission.EnsureWithinPixelLimit(imagePath);
             // 잘린 JPEG는 imread가 오류 없이 앞부분만 읽어 주므로, 읽기 전에 파일 끝 표식으로 손상을 걸러 냅니다.
             if (OpenVisionLab.Core.OpenVisionImageFileCheck.IsTruncatedJpegFile(imagePath))
             {
@@ -423,6 +428,7 @@ namespace OpenVisionLab
             {
                 foreach (var input in inputSnapshots ?? new Dictionary<string, string>())
                 {
+                    OpenVisionWorkspaceImageAdmission.EnsureWithinPixelLimit(input.Value);
                     using Bitmap bitmap = new Bitmap(input.Value);
                     Mat snapshot = BitmapImageConverter.ToMat(bitmap);
                     try { sources.Add(input.Key, snapshot); }

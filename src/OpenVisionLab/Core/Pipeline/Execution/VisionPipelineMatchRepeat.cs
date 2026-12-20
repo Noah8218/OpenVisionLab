@@ -46,17 +46,21 @@ namespace OpenVisionLab
         internal const string ReferenceStep = "RepeatReferenceStep";
         internal const string SiteStep = "RepeatSiteStep";
         internal const string MaskStep = "RepeatMaskStep";
+        internal const string SourceFeature = "RepeatSourceFeature";
+        internal const string FollowRotation = "RepeatFollowRotation";
+        internal const string AdditionalMetrics = "RepeatAdditionalMetrics";
         internal static readonly string[] StepReferences = { Positions.SourceStepParameter, ReferenceStep, SiteStep, MaskStep };
         private static readonly string[] PoseKeys =
         {
             Positions.SourceStepParameter, Positions.ReferenceXParameter, Positions.ReferenceYParameter,
             Positions.ReferenceAngleParameter, Positions.ReferenceScaleParameter, Positions.ReferenceImageWidthParameter,
-            Positions.ReferenceImageHeightParameter
+            Positions.ReferenceImageHeightParameter, SourceFeature, FollowRotation
         };
 
         private static readonly string[] Keys =
         {
             "RepeatMatches", "RepeatMetric", "RepeatMinimum", "RepeatMaximum", ReferenceStep, SiteStep, MaskStep,
+            SourceFeature, FollowRotation, AdditionalMetrics,
             Positions.SourceStepParameter, Positions.ReferenceXParameter, Positions.ReferenceYParameter,
             Positions.ReferenceAngleParameter, Positions.ReferenceScaleParameter, Positions.ReferenceImageWidthParameter,
             Positions.ReferenceImageHeightParameter, Positions.MinimumInstancesParameter, Positions.MaximumInstancesParameter,
@@ -163,8 +167,34 @@ namespace OpenVisionLab
         private static Measurement GetMeasurement(VisionPipelineStep step) =>
             GetOperation(step)?.Measurements.FirstOrDefault(metric => Same(metric.Key, Read(step, "RepeatMetric")) && IsAvailable(step, metric));
 
+        internal static IReadOnlyList<string> GetSelectedMeasurementKeys(VisionPipelineStep step) =>
+            new[] { GetMeasurement(step) }.Concat(GetAdditionalMeasurements(step) ?? Array.Empty<Measurement>())
+                .Where(metric => metric != null).Select(metric => metric.Key).ToArray();
+
+        private static Measurement[] GetAdditionalMeasurements(VisionPipelineStep step)
+        {
+            string text = Read(step, AdditionalMetrics);
+            if (text.Length == 0) { return Array.Empty<Measurement>(); }
+            var operation = GetOperation(step);
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Read(step, "RepeatMetric") };
+            var metrics = new List<Measurement>();
+            foreach (string key in text.Split(';', StringSplitOptions.TrimEntries))
+            {
+                var measurement = operation?.Measurements.FirstOrDefault(m => Same(m.Key, key) && IsAvailable(step, m));
+                if (measurement == null || !keys.Add(key)) { return null; }
+                metrics.Add(measurement);
+            }
+            return metrics.ToArray();
+        }
+
+        internal static bool UsesPoints(VisionPipelineStep step) => Read(step, SourceFeature).Length > 0;
+
+        private static bool RequestsPointRotation(VisionPipelineStep step) =>
+            UsesPoints(step) && Same(Read(step, FollowRotation), "true");
+
         internal static string GetSettingsError(VisionPipelineStep step) =>
-            TryReadSettings(step, out _, out _, out _, out _) ? null : Text("InvalidSettings");
+            IsEnabled(step) && RequestsPointRotation(step) ? Text("PointRotation")
+            : TryReadSettings(step, out _, out _, out _, out _) ? null : Text("InvalidSettings");
 
         private static bool TryReadSettings(VisionPipelineStep step, out Measurement metric, out Rect region, out double lo, out double hi)
         {
@@ -175,7 +205,9 @@ namespace OpenVisionLab
             if (!enabled) { return true; }
 
             metric = GetMeasurement(step);
-            if (metric == null || step.InputDisplayOnly || step.OutputDisplayOnly || !Same(step.InputLayer, "Main")
+            if (metric == null || GetAdditionalMeasurements(step) == null || RequestsPointRotation(step)
+                || !bool.TryParse(Read(step, FollowRotation, UsesPoints(step) ? "false" : "true"), out _)
+                || step.InputDisplayOnly || step.OutputDisplayOnly || !Same(step.InputLayer, "Main")
                 || !Same(Read(step, "USE_MULTI_ROI", "false"), "false")
                 || !Same(Read(step, "USE_FIXTURE_FRAME", "false"), "false")
                 || VisionPipelineNormalizer.IsBlobMaskOutput(step)
@@ -184,8 +216,8 @@ namespace OpenVisionLab
                 || !int.TryParse(Read(step, Positions.ReferenceImageHeightParameter), out int height) || height < 1
                 || !Number(Read(step, Positions.ReferenceXParameter), out double cx) || cx < 0 || cx >= width
                 || !Number(Read(step, Positions.ReferenceYParameter), out double cy) || cy < 0 || cy >= height
-                || !Number(Read(step, Positions.ReferenceAngleParameter), out _)
-                || !Number(Read(step, Positions.ReferenceScaleParameter, "1"), out double scale) || scale <= 0
+                || (!UsesPoints(step) && (!Number(Read(step, Positions.ReferenceAngleParameter), out _)
+                    || !Number(Read(step, Positions.ReferenceScaleParameter, "1"), out double scale) || scale <= 0))
                 || !Number(Read(step, Positions.MinimumValidPixelRatioParameter, "0.5"), out double ratio) || ratio is <= 0 or > 1
                 || !int.TryParse(Read(step, Positions.MinimumInstancesParameter, "1"), out int min) || min < 1
                 || !int.TryParse(Read(step, Positions.MaximumInstancesParameter, "8"), out int max) || max < min || max > 64
@@ -295,7 +327,7 @@ namespace OpenVisionLab
             if (candidates.Count == 0 || !TryReadSettings(step, out var metric, out Rect roi, out _, out _) || metric == null
                 || !TryConfiguration(step, new OpenCvSharp.Size(candidates[0].ImageWidth, candidates[0].ImageHeight), roi, out var config)
                 || candidates.Count < config.MinimumInstances || candidates.Count > config.MaximumInstances
-                || Positions.TryFindOverlap(candidates, config.MaximumOverlapRatio, out _)) { return regions; }
+                || (!UsesPoints(step) && Positions.TryFindOverlap(candidates, config.MaximumOverlapRatio, out _))) { return regions; }
 
             var p = ReadCaliper(step);
             double angle = (p?.AngleDegrees ?? 0) * Math.PI / 180;
@@ -305,7 +337,8 @@ namespace OpenVisionLab
             double cx = p?.CenterX ?? roi.X + dx, cy = p?.CenterY ?? roi.Y + dy;
             foreach (var match in Positions.OrderRowMajor(candidates, config.RowTolerance))
             {
-                double delta = VisionPipelineFixtureFrameService.NormalizeAngle(match.Angle - config.ReferenceAngle);
+                double delta = Same(Read(step, FollowRotation), "false") ? 0
+                    : VisionPipelineFixtureFrameService.NormalizeAngle(match.Angle - config.ReferenceAngle);
                 double scale = match.Scale / config.ReferenceScale;
                 if (!Same(match.SourceStep, config.SourceStep) || !Same(match.CoordinateLayer, step.InputLayer)
                     || match.ImageWidth != config.ReferenceImageWidth || match.ImageHeight != config.ReferenceImageHeight
@@ -345,13 +378,16 @@ namespace OpenVisionLab
             {
                 return VisionPipelineGeometryMeasureService.IsGeometryMeasure(source.ToolType)
                     && VisionPipelineGeometryMeasureService.TryGetMode(source, out var mode) && mode == GeometryMeasurementMode.FeatureLayout
-                    && Same(Read(source, VisionPipelineGeometryMeasureService.SourceStepAParameter), Read(target, Positions.SourceStepParameter));
+                    && Same(Read(source, VisionPipelineGeometryMeasureService.SourceStepAParameter), Read(target, Positions.SourceStepParameter))
+                    && (!UsesPoints(target) || (Same(Read(source, VisionPipelineGeometryMeasureService.SourceFeatureAParameter), Read(target, SourceFeature))
+                        && Read(source, "ContourTargetA").Length == 0));
             }
 
             string type = VisionPipelineNormalizer.NormalizeToolType(source.ToolType);
             return key == MaskStep && !IsEnabled(source) && VisionPipelineGrayMeasurement.ProducesMask(source, false)
                 && Same(Read(source, "USE_ROI", "false"), "false") && Same(Read(source, "USE_FIXTURE_FRAME", "false"), "false")
-                && (VisionPipelineNormalizer.NormalizeToolType(target.ToolType), type) is ("blob", "threshold") or ("contour", "hsvrange");
+                && type is "threshold" or "hsvrange"
+                && VisionPipelineNormalizer.NormalizeToolType(target.ToolType) is "blob" or "contour";
         }
 
         internal static VisionPipelineStep ResolvePose(VisionPipelineStep step, IReadOnlyList<VisionPipelineStep> earlier)
@@ -389,15 +425,22 @@ namespace OpenVisionLab
                 }
             }
             string name = Read(step, Positions.SourceStepParameter);
-            var matches = earlierEnabled.Where(s => s?.Enabled == true && Same(s.Name, name)).Take(2).ToArray();
-            if (name.Length == 0 || matches.Length != 1) { return Text("InvalidSource"); }
-            var source = matches[0];
-            string type = VisionPipelineNormalizer.NormalizeToolType(source.ToolType);
-            return type is "matching" or "templatematching" or "edgebasedmatching" or "edgebasedtemplatematching" or "edgetemplatematching"
-                && !source.InputDisplayOnly && !source.OutputDisplayOnly && Same(source.InputLayer, step.InputLayer)
-                && int.TryParse(Read(source, "NUM_MATCH"), out int count) && count >= 2
-                && VisionPipelineLineFixtureService.FindSourceFrameOverwrite(source, earlierEnabled, step.InputLayer) == null
-                ? null : Text("InvalidSource");
+            return CompatibleSource(step, Find(earlierEnabled, name), earlierEnabled)
+                ? null : Text(UsesPoints(step) ? "InvalidPointSource" : "InvalidSource");
+        }
+
+        internal static bool CompatibleSource(VisionPipelineStep target, VisionPipelineStep source, IReadOnlyList<VisionPipelineStep> earlier)
+        {
+            if (source == null || !source.Enabled || source.InputDisplayOnly || source.OutputDisplayOnly
+                || !Same(source.InputLayer, target.InputLayer)
+                || VisionPipelineLineFixtureService.FindSourceFrameOverwrite(source, earlier, target.InputLayer) != null) { return false; }
+            if (UsesPoints(target))
+            {
+                return VisionPipelinePointCollection.GetFeatureNames(source, GeometryMeasurementMode.FeatureLayout)
+                    .Any(feature => Same(feature, Read(target, SourceFeature)));
+            }
+            return VisionPipelineFeatureLayoutService.SupportsPose(source)
+                && int.TryParse(Read(source, "NUM_MATCH"), out int count) && count >= 2;
         }
 
         private static bool TryConfiguration(VisionPipelineStep step, OpenCvSharp.Size size, Rect region, out Positions.Configuration config)
@@ -405,6 +448,13 @@ namespace OpenVisionLab
             var settings = new VisionPipelineStep { InputLayer = step.InputLayer };
             foreach (var pair in step.Parameters.Where(p => IsParameter(p.Key))) { settings.Parameters[pair.Key] = pair.Value; }
             settings.Parameters[Positions.RelativeRoiParameter] = FormattableString.Invariant($"{region.X},{region.Y},{region.Width},{region.Height}");
+            if (UsesPoints(step))
+            {
+                foreach (string key in settings.Parameters.Keys.Where(key => Same(key, Positions.ReferenceAngleParameter)
+                    || Same(key, Positions.ReferenceScaleParameter)).ToArray()) { settings.Parameters.Remove(key); }
+                settings.Parameters[Positions.ReferenceAngleParameter] = "0";
+                settings.Parameters[Positions.ReferenceScaleParameter] = "1";
+            }
             if (bool.Parse(Read(step, Positions.RequireAllParameter, "true")))
             {
                 settings.Parameters[Positions.MinimumPassCountParameter] = "1";
@@ -418,20 +468,49 @@ namespace OpenVisionLab
             var timer = Stopwatch.StartNew();
             var earlier = run.StepResults.Where(s => s?.Step?.Enabled == true).Select(s => s.Step).ToArray();
             step = ResolvePose(step, earlier);
+            if (RequestsPointRotation(step))
+            {
+                return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter, Text("PointRotation"), timer.Elapsed);
+            }
             if (step == null || !TryReadSettings(step, out Measurement metric, out Rect region, out double minimum, out double maximum)
                 || metric == null || !TryConfiguration(step, input.Size(), region, out var config))
             {
                 return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter, Text("InvalidSettings"), timer.Elapsed);
             }
-            if (!Positions.TryResolveSource(step, input, run, config.SourceStep, out var candidates, out _))
+            IReadOnlyList<VisionPipelineMatchResultEvidence> candidates;
+            string[] pointIds = Array.Empty<string>();
+            bool usesPoints = UsesPoints(step);
+            if (usesPoints)
             {
-                return RejectRun(input, timer, Text("InvalidSource"), candidates.Count);
+                if (!VisionPipelinePointCollection.TryResolve(step, run, frame, config.SourceStep, Read(step, SourceFeature), "", out var points)
+                    || points.Any(point => point.Value.X < 0 || point.Value.Y < 0 || point.Value.X >= input.Width || point.Value.Y >= input.Height))
+                {
+                    return RejectRun(input, timer, Text("InvalidPointSource"), 0);
+                }
+                pointIds = points.Select(point => point.Key).ToArray();
+                candidates = PointPlacements(step, input.Size(), points);
             }
-            var source = run.StepResults.Single(s => s?.Step?.Enabled == true && Same(s.Step.Name, config.SourceStep));
-            if (!VisionPipelineGeometryFeatureStore.UsesFrame(source.ToolResult, frame)
-                || candidates.Select(match => match.NativeIndex).Distinct().Count() != candidates.Count)
+            else
             {
-                return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter, Text("InvalidSource"), timer.Elapsed);
+                if (!Positions.TryResolveSource(step, input, run, config.SourceStep, out candidates, out _))
+                {
+                    return RejectRun(input, timer, Text("InvalidSource"), candidates.Count);
+                }
+                var source = run.StepResults.Single(s => s?.Step?.Enabled == true && Same(s.Step.Name, config.SourceStep));
+                if (!VisionPipelineGeometryFeatureStore.UsesFrame(source.ToolResult, frame)
+                    || candidates.Select(match => match.NativeIndex).Distinct().Count() != candidates.Count)
+                {
+                    return VisionToolResult.Failed(VisionToolErrorCode.InvalidParameter, Text("InvalidSource"), timer.Elapsed);
+                }
+                if (Same(Read(step, FollowRotation), "false"))
+                {
+                    candidates = candidates.Select(candidate =>
+                    {
+                        var position = candidate.Clone();
+                        position.Angle = config.ReferenceAngle;
+                        return position;
+                    }).ToArray();
+                }
             }
 
             if (candidates.Count < config.MinimumInstances || candidates.Count > config.MaximumInstances)
@@ -439,7 +518,7 @@ namespace OpenVisionLab
                 return RejectRun(input, timer, Text("Failed"), candidates.Count);
             }
 
-            if (Positions.TryFindOverlap(candidates, config.MaximumOverlapRatio, out _))
+            if (!usesPoints && Positions.TryFindOverlap(candidates, config.MaximumOverlapRatio, out _))
             {
                 return RejectRun(input, timer, Text("Failed"), candidates.Count);
             }
@@ -455,6 +534,7 @@ namespace OpenVisionLab
                 VisionPipelineNormalizer.NormalizeChainedInspectionPreprocessing(chain, body, 1);
             }
             var sites = new Dictionary<string, string>(StringComparer.Ordinal);
+            IReadOnlyList<(string Id, string State, Point2d? Expected)> unmeasuredSites = Array.Empty<(string, string, Point2d?)>();
             if (Read(step, SiteStep).Length > 0)
             {
                 var layout = Find(earlier, Read(step, SiteStep));
@@ -465,6 +545,11 @@ namespace OpenVisionLab
                 {
                     return RejectRun(input, timer, Text("InvalidSite"), candidates.Count);
                 }
+                if (usesPoints)
+                {
+                    unmeasuredSites = assigned.Layout.Sites.Values.Where(site => site.ObservationId == null)
+                        .Select(site => (site.Id, site.Status.ToString(), site.ExpectedImagePoint)).ToArray();
+                }
                 foreach (var site in assigned.Layout.Sites.Values)
                 {
                     if (site.ObservationId != null) { sites.Add(site.ObservationId, site.Id); }
@@ -473,16 +558,17 @@ namespace OpenVisionLab
             var geometry = new List<VisionPipelineGeometryFeatureResult>();
             var caliper = ReadCaliper(step);
             Operation operation = GetOperation(step);
-            string unit = UnitLabel(metric.Unit);
+            var selected = new[] { metric }.Concat(GetAdditionalMeasurements(step)).ToArray();
             var overlays = new List<VisionToolOverlay>();
             var items = new List<VisionPipelineMeasurementItem>();
             var observations = new List<VisionPipelineInstanceResult>();
             foreach (var match in Positions.OrderRowMajor(candidates, config.RowTolerance))
             {
                 token.ThrowIfCancellationRequested();
-                double? value = null;
-                string state = "Unavailable";
-                string native = match.NativeIndex.ToString(CultureInfo.InvariantCulture);
+                var valuesAtPosition = new double?[selected.Length];
+                var states = Enumerable.Repeat("Unavailable", selected.Length).ToArray();
+                var reasons = new string[selected.Length];
+                string native = usesPoints ? pointIds[match.NativeIndex] : match.NativeIndex.ToString(CultureInfo.InvariantCulture);
                 sites.TryGetValue(native, out string site);
                 string id = site ?? native;
                 void Measure(Mat normalized, VisionPipelineInstanceResult item, VisionPipelineNormalizedSourceFootprint footprint)
@@ -491,63 +577,79 @@ namespace OpenVisionLab
                     if (mask != null && (intermediate?.Success != true || VisionPipelineJudgment.IsMarked(intermediate)
                         || !VisionPipelineGrayMeasurement.IsValidMask(intermediate.ResultImage, normalized)))
                     {
-                        state = "Error";
+                        Array.Fill(states, "Error");
                         item.RejectReason = Text("InvalidMask");
                         return;
                     }
                     token.ThrowIfCancellationRequested();
                     using VisionToolResult measured = invoke(body, intermediate?.ResultImage ?? normalized);
                     bool noDetection = operation.NoDetection != VisionToolErrorCode.None && measured.ErrorCode == operation.NoDetection;
-                    if (noDetection && metric.CountsNoDetection)
+                    bool measuredOk = measured.Success && !VisionPipelineJudgment.IsMarked(measured);
+                    if (measuredOk && metric.Key == Metrics.LineLengthAvg)
                     {
-                        value = 0;
+                        VisionPipelineMetricEnrichmentService.Enrich(measured, body);
                     }
-                    else if (measured.Success && !VisionPipelineJudgment.IsMarked(measured))
+                    for (int i = 0; i < selected.Length; i++)
                     {
-                        if (metric.Key == Metrics.LineLengthAvg)
+                        if (noDetection && selected[i].CountsNoDetection) { valuesAtPosition[i] = 0; }
+                        else if (measuredOk && measured.Metrics.TryGetValue(selected[i].Key, out double number) && double.IsFinite(number))
                         {
-                            VisionPipelineMetricEnrichmentService.Enrich(measured, body);
+                            valuesAtPosition[i] = number;
                         }
-                        if (measured.Metrics.TryGetValue(metric.Key, out double number) && double.IsFinite(number))
+                        if (valuesAtPosition[i].HasValue) { states[i] = "Measured"; }
+                        else
                         {
-                            value = number;
+                            states[i] = noDetection ? "NoDetection" : VisionPipelineJudgment.IsNg(measured) || i > 0 ? "Unavailable" : "Error";
+                            reasons[i] = string.IsNullOrWhiteSpace(measured.Message) ? Text("Unavailable") : measured.Message;
                         }
                     }
 
-                    if (!value.HasValue)
+                    if (valuesAtPosition[0] is not double value)
                     {
-                        state = noDetection ? "NoDetection" : VisionPipelineJudgment.IsNg(measured) ? "Unavailable" : "Error";
-                        item.RejectReason = string.IsNullOrWhiteSpace(measured.Message) ? Text("Unavailable") : measured.Message;
+                        item.RejectReason = reasons[0];
                         return;
                     }
-
-                    if (metric.Key == Metrics.MeanValueAvg) { item.MeanValue = value.Value; }
+                    if (metric.Key == Metrics.MeanValueAvg) { item.MeanValue = value; }
                     item.Accepted = value >= minimum && value <= maximum;
-                    state = item.Accepted ? "Measured" : "Rejected";
-                    if (!item.Accepted) { item.RejectReason = Text("Failed"); }
+                    if (!item.Accepted) { states[0] = "Rejected"; item.RejectReason = reasons[0] = Text("Failed"); }
                     else { PublishGeometry(step, footprint, measured, input.Size(), match.Scale / config.ReferenceScale, id, geometry); }
                 }
 
-                var observation = Positions.InspectInstance(input, null, overlays, match, items.Count + 1, config, Measure, footprint => Contains(footprint, region, caliper));
+                var observation = Positions.InspectInstance(input, null, overlays, match, observations.Count + 1, config, Measure, footprint => Contains(footprint, region, caliper));
+                if (usesPoints && site != null) { observation.InstanceId = site; }
                 observations.Add(observation);
-                items.Add(new VisionPipelineMeasurementItem(observation.InstanceId, FormattableString.Invariant($"{config.SourceStep}/{match.NativeIndex}"),
-                    state, metric.Key, unit, value, observation.RejectReason) { SiteId = site });
-                overlays[^1].Label = observation.InstanceId + " · " + id + " " + observation.StateText + " " + (value?.ToString("0.###", CultureInfo.InvariantCulture) ?? "—");
+                for (int i = 0; i < selected.Length; i++)
+                {
+                    items.Add(new VisionPipelineMeasurementItem(observation.InstanceId, $"{config.SourceStep}/{native}",
+                        states[i], selected[i].Key, UnitLabel(selected[i].Unit), valuesAtPosition[i],
+                        reasons[i] ?? (valuesAtPosition[i].HasValue ? "" : observation.RejectReason)) { SiteId = site });
+                }
+                overlays[^1].Label = observation.InstanceId + " · " + id + " " + observation.StateText + " " + (valuesAtPosition[0]?.ToString("0.###", CultureInfo.InvariantCulture) ?? "—");
             }
 
+            foreach (var site in unmeasuredSites)
+            {
+                foreach (var measurement in selected)
+                {
+                    items.Add(new VisionPipelineMeasurementItem(site.Id, "", site.State, measurement.Key,
+                        UnitLabel(measurement.Unit), null, site.State) { SiteId = site.Id, ExpectedPosition = site.Expected });
+                }
+            }
+
+            int positionCount = observations.Count + unmeasuredSites.Count;
             int passed = observations.Count(item => item.Accepted);
-            bool accepted = (config.RequireAll ? passed == observations.Count : passed >= config.MinimumPassCount)
+            bool accepted = (config.RequireAll ? passed == positionCount : passed >= config.MinimumPassCount)
                 && !items.Any(item => item.State == "Error");
-            var values = items.Where(item => item.Value.HasValue).Select(item => item.Value.Value).ToArray();
+            var values = items.Where(item => item.Metric == metric.Key && item.Value.HasValue).Select(item => item.Value.Value).ToArray();
             var metrics = new Dictionary<string, double>
             {
-                [Metrics.ResultCount] = items.Count,
-                [Positions.InstanceCountMetric] = items.Count,
+                [Metrics.ResultCount] = positionCount,
+                [Positions.InstanceCountMetric] = positionCount,
                 [Positions.InstancePassCountMetric] = passed,
-                [Positions.InstanceFailCountMetric] = items.Count - passed,
+                [Positions.InstanceFailCountMetric] = positionCount - passed,
                 [Positions.InstanceAggregatePassedMetric] = accepted ? 1 : 0,
                 [ValidCountMetric] = values.Length,
-                [ExcludedCountMetric] = items.Count - values.Length
+                [ExcludedCountMetric] = positionCount - values.Length
             };
             if (values.Length > 0)
             {
@@ -576,6 +678,14 @@ namespace OpenVisionLab
             else { result.Message = Text("Passed"); }
             return result;
         }
+
+        internal static IReadOnlyList<VisionPipelineMatchResultEvidence> PointPlacements(VisionPipelineStep step,
+            OpenCvSharp.Size size, IReadOnlyList<KeyValuePair<string, Point2d>> points) =>
+            points.Select((point, index) => new VisionPipelineMatchResultEvidence
+            {
+                NativeIndex = index, SourceStep = Read(step, Positions.SourceStepParameter), CoordinateLayer = step.InputLayer,
+                ImageWidth = size.Width, ImageHeight = size.Height, CenterX = point.Value.X, CenterY = point.Value.Y
+            }).ToArray();
 
         internal static IEnumerable<(string, VisionPipelineGeometryKind)> DeclaredFeatures(VisionPipelineStep step, IReadOnlyList<VisionPipelineStep> earlier)
         {

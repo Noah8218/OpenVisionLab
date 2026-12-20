@@ -210,6 +210,9 @@ namespace System.Windows.Controls.WpfPropertyGrid
         private static readonly ConditionalWeakTable<object, ProgressivePropertyViewportState> progressivePropertyViewports = new ConditionalWeakTable<object, ProgressivePropertyViewportState>();
         private static readonly ConditionalWeakTable<object, PropertyGridNavigationState> navigationStates = new ConditionalWeakTable<object, PropertyGridNavigationState>();
         private Func<object, string, bool> childParameterPredicate;
+        private ControlTemplate toolFormTextBoxTemplate;
+        private ControlTemplate toolFormComboBoxTemplate;
+        private (bool Dark, object Chrome, object Hover, object Border, object Accent, object Text, object PanelAlt, object Error) toolFormEditorPalette;
         private string fullWidthEditorPropertyName;
         private DataTemplate fullWidthEditorTemplate;
         private Grid fullWidthEditorRow;
@@ -690,7 +693,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
                 ?? (darkTheme ? BrushFromRgb(20, 23, 29) : BrushFromRgb(250, 252, 253));
             Brush hoverBrush = toolForm?.ToolFormBrush("HoverBrush", darkTheme ? BrushFromRgb(42, 48, 59) : BrushFromRgb(242, 248, 252))
                 ?? (darkTheme ? BrushFromRgb(42, 48, 59) : BrushFromRgb(242, 248, 252));
-            Brush borderBrush = toolForm?.ToolFormBrush("LineAltBrush", darkTheme ? BrushFromRgb(48, 55, 68) : BrushFromRgb(214, 220, 229))
+            Brush borderBrush = toolForm?.ToolFormBrush("FieldBorderBrush", darkTheme ? BrushFromRgb(102, 113, 127) : BrushFromRgb(133, 143, 160))
                 ?? (darkTheme ? BrushFromRgb(102, 113, 127) : BrushFromRgb(175, 197, 221));
             Brush focusBrush = toolForm?.ToolFormAccent(darkTheme) ?? (darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(47, 111, 171));
             Brush textBrush = toolForm?.ToolFormBrush("TextBrush", darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(24, 32, 43))
@@ -1406,7 +1409,10 @@ namespace System.Windows.Controls.WpfPropertyGrid
 
         private static bool IsCommitCandidate(FrameworkElement element)
         {
-            return element != null && element.IsVisible && element.IsEnabled;
+            // During a slider change the read-only value display can still show the previous tick.
+            // Only editable controls may write back to the shared source.
+            return element != null && element.IsVisible && element.IsEnabled
+                && element is not TextBox { IsReadOnly: true };
         }
 
         private static bool TryUpdateBindingSource(FrameworkElement element, DependencyProperty property)
@@ -1586,15 +1592,15 @@ namespace System.Windows.Controls.WpfPropertyGrid
 
             bool compactDensity = IsCompactDensity;
             bool darkTheme = ThemeVariant == PropertyGridThemeVariant.Dark;
-            Style comboItemStyle = CreateComboBoxItemStyle(compactDensity, darkTheme);
+            Style comboItemStyle = (Style)innerPropertyGrid.Resources[typeof(ComboBoxItem)];
             bool toolForm = childParameterPredicate != null;
-            ControlTemplate toolFormTextBox = toolForm ? CreateToolFormTextBoxTemplate(darkTheme) : null;
-            ControlTemplate comboTemplate = toolForm ? CreateComboBoxTemplateCore(darkTheme, this) : CreateComboBoxTemplate(darkTheme);
             if (toolForm)
             {
+                UpdateToolFormEditorTemplates(darkTheme);
                 innerPropertyGrid.ItemsBackground = ToolFormBrush("PanelBrush", darkTheme ? BrushFromRgb(22, 25, 32) : Brushes.White);
                 innerPropertyGrid.ItemsForeground = ToolFormBrush("TextBrush", darkTheme ? BrushFromRgb(232, 235, 241) : BrushFromRgb(24, 32, 43));
             }
+            ControlTemplate comboTemplate = toolForm ? toolFormComboBoxTemplate : CreateComboBoxTemplate(darkTheme);
             double requiredRangeWidth = 0D;
             List<FrameworkElement> editorElements = new List<FrameworkElement>();
             foreach (FrameworkElement element in FindVisualChildren<FrameworkElement>(innerPropertyGrid))
@@ -1625,7 +1631,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
 
                 if (toolForm && element is TextBox field)
                 {
-                    SetDarkThemeValue(field, Control.TemplateProperty, toolFormTextBox);
+                    SetDarkThemeValue(field, Control.TemplateProperty, toolFormTextBoxTemplate);
                     SetDarkThemeValue(field, Control.ForegroundProperty, innerPropertyGrid.ItemsForeground);
                     SetDarkThemeValue(field, Control.FontSizeProperty, 13D);
                     SetDarkThemeValue(field, Control.MinHeightProperty, Math.Max(field.MinHeight, compactDensity ? 25D : 28D));
@@ -1674,6 +1680,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
                     comboBox.MaxDropDownHeight = Math.Max(comboBox.MaxDropDownHeight, 260D);
                     comboBox.ItemContainerStyle = comboItemStyle;
                     comboBox.ApplyTemplate();
+                    ApplyEnumChoiceLabels(comboBox);
                     if (darkTheme)
                     {
                         ApplyDarkControlStateStyle(comboBox);
@@ -1757,6 +1764,17 @@ namespace System.Windows.Controls.WpfPropertyGrid
                         continue;
                     }
 
+                    var descriptor = GetPropertyDescriptor(ReadObjectProperty(slider.DataContext, "ParentProperty"));
+                    if (descriptor?.Attributes[typeof(NumberRangeAttribute)] is NumberRangeAttribute range
+                        && double.IsFinite(range.Tick) && range.Tick > 0)
+                    {
+                        slider.SetCurrentValue(Slider.TickFrequencyProperty, range.Tick);
+                        slider.SetCurrentValue(RangeBase.SmallChangeProperty, range.Tick);
+                        slider.SetCurrentValue(RangeBase.LargeChangeProperty, Math.Max(slider.LargeChange, range.Tick));
+                        slider.SetCurrentValue(Slider.IsSnapToTickEnabledProperty, true);
+                        NormalizeNumericSliderBinding(slider, descriptor.PropertyType, range.Precision);
+                    }
+
                     slider.MinHeight = Math.Max(slider.MinHeight, compactDensity ? 28D : 34D);
                     slider.Margin = new Thickness(
                         slider.Margin.Left,
@@ -1816,6 +1834,44 @@ namespace System.Windows.Controls.WpfPropertyGrid
         }
 
 
+        private static void NormalizeNumericSliderBinding(Slider slider, Type propertyType, double precision)
+        {
+            if (slider.Name != "slider_editor") return;
+
+            Binding valueBinding = BindingOperations.GetBinding(slider, RangeBase.ValueProperty);
+            if (propertyType == typeof(int) && valueBinding?.Path?.Path == "Value" && valueBinding.Converter == null)
+            {
+                slider.SetBinding(RangeBase.ValueProperty, new Binding("Value")
+                {
+                    Mode = BindingMode.TwoWay,
+                    Converter = IntegerSliderValueConverter.Instance
+                });
+            }
+
+            if (VisualTreeHelper.GetParent(slider) is not Panel panel) return;
+            foreach (TextBox display in panel.Children.OfType<TextBox>())
+            {
+                if (!display.IsReadOnly || BindingOperations.GetBinding(display, TextBox.TextProperty)?.StringFormat != "{0:#}") continue;
+                display.SetBinding(TextBox.TextProperty, new Binding(nameof(Slider.Value))
+                {
+                    Source = slider,
+                    Mode = BindingMode.OneWay,
+                    StringFormat = precision == 1 ? "{0:0.#}" : "{0:0}"
+                });
+            }
+        }
+
+        private sealed class IntegerSliderValueConverter : IValueConverter
+        {
+            public static readonly IntegerSliderValueConverter Instance = new IntegerSliderValueConverter();
+
+            public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+                value is int number ? (double)number : Binding.DoNothing;
+
+            public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+                value is double number ? System.Convert.ToInt32(number) : Binding.DoNothing;
+        }
+
         private void ComplexEditor_Expanded(object sender, RoutedEventArgs e) => ScheduleNormalizeInnerEditorControls();
 
         private Brush ToolFormBrush(string role, Brush fallback) =>
@@ -1824,10 +1880,24 @@ namespace System.Windows.Controls.WpfPropertyGrid
         private Brush ToolFormAccent(bool darkTheme) =>
             ToolFormBrush("AccentBrush", darkTheme ? BrushFromRgb(46, 196, 182) : BrushFromRgb(12, 127, 119));
 
+        private void UpdateToolFormEditorTemplates(bool darkTheme)
+        {
+            var palette = (darkTheme, TryFindResource("OpenVision.Workbench.ChromeBrush"),
+                TryFindResource("OpenVision.Workbench.HoverBrush"), TryFindResource("OpenVision.Workbench.FieldBorderBrush"),
+                TryFindResource("OpenVision.Workbench.AccentBrush"), TryFindResource("OpenVision.Workbench.TextBrush"),
+                TryFindResource("OpenVision.Workbench.PanelAltBrush"), TryFindResource("OpenVision.Workbench.NgBrush"));
+            if (toolFormComboBoxTemplate != null && toolFormEditorPalette == palette)
+                return;
+
+            toolFormEditorPalette = palette;
+            toolFormTextBoxTemplate = CreateToolFormTextBoxTemplate(darkTheme);
+            toolFormComboBoxTemplate = CreateComboBoxTemplateCore(darkTheme, this);
+        }
+
         private ControlTemplate CreateToolFormTextBoxTemplate(bool darkTheme)
         {
             Brush background = ToolFormBrush("ChromeBrush", darkTheme ? BrushFromRgb(17, 19, 24) : Brushes.White);
-            Brush border = ToolFormBrush("LineAltBrush", darkTheme ? BrushFromRgb(48, 55, 68) : BrushFromRgb(214, 220, 229));
+            Brush border = ToolFormBrush("FieldBorderBrush", darkTheme ? BrushFromRgb(102, 113, 127) : BrushFromRgb(133, 143, 160));
             Brush inactive = ToolFormBrush("PanelAltBrush", darkTheme ? BrushFromRgb(27, 31, 39) : BrushFromRgb(246, 248, 251));
             Brush error = ToolFormBrush("NgBrush", darkTheme ? BrushFromRgb(255, 157, 157) : BrushFromRgb(170, 42, 42));
             var chrome = new FrameworkElementFactory(typeof(Border), "ToolFormField");
@@ -1872,7 +1942,8 @@ namespace System.Windows.Controls.WpfPropertyGrid
             {
                 SetDarkThemeValue(name, TextBlock.ForegroundProperty,
                     ToolFormBrush("SecondaryTextBrush", darkTheme ? BrushFromRgb(174, 182, 195) : BrushFromRgb(74, 85, 102)));
-                SetDarkThemeValue(name, TextBlock.FontSizeProperty, 13D);
+                SetDarkThemeValue(name, TextBlock.FontSizeProperty, 12.5D);
+                SetDarkThemeValue(name, TextBlock.FontWeightProperty, FontWeights.Normal);
             }
         }
 
@@ -1895,7 +1966,7 @@ namespace System.Windows.Controls.WpfPropertyGrid
                         FontWeight = FontWeights.SemiBold,
                         FontSize = 13D,
                         TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(10, 9, 8, 4)
+                        Margin = new Thickness(10, 8, 8, 5)
                     };
                     DockPanel.SetDock(label, Dock.Top);
                     group = new DockPanel { Name = "ToolFormGroup" };
@@ -2030,6 +2101,54 @@ namespace System.Windows.Controls.WpfPropertyGrid
             }
         }
 
+        private static void ApplyEnumChoiceLabels(ComboBox comboBox)
+        {
+            object firstItem = comboBox.Items.Count > 0 ? comboBox.Items[0] : null;
+            Type type = firstItem?.GetType();
+            if (type?.IsEnum != true
+                || !OpenVisionLanguageService.TryGetEntry(EnumChoiceLabelConverter.GetKey(type, firstItem), out _, out _))
+            {
+                return;
+            }
+
+            var converter = new EnumChoiceLabelConverter(type);
+            var label = new FrameworkElementFactory(typeof(TextBlock));
+            label.SetBinding(TextBlock.TextProperty, new Binding { Converter = converter });
+            comboBox.ItemTemplate = new DataTemplate { VisualTree = label };
+            if (comboBox.Template.FindName("PART_SelectionText", comboBox) is TextBlock selectedLabel)
+            {
+                var selection = new Binding(nameof(ComboBox.SelectedItem)) { Source = comboBox, Converter = converter };
+                selectedLabel.SetBinding(TextBlock.TextProperty, selection);
+                comboBox.SetBinding(ToolTipProperty, selection);
+            }
+        }
+
+        private sealed class EnumChoiceLabelConverter : IValueConverter
+        {
+            private readonly Type enumType;
+
+            public EnumChoiceLabelConverter(Type enumType)
+            {
+                this.enumType = enumType;
+            }
+
+            internal static string GetKey(Type type, object value) => $"PropertyGrid.Enum.{type.Name}.{value}";
+
+            public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            {
+                string key = GetKey(enumType, value);
+                string label = OpenVisionLanguageService.T(key);
+                string raw = value?.ToString() ?? string.Empty;
+                if (label == key) return raw;
+                return string.Equals(label, raw, StringComparison.OrdinalIgnoreCase) ? label : $"{label} ({value})";
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            {
+                return Binding.DoNothing;
+            }
+        }
+
         private void NormalizeSearchTextBox(TextBox searchTextBox, bool compactDensity)
         {
             // Keep the vendor WPG filter path, but make the search field predictable for
@@ -2043,6 +2162,17 @@ namespace System.Windows.Controls.WpfPropertyGrid
             if (ThemeVariant == PropertyGridThemeVariant.Dark)
             {
                 ApplyDarkEditorStyle(searchTextBox);
+            }
+            if (searchTextBox is WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.Controls.SearchTextBox vendorSearch)
+            {
+                if (ThemeVariant == PropertyGridThemeVariant.Dark)
+                {
+                    vendorSearch.ClearValue(WpfPropertyGridOriginal::System.Windows.Controls.WpfPropertyGrid.Controls.SearchTextBox.LabelTextColorProperty);
+                }
+                else
+                {
+                    vendorSearch.LabelTextColor = ToolFormBrush("SecondaryTextBrush", BrushFromRgb(74, 85, 102));
+                }
             }
 
             searchTextBox.KeyDown -= SearchTextBox_KeyDown;
@@ -2606,7 +2736,16 @@ namespace System.Windows.Controls.WpfPropertyGrid
         {
             List<TextBox> endpoints = FindRangeEditorValueTextBoxes(grid);
             double fieldWidth = Math.Max(84D, endpoints.Select(box => box.MinWidth + box.Margin.Left + box.Margin.Right).DefaultIfEmpty(84D).Max());
-            double available = Math.Min(horizontalViewport?.ViewportWidth ?? ActualWidth, presenter?.ActualWidth ?? grid.ActualWidth);
+            double available = presenter?.ActualWidth ?? grid.ActualWidth;
+            if (horizontalViewport?.Content is FrameworkElement content)
+            {
+                double chrome = Math.Max(0D, content.ActualWidth - available);
+                available = Math.Min(available, horizontalViewport.ViewportWidth - chrome);
+            }
+            else
+            {
+                available = Math.Min(available, ActualWidth);
+            }
             bool paired = grid.ColumnDefinitions.Count >= 6 && endpoints.Count == 2
                 && endpoints.All(box => ReferenceEquals(VisualTreeHelper.GetParent(box), grid))
                 && available >= 38D + 34D + 108D + 76D + (2D * fieldWidth);

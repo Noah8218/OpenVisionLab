@@ -39,7 +39,42 @@ namespace OpenVisionLab
         public IReadOnlyList<KeyValuePair<string, string>> Metrics => MetricKeys.Select(key =>
             new KeyValuePair<string, string>(key, OpenVisionPipelineReviewResultPresenter.WorkbenchMetricName(key))).ToArray();
         public string RunInstruction => this[VisionPipelineNormalizer.NormalizeToolType(step?.ToolType) == "rotatedcaliper"
-            ? "Workbench.Repeat.CaliperFootprint" : "Workbench.Repeat.RunInstruction"];
+            ? "Workbench.Repeat.CaliperFootprint" : UsesPoints ? "Workbench.Repeat.PointInstruction" : "Workbench.Repeat.RunInstruction"];
+        public bool UsesPoints => Repeat.UsesPoints(step);
+        public bool HasAdditionalMetrics => MetricKeys.Count > 1;
+        public IReadOnlyList<KeyValuePair<string, string>> Placements => new KeyValuePair<string, string>[]
+        {
+            new("", this["Workbench.Repeat.MatchPose"]),
+            new(VisionPipelinePointCollection.CentersFeature, this["Workbench.Repeat.Centers"]),
+            new(VisionPipelinePointCollection.VerticesFeature, this["Workbench.Repeat.Vertices"]),
+            new(VisionPipelinePointCollection.PointsFeature, this["Workbench.Repeat.Points"])
+        };
+
+        public IReadOnlyList<KeyValuePair<string, string>> AdditionalMetrics => Metrics.Where(item => !SameKey(item.Key, Metric))
+            .Prepend(new KeyValuePair<string, string>("", this["Workbench.Repeat.None"])).ToArray();
+        public string AdditionalMetric { get => Read(Repeat.AdditionalMetrics); set => Select(Repeat.AdditionalMetrics, value); }
+
+        public string Placement
+        {
+            get => Read(Repeat.SourceFeature);
+            set
+            {
+                if (value == null || !Enabled || !CanEdit || SameKey(Placement, value) || !Placements.Any(item => item.Key == value)) { return; }
+                owner.EditRepeatMatches(target =>
+                {
+                    Write(target, Repeat.SourceFeature, value);
+                    Remove(target, Repeat.FollowRotation);
+                    if (!earlier.Any(source => SameKey(source.Name, SourceStep) && Repeat.CompatibleSource(target, source, earlier)))
+                    {
+                        Remove(target, SourceStepParameter);
+                    }
+                    if (!earlier.Any(source => SameKey(source.Name, Site) && Repeat.Compatible(target, source, Repeat.SiteStep)))
+                    {
+                        Remove(target, Repeat.SiteStep);
+                    }
+                });
+            }
+        }
 
         private IReadOnlyList<string> MetricKeys => VisionPipelineMatchRepeat.GetMeasurementKeys(step);
 
@@ -100,7 +135,7 @@ namespace OpenVisionLab
         {
             if (value == null || !Enabled || !CanEdit || SameKey(Read(key), value)) { return; }
             if (value.Length != 0) { Edit(key, value); return; }
-            owner.EditRepeatMatches(target => target.Parameters.Remove(target.Parameters.Keys.FirstOrDefault(k => SameKey(k, key)) ?? key));
+            owner.EditRepeatMatches(target => Remove(target, key));
         }
 
         public string SourceStep
@@ -117,7 +152,12 @@ namespace OpenVisionLab
             get => Read(MetricKey, MetricKeys.FirstOrDefault() ?? string.Empty);
             set
             {
-                if (MetricKeys.Contains(value, StringComparer.OrdinalIgnoreCase)) { Edit(MetricKey, value); }
+                if (!Enabled || !CanEdit || SameKey(value, Metric) || !MetricKeys.Contains(value, StringComparer.OrdinalIgnoreCase)) { return; }
+                owner.EditRepeatMatches(target =>
+                {
+                    Write(target, MetricKey, value);
+                    if (SameKey(value, AdditionalMetric)) { Remove(target, Repeat.AdditionalMetrics); }
+                });
             }
         }
 
@@ -138,6 +178,7 @@ namespace OpenVisionLab
         public string ReferenceScale { get => Read(ReferenceScaleParameter, "1"); set => Edit(ReferenceScaleParameter, value); }
         public string ReferenceWidth { get => Read(ReferenceImageWidthParameter); set => Edit(ReferenceImageWidthParameter, value); }
         public string ReferenceHeight { get => Read(ReferenceImageHeightParameter); set => Edit(ReferenceImageHeightParameter, value); }
+        public bool HasCustomRepeat => MinimumInstances != "1" || MaximumInstances != "8" || ValidPixelRatio != "0.5";
         public string MinimumInstances { get => Read(MinimumInstancesParameter, "1"); set => Edit(MinimumInstancesParameter, value); }
         public string MaximumInstances { get => Read(MaximumInstancesParameter, "8"); set => Edit(MaximumInstancesParameter, value); }
         public string ValidPixelRatio { get => Read(MinimumValidPixelRatioParameter, "0.5"); set => Edit(MinimumValidPixelRatioParameter, value); }
@@ -155,22 +196,28 @@ namespace OpenVisionLab
         {
             step = current;
             problem = Enabled ? owner.GetRepeatMatchProblem(step) : string.Empty;
+            earlier = Enabled ? owner.RepeatEarlier : Array.Empty<VisionPipelineStep>();
             if (step != null && Enabled)
             {
-                IReadOnlyList<string> next = owner.GetRepeatMatchSources(step);
+                IReadOnlyList<string> next = UsesPoints
+                    ? earlier.GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                        .Where(group => group.Count() == 1 && Repeat.CompatibleSource(step, group.First(), earlier))
+                        .Select(group => group.Key).ToArray()
+                    : owner.GetRepeatMatchSources(step);
                 if (!sources.SequenceEqual(next, StringComparer.Ordinal)) { sources = next; }
             }
             else
             {
                 sources = Array.Empty<string>();
             }
-            earlier = Enabled ? owner.RepeatEarlier : Array.Empty<VisionPipelineStep>();
             RefreshPreview();
             OnPropertyChanged(string.Empty);
             OnPropertyChanged(nameof(Reference));
             OnPropertyChanged(nameof(Site));
             OnPropertyChanged(nameof(Mask));
             OnPropertyChanged(nameof(SelectedMetric));
+            OnPropertyChanged(nameof(Placement));
+            OnPropertyChanged(nameof(AdditionalMetric));
         }
 
         private void RefreshPreview()
@@ -187,24 +234,32 @@ namespace OpenVisionLab
                 previewImage = summary == null ? null : owner.GetRepeatImage(index);
             }
             if (target == null) { return; }
-            if (previewImage == null || summary?.MatchResults?.Count is null or 0)
+            bool pointsMode = Repeat.UsesPoints(target);
+            var placements = pointsMode ? summary?.PlacementPoints?.GetValueOrDefault(target.Parameters
+                .FirstOrDefault(p => SameKey(p.Key, Repeat.SourceFeature)).Value ?? "") : null;
+            var candidates = pointsMode && placements != null && previewImage != null
+                ? Repeat.PointPlacements(target, new OpenCvSharp.Size(summary.ResultImageWidth, summary.ResultImageHeight), placements)
+                : pointsMode ? null : summary?.MatchResults;
+            if (previewImage == null || candidates?.Count is null or 0)
             {
-                PreviewText = this["Workbench.Repeat.PreviewHelp"];
+                PreviewText = this[pointsMode ? "Workbench.Repeat.PointPreviewHelp" : "Workbench.Repeat.PreviewHelp"];
                 return;
             }
-            var regions = Repeat.Preview(target, summary.MatchResults);
+            string Label(int candidate) => pointsMode ? placements[candidate].Key
+                : candidate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var regions = Repeat.Preview(target, candidates);
             if (regions.Count == 0)
             {
                 PreviewText = this["Workbench.Repeat.PreviewBlocked"];
                 return;
             }
-            var clipped = regions.Where(r => !r.Inside).Select(r => r.Candidate).ToArray();
+            var clipped = regions.Where(r => !r.Inside).Select(r => Label(r.Candidate)).ToArray();
             PreviewText = string.Format(this["Workbench.Repeat.PreviewSummary"], regions.Count - clipped.Length, clipped.Length,
-                string.Join(", ", regions.Select(r => r.Candidate)));
+                string.Join(", ", regions.Select(r => Label(r.Candidate))));
             if (clipped.Length > 0) { PreviewText += Environment.NewLine + string.Format(this["Workbench.Repeat.PreviewClipped"], string.Join(", ", clipped)); }
 
             var group = new DrawingGroup();
-            var match = summary.MatchResults[0];
+            var match = candidates[0];
             double scale = Math.Max(match.ImageWidth, match.ImageHeight) / 300d;
             using (var dc = group.Open())
             {
@@ -224,7 +279,7 @@ namespace OpenVisionLab
                     var pen = new Pen(region.Inside ? Brushes.Aqua : Brushes.OrangeRed, 1.8 * scale);
                     if (!region.Inside) { pen.DashStyle = DashStyles.Dash; }
                     dc.DrawGeometry(null, pen, outline);
-                    var label = new FormattedText(region.Candidate.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    var label = new FormattedText(Label(region.Candidate),
                         System.Globalization.CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
                         new Typeface("Segoe UI"), 11 * scale, Brushes.White, 1d);
                     double x = Math.Clamp(points.Max(point => point.X) + 2 * scale, 0, Math.Max(0, bounds.Width - label.Width - 4 * scale));
@@ -253,6 +308,9 @@ namespace OpenVisionLab
             string authoredKey = target.Parameters.Keys.FirstOrDefault(existing => SameKey(existing, key)) ?? key;
             target.Parameters[authoredKey] = value;
         }
+
+        private static void Remove(VisionPipelineStep target, string key) =>
+            target.Parameters.Remove(target.Parameters.Keys.FirstOrDefault(existing => SameKey(existing, key)) ?? key);
 
         private static bool SameKey(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
     }

@@ -124,7 +124,7 @@
         <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                       TitleIconKind="FilterVariant"
                                                       LearnButtonVisibility="Visible"
-                                                      LearnButtonText="Learn Filter"
+                                                      LearnButtonText="{local:ViewText Key=View.FilterToolWpfView.LearnButtonText}"
                                                       LearnTopicIndex="3"
                                                       ResultReviewVisibility="Collapsed"
                                                       PropertyGridHostVisibility="Collapsed"

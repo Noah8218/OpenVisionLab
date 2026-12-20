@@ -82,7 +82,7 @@ namespace OpenVisionLab
                 var step = steps[i];
                 lines.Add($"{i + 1:00}  {step.Name}  ·  {Summary(step, row, false)}");
                 if (VisionPipelineRunCondition.Configured(step))
-                    lines.Add(Format("OnDecision", Read(step, VisionPipelineRunCondition.Source), Read(step, VisionPipelineRunCondition.Decision)));
+                    lines.Add(Text("When") + " · " + VisionPipelineRunCondition.Describe(step));
                 if (row == null) continue;
                 if (row.IsAcceptanceNg || row.IsToolError || row.Skipped || !row.Executed)
                 {

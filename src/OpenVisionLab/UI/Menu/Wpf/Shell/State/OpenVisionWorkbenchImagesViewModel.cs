@@ -34,6 +34,7 @@ namespace OpenVisionLab
         private long observedRecipeRevision;
         private bool hasBatchSummary;
         private bool batchStopped;
+        private long batchRun;
         private bool batchSummaryStale;
         private int batchPlanned;
         private int batchIndex;
@@ -133,13 +134,24 @@ namespace OpenVisionLab
             get
             {
                 OpenVisionWorkbenchImageItem[] done = images.Where(item => item.Result?.Source == "batch" && (!item.Result.IsStale || batchSummaryStale)).ToArray();
+                int previous = 0;
+                if (batchStopped)
+                {
+                    var recent = done.Where(item => item.Result.BatchRun == batchRun).ToArray();
+                    previous = done.Length - recent.Length;
+                    done = recent;
+                }
                 int ok = done.Count(item => item.Result.Verdict == "Ok"), ng = done.Count(item => item.Result.Verdict == "Ng"), error = done.Count(item => item.Result.Verdict == "Error");
                 int none = done.Count(item => item.Result.Verdict == "Done"), empty = done.Count(item => item.Result.Verdict == "NoDetection");
                 OpenVisionWorkbenchImageItem[] labeled = done.Where(item => item.HasLabel && (item.Result.Verdict == "Ok" || item.Result.Verdict == "Ng")).ToArray();
                 int over = labeled.Count(item => item.Label == "good" && item.Result.Verdict == "Ng"), under = labeled.Count(item => item.Label == "bad" && item.Result.Verdict == "Ok");
                 double[] times = done.Select(item => item.Result.ElapsedMilliseconds).Where(value => double.IsFinite(value) && value > 0).OrderBy(value => value).ToArray();
                 string text = Format("Workbench.Batch.Summary", batchAt.ToString("MM-dd HH:mm", CultureInfo.CurrentCulture), done.Length, ok, ng, error);
-                if (batchStopped) { text += " · " + Format("Workbench.Batch.Stopped", batchPlanned); }
+                if (batchStopped)
+                {
+                    text = Format("Workbench.Batch.Stopped", done.Length, batchPlanned, ok, ng, error);
+                    if (previous > 0) { text += " · " + Format("Workbench.Batch.Retained", previous); }
+                }
                 if (none > 0) { text += " · " + T("Workbench.Status.NoVerdict") + " " + none; }
                 if (empty > 0) { text += " · " + T("Workbench.Status.NoDetection") + " " + empty; }
                 text += " · " + (labeled.Length == 0 ? T("Workbench.Batch.Unlabeled") : Format("Workbench.Batch.LabelSummary", labeled.Length - over - under, labeled.Length, over, under, 100D * (labeled.Length - over - under) / labeled.Length));
@@ -181,6 +193,7 @@ namespace OpenVisionLab
             OpenVisionWorkbenchImageItem original = current;
             OpenVisionWorkbenchImageItem[] targets = (scope == "selected" ? images.Where(item => item.IsSelected) : images).ToArray();
             Bitmap originalInput = null;
+            batchRun++;
             batchPlanned = targets.Length;
             batchIndex = 0;
             batchStopped = false;
@@ -204,7 +217,7 @@ namespace OpenVisionLab
                     bool loaded = string.IsNullOrEmpty(item.Path) && ReferenceEquals(item, original)
                         ? RestoreBatchInput(item, originalInput) : TrySelect(item, batch: true, reload: true);
                     if (!disposed) { BatchProgressed?.Invoke(batchIndex, batchPlanned, batchImageName); }
-                    if (!loaded) { item.ReplaceResult(pipeline.CreateImageLoadError(item.Name)); processedItems.Add(item); continue; }
+                    if (!loaded) { SetBatchResult(item, pipeline.CreateImageLoadError(item.Name)); processedItems.Add(item); continue; }
                     await pipeline.RunBatchImageAsync();
                     if (disposed) { return; }
                     if (originalFile != null) { replay.Record(item, originalFile); }
@@ -235,7 +248,8 @@ namespace OpenVisionLab
                         }
                         finally { loading = false; }
                         RaiseState();
-                        OpenVisionWorkbenchImageItem[] done = images.Where(item => item.Result?.Source == "batch" && !item.Result.IsStale).ToArray();
+                        OpenVisionWorkbenchImageItem[] done = images.Where(item => item.Result?.Source == "batch" && !item.Result.IsStale
+                            && (!batchStopped || item.Result.BatchRun == batchRun)).ToArray();
                         BatchFinished?.Invoke(!string.IsNullOrEmpty(batchError) ? "Error" : batchStopped ? "Warning" : "Ok", done.Count(item => item.FreshVerdict == "Ok"), done.Count(item => item.FreshVerdict == "Ng"), done.Count(item => item.FreshVerdict == "Error"));
                     }
                 }
@@ -261,7 +275,14 @@ namespace OpenVisionLab
         private void OnInspectionCompleted(object sender, EventArgs e)
         {
             if (disposed || current == null) { return; }
-            current.ReplaceResult(pipeline.CaptureImageResult(pipeline.IsBatchRunning ? "batch" : "flow"));
+            if (pipeline.IsBatchRunning) { SetBatchResult(current, pipeline.CaptureImageResult("batch")); }
+            else { current.ReplaceResult(pipeline.CaptureImageResult("flow")); }
+        }
+
+        private void SetBatchResult(OpenVisionWorkbenchImageItem item, OpenVisionWorkbenchImageResult result)
+        {
+            result.BatchRun = batchRun;
+            item.ReplaceResult(result);
         }
 
         internal void ClearRecipeResults()

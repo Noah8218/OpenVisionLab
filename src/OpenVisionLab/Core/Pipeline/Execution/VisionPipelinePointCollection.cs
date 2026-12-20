@@ -38,7 +38,8 @@ namespace OpenVisionLab
             string feature = GetFeatureName(step);
             if (feature == null) { yield break; }
             yield return feature;
-            if (mode == GeometryMeasurementMode.FitEllipse && VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "contour")
+            if (mode is GeometryMeasurementMode.FitEllipse or GeometryMeasurementMode.FeatureLayout
+                && VisionPipelineNormalizer.NormalizeToolType(step.ToolType) == "contour")
                 yield return VerticesFeature;
         }
 
@@ -76,10 +77,12 @@ namespace OpenVisionLab
         }
 
         internal static bool TryVertices(VisionToolResult result, VisionPipelineStep consumer, string side, out Point2d[] value)
+            => TryVertices(result, Read(consumer, "ContourTarget" + side), out value);
+
+        private static bool TryVertices(VisionToolResult result, string text, out Point2d[] value)
         {
             value = null;
             if (!vertices.TryGetValue(result, out var rings)) { return false; }
-            string text = Read(consumer, "ContourTarget" + side);
             if (text.Length == 0)
             {
                 if (rings.Length == 1) { value = rings[0].Vertices; }
@@ -111,26 +114,43 @@ namespace OpenVisionLab
             out IReadOnlyList<KeyValuePair<string, Point2d>> points)
         {
             points = Array.Empty<KeyValuePair<string, Point2d>>();
-            string name = Read(consumer, VisionPipelineGeometryMeasureService.SourceStepAParameter);
+            return VisionPipelineGeometryMeasureService.TryGetMode(consumer, out var mode)
+                && TryResolve(consumer, run, frame, Read(consumer, VisionPipelineGeometryMeasureService.SourceStepAParameter),
+                    Read(consumer, VisionPipelineGeometryMeasureService.SourceFeatureAParameter), Read(consumer, "ContourTargetA"), out points, mode);
+        }
+
+        internal static bool TryResolve(VisionPipelineStep consumer, VisionPipelineRunResult run, VisionPipelineSourceFrameId frame,
+            string name, string feature, string contourTarget, out IReadOnlyList<KeyValuePair<string, Point2d>> points,
+            GeometryMeasurementMode mode = GeometryMeasurementMode.FeatureLayout)
+        {
+            points = Array.Empty<KeyValuePair<string, Point2d>>();
             var matches = run?.StepResults.Where(item => item?.Step?.Enabled == true && Same(item.Step.Name, name)).Take(2).ToArray();
-            if (name.Length == 0 || matches?.Length != 1 || !IsCompatible(consumer, matches[0].Step)
-                || matches[0].Skipped || matches[0].ToolResult?.Success != true || !matches[0].AcceptancePassed
+            if (name.Length == 0 || matches?.Length != 1 || matches[0].Step.InputDisplayOnly || matches[0].Step.OutputDisplayOnly
+                || !Same(matches[0].Step.InputLayer, consumer.InputLayer)
+                || !GetFeatureNames(matches[0].Step, mode).Any(key => Same(key, feature)) || matches[0].Skipped || matches[0].ToolResult?.Success != true || !matches[0].AcceptancePassed
                 || !VisionPipelineGeometryFeatureStore.UsesFrame(matches[0].ToolResult, frame))
             {
                 return false;
             }
 
-            VisionToolResult source = matches[0].ToolResult;
-            if (Same(Read(consumer, VisionPipelineGeometryMeasureService.SourceFeatureAParameter), VerticesFeature))
+            return TryRead(matches[0].Step, matches[0].ToolResult, feature, contourTarget, out points);
+        }
+
+        internal static bool TryRead(VisionPipelineStep producer, VisionToolResult source, string feature, string contourTarget,
+            out IReadOnlyList<KeyValuePair<string, Point2d>> points)
+        {
+            points = Array.Empty<KeyValuePair<string, Point2d>>();
+            if (Same(feature, VerticesFeature))
             {
-                if (!TryVertices(source, consumer, "A", out var ring)) { return false; }
+                if (!TryVertices(source, contourTarget, out var ring)) { return false; }
                 points = ring.Select((point, index) => Entry(index, point)).ToArray();
             }
-            else if (VisionPipelineResultSeries.SuppliesPoints(matches[0].Step))
+            else if (!Same(feature, GetFeatureName(producer))) { return false; }
+            else if (VisionPipelineResultSeries.SuppliesPoints(producer))
             {
                 points = VisionPipelineResultSeries.Points(source).ToArray();
             }
-            else if (GetFeatureName(matches[0].Step) == PointsFeature)
+            else if (Same(feature, PointsFeature))
             {
                 if (!corners.TryGetValue(source, out points)) { return false; }
             }

@@ -16,13 +16,14 @@ namespace OpenVisionLab
     internal static class VisionPipelineResultSeries
     {
         internal static readonly string[] Orders = { "Ascending", "Descending" };
-        internal static readonly string[] Operations = { "Common", "Exclude", "Duplicates" };
-        internal static readonly string[] Statistics = { "Min", "Max", "Mean", "Median", "StdDev", "Range" };
+        internal static readonly string[] Operations = { "Common", "Exclude", "Duplicates", "Displacement" };
+        internal static readonly string[] Statistics = { "Min", "Max", "Mean", "Median", "StdDev", "Range", "P90", "P95", "MAD" };
         internal static readonly (string Suffix, string Unit)[] Units =
         {
             ("Px", "px"), ("Px2", "px²"), ("Deg", "deg"), ("Score", "score"), ("Count", "count"), ("GV", "GV")
         };
 
+        private static readonly string[] Displacements = { "DeltaXPx", "DeltaYPx", "DisplacementPx" };
         private static readonly string[] Coordinates = { "CenterX", "CenterY", "DistancePx", "Ordinal" };
         private static readonly string[] Sizes = { "BoundsWidthPx", "BoundsHeightPx", "AngleDeg" };
         private static readonly ConditionalWeakTable<VisionToolResult, Row[]> lines = new();
@@ -115,7 +116,7 @@ namespace OpenVisionLab
 
         private static IEnumerable<string> Fields(VisionPipelineStep step)
         {
-            if (VisionPipelineMatchRepeat.IsEnabled(step)) { return new[] { GetString(step.Parameters, "RepeatMetric") }; }
+            if (VisionPipelineMatchRepeat.IsEnabled(step)) { return VisionPipelineMatchRepeat.GetSelectedMeasurementKeys(step); }
             if (VisionPipelineFeatureLayoutService.SupportsPose(step)) { return Coordinates.Concat(Sizes).Append("Score"); }
             if (VisionPipelineCaliperProfilePairsTool.IsEnabled(step)) { return new[] { "Width", "Pitch", "Gap" }; }
             if (IsGeometryMeasure(step.ToolType) && TryGetMode(step, out var mode))
@@ -147,6 +148,11 @@ namespace OpenVisionLab
             {
                 if (depth >= earlier.Count || !TryGetMode(source, out var prior) || prior == GeometryMeasurementMode.ResultStatistics)
                     return Array.Empty<string>();
+                if (prior == GeometryMeasurementMode.ResultSet && GetString(source.Parameters, "SetOperation") == "Displacement"
+                    && mode != GeometryMeasurementMode.ResultSet)
+                {
+                    return Displacements.Concat(Coordinates);
+                }
                 if (!SuppliesPoints(source))
                 {
                     return mode == GeometryMeasurementMode.ResultSet ? Array.Empty<string>()
@@ -207,7 +213,7 @@ namespace OpenVisionLab
 
         private static Row[] Rows(VisionToolResult source, string key)
         {
-            if (source is Selection selection && selection.Rows.Any(row => row.Point.HasValue))
+            if (source is Selection selection && !Displacements.Contains(key) && selection.Rows.Any(row => row.Point.HasValue))
             {
                 return selection.Rows;
             }
@@ -255,7 +261,18 @@ namespace OpenVisionLab
             {
                 var other = Resolve("B");
                 if (other == null || source.Concat(other).Any(row => !row.Point.HasValue)) { return Missing(Message("SeriesUnavailable")); }
-                source = Compare(source, other, GetDouble(step.Parameters, "SetTolerancePx", 0), Read("SetOperation"), token);
+                double tolerance = GetDouble(step.Parameters, "SetTolerancePx", 0);
+                string operation = Read("SetOperation");
+                int[] links = Pair(source.Select(row => row.Point.Value).ToArray(),
+                    other.Select(row => row.Point.Value).ToArray(), tolerance, token);
+                if (operation == "Displacement")
+                    return Displacement(source, other, links, input, clock, token);
+                source = source.Where((_, i) => operation switch
+                {
+                    "Common" => links[i] >= 0,
+                    "Exclude" => links[i] == NoPair,
+                    _ => links[i] == Ambiguous
+                }).ToArray();
                 key = "Ordinal";
             }
 
@@ -309,31 +326,107 @@ namespace OpenVisionLab
             return result;
         }
 
-        private static Row[] Compare(Row[] a, Row[] b, double tolerance, string operation, CancellationToken token)
+        private const int NoPair = -1;
+        private const int Ambiguous = -2;
+
+        // A match is valid only if it is unique in both directions. Return indexes in the original order.
+        internal static int[] Pair(Point2d[] a, Point2d[] b, double tolerance, CancellationToken token)
         {
-            // Count both directions. The O(A × B) scan stores no pair matrix and never picks a nearest tie.
-            var counts = new int[a.Length];
-            var reverse = new int[b.Length];
-            var partner = new int[a.Length];
+            token.ThrowIfCancellationRequested();
+            // On small lists a direct scan avoids two sorts and a secondary lookup array.
+            if ((long)a.Length * b.Length <= 1_048_576)
+            {
+                int[] pairs = Enumerable.Repeat(NoPair, a.Length).ToArray();
+                var reverseCounts = new int[b.Length];
+                for (int i = 0; i < a.Length; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    for (int j = 0; j < b.Length; j++)
+                    {
+                        if ((j & 1023) == 0) token.ThrowIfCancellationRequested();
+                        if (Math.Abs(a[i].X - b[j].X) > tolerance || double.Hypot(a[i].X - b[j].X, a[i].Y - b[j].Y) > tolerance) continue;
+                        reverseCounts[j]++;
+                        pairs[i] = pairs[i] == NoPair ? j : Ambiguous;
+                    }
+                }
+                for (int i = 0; i < pairs.Length; i++)
+                    if (pairs[i] >= 0 && reverseCounts[pairs[i]] > 1) pairs[i] = Ambiguous;
+                return pairs;
+            }
+            int[] forward = Find(a, b);
+            if (!forward.Any(index => index >= 0)) return forward;
+            int[] reverse = Find(b, a);
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (forward[i] >= 0 && reverse[forward[i]] != i) forward[i] = Ambiguous;
+            }
+            return forward;
+
+            int[] Find(Point2d[] from, Point2d[] to)
+            {
+                int[] order = Enumerable.Range(0, to.Length).ToArray();
+                Array.Sort(order, (i, j) => to[i].X.CompareTo(to[j].X));
+                var matches = new int[from.Length];
+                for (int i = 0; i < from.Length; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    Point2d p = from[i];
+                    int lo = 0, hi = order.Length;
+                    while (lo < hi)
+                    {
+                        int mid = lo + (hi - lo) / 2;
+                        if (p.X - to[order[mid]].X > tolerance) lo = mid + 1;
+                        else hi = mid;
+                    }
+                    int partner = NoPair;
+                    for (int k = lo; k < order.Length; k++)
+                    {
+                        if ((k & 255) == 0) token.ThrowIfCancellationRequested();
+                        Point2d q = to[order[k]];
+                        if (q.X - p.X > tolerance) break;
+                        if (double.Hypot(p.X - q.X, p.Y - q.Y) > tolerance) continue;
+                        if (partner != NoPair) { partner = Ambiguous; break; }
+                        partner = order[k];
+                    }
+                    matches[i] = partner;
+                }
+                return matches;
+            }
+        }
+
+        private static VisionToolResult Displacement(Row[] a, Row[] b, int[] links, Mat input, Stopwatch timer, CancellationToken token)
+        {
+            var selected = new List<Row>();
+            var items = new List<VisionPipelineMeasurementItem>();
+            var lines = new List<VisionToolOverlay>();
             for (int i = 0; i < a.Length; i++)
             {
                 token.ThrowIfCancellationRequested();
-                Point2d p = a[i].Point.Value;
-                for (int j = 0; j < b.Length; j++)
+                var first = a[i];
+                if (links[i] < 0)
                 {
-                    Point2d q = b[j].Point.Value;
-                    if (Math.Abs(p.X - q.X) > tolerance || double.Hypot(p.X - q.X, p.Y - q.Y) > tolerance) { continue; }
-                    counts[i]++;
-                    reverse[j]++;
-                    partner[i] = j;
+                    string reason = links[i] == Ambiguous ? "Ambiguous" : "Unmatched";
+                    foreach (string key in Displacements)
+                        items.Add(new(first.Id, string.Empty, "Unavailable", key, "px", null, reason));
+                    continue;
                 }
+                var second = b[links[i]];
+                Point2d start = first.Point.Value, end = second.Point.Value;
+                double dx = end.X - start.X, dy = end.Y - start.Y;
+                selected.Add(first);
+                items.Add(new(first.Id, second.Id, "Measured", Displacements[0], "px", dx, string.Empty));
+                items.Add(new(first.Id, second.Id, "Measured", Displacements[1], "px", dy, string.Empty));
+                items.Add(new(first.Id, second.Id, "Measured", Displacements[2], "px", double.Hypot(dx, dy), string.Empty));
+                lines.Add(new VisionToolOverlay { Kind = VisionToolOverlayKind.Line, Start = ToPointF(start),
+                    End = ToPointF(end), Label = first.Id + " → " + second.Id });
             }
-            return a.Where((row, i) => operation switch
-            {
-                "Common" => counts[i] == 1 && reverse[partner[i]] == 1,
-                "Exclude" => counts[i] == 0,
-                _ => counts[i] > 1 || counts[i] == 1 && reverse[partner[i]] > 1
-            }).ToArray();
+            var result = new Selection { Rows = selected.ToArray(), Success = true, ResultStatus = VisionToolResultStatus.Passed,
+                Message = Message("Displacement"), ResultImage = input.Clone(), Elapsed = timer.Elapsed };
+            result.Metrics[VisionPipelineKnownMetrics.ResultCount] = selected.Count;
+            foreach (var line in lines) result.Overlays.Add(line);
+            VisionPipelineMeasurementItems.Set(result, items);
+            if (selected.Count == 0) VisionPipelineJudgment.MarkNg(result, Message("SeriesUnavailable"));
+            return result;
         }
 
         private static bool AddStatistics(VisionToolResult result, Row[] rows)
@@ -346,7 +439,11 @@ namespace OpenVisionLab
             int mid = values.Length / 2;
             double median = values.Length % 2 == 1 ? values[mid] : values[mid - 1] / 2 + values[mid] / 2;
             double deviation = Math.Sqrt(values.Average(value => (value - mean) * (value - mean)));
-            double[] measures = { values[0], values[^1], mean, median, deviation, values[^1] - values[0] };
+            var residuals = values.Select(value => Math.Abs(value - median)).OrderBy(value => value).ToArray();
+            double mad = values.Length % 2 == 1 ? residuals[mid] : residuals[mid - 1] / 2 + residuals[mid] / 2;
+            double Percentile(int percent) => values[(int)(((long)values.Length * percent - 1) / 100)];
+            double[] measures = { values[0], values[^1], mean, median, deviation, values[^1] - values[0],
+                Percentile(90), Percentile(95), mad };
             if (!measures.All(double.IsFinite)) { return false; }
             for (int i = 0; i < Statistics.Length; i++) { result.Metrics["Stats." + Statistics[i] + suffix] = measures[i]; }
             return true;

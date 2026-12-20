@@ -93,7 +93,7 @@ namespace OpenVisionLab
             cmbScaleUnit.DisplayMemberPath = nameof(VisionScaleCalibrationUnitOption.DisplayText);
             cmbScaleUnit.SelectedIndex = 0;
             ApplyLocalization();
-            OpenVisionLanguageService.LanguageChanged += OnLanguageChanged;
+            Loaded += OnLoaded;
             SizeChanged += OnViewSizeChanged;
             btnReviewGuideToggle.Checked += OnReviewGuideToggleChanged;
             btnReviewGuideToggle.Unchecked += OnReviewGuideToggleChanged;
@@ -192,17 +192,29 @@ namespace OpenVisionLab
             RefreshObjectHighlightLabel();
         }
 
+        private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            OpenVisionLanguageService.LanguageChanged -= OnLanguageChanged;
+            OpenVisionLanguageService.LanguageChanged += OnLanguageChanged;
+            OnLanguageChanged(this, EventArgs.Empty);
+            layoutController.OnSizeChanged(ActualHeight, ActualWidth);
+        }
+
         private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
         {
             OpenVisionLanguageService.LanguageChanged -= OnLanguageChanged;
-            SizeChanged -= OnViewSizeChanged;
-            btnReviewGuideToggle.Checked -= OnReviewGuideToggleChanged;
-            btnReviewGuideToggle.Unchecked -= OnReviewGuideToggleChanged;
-            btnReviewDetailsToggle.Checked -= OnReviewDetailsToggleChanged;
-            btnReviewDetailsToggle.Unchecked -= OnReviewDetailsToggleChanged;
-            btnStepFlowToggle.Checked -= OnStepFlowToggleChanged;
-            btnStepFlowToggle.Unchecked -= OnStepFlowToggleChanged;
-            Unloaded -= OnUnloaded;
+            // Dock/float reparents the same view. Its own toggle handlers live with the view.
+            if (Dispatcher.HasShutdownStarted)
+            {
+                ReleaseDetachedImages();
+                return;
+            }
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(ReleaseDetachedImages));
+        }
+
+        private void ReleaseDetachedImages()
+        {
+            if (IsLoaded) return;
             acquireObjectMask = null;
             imageResources.Dispose();
         }
@@ -714,7 +726,7 @@ namespace OpenVisionLab
 
         private void OnViewSizeChanged(object sender, System.Windows.SizeChangedEventArgs e)
         {
-            layoutController.OnSizeChanged(ActualHeight);
+            layoutController.OnSizeChanged(ActualHeight, ActualWidth);
         }
 
         private void OnReviewGuideToggleChanged(object sender, System.Windows.RoutedEventArgs e)

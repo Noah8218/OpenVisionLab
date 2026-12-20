@@ -1,5 +1,6 @@
 <UserControl x:Class="OpenVisionLab.WorkbenchParameterLinkPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              AutomationProperties.AutomationId="WorkbenchParameterLinks"
              Foreground="{DynamicResource OpenVision.Workbench.TextBrush}">
@@ -16,7 +17,7 @@
     <UserControl.Resources>
       <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="../../../../Wpf/OpenVisionLabWpfTheme.xaml"/>
+            <ResourceDictionary Source="../../../../Wpf/OpenVisionLabWpfStyles.xaml"/>
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="LinkVisibility" />
         <Style x:Key="LinkSelection" TargetType="ComboBox" BasedOn="{StaticResource OpenVision.Workbench.LanguageComboBoxStyle}">
@@ -31,20 +32,85 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="LinkConstant" TargetType="TextBox" BasedOn="{StaticResource OpenVision.ControlTextBoxStyle}">
+            <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.FieldBorderBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource OpenVision.Workbench.TextBrush}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Grid>
+                            <Border x:Name="fieldChrome" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                <ScrollViewer x:Name="PART_ContentHost" />
+                            </Border>
+                            <Border x:Name="focusCue" CornerRadius="6" BorderThickness="2"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.AccentBrush}"
+                                    IsHitTestVisible="False" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="fieldChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsReadOnly" Value="True">
+                                <Setter TargetName="fieldChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="focusCue" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="fieldChrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                                <Setter TargetName="fieldChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.FieldBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.MutedTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="Validation.HasError" Value="True">
+                                <Setter TargetName="fieldChrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.NgBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="LinkAction" TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}">
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
+          <Style x:Key="LinkFold" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+              <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4"><ContentPresenter VerticalAlignment="Center"/></Border>
+            </ControlTemplate></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PressedBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"/></Trigger>
+            </Style.Triggers>
+          </Style>
       </ResourceDictionary>
     </UserControl.Resources>
-    <Border Margin="0,6,0,0" Padding="8"
+    <Border Margin="0,4,0,0" Padding="8,3"
             Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
             BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1" CornerRadius="5">
         <StackPanel>
-            <CheckBox x:Name="showLinkEditor" Content="{Binding [Edit]}"
-                      Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
-                      AutomationProperties.AutomationId="WorkbenchParameterLinkExpand" />
+            <CheckBox x:Name="showLinkEditor" Style="{StaticResource LinkFold}" Height="30"
+                BorderThickness="0" Padding="4,0" HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{Binding [Edit]}" AutomationProperties.AutomationId="WorkbenchParameterLinkExpand">
+                <DockPanel LastChildFill="True">
+                    <iconPacks:PackIconMaterial Kind="LinkVariant" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"/>
+                    <iconPacks:PackIconMaterial Width="14" Height="14" DockPanel.Dock="Right" VerticalAlignment="Center">
+                      <iconPacks:PackIconMaterial.Style><Style TargetType="iconPacks:PackIconMaterial">
+                          <Setter Property="Kind" Value="ChevronDown"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=showLinkEditor}" Value="True"><Setter Property="Kind" Value="ChevronUp"/></DataTrigger></Style.Triggers>
+                      </Style></iconPacks:PackIconMaterial.Style>
+                    </iconPacks:PackIconMaterial>
+                    <TextBlock Text="{Binding [Edit]}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </DockPanel>
+            </CheckBox>
             <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"
                        Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                        AutomationProperties.AutomationId="WorkbenchParameterLinkSummary">
@@ -52,6 +118,9 @@
                     <Style TargetType="TextBlock">
                         <Setter Property="Margin" Value="0,4,0,0" />
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsChecked, ElementName=showLinkEditor}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
                             <Trigger Property="Text" Value="">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </Trigger>
@@ -79,7 +148,7 @@
                               AutomationProperties.AutomationId="WorkbenchParameterLinkOperandToggle" />
                     <StackPanel Visibility="{Binding UseConstant, Converter={StaticResource LinkVisibility}}">
                         <TextBlock Text="{Binding [Constant]}" />
-                        <TextBox Style="{StaticResource OpenVision.ControlTextBoxStyle}" MinHeight="28" Margin="0,2,0,6"
+                        <TextBox Style="{StaticResource LinkConstant}" MinHeight="28" Margin="0,2,0,6"
                                  Text="{Binding Constant, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.AutomationId="WorkbenchParameterLinkConstant" AutomationProperties.Name="{Binding [Constant]}" />
                     </StackPanel>
@@ -90,6 +159,15 @@
                                   AutomationProperties.AutomationId="WorkbenchParameterLinkOperand" AutomationProperties.Name="{Binding [Operand]}" />
                     </StackPanel>
                 </StackPanel>
+                <StackPanel Visibility="{Binding HasIntegerTarget, Converter={StaticResource LinkVisibility}}">
+                    <TextBlock Text="{Binding [Rounding]}" />
+                    <ComboBox Style="{StaticResource LinkSelection}" ItemsSource="{Binding RoundingModes}"
+                              SelectedValuePath="Key" SelectedValue="{Binding Rounding, Mode=TwoWay}"
+                              AutomationProperties.AutomationId="WorkbenchParameterLinkRounding" AutomationProperties.Name="{Binding [Rounding]}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Expression, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
+                           AutomationProperties.AutomationId="WorkbenchParameterLinkExpression" />
                 <WrapPanel>
                     <Button Style="{StaticResource LinkAction}" Command="{Binding ApplyCommand}" Content="{Binding [Apply]}"
                             AutomationProperties.AutomationId="WorkbenchParameterLinkApply" />

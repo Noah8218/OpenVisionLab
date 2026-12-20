@@ -7,7 +7,7 @@ Build an inspection one tool at a time. Follow the image through each step, chec
 
 English | [한국어](README.ko.md)
 
-Current version `v2.4.0` · [Changelog](CHANGELOG.md)
+Current version `v2.5.0` · [Changelog](CHANGELOG.md)
 
 ![The outline follows the same inductor through two rotations. Covering that part stops the measurement.](docs/assets/demo/readme-workflows/matching.gif)
 
@@ -19,7 +19,7 @@ Current version `v2.4.0` · [Changelog](CHANGELOG.md)
 
 Windows 10/11 x64 · [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-Download the [Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.4.0/OpenVisionLab-win-x64-framework-dependent.zip), extract it to a new folder and run `OpenVisionLab.exe`.
+Download the [Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.0/OpenVisionLab-win-x64-framework-dependent.zip), extract it to a new folder and run `OpenVisionLab.exe`.
 
 1. On first launch, choose **Try example**. You can reopen it from **Help → Example gallery → Count bright parts**.
 2. Press **F5**. Threshold isolates the bright regions and Blob counts **4 contacts · OK**.
@@ -41,11 +41,13 @@ Download the [Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/release
 
 Press **F8** to preview the selected tool, **F5** to run the pipeline, and **Ctrl+S** to save the recipe.
 
+Open **All connections** to see which images and measurements each step uses. Select a step and choose **Run with inputs** to run just that step and its prerequisites. The overall verdict stays marked as a previous result until you press **F5**.
+
 Drag a tool between two steps to open its settings. To feed its output into the next step, select the connection checkbox and press **Ctrl+Enter**. Leave it unchecked to keep the existing connection.
 
 ![Insert a step between Threshold and Blob and check the input and output thumbnails](docs/assets/demo/readme-workflows/pipeline.gif)
 
-A **measurement** can also drive a setting. For example, link the threshold to the mean brightness measured by an earlier step. The pipeline then uses the brightness of each image as its cutoff.
+To set **Threshold** four gray levels above the image mean, select the average brightness from **Mean** as the source, choose **Add** and enter 4. Check the formula and units before applying the link.
 
 ## Machine vision tools
 

@@ -17,9 +17,14 @@ namespace OpenVisionLab.ViewModels
 
         public MatchingProperty CreateProperty()
         {
+            property.ReloadTemplateImage();
+            return CaptureParameters();
+        }
+
+        public MatchingProperty CaptureParameters()
+        {
             Normalize();
             property.NAME = string.IsNullOrWhiteSpace(property.NAME) ? "Matching" : property.NAME;
-            property.ReloadTemplateImage();
             return property.DeepCopy();
         }
 
@@ -59,16 +64,11 @@ namespace OpenVisionLab.ViewModels
             VisionToolPropertySummaryViewModel.DisableImagePreprocessDefaults(property, includeCanny: true);
         }
 
-        public bool ApplyTemplatePath(string path)
+        public void ApplyTemplateImage(string path, OpenCvSharp.Mat image)
         {
-            if (string.IsNullOrWhiteSpace(path)) { return false; }
-            using OpenCvSharp.Mat image = OpenCvSharp.Cv2.ImRead(path);
-            if (image.Empty()) { return false; }
-            OpenCvSharp.Mat template = image.Clone();
             property.ImageTemplate?.Dispose();
-            property.ImageTemplate = template;
+            property.ImageTemplate = image;
             property.PATTERN_PATH = path;
-            return true;
         }
 
         public void ApplyTemplatePathForTest(string path)

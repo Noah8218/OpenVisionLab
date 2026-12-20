@@ -33,20 +33,37 @@ namespace OpenVisionLab
         /// <summary>디코드 전에 알 수 있는 문제만 검사합니다(경로 길이, 헤더 크기, JPEG 끝 표식).</summary>
         internal static WorkspaceImageProblem Check(string path, out int width, out int height)
         {
-            width = 0;
-            height = 0;
             // 작업공간은 GDI+(System.Drawing.Bitmap)로 이미지를 열고, GDI+는 MAX_PATH 이상 경로를 열지 못합니다. WPF 미리보기는
             // 긴 경로도 읽을 수 있어서, 여기서 막지 않으면 목록에는 오르지만 선택하면 열리지 않는 항목이 생깁니다.
-            if (OpenVisionImageFileCheck.IsPathAtOrOverWindowsLimit(path)) { return WorkspaceImageProblem.PathTooLong; }
-            (int Width, int Height)? size = OpenVisionBitmapImagePreviewFactory.TryReadPixelSizeFromHeader(path);
-            if (size.HasValue)
+            if (OpenVisionImageFileCheck.IsPathAtOrOverWindowsLimit(path))
             {
-                width = size.Value.Width;
-                height = size.Value.Height;
-                if ((long)width * height > MaxPixels) { return WorkspaceImageProblem.TooLarge; }
+                width = 0;
+                height = 0;
+                return WorkspaceImageProblem.PathTooLong;
             }
+            if (ExceedsPixelLimit(path, out width, out height)) { return WorkspaceImageProblem.TooLarge; }
 
             return OpenVisionImageFileCheck.IsTruncatedJpegFile(path) ? WorkspaceImageProblem.TruncatedJpeg : WorkspaceImageProblem.None;
+        }
+
+        internal static string GetPixelLimitError(string path)
+        {
+            if (!ExceedsPixelLimit(path, out int width, out int height)) { return null; }
+
+            const WorkspaceImageProblem problem = WorkspaceImageProblem.TooLarge;
+            bool english = OpenVisionLanguageService.CurrentLanguage == OpenVisionLanguage.English;
+            return Header(problem, english) + Environment.NewLine + Describe(path, problem, width, height);
+        }
+
+        internal static void EnsureWithinPixelLimit(string path)
+        {
+            if (GetPixelLimitError(path) is string error) { throw new InvalidOperationException(error); }
+        }
+
+        private static bool ExceedsPixelLimit(string path, out int width, out int height)
+        {
+            (width, height) = OpenVisionBitmapImagePreviewFactory.TryReadPixelSizeFromHeader(path) ?? default;
+            return (long)width * height > MaxPixels;
         }
 
         /// <summary>불러오기가 실패한 뒤 실패한 경로의 원인을 분류합니다. 검사에 걸리지 않은 실패는 원인을 알 수 없는 실패입니다.</summary>

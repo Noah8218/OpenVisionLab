@@ -312,7 +312,8 @@ namespace OpenVisionLab
             int stepTimeoutMilliseconds,
             long inputRevision,
             long recipeRevision,
-            Func<int, CancellationToken, Task> beforeNext = null)
+            Func<int, CancellationToken, Task> beforeNext = null,
+            Func<int, VisionPipelineStepResult, CancellationToken, Task> afterStep = null)
         {
             ThrowIfDisposed();
             if (pipeline?.Steps == null || pipeline.Steps.Count == 0)
@@ -325,11 +326,7 @@ namespace OpenVisionLab
                 throw new InvalidOperationException("Pipeline review is already running.");
             }
 
-            ExecutionStamp stamp = BeginRun(inputRevision, recipeRevision);
-            lock (executionSync)
-            {
-                sourcePipeline = pipeline;
-            }
+            ExecutionStamp stamp = BeginRun(pipeline, inputRevision, recipeRevision);
 
             VisionPipelineExecutionPlan executionPlan = null;
             VisionPipelineRunResult runResult = null;
@@ -363,7 +360,7 @@ namespace OpenVisionLab
                         stepTimeoutMilliseconds,
                         stamp.CancellationToken,
                         update => OnStepExecutionUpdated(stamp, update),
-                        executionPlan.NormalizationChanges, beforeNext: beforeNext).ConfigureAwait(false);
+                        executionPlan.NormalizationChanges, beforeNext: beforeNext, afterStep: afterStep).ConfigureAwait(false);
                 }
 
                 if (!IsCurrentRun(stamp))
@@ -443,7 +440,7 @@ namespace OpenVisionLab
             await completion.ConfigureAwait(false);
         }
 
-        private ExecutionStamp BeginRun(long inputRevision, long recipeRevision)
+        private ExecutionStamp BeginRun(VisionPipeline pipeline, long inputRevision, long recipeRevision)
         {
             lock (executionSync)
             {
@@ -458,6 +455,15 @@ namespace OpenVisionLab
                 }
 
                 long runId = ++executionGeneration;
+                sourcePipeline = pipeline;
+                // 취소·미실행 단계에 이전 출력이 남지 않도록 이번 실행 범위만 비웁니다. 부분 실행 뒤의 이전 결과는 유지합니다.
+                for (int index = 0; index < pipeline.Steps.Count; index++)
+                {
+                    stepResultSummaries.Remove(index);
+                    reviewStepOutputLayers.Remove(index);
+                    if (reviewStepImages.Remove(index, out Bitmap review)) { review.Dispose(); }
+                    if (mainStepImages.Remove(index, out Bitmap main)) { main.Dispose(); }
+                }
                 reviewBlobPixels.Clear();
                 CancellationTokenSource cancellationSource = new CancellationTokenSource();
                 activeCancellationSource = cancellationSource;

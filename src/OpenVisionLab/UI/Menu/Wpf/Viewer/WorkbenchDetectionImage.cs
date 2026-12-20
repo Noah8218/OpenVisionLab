@@ -10,6 +10,21 @@ namespace OpenVisionLab
 {
     internal static class WorkbenchDetectionImage
     {
+        internal static string DisplayLabel(OpenVisionMainPaneOverlay overlay)
+        {
+            if (overlay.IsAcceptedObject) return OpenVisionLanguageService.T("Workbench.Pane.Overlay.AcceptedObject");
+            const string valid = "Valid normalized pixels ";
+            return overlay.Shape.Label switch
+            {
+                "Reference X axis" => OpenVisionLanguageService.T("Workbench.Pane.Overlay.ReferenceX"),
+                "Reference Y axis" => OpenVisionLanguageService.T("Workbench.Pane.Overlay.ReferenceY"),
+                "Reference center" => OpenVisionLanguageService.T("Workbench.Pane.Overlay.ReferenceCenter"),
+                string value when value.StartsWith(valid, StringComparison.Ordinal) =>
+                    string.Format(OpenVisionLanguageService.T("Workbench.Pane.Overlay.ValidPixels"), value.Substring(valid.Length)),
+                _ => overlay.Shape.Label
+            };
+        }
+
         internal static Bitmap CreateNativePreview(Bitmap source, VisionPipelineStepResultSummary result)
         {
             if (source == null) { return null; }
@@ -96,10 +111,12 @@ namespace OpenVisionLab
                     return;
             }
             if (!showLabels || string.IsNullOrWhiteSpace(shape.Label) || (overlay.IsSpacing && shape.Kind == VisionToolOverlayKind.Rectangle)) return;
-            string text = overlay.IsAcceptedObject ? OpenVisionLanguageService.T("Workbench.Pane.Overlay.AcceptedObject") : shape.Label;
+            string text = DisplayLabel(overlay);
             var label = graphics.MeasureString(text, font);
             float x = Math.Clamp(anchor.X + 3, 0, Math.Max(0, size.Width - label.Width));
-            float y = Math.Clamp(anchor.Y - label.Height - 2, 0, Math.Max(0, size.Height - label.Height));
+            float bottom = overlay.Footprint == null ? float.NaN : overlay.Footprint.Max(point => point.Y) + 3;
+            float y = bottom + label.Height <= size.Height ? bottom
+                : Math.Clamp(anchor.Y - label.Height - 2, 0, Math.Max(0, size.Height - label.Height));
             using var background = new SolidBrush(Color.FromArgb(Math.Min(230, alpha), 7, 8, 10));
             using var foreground = new SolidBrush(color);
             graphics.FillRectangle(background, x, y, label.Width, label.Height);

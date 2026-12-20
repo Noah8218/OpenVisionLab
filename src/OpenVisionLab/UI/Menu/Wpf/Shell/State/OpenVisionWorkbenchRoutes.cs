@@ -22,6 +22,11 @@ namespace OpenVisionLab
         internal int? TargetIndex { get; init; }
     }
 
+    public sealed record OpenVisionWorkbenchConnection(int StepIndex, string Caption, string Detail)
+    {
+        public bool IsCurrent { get; init; }
+    }
+
     internal static class OpenVisionWorkbenchRoutes
     {
         internal static string DescribeRoute(IList<VisionPipelineStep> steps, int index)
@@ -36,22 +41,63 @@ namespace OpenVisionLab
             return string.Join(Environment.NewLine, inputs);
         }
 
+        internal static IEnumerable<OpenVisionWorkbenchConnection> Connections(IList<VisionPipelineStep> steps, int[][] links, int index)
+        {
+            foreach (int source in links[index])
+                yield return new(source, Format("ConnectionFrom", StepLabel(steps, source)), DescribeLinkTypes(steps, source, index));
+            for (int target = index + 1; target < links.Length; target++)
+                if (links[target].Contains(index))
+                    yield return new(target, Format("ConnectionTo", StepLabel(steps, target)), DescribeLinkTypes(steps, index, target));
+        }
+
+        internal static IEnumerable<OpenVisionWorkbenchConnection> AllConnections(IList<VisionPipelineStep> steps, int[][] links, int selected)
+        {
+            for (int i = 0; i < steps.Count; i++)
+            {
+                var step = steps[i];
+                if (step == null) continue;
+                string label = StepLabel(steps, i);
+                if (!step.Enabled)
+                {
+                    yield return new(i, label, Text("RouteDisabled")) { IsCurrent = i == selected };
+                    continue;
+                }
+
+                var incoming = links[i].Select(from => $"{from + 1:00} · {DescribeLinkTypes(steps, from, i)}").ToList();
+                if (!string.IsNullOrWhiteSpace(step.InputLayer) && Writer(steps, i, step.InputLayer) < 0)
+                    incoming.Insert(0, Format("RouteImageLayer", step.InputLayer));
+                yield return new(i, label, string.Join("   +   ", incoming)) { IsCurrent = i == selected };
+            }
+        }
+
         private static string StepLabel(IList<VisionPipelineStep> steps, int index) => $"{index + 1:00} {steps[index].Name}";
 
-        private static string DescribeEdge(IList<VisionPipelineStep> steps, int from, int to)
+        private static string DescribeEdge(IList<VisionPipelineStep> steps, int from, int to) =>
+            Format("RouteEdge", StepLabel(steps, from), StepLabel(steps, to), DescribeLinkTypes(steps, from, to));
+
+        private static string DescribeLinkTypes(IList<VisionPipelineStep> steps, int from, int to)
         {
             var target = steps[to];
             var source = steps[from];
             var details = new List<string>();
-            if (!string.IsNullOrWhiteSpace(target.InputLayer) && Writer(steps, to, target.InputLayer) == from)
-                details.Add(Format("RouteImageLayer", target.InputLayer));
-            if (Same(Read(target, VisionPipelineRunCondition.Source), source.Name))
-                details.Add(Format("RouteDecision", Read(target, VisionPipelineRunCondition.Decision)));
+            foreach (string layer in new[] { target.InputLayer,
+                VisionPipelineArithmeticStep.RequiresInputLayerB(target) ? VisionPipelineArithmeticStep.GetInputLayerB(target) : null,
+                VisionPipelineGrayMeasurement.GetMaskLayer(target), VisionPipelineContourRefinement.GetSourceLayer(target) }
+                .Where(layer => !string.IsNullOrWhiteSpace(layer)).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (Writer(steps, to, layer) == from)
+                    details.Add(Format("RouteImageLayer", layer));
+            foreach (var clause in VisionPipelineRunCondition.Clauses(target).Where(clause => Same(clause.Step, source.Name)))
+                details.Add(Format("RouteDecision", VisionPipelineRunCondition.OutcomeText(clause.Outcome)));
             foreach (string side in new[] { "A", "B" })
                 if (Same(Read(target, "SourceStep" + side), source.Name))
                     details.Add(side + " · " + Read(target, "SourceFeature" + side));
-            return Format("RouteEdge", StepLabel(steps, from), StepLabel(steps, to),
-                details.Count == 0 ? Text("RouteDependency") : string.Join(" / ", details));
+            foreach (string key in VisionPipelineParameterLinks.ConfiguredTargets(target))
+            {
+                var link = VisionPipelineParameterLinks.ReadLink(target, key);
+                if (Same(link.SourceStep, source.Name)) details.Add(Format("ConnectionValue", link.Metric, link.Target));
+                if (Same(link.OperandStep, source.Name)) details.Add(Format("ConnectionValue", link.OperandMetric, link.Target));
+            }
+            return details.Count == 0 ? Text("RouteDependency") : string.Join(" / ", details.Distinct());
         }
 
         internal static string DescribeImpact(IList<VisionPipelineStep> steps, int index)
@@ -70,7 +116,7 @@ namespace OpenVisionLab
         }
 
         internal static IEnumerable<OpenVisionRouteChoice> Inputs(VisionPipeline model, int index,
-            IReadOnlyList<OpenVisionWorkbenchStepViewModel> rows, Func<string, int, int?> channels)
+            Func<string, int, int?> channels, Func<int, string, OpenVisionStepPreview> preview = null)
         {
             var step = model.Steps[index];
             if (step == null) yield break;
@@ -87,12 +133,13 @@ namespace OpenVisionLab
                     {
                         int split = reference.LastIndexOf('/');
                         if (split <= 0 || split >= reference.Length - 1) continue;
-                        int producer = Enumerable.Range(0, index).FirstOrDefault(i => Same(model.Steps[i]?.Name, reference[..split]), -1);
+                        int producer = Enumerable.Range(0, index).FirstOrDefault(i =>
+                            model.Steps[i]?.Enabled == true && Same(model.Steps[i].Name, reference[..split]), -1);
                         if (producer < 0) continue;
                         yield return new OpenVisionRouteChoice
                         {
                             Index = index, SourceIndex = producer, Field = side, Reference = reference,
-                            Title = side + "  ·  " + reference, Image = rows[producer].Preview?.OutputImage
+                            Title = side + "  ·  " + reference, Image = preview?.Invoke(producer, null)?.OutputImage
                         };
                     }
                     if (VisionPipelineGeometryMeasureService.UsesPointCollection(mode)
@@ -120,7 +167,7 @@ namespace OpenVisionLab
                             yield return new OpenVisionRouteChoice
                             {
                                 Index = index, SourceIndex = i, Field = side, Reference = reference,
-                                Title = side + "  ·  " + reference, Image = rows[i].Preview?.OutputImage, Reason = reason
+                                Title = side + "  ·  " + reference, Image = preview?.Invoke(i, null)?.OutputImage, Reason = reason
                             };
                         }
                     }
@@ -137,27 +184,27 @@ namespace OpenVisionLab
                 {
                     Index = index, SourceIndex = i, Field = "Input", Layer = layer,
                     Title = i < 0 ? layer : $"{i + 1:00}  {source.Name}  ·  {layer}",
-                    Image = i < 0 ? rows.FirstOrDefault(r => Same(r.Preview?.Input, layer))?.Preview?.InputImage : rows[i].Preview?.OutputImage,
+                    Image = i < 0 ? preview?.Invoke(i, layer)?.InputImage : preview?.Invoke(i, layer)?.OutputImage,
                     Reason = Reject(source, step.ToolType, channels(layer, index))
                 };
             }
         }
 
         internal static IEnumerable<OpenVisionRouteChoice> ExistingTargets(VisionPipeline model, int sourceIndex,
-            IReadOnlyList<OpenVisionWorkbenchStepViewModel> rows, Func<string, int, int?> channels)
+            Func<string, int, int?> channels, BitmapSource sourceImage)
         {
             for (int targetIndex = sourceIndex + 1; targetIndex < model.Steps.Count; targetIndex++)
             {
                 var target = model.Steps[targetIndex];
                 if (target?.Enabled != true) continue;
-                foreach (var source in Inputs(model, targetIndex, rows, channels)
+                foreach (var source in Inputs(model, targetIndex, channels)
                     .Where(choice => choice.SourceIndex == sourceIndex))
                 {
                     string field = source.Field is "A" or "B" ? " · " + source.Field : string.Empty;
                     yield return new OpenVisionRouteChoice
                     {
                         Index = sourceIndex, SourceIndex = sourceIndex, TargetIndex = targetIndex,
-                        Field = source.Field, Layer = source.Layer, Reference = source.Reference, Image = source.Image,
+                        Field = source.Field, Layer = source.Layer, Reference = source.Reference, Image = sourceImage,
                         Title = $"{targetIndex + 1:00}  {target.Name}{field}", Reason = source.Reason
                     };
                 }
@@ -240,12 +287,18 @@ namespace OpenVisionLab
             }
             else
             {
-                foreach (string key in target.Parameters.Keys.Where(VisionPipelineRunCondition.IsKey).ToArray()) target.Parameters.Remove(key);
-                if (!string.IsNullOrWhiteSpace(choice.Reference))
+                var clauses = VisionPipelineRunCondition.Clauses(target).ToList();
+                string mode = VisionPipelineRunCondition.Operator(target);
+                if (choice.Field == "Always") clauses.Clear();
+                else if (choice.Field is "AND" or "OR") mode = choice.Field;
+                else
                 {
-                    target.Parameters[VisionPipelineRunCondition.Source] = choice.Reference;
-                    target.Parameters[VisionPipelineRunCondition.Decision] = choice.Field;
+                    int existing = clauses.FindIndex(clause => Same(clause.Step, choice.Reference) && clause.Outcome == choice.Field);
+                    if (existing >= 0) clauses.RemoveAt(existing);
+                    else clauses.Add(new(choice.Reference, choice.Field));
                 }
+
+                VisionPipelineRunCondition.Set(target, mode, clauses);
             }
         }
     }

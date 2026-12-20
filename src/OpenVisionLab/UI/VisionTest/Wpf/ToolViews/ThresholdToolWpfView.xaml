@@ -57,7 +57,7 @@
         <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                       TitleIconKind="ImageFilterBlackWhite"
                                                       LearnButtonVisibility="Visible"
-                                                      LearnButtonText="Learn Threshold"
+                                                      LearnButtonText="{local:ViewText Key=View.ThresholdToolWpfView.LearnButtonText}"
                                                       LearnButtonAutomationId="ThresholdToolLearnButton"
                                                       LearnTopicIndex="2"
                                                       ResultReviewVisibility="Collapsed"

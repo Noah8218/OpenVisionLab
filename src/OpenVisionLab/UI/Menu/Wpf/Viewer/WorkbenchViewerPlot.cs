@@ -17,14 +17,15 @@ namespace OpenVisionLab
         public Brush RangeBrush { get => (Brush)GetValue(RangeBrushProperty); set => SetValue(RangeBrushProperty, value); }
 
         private int[] primary, edge;
-        private int minimum, maximum;
+        private int minimum, maximum, peakSample;
 
-        internal void Plot(int[] values, int[] edgeStrength = null, int minimum = 0, int maximum = 255)
+        internal void Plot(int[] values, int[] edgeStrength = null, int minimum = 0, int maximum = 255, int peakSample = -1)
         {
             primary = values;
             edge = edgeStrength;
             this.minimum = minimum;
             this.maximum = maximum;
+            this.peakSample = peakSample;
             InvalidateVisual();
         }
 
@@ -57,6 +58,11 @@ namespace OpenVisionLab
             {
                 DrawSeries(primary, PrimaryBrush);
                 DrawSeries(edge, SecondaryBrush);
+                if (peakSample > 0 && peakSample < edge.Length)
+                {
+                    double position = (peakSample - .5) * width / (edge.Length - 1);
+                    drawing.DrawLine(new Pen(SecondaryBrush, 1) { DashStyle = DashStyles.Dash }, new Point(position, 0), new Point(position, height));
+                }
             }
             drawing.Pop();
 

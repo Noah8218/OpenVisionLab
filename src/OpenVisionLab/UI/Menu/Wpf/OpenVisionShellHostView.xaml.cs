@@ -18,12 +18,19 @@ namespace OpenVisionLab
 {
     public sealed partial class OpenVisionShellHostView : WpfUserControl, IDisposable
     {
+        private void OnRouteReviewVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (sender is FrameworkElement { IsVisible: true } review)
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => review.BringIntoView()));
+        }
+
         #region Core
 
         #region Constants and Dependency Properties
 
         public const string ShellMode = "WpfShellHost";
         private const string LayerDragDataFormat = "OpenVisionLab.LayerTitle";
+        private const string StepLinkDragDataFormat = "OpenVisionLab.WorkbenchStepLink";
 
         private void StepPreviewVisibilityChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
         {
@@ -101,6 +108,7 @@ namespace OpenVisionLab
         private readonly IDisplayManager displayManager;
         private Point workbenchDragOrigin;
         private int workbenchDragIndex = -1;
+        private (UIElement Grip, WorkbenchStepLinkDrag Drag)? workbenchStepLink;
         private readonly OpenVisionRecipeContextStore recipeContextStore;
         private readonly OpenVisionShellPreviewViewModel viewModel;
         private readonly OpenVisionShellHostRecipeContextPresenter recipeContextPresenter;
@@ -981,6 +989,12 @@ namespace OpenVisionLab
                     return;
                 }
             }
+            if (e.Key == Key.Escape && Workbench?.Pipeline is { HasRouteReview: true } pipeline)
+            {
+                pipeline.CancelReviewedRouteCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
             base.OnPreviewKeyDown(e);
         }
 
@@ -1012,12 +1026,46 @@ namespace OpenVisionLab
             workbenchDragIndex = item?.Tag is int index ? index : -1;
         }
 
+        private void WorkbenchStepLinkGrip_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            workbenchDragIndex = -1;
+            workbenchStepLink = null;
+            e.Handled = true;
+            if (sender is not UIElement grip || Workbench?.Pipeline is not { CanEdit: true } pipeline
+                || System.Windows.Controls.ItemsControl.ContainerFromElement(workbenchPipelineSteps, grip)
+                    is not System.Windows.Controls.ListBoxItem { Tag: int index }
+                || !grip.CaptureMouse()) return;
+
+            workbenchDragOrigin = e.GetPosition(workbenchPipelineSteps);
+            workbenchStepLink = (grip, new WorkbenchStepLinkDrag(pipeline, index, pipeline.RecipeRevision, pipeline.InputRevision));
+        }
+
+        private void WorkbenchStepLinkGrip_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (workbenchStepLink is not { } pending || !ReferenceEquals(sender, pending.Grip)) return;
+            workbenchStepLink = null;
+            if (pending.Grip.IsMouseCaptured) pending.Grip.ReleaseMouseCapture();
+            e.Handled = true;
+        }
+
         private void WorkbenchSteps_PreviewMouseMove(object sender, MouseEventArgs e)
         {
-            if (e.LeftButton != MouseButtonState.Pressed || workbenchDragIndex < 0 || !workbenchPipelineSteps.IsEnabled) { return; }
+            if (e.LeftButton != MouseButtonState.Pressed || !workbenchPipelineSteps.IsEnabled
+                || workbenchDragIndex < 0 && workbenchStepLink == null) return;
             Point position = e.GetPosition(workbenchPipelineSteps);
             if (Math.Abs(position.X - workbenchDragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance
                 && Math.Abs(position.Y - workbenchDragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) { return; }
+            if (workbenchStepLink is { } pending)
+            {
+                workbenchStepLink = null;
+                if (!pending.Grip.IsMouseCaptured) return;
+                pending.Grip.ReleaseMouseCapture();
+                if (!IsStepLinkDragCurrent(pending.Drag)) return;
+                e.Handled = true;
+                DragDrop.DoDragDrop(workbenchPipelineSteps, new DataObject(StepLinkDragDataFormat, pending.Drag), DragDropEffects.Link);
+                return;
+            }
+
             int index = workbenchDragIndex;
             workbenchDragIndex = -1;
             DragDrop.DoDragDrop(workbenchPipelineSteps, new DataObject("OpenVisionLab.WorkbenchStepIndex", index), DragDropEffects.Move);
@@ -1025,6 +1073,7 @@ namespace OpenVisionLab
 
         private void WorkbenchSteps_DragOver(object sender, DragEventArgs e)
         {
+            if (HandleWorkbenchStepLink(e, drop: false)) return;
             if (WorkbenchToolboxDrag.DragOver(workbenchPipelineSteps, e)) return;
             e.Effects = workbenchPipelineSteps.IsEnabled && e.Data.GetDataPresent("OpenVisionLab.WorkbenchStepIndex") ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
@@ -1032,6 +1081,7 @@ namespace OpenVisionLab
 
         private void WorkbenchSteps_Drop(object sender, DragEventArgs e)
         {
+            if (HandleWorkbenchStepLink(e, drop: true)) return;
             if (WorkbenchToolboxDrag.Drop(workbenchPipelineSteps, e, (item, index) =>
                 Workbench.Tool.BeginToolDrop(item.CommandId, index, () =>
                 {
@@ -1046,6 +1096,42 @@ namespace OpenVisionLab
                 if (command.CanExecute(move)) { command.Execute(move); }
             }
             e.Handled = true;
+        }
+
+        private bool HandleWorkbenchStepLink(DragEventArgs e, bool drop)
+        {
+            if (!e.Data.GetDataPresent(StepLinkDragDataFormat, autoConvert: false)) return false;
+            e.Handled = true;
+            e.Effects = DragDropEffects.None;
+            if ((e.AllowedEffects & DragDropEffects.Link) == 0
+                || e.Data.GetData(StepLinkDragDataFormat, autoConvert: false) is not WorkbenchStepLinkDrag drag
+                || !IsStepLinkDragCurrent(drag)
+                || System.Windows.Controls.ItemsControl.ContainerFromElement(workbenchPipelineSteps, e.OriginalSource as DependencyObject)
+                    is not System.Windows.Controls.ListBoxItem { Tag: int target }) return true;
+
+            // The grip offers a single image input. The full input picker remains available for other routes.
+            if (drop || drag.HoverTarget != target)
+            {
+                var choices = drag.Pipeline.GetStepLinkChoices(drag.Source, target, drag.RecipeRevision)
+                    .Where(choice => choice.Available).Take(2).ToArray();
+                drag.HoverTarget = target;
+                drag.HoverChoice = choices.Length == 1 && choices[0].Field == "Input" ? choices[0] : null;
+            }
+
+            if (drag.HoverChoice != null && (!drop || drag.Pipeline.ReviewStepLink(drag.Source, target, drag.RecipeRevision, drag.HoverChoice)))
+                e.Effects = DragDropEffects.Link;
+            return true;
+        }
+
+        private bool IsStepLinkDragCurrent(WorkbenchStepLinkDrag drag) =>
+            workbenchPipelineSteps.IsEnabled && ReferenceEquals(Workbench?.Pipeline, drag.Pipeline) && drag.Pipeline.CanEdit
+            && drag.Pipeline.RecipeRevision == drag.RecipeRevision && drag.Pipeline.InputRevision == drag.InputRevision;
+
+        private sealed record WorkbenchStepLinkDrag(OpenVisionWorkbenchPipelineViewModel Pipeline, int Source,
+            long RecipeRevision, long InputRevision)
+        {
+            public int HoverTarget { get; set; } = -1;
+            public OpenVisionRouteChoice HoverChoice { get; set; }
         }
 
         #endregion

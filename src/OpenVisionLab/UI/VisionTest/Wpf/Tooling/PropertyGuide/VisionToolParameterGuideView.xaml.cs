@@ -19,6 +19,7 @@ namespace OpenVisionLab
         internal event EventHandler ContentPresented = delegate { };
 
         internal string TitleForTest => txtTitle.Text ?? string.Empty;
+        internal string SelectedPropertyForTest { get; private set; } = string.Empty;
         internal string IdentityForTest => txtIdentity.Text ?? string.Empty;
         internal string SummaryForTest => txtSummary.Text ?? string.Empty;
         internal string ImpactForTest => txtImpact.Text ?? string.Empty;
@@ -35,6 +36,7 @@ namespace OpenVisionLab
             txtHeader.Text = T("VisionTool.ParameterGuide.Header");
             txtCoverage.Text = string.Empty;
             txtTitle.Text = T("VisionTool.ParameterGuide.PromptTitle");
+            SelectedPropertyForTest = string.Empty;
             txtIdentity.Text = string.Empty;
             txtApplicability.Text = string.Empty;
             txtApplicability.Visibility = Visibility.Collapsed;
@@ -70,6 +72,7 @@ namespace OpenVisionLab
             txtHeader.Text += " \u00B7 " + content.Title;
             txtCoverage.Text = content.Coverage;
             txtTitle.Text = content.Title;
+            SelectedPropertyForTest = content.PropertyName;
             txtIdentity.Text = content.Identity;
             txtApplicability.Text = content.Applicability;
             txtApplicability.Visibility = string.IsNullOrWhiteSpace(content.Applicability)
@@ -84,7 +87,7 @@ namespace OpenVisionLab
             bestWhenSection.Visibility = VisibilityFor(content.BestWhen);
             riskSection.Visibility = VisibilityFor(content.Risk);
             checkSection.Visibility = VisibilityFor(content.CheckAfterPreview);
-            PopulateRelatedButtons(content.RelatedPropertyNames);
+            PopulateRelatedButtons(content.RelatedProperties);
             ApplyLabels();
             AutomationProperties.SetName(this, txtHeader.Text + ": " + content.Title);
             AutomationProperties.SetHelpText(this, content.Summary + " " + content.Impact);
@@ -103,26 +106,21 @@ namespace OpenVisionLab
             guideExpander.IsExpanded = expanded;
         }
 
-        private void PopulateRelatedButtons(IReadOnlyList<string> propertyNames)
+        private void PopulateRelatedButtons(IReadOnlyList<KeyValuePair<string, string>> properties)
         {
             relatedButtons.Children.Clear();
-            if (propertyNames == null || propertyNames.Count == 0)
+            if (properties.Count == 0)
             {
                 relatedSection.Visibility = Visibility.Collapsed;
                 return;
             }
 
-            foreach (string propertyName in propertyNames)
+            foreach (var property in properties)
             {
-                if (string.IsNullOrWhiteSpace(propertyName))
-                {
-                    continue;
-                }
-
                 Button button = new Button
                 {
-                    Content = propertyName,
-                    Tag = propertyName,
+                    Content = property.Value,
+                    Tag = property.Key,
                     Margin = new Thickness(0, 0, 5, 4),
                     Padding = new Thickness(6, 2, 6, 2),
                     MinHeight = 24D,
@@ -130,7 +128,7 @@ namespace OpenVisionLab
                 };
                 AutomationProperties.SetName(
                     button,
-                    T("VisionTool.ParameterGuide.RelatedAutomationPrefix") + " " + propertyName);
+                    T("VisionTool.ParameterGuide.RelatedAutomationPrefix") + " " + property.Value);
                 button.Click += RelatedButton_Click;
                 relatedButtons.Children.Add(button);
             }

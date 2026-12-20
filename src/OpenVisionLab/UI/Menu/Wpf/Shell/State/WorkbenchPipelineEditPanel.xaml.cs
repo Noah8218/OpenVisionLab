@@ -1,12 +1,23 @@
+using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace OpenVisionLab
 {
     public partial class WorkbenchPipelineEditPanel : UserControl
     {
         public WorkbenchPipelineEditPanel() => InitializeComponent();
+
+        private void OnSettingsChoiceChanged(object sender, RoutedEventArgs e) =>
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+
+        private void OnStoredCheckpointSelected(object sender, SelectionChangedEventArgs e)
+        {
+            if (e.AddedItems.Count == 0) return;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => restoreStoredCheckpoint.BringIntoView()));
+        }
 
         private void OnResetCheckpoints(object sender, RoutedEventArgs e)
         {

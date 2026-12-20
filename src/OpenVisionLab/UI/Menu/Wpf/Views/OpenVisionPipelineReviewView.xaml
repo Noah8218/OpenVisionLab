@@ -5,47 +5,39 @@
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:pipeline="clr-namespace:OpenVisionLab.Pipeline.Controls;assembly=OpenVisionLab.Pipeline.Controls"
              xmlns:local="clr-namespace:OpenVisionLab"
-             MinWidth="860"
-             MinHeight="560"
-             Background="#EEF2F6">
+             local:OpenVisionWorkbenchThemeBehavior.ThemeName="{Binding Path=(local:OpenVisionWorkbenchThemeBehavior.ThemeName), RelativeSource={RelativeSource AncestorType=Window}}"
+             MinWidth="700"
+             MinHeight="440"
+             Background="{DynamicResource OpenVision.Workbench.ChromeBrush}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="../../../Wpf/OpenVisionLabWpfTheme.xaml" />
+                <ResourceDictionary Source="../../../Wpf/OpenVisionLabWpfStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <SolidColorBrush x:Key="PipelineReview.SurfaceBrush" Color="#EEF2F6" />
-            <SolidColorBrush x:Key="PipelineReview.PanelBrush" Color="#F8FBFD" />
-            <SolidColorBrush x:Key="PipelineReview.HeaderBrush" Color="#E4EEF2" />
-            <SolidColorBrush x:Key="PipelineReview.LineBrush" Color="#CCDCE2" />
-            <SolidColorBrush x:Key="PipelineReview.TextBrush" Color="#243040" />
-            <SolidColorBrush x:Key="PipelineReview.MutedTextBrush" Color="#657487" />
-            <SolidColorBrush x:Key="PipelineReview.AccentBrush" Color="#157C86" />
-            <SolidColorBrush x:Key="PipelineReview.AccentSoftBrush" Color="#D8ECEE" />
-            <SolidColorBrush x:Key="PipelineReview.OkBrush" Color="#0D7A55" />
             <SolidColorBrush x:Key="PipelineReview.DarkPreviewBrush" Color="#05090A" />
             <BooleanToVisibilityConverter x:Key="PipelineReview.BooleanToVisibilityConverter" />
             <local:OpenVisionPipelineReviewDetailTextConverter x:Key="PipelineReview.DetailTextConverter" />
-            <Style TargetType="Button" BasedOn="{StaticResource OpenVision.ControlButtonStyle}" />
+            <Style TargetType="Button" BasedOn="{StaticResource OpenVision.Workbench.ButtonStyle}" />
             <Style TargetType="ComboBox" BasedOn="{StaticResource OpenVision.ControlComboBoxStyle}" />
             <Style TargetType="DataGrid" BasedOn="{StaticResource OpenVision.ResultGridStyle}" />
 
 
             <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource PipelineReview.TextBrush}" />
-                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}" />
+                <Setter Property="FontFamily" Value="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}" />
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             </Style>
 
             <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                <Setter Property="Foreground" Value="{StaticResource PipelineReview.AccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
 
             <Style x:Key="ReviewPanelStyle" TargetType="Border">
-                <Setter Property="Background" Value="{StaticResource PipelineReview.PanelBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource PipelineReview.LineBrush}" />
+                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="12" />
             </Style>
@@ -66,54 +58,72 @@
             </Style>
 
             <Style x:Key="SummaryMetaStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                <Setter Property="Foreground" Value="{StaticResource PipelineReview.MutedTextBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                 <Setter Property="FontSize" Value="10" />
                 <Setter Property="Margin" Value="0,1,0,0" />
             </Style>
 
             <Style x:Key="PreviewWellStyle" TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource PipelineReview.DarkPreviewBrush}" />
-                <Setter Property="BorderBrush" Value="#48636C" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
             </Style>
 
             <Style x:Key="GuideChipStyle" TargetType="Border">
-                <Setter Property="Background" Value="#F4FAFB" />
-                <Setter Property="BorderBrush" Value="{StaticResource PipelineReview.LineBrush}" />
+                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="10,7" />
             </Style>
 
             <Style x:Key="ReadinessChipStyle" TargetType="Border">
-                <Setter Property="Background" Value="#F2F4F6" />
-                <Setter Property="BorderBrush" Value="#C9D1D6" />
+                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="6,4" />
                 <Setter Property="Margin" Value="2,0" />
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsReady}" Value="True">
-                        <Setter Property="Background" Value="#E4F3EB" />
-                        <Setter Property="BorderBrush" Value="#82BDA2" />
+                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsCheck}" Value="True">
-                        <Setter Property="Background" Value="#FFF0D2" />
-                        <Setter Property="BorderBrush" Value="#D09A36" />
+                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.StaleSoftBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.StaleBrush}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsAdvisory}" Value="True">
-                        <Setter Property="Background" Value="#E8F1F5" />
-                        <Setter Property="BorderBrush" Value="#87AAB6" />
+                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentLineBrush}" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
 
             <Style x:Key="ReviewGuideToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource OpenVision.ControlToggleStyle}">
-                <Setter Property="Background" Value="{StaticResource PipelineReview.AccentSoftBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource PipelineReview.LineBrush}" />
+                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelAltBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{StaticResource PipelineReview.TextBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}" />
                 <Setter Property="Height" Value="32" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="chrome" Background="{TemplateBinding Background}" CornerRadius="4"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="chrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}" /></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="chrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentLineBrush}" /></Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="chrome" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" /></Trigger>
+                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="chrome" Property="Background" Value="{DynamicResource OpenVision.Workbench.PressedBrush}" /></Trigger>
+                                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="chrome" Property="Opacity" Value="0.6" /></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style x:Key="StepFlowToggleStyle"
@@ -128,7 +138,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PipelineReview.SurfaceBrush}" Margin="10">
+    <Grid Background="{DynamicResource OpenVision.Workbench.ChromeBrush}" Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="6" />
@@ -142,8 +152,8 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
-                Background="{StaticResource PipelineReview.HeaderBrush}"
-                BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
+                BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                 BorderThickness="1"
                 Padding="10,6">
             <Grid>
@@ -180,27 +190,27 @@
                                             Kind="SourceBranch"
                                             Width="20"
                                             Height="20"
-                                            Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                            Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                 <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                    <TextBlock x:Name="txtPipelineTitle"
-                               Text="{Binding PipelineTitle}"
+                    <TextBlock x:Name="txtPipelineTitle" Visibility="Collapsed"
+                               Text="{Binding PipelineTitle}" ToolTip="{Binding PipelineMeta}"
                                FontSize="15"
                                FontWeight="SemiBold" />
                     <WrapPanel Margin="0,2,0,0">
-                        <TextBlock x:Name="txtPipelineMeta"
+                        <TextBlock x:Name="txtPipelineMeta" Visibility="Collapsed"
                                    Text="{Binding PipelineMeta}"
-                                   Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                   Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                    Margin="0,0,10,0" />
-                        <TextBlock x:Name="txtRecipeContext"
+                        <TextBlock x:Name="txtRecipeContext" MaxWidth="186"
                                    AutomationProperties.AutomationId="PipelineReviewRecipeContext"
-                                   Text="{Binding RecipeContextText}"
-                                   Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                   Text="{Binding RecipeContextText}" TextWrapping="NoWrap"
+                                   Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                    Margin="0,0,10,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding RecipeContextText}" />
-                        <TextBlock x:Name="txtReviewProgress"
+                        <TextBlock x:Name="txtReviewProgress" FontSize="13"
                                    Text="{Binding ReviewProgressText}"
-                                   Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                   Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                    FontWeight="SemiBold" />
                     </WrapPanel>
                 </StackPanel>
@@ -290,7 +300,7 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <Button x:Name="btnRunReview"
+                <Button x:Name="btnRunReview" Style="{StaticResource OpenVision.Workbench.PrimaryButtonStyle}"
                         Grid.Column="7"
                         AutomationProperties.AutomationId="PipelineReviewRunReviewButton"
                         AutomationProperties.Name="{Binding RunReviewButtonText}"
@@ -304,7 +314,7 @@
                                                     Height="15"
                                                     Margin="0,0,6,0"
                                                     VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding RunReviewButtonText}"
+                        <TextBlock Text="{Binding RunReviewButtonText}" Foreground="{DynamicResource OpenVision.Workbench.AccentTextBrush}"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
                     </StackPanel>
@@ -314,8 +324,8 @@
 
         <Border Grid.Row="2"
                 AutomationProperties.AutomationId="PipelineReviewReadinessStrip"
-                Background="#F8FBFD"
-                BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+                BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                 BorderThickness="1"
                 Padding="6,4">
             <Grid>
@@ -330,8 +340,8 @@
                                Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock AutomationProperties.AutomationId="PipelineReviewReadinessSummary"
                                Text="{Binding ReadinessSummaryText}"
-                               Foreground="{StaticResource PipelineReview.MutedTextBrush}"
-                               FontSize="10"
+                               Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
+                               FontSize="11"
                                Margin="0,1,0,0"
                                ToolTip="{Binding ReadinessSummaryText}" />
                 </StackPanel>
@@ -357,29 +367,29 @@
                                             Width="4">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="#7A8792" />
+                                                <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.MutedTextBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsReady}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PipelineReview.OkBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.OkBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsCheck}" Value="True">
-                                                        <Setter Property="Background" Value="#B87500" />
+                                                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.StaleBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsAdvisory}" Value="True">
-                                                        <Setter Property="Background" Value="#467D91" />
+                                                        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
                                     </Border>
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Title}"
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                    FontWeight="SemiBold"
-                                                   FontSize="10" />
+                                                   FontSize="11" />
                                         <TextBlock AutomationProperties.AutomationId="{Binding StatusAutomationId}"
                                                    Text="{Binding StatusText}"
-                                                   Foreground="{StaticResource PipelineReview.MutedTextBrush}"
-                                                   FontSize="10"
+                                                   Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
+                                                   FontSize="11"
                                                    Margin="0,1,0,0" />
                                     </StackPanel>
                                 </Grid>
@@ -403,7 +413,7 @@
                           AutomationProperties.Name="{Binding Text, ElementName=txtReviewGuideToggle}"
                           Style="{StaticResource ReviewGuideToggleStyle}"
                           IsChecked="False"
-                          ToolTip="{Binding ReviewGuideNextActionText}">
+                          ToolTip="{Binding ResultDetailText}">
                 <Grid Margin="10,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="18" />
@@ -417,15 +427,15 @@
                                                 Kind="InformationOutline"
                                                 Width="15"
                                                 Height="15"
-                                                Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                     <TextBlock x:Name="txtReviewGuideToggle"
                                Grid.Column="2"
                                Text="{uiText:ViewText Key=PipelineReview.Guide.Toggle}"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Column="4"
-                               Text="{Binding ReviewGuideNextActionText}"
-                               Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                               Text="{Binding ResultDetailText}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                VerticalAlignment="Center"
                                ToolTip="{Binding ReviewGuideNextActionText}" />
                     <iconPacks:PackIconMaterial Grid.Column="5"
@@ -456,8 +466,8 @@
                 </Grid>
             </ToggleButton>
             <Border Grid.Row="2"
-                    Background="{StaticResource PipelineReview.AccentSoftBrush}"
-                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                    Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
+                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                     BorderThickness="1"
                     Padding="8"
                     Visibility="{Binding IsChecked, ElementName=btnReviewGuideToggle, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}">
@@ -490,7 +500,7 @@
                                                     Kind="MapMarkerPath"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideStage"
                                        Text="{uiText:ViewText Key=PipelineReview.Guide.Stage}"
@@ -512,7 +522,7 @@
                                                     Kind="SourceBranch"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideCurrent"
                                        Text="{uiText:ViewText Key=PipelineReview.Guide.Current}"
@@ -535,7 +545,7 @@
                                                     Kind="ClipboardCheckOutline"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideNext"
                                        Text="{uiText:ViewText Key=PipelineReview.Guide.Next}"
@@ -558,7 +568,7 @@
                                                     Kind="CheckDecagram"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.OkBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.OkBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideDecision"
                                        Text="{uiText:ViewText Key=PipelineReview.Guide.Decision}"
@@ -573,8 +583,8 @@
 
                 <Border Grid.Row="2"
                         AutomationProperties.AutomationId="PipelineReviewGuideDetail"
-                        Background="#F8FCFD"
-                        BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                        Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
+                        BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                         BorderThickness="1"
                         Padding="9,6">
                     <Grid>
@@ -594,7 +604,7 @@
                                                     Kind="InformationOutline"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="{Binding ReviewGuideDetailText}"
                                        FontWeight="SemiBold"
@@ -616,31 +626,31 @@
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageFailure"
                                                Text="{Binding ReviewGuideTriageFailureText}"
-                                               Foreground="{StaticResource PipelineReview.TextBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                TextWrapping="Wrap"
                                                TextTrimming="None"
                                                ToolTip="{Binding ReviewGuideTriageFailureText}" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="{StaticResource PipelineReview.LineBrush}" />
+                                <Border Grid.Column="1" Background="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                                 <StackPanel Grid.Column="2" Margin="8,0">
                                     <TextBlock x:Name="lblReviewGuideTriageAdjustment"
                                                Text="{uiText:ViewText Key=PipelineReview.Guide.TriageAdjustment}"
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageAdjustment"
                                                Text="{Binding ReviewGuideTriageAdjustmentText}"
-                                               Foreground="{StaticResource PipelineReview.TextBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                                TextWrapping="Wrap"
                                                TextTrimming="None"
                                                ToolTip="{Binding ReviewGuideTriageAdjustmentText}" />
                                 </StackPanel>
-                                <Border Grid.Column="3" Background="{StaticResource PipelineReview.LineBrush}" />
+                                <Border Grid.Column="3" Background="{DynamicResource OpenVision.Workbench.LineAltBrush}" />
                                 <StackPanel Grid.Column="4" Margin="8,0,0,0">
                                     <TextBlock x:Name="lblReviewGuideTriageRerun"
                                                Text="{uiText:ViewText Key=PipelineReview.Guide.TriageRerun}"
                                                Style="{StaticResource SummaryLabelStyle}" />
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideTriageRerun"
                                                Text="{Binding ReviewGuideTriageRerunText}"
-                                               Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                                FontWeight="SemiBold"
                                                TextWrapping="Wrap"
                                                TextTrimming="None"
@@ -653,7 +663,7 @@
                                                     Kind="CompareHorizontal"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                                    Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                                     Visibility="{Binding HasReviewGuidePairText, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}" />
                         <StackPanel Grid.Row="2"
                                     Grid.Column="2"
@@ -689,7 +699,7 @@
                             </Grid>
                             <TextBlock AutomationProperties.AutomationId="PipelineReviewGuidePair"
                                        Text="{Binding ReviewGuidePairText}"
-                                       Foreground="{StaticResource PipelineReview.TextBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
                                        FontWeight="SemiBold"
                                        TextWrapping="Wrap"
                                        TextTrimming="None"
@@ -701,7 +711,7 @@
                                            Style="{StaticResource SummaryLabelStyle}" />
                                 <TextBlock AutomationProperties.AutomationId="PipelineReviewGuidePairMetric"
                                            Text="{Binding ReviewGuidePairMetricText}"
-                                           Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                           Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
                                            TextTrimming="None"
@@ -713,14 +723,14 @@
                                                     Kind="FormatListChecks"
                                                     Width="15"
                                                     Height="15"
-                                                    Foreground="{StaticResource PipelineReview.OkBrush}" />
+                                                    Foreground="{DynamicResource OpenVision.Workbench.OkBrush}" />
                         <StackPanel Grid.Row="4" Grid.Column="2">
                             <TextBlock x:Name="lblReviewGuideChecklist"
                                        Text="{uiText:ViewText Key=PipelineReview.Guide.Checklist}"
                                        Style="{StaticResource SummaryLabelStyle}" />
                             <TextBlock AutomationProperties.AutomationId="PipelineReviewGuideChecklist"
                                        Text="{Binding ReviewGuideChecklistText}"
-                                       Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                        TextWrapping="Wrap"
                                        TextTrimming="None"
                                        ToolTip="{Binding ReviewGuideChecklistText}" />
@@ -777,19 +787,19 @@
                     <Border x:Name="stepFlowFocusHost"
                             Grid.Row="2">
                         <Border AutomationProperties.AutomationId="PipelineReviewStepFlowOperatorFocus"
-                                Background="#EAF7F8"
-                                BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                Background="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"
+                                BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                 BorderThickness="1"
                                 Padding="7,5"
                                 Visibility="{Binding HasReviewGuideParameterFocusText, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}">
                             <TextBlock Text="{Binding ReviewGuideParameterFocusText}"
-                                       Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                        FontWeight="SemiBold"
                                        TextWrapping="Wrap"
                                        ToolTip="{Binding ReviewGuideParameterFocusText}" />
                         </Border>
                     </Border>
-                    <pipeline:PipelineFlowView x:Name="pipelineFlowView"
+                    <pipeline:PipelineFlowView x:Name="pipelineFlowView" Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
                                                Grid.Row="4" />
                 </Grid>
             </Border>
@@ -825,7 +835,7 @@
                                                         Kind="ChartTimelineVariant"
                                                         Width="16"
                                                         Height="16"
-                                                        Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                        Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                             <StackPanel Grid.Column="2">
                                 <TextBlock x:Name="lblStep" Text="{uiText:ViewText Key=PipelineReview.Step}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtSelectedStep"
@@ -852,7 +862,7 @@
                                                         Kind="ArrowRight"
                                                         Width="16"
                                                         Height="16"
-                                                        Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                        Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                             <StackPanel Grid.Column="2">
                                 <TextBlock x:Name="lblRoute" Text="{uiText:ViewText Key=PipelineReview.Route}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtRoute"
@@ -877,7 +887,7 @@
                                                         Kind="Check"
                                                         Width="16"
                                                         Height="16"
-                                                        Foreground="{StaticResource PipelineReview.OkBrush}" />
+                                                        Foreground="{DynamicResource OpenVision.Workbench.OkBrush}" />
                             <StackPanel Grid.Column="2">
                                 <TextBlock x:Name="lblState" Text="{uiText:ViewText Key=PipelineReview.Validation}" Style="{StaticResource SummaryLabelStyle}" />
                                 <TextBlock x:Name="txtValidationStatusTop"
@@ -900,7 +910,7 @@
                                                         Kind="Play"
                                                         Width="16"
                                                         Height="16"
-                                                        Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                        Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                             <StackPanel Grid.Column="2">
                                 <TextBlock x:Name="lblTopResult" Text="{uiText:ViewText Key=PipelineReview.Result}" Style="{StaticResource SummaryLabelStyle}" />
                                  <TextBlock x:Name="txtResultSummaryTop"
@@ -923,58 +933,46 @@
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource ReviewPanelStyle}">
+                    <Border Grid.Column="0" Style="{StaticResource ReviewPanelStyle}" Padding="5">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="8" />
                                 <RowDefinition Height="*" />
-                                <RowDefinition Height="8" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="lblInput" Text="{uiText:ViewText Key=PipelineReview.Input}" Style="{StaticResource SectionTitleStyle}" />
-                            <Border Grid.Row="2" Style="{StaticResource PreviewWellStyle}">
+                            <DockPanel>
+                                <TextBlock x:Name="lblInput" Text="{uiText:ViewText Key=PipelineReview.Input}" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock x:Name="txtInputMeta" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                               Text="{Binding InputMetaText}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
+                                <TextBlock x:Name="txtInputLayer" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding InputLayerText}" Text="{Binding InputLayerText}" FontWeight="SemiBold" />
+                            </DockPanel>
+                            <Border Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource PreviewWellStyle}">
                                 <Image x:Name="imgInputPreview"
                                        Stretch="Uniform"
                                        Source="{Binding InputPreviewImage}" />
                             </Border>
-                            <StackPanel Grid.Row="4">
-                                <TextBlock x:Name="txtInputLayer"
-                                           Text="{Binding InputLayerText}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock x:Name="txtInputMeta"
-                                           Text="{Binding InputMetaText}"
-                                           Foreground="{StaticResource PipelineReview.MutedTextBrush}"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
                         </Grid>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource ReviewPanelStyle}">
+                    <Border Grid.Column="2" Style="{StaticResource ReviewPanelStyle}" Padding="5">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="8" />
                                 <RowDefinition Height="*" />
-                                <RowDefinition Height="8" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock x:Name="lblOutput" Text="{uiText:ViewText Key=PipelineReview.Output}" Style="{StaticResource SectionTitleStyle}" />
-                            <Border Grid.Row="2" Style="{StaticResource PreviewWellStyle}">
+                            <DockPanel>
+                                <TextBlock x:Name="lblOutput" Text="{uiText:ViewText Key=PipelineReview.Output}" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock x:Name="txtOutputMeta" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                               Text="{Binding OutputMetaText}" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
+                                <TextBlock x:Name="txtOutputLayer" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding OutputLayerText}" Text="{Binding OutputLayerText}" FontWeight="SemiBold" />
+                            </DockPanel>
+                            <Border Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource PreviewWellStyle}">
                                 <Image x:Name="imgOutputPreview"
                                        Stretch="Uniform"
                                        Cursor="Cross"
                                        MouseLeftButtonDown="ImgOutputPreview_MouseLeftButtonDown"
                                        Source="{Binding OutputPreviewImage}" />
                             </Border>
-                            <StackPanel Grid.Row="4">
-                                <TextBlock x:Name="txtOutputLayer"
-                                           Text="{Binding OutputLayerText}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock x:Name="txtOutputMeta"
-                                           Text="{Binding OutputMetaText}"
-                                           Foreground="{StaticResource PipelineReview.MutedTextBrush}"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>
@@ -984,7 +982,7 @@
                               Height="5"
                               HorizontalAlignment="Stretch"
                               VerticalAlignment="Center"
-                              Background="{StaticResource PipelineReview.LineBrush}"
+                              Background="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                               ResizeDirection="Rows"
                               ResizeBehavior="PreviousAndNext"
                               ShowsPreview="True" />
@@ -1013,7 +1011,7 @@
                                                         Kind="TextBoxSearchOutline"
                                                         Width="15"
                                                         Height="15"
-                                                        Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                        Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                             <TextBlock x:Name="txtReviewDetailsToggle"
                                        Grid.Column="2"
                                        Text="{uiText:ViewText Key=PipelineReview.Details.Toggle}"
@@ -1022,7 +1020,7 @@
                             <TextBlock x:Name="txtReviewDetailsSummary"
                                        Grid.Column="4"
                                        Text="{uiText:ViewText Key=PipelineReview.Details.Summary}"
-                                       Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" />
                             <iconPacks:PackIconMaterial x:Name="reviewDetailsToggleIcon"
@@ -1098,22 +1096,22 @@
                             </Grid>
                             <Border Grid.Row="1"
                                     AutomationProperties.AutomationId="PipelineReviewParameterFocus"
-                                    Background="#EAF7F8"
-                                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                     BorderThickness="1"
                                     Padding="6"
                                     Margin="0,6,0,0"
                                     Visibility="{Binding HasReviewGuideParameterFocusText, Converter={StaticResource PipelineReview.BooleanToVisibilityConverter}}">
                                 <TextBlock Text="{Binding ReviewGuideParameterFocusText}"
-                                           Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                           Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
                                     ToolTip="{Binding ReviewGuideParameterFocusText}" />
                             </Border>
                             <Border Grid.Row="2"
                                     AutomationProperties.AutomationId="PipelineReviewFixtureTeachPanel"
-                                    Background="#EAF7F8"
-                                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                     BorderThickness="1"
                                     Padding="6"
                                     Margin="0,6,0,0"
@@ -1136,7 +1134,7 @@
                                     </Button>
                                     <TextBlock AutomationProperties.AutomationId="PipelineReviewFixtureTeachStatus"
                                                Text="{Binding FixtureTeachStatusText}"
-                                               Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                                FontSize="11"
                                                Margin="0,4,0,0"
                                                TextWrapping="Wrap"
@@ -1177,8 +1175,8 @@
                                        FontWeight="SemiBold"
                                        Margin="0,6,0,0" />
                             <Border Grid.Row="3"
-                                    Background="#EEF7F8"
-                                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                     BorderThickness="1"
                                     Padding="6">
                                 <TextBlock x:Name="txtValidationDetail"
@@ -1196,8 +1194,8 @@
                                        FontWeight="SemiBold"
                                        Margin="0,6,0,0" />
                             <Border Grid.Row="8"
-                                    Background="#F2F7F0"
-                                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.OkSoftBrush}"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                     BorderThickness="1"
                                     Padding="6">
                                 <TextBlock x:Name="txtResultDetail"
@@ -1243,8 +1241,8 @@
 
                             <Border Grid.Row="0"
                                     Grid.ColumnSpan="5"
-                                    Background="#EAF7F8"
-                                    BorderBrush="{StaticResource PipelineReview.LineBrush}"
+                                    Background="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"
+                                    BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}"
                                     BorderThickness="1"
                                     Padding="6,3">
                                 <DockPanel LastChildFill="True">
@@ -1279,13 +1277,13 @@
                                       SelectionUnit="FullRow"
                                       SelectionChanged="FixtureConsumerGrid_SelectionChanged">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="#" Binding="{Binding StepNumber}" Width="36" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Consumer}" Binding="{Binding StepName}" Width="1.35*" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.Tool}" Binding="{Binding ToolType}" Width="0.65*" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.ReferenceRoi}" Binding="{Binding RoiText}" Width="0.9*" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.Route}" Binding="{Binding RouteText}" Width="1.2*" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.State}" Binding="{Binding StatusText}" Width="55" />
-                                    <DataGridTextColumn Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Evidence}" Binding="{Binding EvidenceShortId}" Width="96" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="#" Binding="{Binding StepNumber}" Width="36" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Consumer}" Binding="{Binding StepName}" Width="1.35*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.Tool}" Binding="{Binding ToolType}" Width="0.65*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.ReferenceRoi}" Binding="{Binding RoiText}" Width="0.9*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.Route}" Binding="{Binding RouteText}" Width="1.2*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.State}" Binding="{Binding StatusText}" Width="55" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="{uiText:ViewText Key=PipelineReview.FixtureDesigner.Evidence}" Binding="{Binding EvidenceShortId}" Width="96" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -1340,17 +1338,17 @@
                                             <ColumnDefinition Width="6" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Background="#102027" BorderBrush="{StaticResource PipelineReview.LineBrush}" BorderThickness="1">
+                                        <Border Background="#102027" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1">
                                             <Image x:Name="fixtureTemplatePreviewImage"
                                                    AutomationProperties.AutomationId="PipelineReviewFixtureTemplatePreview"
                                                    Source="{Binding FixtureTemplatePreviewImage}"
                                                    Stretch="Uniform" />
                                         </Border>
                                         <StackPanel Grid.Column="2">
-                                                <TextBlock Text="{Binding FixtureTemplateText}" ToolTip="{Binding FixtureTemplateText}" FontSize="10" Foreground="{StaticResource PipelineReview.MutedTextBrush}" />
+                                                <TextBlock Text="{Binding FixtureTemplateText}" ToolTip="{Binding FixtureTemplateText}" FontSize="10" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                                                 <TextBlock Text="{Binding FixtureReferenceText}" ToolTip="{Binding FixtureReferenceText}" FontSize="10" />
                                                 <TextBlock Text="{Binding FixtureCurrentText}" ToolTip="{Binding FixtureCurrentText}" FontSize="10" />
-                                                <TextBlock Text="{Binding FixtureQualityText}" ToolTip="{Binding FixtureQualityText}" FontSize="10" Foreground="{StaticResource PipelineReview.AccentBrush}" />
+                                                <TextBlock Text="{Binding FixtureQualityText}" ToolTip="{Binding FixtureQualityText}" FontSize="10" Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" />
                                         </StackPanel>
                                     </Grid>
                                 </Grid>
@@ -1428,12 +1426,12 @@
                                 <StackPanel>
                                     <TextBlock x:Name="objectResultCountText"
                                                AutomationProperties.AutomationId="PipelineReviewObjectResultCount"
-                                               Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                                FontWeight="SemiBold"
                                                Text="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectResultCountText.Text}" />
                                     <TextBlock x:Name="objectMetricSummaryText"
                                                AutomationProperties.AutomationId="PipelineReviewObjectMetricSummary"
-                                               Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                                FontSize="10"
                                                Text="{uiText:ViewText Key=View.OpenVisionPipelineReviewView.objectMetricSummaryText.Text}"
                                                TextTrimming="CharacterEllipsis" />
@@ -1509,25 +1507,25 @@
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
-                                        <Setter Property="Foreground" Value="{StaticResource PipelineReview.OkBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.OkBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Accepted}" Value="False">
-                                                <Setter Property="Foreground" Value="#B5473A" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.NgBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="30" />
-                                    <DataGridTextColumn x:Name="objectRegionColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RegionColumn}" Binding="{Binding RegionIndex}" Width="44" />
-                                    <DataGridTextColumn x:Name="objectStateColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.StateColumn}" Binding="{Binding StateText}" Width="60" />
-                                    <DataGridTextColumn x:Name="objectAreaColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AreaColumn}" Binding="{Binding Area, StringFormat={}{0:0.###}}" Width="60" />
-                                    <DataGridTextColumn x:Name="objectCenterXColumn" Header="X" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="50" />
-                                    <DataGridTextColumn x:Name="objectCenterYColumn" Header="Y" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="50" />
-                                    <DataGridTextColumn Header="W" Binding="{Binding BoundsWidth}" Width="40" />
-                                    <DataGridTextColumn Header="H" Binding="{Binding BoundsHeight}" Width="40" />
-                                    <DataGridTextColumn x:Name="objectAngleColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AngleColumn}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="50" />
-                                    <DataGridTextColumn x:Name="objectRejectReasonColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RejectReasonColumn}" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="#" Binding="{Binding Number}" Width="30" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectRegionColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RegionColumn}" Binding="{Binding RegionIndex}" Width="44" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectStateColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.StateColumn}" Binding="{Binding StateText}" Width="60" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectAreaColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AreaColumn}" Binding="{Binding Area, StringFormat={}{0:0.###}}" Width="60" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectCenterXColumn" Header="X" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="50" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectCenterYColumn" Header="Y" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="50" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="W" Binding="{Binding BoundsWidth}" Width="40" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" Header="H" Binding="{Binding BoundsHeight}" Width="40" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectAngleColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.AngleColumn}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="50" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="objectRejectReasonColumn" Header="{uiText:ViewText Key=PipelineReview.ObjectInspector.RejectReasonColumn}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
@@ -1538,7 +1536,7 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock x:Name="txtObjectCandidateGuide"
                                            Margin="2,0,0,2"
-                                           Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                           Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                            FontSize="10"
                                            TextWrapping="Wrap"
                                            AutomationProperties.AutomationId="PipelineReviewObjectCandidateGuide"
@@ -1572,7 +1570,7 @@
                             <TextBlock x:Name="instanceResultCountText"
                                        Grid.ColumnSpan="3"
                                        AutomationProperties.AutomationId="PipelineReviewInstanceResultCount"
-                                       Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                        FontWeight="SemiBold"
                                        Text="" />
                             <Border Grid.Row="2"
@@ -1609,25 +1607,25 @@
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
-                                        <Setter Property="Foreground" Value="{StaticResource PipelineReview.OkBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.OkBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Accepted}" Value="False">
-                                                <Setter Property="Foreground" Value="#B5473A" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.NgBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn0" Header="ID" Binding="{Binding InstanceId}" Width="52" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn1" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText}" Width="58" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn2" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Score}" Binding="{Binding Score, StringFormat={}{0:0.###}}" Width="68" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn3" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterX}" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="72" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn4" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterY}" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="72" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn5" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn6" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Scale}" Binding="{Binding Scale, StringFormat={}{0:0.###}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn7" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Mean}" Binding="{Binding MeanValue, StringFormat={}{0:0.###}}" Width="70" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn8" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Valid}" Binding="{Binding ValidPixelRatio, StringFormat={}{0:P1}}" Width="64" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn9" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.RejectReason}" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn0" Header="ID" Binding="{Binding InstanceId}" Width="52" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn1" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText}" Width="58" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn2" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Score}" Binding="{Binding Score, StringFormat={}{0:0.###}}" Width="68" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn3" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterX}" Binding="{Binding CenterX, StringFormat={}{0:0.##}}" Width="72" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn4" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CenterY}" Binding="{Binding CenterY, StringFormat={}{0:0.##}}" Width="72" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn5" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding Angle, StringFormat={}{0:0.##}}" Width="62" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn6" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Scale}" Binding="{Binding Scale, StringFormat={}{0:0.###}}" Width="62" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn7" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Mean}" Binding="{Binding MeanValue, StringFormat={}{0:0.###}}" Width="70" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn8" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Valid}" Binding="{Binding ValidPixelRatio, StringFormat={}{0:P1}}" Width="64" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn9" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.RejectReason}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1653,7 +1651,7 @@
                             <TextBlock x:Name="matcherDiagnosticSummaryText"
                                        Grid.ColumnSpan="5"
                                        AutomationProperties.AutomationId="PipelineReviewMatcherDiagnosticSummary"
-                                       Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                        FontWeight="SemiBold"
                                        Text="{DynamicResource PipelineReview.MatcherDiagnostics.NoEvidence}"
                                        TextTrimming="CharacterEllipsis"
@@ -1712,11 +1710,11 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn10" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Group}" Binding="{Binding Section}" Width="82" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn11" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Diagnostic}" Binding="{Binding Name}" Width="132" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn10" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Group}" Binding="{Binding Section}" Width="82" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn11" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Diagnostic}" Binding="{Binding Name}" Width="132" />
                                     <DataGridTextColumn x:Name="localizedDetailColumn12" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CurrentEvidence}" Binding="{Binding Value}" Width="*">
                                         <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource OpenVision.ResultFieldText}">
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                 <Setter Property="ToolTip" Value="{Binding Value}" />
                                             </Style>
@@ -1743,7 +1741,7 @@
                             <TextBlock x:Name="geometryResultCountText"
                                        Grid.ColumnSpan="3"
                                        AutomationProperties.AutomationId="PipelineReviewGeometryResultCount"
-                                       Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                        FontWeight="SemiBold"
                                        Text="" />
                             <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource PreviewWellStyle}">
@@ -1772,11 +1770,11 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn13" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Feature}" Binding="{Binding Identity}" Width="150" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn14" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Kind}" Binding="{Binding Kind}" Width="70" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn15" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Geometry}" Binding="{Binding GeometryText}" Width="220" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn16" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CoordinateLayer}" Binding="{Binding CoordinateLayer}" Width="110" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn17" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.FitEvidence}" Binding="{Binding QualityText, Converter={StaticResource PipelineReview.DetailTextConverter}, ConverterParameter=GeometryQuality}" Width="*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn13" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Feature}" Binding="{Binding Identity}" Width="150" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn14" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Kind}" Binding="{Binding Kind}" Width="70" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn15" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Geometry}" Binding="{Binding GeometryText}" Width="220" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn16" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.CoordinateLayer}" Binding="{Binding CoordinateLayer}" Width="110" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn17" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.FitEvidence}" Binding="{Binding QualityText, Converter={StaticResource PipelineReview.DetailTextConverter}, ConverterParameter=GeometryQuality}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -1802,7 +1800,7 @@
                             <TextBlock x:Name="circleEvidenceSummaryText"
                                        Grid.ColumnSpan="3"
                                        AutomationProperties.AutomationId="PipelineReviewCircleEvidenceSummary"
-                                       Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                       Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                        FontWeight="SemiBold"
                                        Text="{DynamicResource PipelineReview.CircleEvidence.NoEvidence}"
                                        TextTrimming="CharacterEllipsis" />
@@ -1862,21 +1860,21 @@
                                       GridLinesVisibility="Horizontal">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
-                                        <Setter Property="Foreground" Value="#B5473A" />
+                                        <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.NgBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding FitInlier}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource PipelineReview.OkBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.OkBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn x:Name="localizedDetailColumn18" Header="#" Binding="{Binding Number}" Width="38" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn19" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding AngleDeg, StringFormat={}{0:0.#}}" Width="54" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn20" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText, Converter={StaticResource PipelineReview.DetailTextConverter}}" Width="80" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn21" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.EdgeGv}" Binding="{Binding EdgeStrengthGv, StringFormat={}{0:0.##}}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn22" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Residual}" Binding="{Binding ResidualText}" Width="62" />
-                                    <DataGridTextColumn x:Name="localizedDetailColumn23" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Reason}" Binding="{Binding RejectReason}" Width="*" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn18" Header="#" Binding="{Binding Number}" Width="38" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn19" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Angle}" Binding="{Binding AngleDeg, StringFormat={}{0:0.#}}" Width="54" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn20" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.State}" Binding="{Binding StateText, Converter={StaticResource PipelineReview.DetailTextConverter}}" Width="80" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn21" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.EdgeGv}" Binding="{Binding EdgeStrengthGv, StringFormat={}{0:0.##}}" Width="62" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn22" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Residual}" Binding="{Binding ResidualText}" Width="62" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource OpenVision.ResultFieldText}" x:Name="localizedDetailColumn23" Header="{uiText:ViewText Key=PipelineReview.DetailColumn.Reason}" Binding="{Binding RejectReason}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -1887,7 +1885,7 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock x:Name="circlePlotCaptionText"
                                            Margin="2,0,0,3"
-                                           Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                           Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                            FontSize="10"
                                            Text="{DynamicResource PipelineReview.CircleEvidence.PlotEmpty}" />
                                 <local:VisionToolSignalPlotSurface x:Name="circleEvidencePlot"
@@ -2010,7 +2008,7 @@
                                                AutomationProperties.AutomationId="PipelineReviewScaleResult"
                                                Text="{DynamicResource PipelineReview.ScaleCalibration.NotTaught}"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource PipelineReview.AccentBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}"
                                                Margin="0,3,0,0"
                                                FontSize="9"
                                                TextWrapping="Wrap"
@@ -2041,7 +2039,7 @@
                                                Grid.Row="3"
                                                AutomationProperties.AutomationId="PipelineReviewScaleStatus"
                                                Text="{DynamicResource PipelineReview.ScaleCalibration.Waiting}"
-                                               Foreground="{StaticResource PipelineReview.MutedTextBrush}"
+                                               Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"
                                                FontSize="9"
                                                TextWrapping="Wrap"
                                                TextTrimming="None"
@@ -2059,6 +2057,6 @@
         <TextBlock x:Name="txtStatus"
                    Grid.Row="8"
                    Text="{Binding StatusText}"
-                   Foreground="{StaticResource PipelineReview.MutedTextBrush}" />
+                   Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
     </Grid>
 </UserControl>

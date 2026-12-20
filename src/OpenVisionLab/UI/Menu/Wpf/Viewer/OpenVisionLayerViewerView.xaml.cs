@@ -19,6 +19,7 @@ namespace OpenVisionLab
         private static readonly List<WeakReference<OpenVisionLayerViewerView>> liveInstances = new();
         private readonly OpenVisionBitmapCanvasPresenter canvasPresenter;
         private readonly OpenVisionZoomableImageController fallbackImageZoomController;
+        internal WorkbenchMaskCanvas MaskCanvas { get; }
         private DispatcherOperation pendingCanvasRefresh;
         private DispatcherOperation pendingOverlayRefresh;
         private Bitmap ownedLayerImage;
@@ -46,7 +47,11 @@ namespace OpenVisionLab
             fallbackImageZoomController = new OpenVisionZoomableImageController(layerImageSurface, layerFallbackImage, ApplyPointerStatus, usePixelZoomRange: true);
             layerCanvas.DataContext = canvasPresenter.CanvasViewModel;
             mainPaneFooter.DataContext = this;
+            MaskCanvas = new WorkbenchMaskCanvas(layerImageSurface, maskShapeDrawing, fallbackImageZoomController, RenderDisplayOverlays);
             layerImageSurface.PreviewMouseLeftButtonDown += StartSelection;
+            layerImageSurface.PreviewMouseMove += MoveMaskPointer;
+            layerImageSurface.LostMouseCapture += LoseMaskCapture;
+            layerImageSurface.PreviewKeyDown += MaskKeyDown;
             layerImageSurface.PreviewMouseLeftButtonUp += FinishSelection;
             layerImageSurface.PreviewMouseMove += MoveSignalSelection;
             layerImageSurface.LostMouseCapture += CancelSignalDrag;
@@ -100,9 +105,15 @@ namespace OpenVisionLab
             viewerRootGrid.Margin = new Thickness(0);
             pane.FitAction = FitImageToView;
         }
+        private (bool Input, System.Windows.Media.Matrix? Alignment, VisionPipelineScaleCalibrationRecord Calibration) pointEvidence;
+
         internal void UpdateMainPaneImage(Bitmap image, Bitmap displayPreview = null)
         {
-            if (!ReferenceEquals(lastMainSourceImage, image) || lastMainSource != mainPane.Source)
+            bool newFrame = !ReferenceEquals(lastMainSourceImage, image) || lastMainSource != mainPane.Source;
+            WorkbenchViewerDetail maskDetail = image == null ? null : mainPane.MaskEditor;
+            maskShapeTools.DataContext = maskDetail;
+            MaskCanvas.Attach(maskDetail, image == null ? default : new OpenCvSharp.Size(image.Width, image.Height), newFrame);
+            if (newFrame)
             {
                 if (lastMainSource != mainPane.Source || image == null) { SetInspectionMode(InspectionMode.None); }
                 updatingMainImage = true;
@@ -113,6 +124,8 @@ namespace OpenVisionLab
             if (displayPreview != null || showingCleanModel)
                 layerFallbackImage.Source = OpenVisionBitmapImagePreviewFactory.Create(displayPreview ?? ownedLayerImage);
             showingCleanModel = displayPreview != null;
+            pointEvidence = mainPane.PointEvidence(image);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PointerText)));
             emptyOverlay.Visibility = Visibility.Collapsed;
             mainPaneEmpty.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
             ApplyMainViewport();
@@ -131,8 +144,86 @@ namespace OpenVisionLab
         }
         private System.Windows.Point? selectionStart;
 
+        private void EditMaskOnImage(object sender, RoutedEventArgs e)
+        {
+            if (MaskCanvas.Begin()) SetInspectionMode(InspectionMode.None);
+        }
+
+        private void DrawMaskPolygon(object sender, RoutedEventArgs e) => MaskCanvas.SetMode(WorkbenchMaskCanvas.ShapeMode.Polygon);
+        private void DrawMaskRectangle(object sender, RoutedEventArgs e) => MaskCanvas.SetMode(WorkbenchMaskCanvas.ShapeMode.Rectangle);
+        private void FinishMaskPolygon(object sender, RoutedEventArgs e) => MaskCanvas.FinishPolygon();
+        private void LoseMaskCapture(object sender, MouseEventArgs e) => MaskCanvas.LostCapture();
+        private void UndoMaskShape(object sender, RoutedEventArgs e) => MaskCanvas.Undo();
+        private void RedoMaskShape(object sender, RoutedEventArgs e) => MaskCanvas.Redo();
+        private void DeleteMaskShape(object sender, RoutedEventArgs e) => MaskCanvas.DeleteShape();
+        private void DeleteMaskVertex(object sender, RoutedEventArgs e) => MaskCanvas.DeleteVertex();
+        private void UpdateMaskRectangle(object sender, RoutedEventArgs e) => MaskCanvas.SetRectangleCoordinates(maskRectangleCoordinates.Text);
+
+        private void ApplyMaskShape(object sender, RoutedEventArgs e)
+        {
+            if (maskRectangleFields.Visibility == Visibility.Visible && maskRectangleCoordinates.Text != lastMaskCoordinates
+                && !MaskCanvas.SetRectangleCoordinates(maskRectangleCoordinates.Text)) return;
+            if (maskShapeTools.DataContext is WorkbenchViewerDetail detail && detail.ApplyCommand.CanExecute(null))
+                detail.ApplyCommand.Execute(null);
+        }
+
+        private void MaskRectangleKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter) return;
+            MaskCanvas.SetRectangleCoordinates(maskRectangleCoordinates.Text);
+            e.Handled = true;
+        }
+
+        private void MoveMaskPointer(object sender, MouseEventArgs e)
+        {
+            if (MaskCanvas.PointerMove(e.GetPosition(layerImageSurface))) e.Handled = true;
+        }
+
+        private void MaskKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!MaskCanvas.Active || e.OriginalSource != layerImageSurface) return;
+            if (e.Key == Key.Escape) mainPane.MaskEditor?.CancelCommand.Execute(null);
+            else if (e.Key == Key.Enter && MaskCanvas.IsPolygon) MaskCanvas.FinishPolygon();
+            else if (!MaskCanvas.HandleKey(e.Key, Keyboard.Modifiers)) return;
+            e.Handled = true;
+        }
+
+        private string lastMaskCoordinates;
+
+        private void RenderMaskTools()
+        {
+            maskShapeTools.Visibility = MaskCanvas.Active || MaskCanvas.CanBegin ? Visibility.Visible : Visibility.Collapsed;
+            editMaskOnImage.Visibility = MaskCanvas.Active ? Visibility.Collapsed : Visibility.Visible;
+            activeMaskTools.Visibility = MaskCanvas.Active ? Visibility.Visible : Visibility.Collapsed;
+            finishMaskPolygon.Visibility = MaskCanvas.IsPolygon ? Visibility.Visible : Visibility.Collapsed;
+            undoMaskShape.IsEnabled = MaskCanvas.CanUndo;
+            redoMaskShape.IsEnabled = MaskCanvas.CanRedo;
+            deleteMaskShape.IsEnabled = MaskCanvas.CanDeleteShape;
+            deleteMaskVertex.IsEnabled = MaskCanvas.CanDeleteVertex;
+            string coordinates = MaskCanvas.RectangleCoordinates;
+            maskRectangleFields.Visibility = coordinates == null ? Visibility.Collapsed : Visibility.Visible;
+            if (coordinates != lastMaskCoordinates)
+            {
+                lastMaskCoordinates = coordinates;
+                maskRectangleCoordinates.Text = coordinates ?? string.Empty;
+            }
+            maskShapeHint.Text = OpenVisionLanguageService.T(MaskCanvas.Mode switch
+            {
+                WorkbenchMaskCanvas.ShapeMode.Polygon => "Workbench.Region.DrawPolygonHint",
+                WorkbenchMaskCanvas.ShapeMode.Rectangle => "Workbench.Region.DrawRectangleHint",
+                _ => "Workbench.Region.EditShapeHint"
+            });
+            MaskCanvas.Render();
+        }
+
         private void StartSelection(object sender, MouseButtonEventArgs e)
         {
+            if (MaskCanvas.Active && MaskCanvas.PointerDown(e.GetPosition(layerImageSurface)))
+            {
+                if (!MaskCanvas.IsPolygon) layerImageSurface.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
             if (e.ChangedButton == MouseButton.Left && BeginSignalSelection(e)) { e.Handled = true; return; }
             selectionStart = mainPane != null && e.ChangedButton == MouseButton.Left
                 ? e.GetPosition(layerImageSurface) : null;
@@ -140,6 +231,12 @@ namespace OpenVisionLab
 
         private void FinishSelection(object sender, MouseButtonEventArgs e)
         {
+            if (MaskCanvas.Active && MaskCanvas.PointerUp(e.GetPosition(layerImageSurface)))
+            {
+                if (layerImageSurface.IsMouseCaptured) layerImageSurface.ReleaseMouseCapture();
+                e.Handled = true;
+                return;
+            }
             if (e.ChangedButton == MouseButton.Left && EndSignalSelection(e)) { e.Handled = true; return; }
             var start = selectionStart;
             selectionStart = null;
@@ -183,17 +280,20 @@ namespace OpenVisionLab
 
         private void DrawDisplayOverlays()
         {
+            RenderMaskTools();
             mainDisplayOverlays.Children.Clear();
             if (disposed || !HasImage) { return; }
             DrawInspectionSelection();
             List<Rect> acceptedLabels = new List<Rect>();
             foreach (OpenVisionMainPaneOverlay overlay in displayOverlays)
             {
+                if (MaskCanvas.Active && overlay.IsProjection) continue;
                 VisionToolOverlay shape = overlay.Shape;
                 WorkbenchViewerOverlayAppearance appearance = overlay.Appearance;
                 string brush = "OpenVision.Workbench." + (overlay.IsSelected || overlay.IsProjection ? "CanvasSelectionBrush" : overlay.IsRejected ? "CanvasRejectedBrush" : overlay.IsRoi ? "CanvasRoiBrush" : overlay.Failed ? "CanvasNgBrush" : "CanvasOkBrush");
                 if (!fallbackImageZoomController.TryMapImagePoint(new System.Windows.Point(shape.Kind == VisionToolOverlayKind.Rectangle ? shape.Bounds.Left : shape.Kind == VisionToolOverlayKind.Line ? shape.Start.X : shape.Center.X,
                     shape.Kind == VisionToolOverlayKind.Rectangle ? shape.Bounds.Top : shape.Kind == VisionToolOverlayKind.Line ? shape.Start.Y : shape.Center.Y), out System.Windows.Point anchor)) { continue; }
+                double? matchBottom = null;
                 if (overlay.Footprint is PointF[] corners)
                 {
                     System.Windows.Point[] points = new System.Windows.Point[corners.Length];
@@ -204,6 +304,7 @@ namespace OpenVisionLab
                     }
                     if (!mapped) { continue; }
                     anchor = new(points.Min(point => point.X), points.Min(point => point.Y));
+                    if (!showingCleanModel) { matchBottom = points.Max(point => point.Y); }
                     var borderPoints = new System.Windows.Media.PointCollection(points);
                     var outline = new System.Windows.Shapes.Polygon
                     {
@@ -259,6 +360,20 @@ namespace OpenVisionLab
                         AddOverlayLine(anchor, endLine, brush, appearance: appearance);
                         anchor += (endLine - anchor) / 2;
                     }
+                    else if (overlay.IsFixtureDisplacement)
+                    {
+                        AddOverlayLine(anchor, endLine, brush);
+                        var direction = endLine - anchor;
+                        if (direction.Length > 0)
+                        {
+                            double length = Math.Min(8, direction.Length / 3);
+                            direction.Normalize();
+                            var normal = new Vector(-direction.Y, direction.X) * (length / 2);
+                            AddOverlayLine(endLine, endLine - direction * length + normal, brush);
+                            AddOverlayLine(endLine, endLine - direction * length - normal, brush);
+                        }
+                        anchor += (endLine - anchor) / 2;
+                    }
                     else AddOverlayLine(anchor, endLine, brush, overlay.IsRoi, appearance);
                 }
                 else if (shape.Kind is VisionToolOverlayKind.Point or VisionToolOverlayKind.Points)
@@ -276,7 +391,10 @@ namespace OpenVisionLab
                 if (mainPane?.ShowLabels == false) continue;
                 if (!string.IsNullOrWhiteSpace(shape.Label))
                 {
-                    string displayLabel = overlay.IsAcceptedObject ? OpenVisionLanguageService.T("Workbench.Pane.Overlay.AcceptedObject") : shape.Label;
+                    string displayLabel = matchBottom.HasValue && overlay.MatchScale is double scale
+                        ? string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Pane.Overlay.Pose"),
+                            shape.Center.X, shape.Center.Y, shape.Angle, scale)
+                        : WorkbenchDetectionImage.DisplayLabel(overlay);
                     TextBlock label = new() { Text = displayLabel, FontSize = 11D, FontWeight = FontWeights.SemiBold };
                     label.SetResourceReference(TextBlock.ForegroundProperty, brush);
                     Border caption = new() { Child = label, Padding = new Thickness(3D, 1D, 3D, 1D), CornerRadius = new CornerRadius(2D) };
@@ -288,6 +406,15 @@ namespace OpenVisionLab
                     }
                     double x = anchor.X + 3D;
                     double y = Math.Max(0D, anchor.Y - 19D);
+                    // The SDK raster already carries a score above the match. Keep the pose caption clear of it.
+                    if (matchBottom.HasValue)
+                    {
+                        caption.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+                        x = Math.Clamp(x, 0D, Math.Max(0D, mainDisplayOverlays.ActualWidth - caption.DesiredSize.Width));
+                        double below = matchBottom.Value + 3D;
+                        y = below + caption.DesiredSize.Height <= mainDisplayOverlays.ActualHeight
+                            ? below : Math.Max(0D, y - 22D * ZoomScale);
+                    }
                     if (overlay.IsDimension)
                     {
                         label.FontSize = 13D;
@@ -296,7 +423,8 @@ namespace OpenVisionLab
                         y = Math.Clamp(anchor.Y + overlay.LabelY * ZoomScale - caption.DesiredSize.Height / 2D, 0D, Math.Max(0D, mainDisplayOverlays.ActualHeight - caption.DesiredSize.Height));
                         AddOverlayLine(anchor, new System.Windows.Point(x, y + caption.DesiredSize.Height / 2D), brush, appearance: appearance);
                     }
-                    if (overlay.IsAcceptedObject || overlay.IsSpacing || overlay.IsStation || overlay.IsRoi)
+                    bool marker = !overlay.IsDimension && (shape.Kind == VisionToolOverlayKind.Line || shape.Kind == VisionToolOverlayKind.Point);
+                    if (marker || overlay.IsAcceptedObject || overlay.IsSpacing || overlay.IsStation || overlay.IsRoi)
                     {
                         // Measure using the same font and pixel rounding as the viewer, even before insertion.
                         if (overlay.IsStation)
@@ -314,7 +442,19 @@ namespace OpenVisionLab
                             y = Math.Min(y, Math.Max(0D, mainDisplayOverlays.ActualHeight - caption.DesiredSize.Height));
                         }
                         Rect bounds = new Rect(new System.Windows.Point(x, y), caption.DesiredSize);
-                        if (overlay.IsRoi)
+                        if (marker)
+                        {
+                            double limit = Math.Max(0D, mainDisplayOverlays.ActualHeight - bounds.Height);
+                            bounds.Y = Math.Clamp(y, 0D, limit);
+                            double pitch = bounds.Height + 2D;
+                            while (bounds.Y >= pitch && acceptedLabels.Exists(previous => previous.IntersectsWith(bounds)))
+                                bounds.Y -= pitch;
+                            while (bounds.Y + pitch <= limit && acceptedLabels.Exists(previous => previous.IntersectsWith(bounds)))
+                                bounds.Y += pitch;
+                            y = bounds.Y;
+                            Panel.SetZIndex(caption, 1);
+                        }
+                        else if (overlay.IsRoi)
                         {
                             // Later sides of the projected polygon must never cross the caption.
                             Panel.SetZIndex(caption, 1);
@@ -616,6 +756,10 @@ namespace OpenVisionLab
                 pendingCanvasRefresh.Abort();
             }
             pendingCanvasRefresh = null;
+            MaskCanvas.Attach(null, default, true);
+            layerImageSurface.PreviewMouseMove -= MoveMaskPointer;
+            layerImageSurface.LostMouseCapture -= LoseMaskCapture;
+            layerImageSurface.PreviewKeyDown -= MaskKeyDown;
             layerImageSurface.PreviewMouseLeftButtonDown -= StartSelection;
             layerImageSurface.PreviewMouseLeftButtonUp -= FinishSelection;
             layerImageSurface.PreviewMouseMove -= MoveSignalSelection;

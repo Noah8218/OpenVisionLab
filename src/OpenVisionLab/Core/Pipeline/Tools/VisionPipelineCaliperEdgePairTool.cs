@@ -90,7 +90,7 @@ namespace OpenVisionLab
             CaliperSectionWidth width = pair.Measurement;
             VisionToolResult result = pair.Status == CaliperEdgePairStatus.Measured
                 ? VisionToolResult.Passed(source.Clone(), elapsed.Elapsed)
-                : VisionPipelineJudgment.Ng($"CaliperEdgePair: {pair.Status}.", elapsed.Elapsed, source.Clone());
+                : VisionPipelineJudgment.Unmeasured($"CaliperEdgePair: {pair.Status}.", elapsed.Elapsed, source.Clone());
             try
             {
                 bool measured = pair.Status == CaliperEdgePairStatus.Measured;

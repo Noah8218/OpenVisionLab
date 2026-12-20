@@ -1029,7 +1029,8 @@ namespace OpenVisionLab
             RequiresTemplate = requiresTemplate;
             HasGuidedSetup = OpenVisionGuidedSetupCatalog.TryResolveTemplate(menu, out _);
             OpenVisionLanguageService.TryGetEntry(OpenVisionShellCommandCatalog.DisplayNameKey(CommandId), out string korean, out string english);
-            searchText = string.Join(" ", Title, CommandId, korean, english, searchTerms ?? string.Empty);
+            OpenVisionLanguageService.TryGetEntry("Workbench.Alias." + CommandId, out string previousName, out _);
+            searchText = string.Join(" ", Title, CommandId, korean, english, previousName, searchTerms ?? string.Empty);
             IsActive = isActive;
         }
 

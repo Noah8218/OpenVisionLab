@@ -469,7 +469,7 @@ Style="{StaticResource VisionTool.LayerComboBoxStyle}"
             </Grid>
             </ScrollViewer>
 
-            <Grid x:Name="actionPanel" Grid.Row="8">
+            <Grid x:Name="actionPanel" Grid.Row="8" LayoutUpdated="WorkbenchActions_LayoutUpdated">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="addPipelineActionColumn" Width="*" />
                     <ColumnDefinition x:Name="addPipelineActionGapColumn" Width="4" />
@@ -483,6 +483,7 @@ Style="{StaticResource VisionTool.LayerComboBoxStyle}"
                     <RowDefinition x:Name="rowAddPipelineAction" Height="36" />
                     <RowDefinition x:Name="rowRunPreviewGap" Height="4" />
                     <RowDefinition x:Name="rowRunPreviewAction" Height="36" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Button x:Name="btnWorkbenchDefaults" Grid.Column="0" Visibility="Collapsed" Height="34" Padding="8,2"
                         Command="{Binding RestoreDefaultsCommand}" Style="{StaticResource OpenVision.Workbench.ButtonStyle}"
@@ -526,6 +527,25 @@ Style="{StaticResource VisionTool.LayerComboBoxStyle}"
                         <TextBlock x:Name="txtWorkbenchRunShortcut" Text="F8" Visibility="Collapsed" FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
                 </Button>
+                <CheckBox Grid.Row="3" Grid.ColumnSpan="5" Margin="0,6,0,0" Padding="5,3"
+                          DataContext="{Binding DataContext, ElementName=workbenchStepActions}"
+                          Content="{Binding [Workbench.Tool.LivePreview]}"
+                          IsChecked="{Binding IsLivePreviewEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          IsEnabled="{Binding CanToggleLivePreview}"
+                          ToolTip="{Binding [Workbench.Tool.LivePreviewTooltip]}"
+                          AutomationProperties.HelpText="{Binding [Workbench.Tool.LivePreviewTooltip]}"
+                          AutomationProperties.AutomationId="WorkbenchLivePreview">
+                    <CheckBox.Style>
+                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasLivePreview}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </CheckBox.Style>
+                </CheckBox>
                 <Grid x:Name="workbenchStepActions" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

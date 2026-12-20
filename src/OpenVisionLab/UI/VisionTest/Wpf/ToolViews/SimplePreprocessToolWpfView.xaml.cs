@@ -123,6 +123,13 @@ namespace OpenVisionLab
             parameterChangeController.RefreshProgrammatic();
         }
 
+        internal void SetLocalizedLearnTopic(OpenVisionLearnTopicIndex topicIndex, string key)
+        {
+            toolShell.LearnButtonVisibility = Visibility.Visible;
+            toolShell.LearnTopicIndex = (int)topicIndex;
+            toolShell.SetBinding(VisionToolSingleInputPropertyToolShell.LearnButtonTextProperty, ViewTextExtension.CreateBinding(key));
+        }
+
         public void SetLearnTopic(OpenVisionLearnTopicIndex topicIndex, string buttonText = "Learn")
         {
             SetLearnTopic((int)topicIndex, buttonText);

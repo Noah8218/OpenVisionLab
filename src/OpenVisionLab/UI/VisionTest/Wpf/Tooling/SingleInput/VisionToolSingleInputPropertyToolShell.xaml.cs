@@ -307,6 +307,8 @@ namespace OpenVisionLab
 
         private void WorkbenchActions_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => layoutController?.Apply();
 
+        private void WorkbenchActions_LayoutUpdated(object sender, EventArgs e) => layoutController?.UpdateWorkbenchTestActions();
+
         private void WorkbenchBody_SizeChanged(object sender, SizeChangedEventArgs e) => layoutController?.UpdateBodyBounds();
 
         private void AddPipelineButton_Click(object sender, RoutedEventArgs e)
@@ -433,6 +435,7 @@ namespace OpenVisionLab
                 shell.runPreviewActionColumn.Width = docked
                     ? new GridLength(1D, GridUnitType.Star)
                     : new GridLength(0D);
+                shell.btnRunPreview.ClearValue(HorizontalAlignmentProperty);
                 Grid.SetRow(shell.btnRunPreview, docked ? 0 : 2);
                 Grid.SetColumn(shell.btnRunPreview, docked ? 4 : 0);
                 Grid.SetColumnSpan(shell.btnRunPreview, docked ? 1 : 5);
@@ -462,6 +465,32 @@ namespace OpenVisionLab
                     shell.nImageActionColumn.Width = new GridLength(1D, GridUnitType.Star);
                 }
                 UpdateBodyBounds();
+            }
+
+            public void UpdateWorkbenchTestActions()
+            {
+                if (!shell.IsDockedInspectorMode || !shell.btnWorkbenchDefaults.IsVisible || !shell.actionPanel.IsArrangeValid)
+                    return;
+
+                const double testActionGap = 6D;
+                Thickness shellMargin = shell.shellRoot.Margin;
+                double availableWidth = shell.ActualWidth - shellMargin.Left - shellMargin.Right;
+                double requiredWidth = shell.btnWorkbenchDefaults.DesiredSize.Width + shell.btnNImageVerification.DesiredSize.Width
+                    + shell.btnAddPipeline.DesiredSize.Width + shell.btnRunPreview.DesiredSize.Width + 2D * testActionGap;
+                // The Auto columns retain the localized button widths when space is tight.
+                bool wrapPreview = requiredWidth > availableWidth + 0.5D;
+                if (wrapPreview == (Grid.GetRow(shell.btnRunPreview) == 2))
+                    return;
+
+                shell.actionPanel.ColumnDefinitions[5].Width = new GridLength(wrapPreview ? 0D : testActionGap);
+                shell.actionPanel.ColumnDefinitions[6].Width = wrapPreview ? new GridLength(0D) : GridLength.Auto;
+                shell.rowRunPreviewGap.Height = new GridLength(wrapPreview ? ActionGap : 0D);
+                shell.rowRunPreviewAction.Height = new GridLength(wrapPreview ? shell.btnRunPreview.Height : 0D);
+                Grid.SetRow(shell.btnRunPreview, wrapPreview ? 2 : 0);
+                Grid.SetColumn(shell.btnRunPreview, wrapPreview ? 0 : 6);
+                Grid.SetColumnSpan(shell.btnRunPreview, wrapPreview ? 7 : 1);
+                if (wrapPreview) shell.btnRunPreview.HorizontalAlignment = HorizontalAlignment.Right;
+                else shell.btnRunPreview.ClearValue(HorizontalAlignmentProperty);
             }
 
             public void UpdateBodyBounds()

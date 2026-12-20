@@ -243,7 +243,8 @@ namespace OpenVisionLab
             DateTime finishedAt,
             string runLabel = null,
             Mat sourceImage = null,
-            string reportRoot = null)
+            string reportRoot = null,
+            FileStream sourceSnapshot = null)
         {
             string pipelineName = string.IsNullOrWhiteSpace(pipeline?.Name) ? "Pipeline" : pipeline.Name;
             string runName = CreateUniqueRunName(recipeName, pipelineName, startedAt, runLabel, reportRoot);
@@ -261,7 +262,9 @@ namespace OpenVisionLab
                 provenance,
                 result?.OriginalPipelineXmlBytes ?? VisionPipelineExecutionPlan.SerializePipeline(originalPipeline),
                 result?.EffectivePipelineXmlBytes ?? VisionPipelineExecutionPlan.SerializePipeline(effectivePipeline));
-            string sourceImageFile = SaveSourceImage(directory, sourceImage);
+            string sourceImageFile = sourceSnapshot == null
+                ? SaveSourceImage(directory, sourceImage)
+                : SaveSourceSnapshot(directory, sourceSnapshot);
             string sourceImagePath = string.IsNullOrWhiteSpace(sourceImageFile)
                 ? string.Empty
                 : RecipeWorkspaceService.GetContainedStoragePath(
@@ -753,6 +756,23 @@ namespace OpenVisionLab
             }
 
             return File.Exists(path) ? fileName : string.Empty;
+        }
+
+        private static string SaveSourceSnapshot(string directory, FileStream source)
+        {
+            // Keep the encoding used by the qualified input, not a re-encoded copy of the Mat.
+            string extension = Path.GetExtension(source.Name).ToLowerInvariant();
+            if (extension is not (".png" or ".bmp" or ".jpg" or ".jpeg" or ".tif" or ".tiff"))
+            {
+                extension = ".img";
+            }
+
+            string fileName = "source" + extension;
+            string path = RecipeWorkspaceService.GetContainedStoragePath(directory, fileName, "Run source image path");
+            source.Position = 0;
+            using FileStream destination = File.Create(path);
+            source.CopyTo(destination);
+            return fileName;
         }
 
         private static string SaveResultImage(string directory, int index, VisionPipelineStep step, Mat image)

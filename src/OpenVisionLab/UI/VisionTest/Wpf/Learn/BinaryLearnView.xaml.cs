@@ -71,7 +71,8 @@ namespace OpenVisionLab
         // Tool 열기 버튼을 누른 뒤에는 Presenter가 만든 안내문이 표시되므로, 언어가 바뀌어도 그 문구를 초기 안내문으로 되돌리지 않는다.
         private void ApplyLocalization()
         {
-            UpdateMorphologyGuide();
+            // A language refresh or reattachment must not jump to the final frame.
+            RefreshMorphologyFrame();
             UpdateBlobGuide();
             UpdateContourGuide();
             string pauseText = LocalizedText("Learn.Binary.Button.Pause");
@@ -366,10 +367,15 @@ namespace OpenVisionLab
         internal void UpdateMorphologyGuide()
         {
             presenter.UpdateMorphology(GetSelectedMorphologyMode());
-            txtMorphologyFormula.Text = presenter.MorphologyFormulaText;
-            txtMorphologyMeaning.Text = presenter.MorphologyMeaningText;
             morphologyAnimationTimer.Stop();
             btnMorphologyPlay.Content = PlayText;
+            RefreshMorphologyFrame();
+        }
+
+        private void RefreshMorphologyFrame()
+        {
+            txtMorphologyFormula.Text = presenter.MorphologyFormulaText;
+            txtMorphologyMeaning.Text = presenter.MorphologyMeaningText;
             PaintMorphologyAnimationFrame();
         }
 

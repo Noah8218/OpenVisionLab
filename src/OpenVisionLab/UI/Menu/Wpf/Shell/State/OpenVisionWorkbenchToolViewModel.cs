@@ -129,7 +129,9 @@ namespace OpenVisionLab
             {
                 if (!IsOpen) { return string.Empty; }
                 string displayName = editor.DisplayName();
-                return string.Equals(displayName, editor.EnglishName, StringComparison.Ordinal) ? displayName : displayName + " · " + editor.EnglishName;
+                bool same = string.Equals(displayName, editor.EnglishName, StringComparison.Ordinal);
+                if (!IsStepEditing) return same ? string.Empty : editor.EnglishName;
+                return same ? displayName : displayName + " · " + editor.EnglishName;
             }
         }
         public PackIconMaterialKind Icon => editor?.Icon ?? PackIconMaterialKind.Tools;
@@ -141,7 +143,7 @@ namespace OpenVisionLab
         public OpenVisionWorkbenchMatchRepeatEditor RepeatMatches { get; }
         private bool RequiresConditionRun => IsStepEditing && pipeline.NeedsConditionRun(stepIndex);
         public bool ShowNativePreview => !RepeatMatches.Enabled && !RequiresConditionRun;
-        public bool CanUseToolActions => CanEditParameters && !HasAcceptanceError;
+        public bool CanUseToolActions => CanEditParameters && !HasAcceptanceError && !editor.IsRunning();
         public bool CanAddToPipeline => IsNewTest && CanUseToolActions && editor.SupportsPipeline && test?.Added != true;
         public string AddAfterText => dropIndex is int index
             ? string.Format(CultureInfo.CurrentCulture, this["Workbench.Edit.AddAt"], index + 1)
@@ -252,7 +254,22 @@ namespace OpenVisionLab
             : OpenVisionPipelineReviewResultPresenter.WorkbenchResultKind(CurrentStep, CurrentResult);
         public bool SupportsAutoRun => IsOpen && !RequiresConditionRun && ToolName.ToLowerInvariant() is "threshold" or "filter" or "morphology" or "arithmetic"
             or "edgedetection" or "rotatescale" or "hsv" or "histogram" or "mean" or "matching";
-        public bool HasAutoRunOption => SupportsAutoRun && (ToolName != "Matching" || editor.AutoPreviewOptedIn?.Invoke() == true);
+        public bool HasAutoRunOption => SupportsAutoRun && (!IsStepEditing || editor.LivePreviewAvailable == null)
+            && (ToolName != "Matching" || editor.AutoPreviewOptedIn?.Invoke() == true);
+        public bool HasLivePreview => editor?.LivePreviewAvailable?.Invoke() == true;
+        public bool CanToggleLivePreview => HasLivePreview && (IsLivePreviewEnabled || CanUseToolActions);
+        public bool IsLivePreviewEnabled
+        {
+            get => editor?.GetLivePreview?.Invoke() == true;
+            set => editor?.SetLivePreview?.Invoke(value);
+        }
+
+        internal void NotifyLivePreviewChanged()
+        {
+            OnPropertyChanged(nameof(HasLivePreview));
+            OnPropertyChanged(nameof(CanToggleLivePreview));
+            OnPropertyChanged(nameof(IsLivePreviewEnabled));
+        }
         public bool CanToggleAutoRun => SupportsAutoRun && CanEditParameters;
         public bool IsAutoRunEnabled
         {
@@ -263,7 +280,8 @@ namespace OpenVisionLab
         public string ResultElapsedText => CurrentResult?.Executed == true && !CurrentResult.Skipped
             ? OpenVisionPipelineReviewResultPresenter.FormatWorkbenchElapsed(CurrentResult.ElapsedMilliseconds) : string.Empty;
         public string ResultHint => IsStepEditing && VisionPipelineParameterLinks.Configured(CurrentStep) && !HasResult
-            ? this["Workbench.ParameterLink.RunToStep"] : RequiresConditionRun && !HasResult ? VisionPipelineStepLinks.Text("RunToCondition") : IsResultPrevious ? this["Workbench.Result.Previous"] : RequiresAddBeforeRun ? this["Workbench.Pane.AddBeforeRun"] : !HasResult ? this[IsStepEditing ? "Workbench.Result.NotRunStep" : "Workbench.Result.NotRunTool"]
+            ? this["Workbench.ParameterLink.RunToStep"] : RequiresConditionRun && !HasResult ? VisionPipelineRegionMask.Configured(CurrentStep)
+                ? this["Workbench.Region.RunToStep"] : VisionPipelineStepLinks.Text("RunToCondition") : IsResultPrevious ? this["Workbench.Result.Previous"] : RequiresAddBeforeRun ? this["Workbench.Pane.AddBeforeRun"] : !HasResult ? this[IsStepEditing ? "Workbench.Result.NotRunStep" : "Workbench.Result.NotRunTool"]
             : OpenVisionPipelineReviewResultPresenter.FormatWorkbenchNextAction(CurrentResult);
         public bool HasResultHint => !string.IsNullOrEmpty(ResultHint);
         public string ResultSummaryText => OpenVisionPipelineReviewResultPresenter.FormatWorkbenchSummary(CurrentResult);
@@ -292,6 +310,8 @@ namespace OpenVisionLab
             get => CurrentStep?.Parameters.GetValueOrDefault(VisionPipelineAcceptanceComparison.Locations) ?? string.Empty;
             set => SetRequirement(VisionPipelineAcceptanceComparison.Locations, value);
         }
+        public bool HasCustomAcceptance => UseAcceptance && (AcceptanceTimeLimitText != "0" ||
+            !string.IsNullOrWhiteSpace(RequiredCount) || !string.IsNullOrWhiteSpace(RequiredLocations));
         public bool HasAcceptanceError => !string.IsNullOrEmpty(AcceptanceError);
         public string AcceptanceError => !UseAcceptance ? string.Empty : new[]
             { nameof(AcceptanceMinimumText), nameof(AcceptanceMaximumText), nameof(AcceptanceTimeLimitText) }
@@ -418,7 +438,8 @@ namespace OpenVisionLab
         internal Action<string> OpenTestRequested { get; set; }
         internal Action<string> OpenLearnRequested { get; set; }
         internal Action RefreshRoute { get; set; }
-        public bool CanEditParameters => IsOpen && !disposed && !changing && pipeline.CanEdit && !editor.IsRunning();
+        public bool CanEditParameters => IsOpen && !disposed && !changing && pipeline.CanEdit
+            && (!editor.IsRunning() || editor.IsLivePreviewRunning?.Invoke() == true);
         internal bool CanChangeSelection => !disposed && pipeline.CanEdit && (editor == null || !editor.IsRunning());
         // 레이어 이름만 읽을 때는 단계를 복사하지 않습니다(CurrentStep은 단계 편집 중이면 호출마다 XML 직렬화로 복사).
         // 결과는 CurrentStep?.InputLayer / CurrentStep?.OutputLayer와 같습니다.
@@ -1221,9 +1242,13 @@ namespace OpenVisionLab
         private void ChangeTemplate(bool fromFile)
         {
             if (!HasTemplateCard || !CanEditParameters || editor.ChangeTemplate == null) { return; }
-            bool? result = editor.ChangeTemplate(fromFile);
-            if (result.HasValue) { templateFailed = !result.Value; statusText = result.Value ? string.Empty : this["Workbench.Status.Error"]; }
-            RaiseState();
+            long session = generation;
+            editor.ChangeTemplate(fromFile, result =>
+            {
+                if (!IsActive(session)) { return; }
+                if (result.HasValue) { templateFailed = !result.Value; statusText = result.Value ? string.Empty : this["Workbench.Status.Error"]; }
+                RaiseState();
+            });
         }
 
         private void RestoreDefaults()
@@ -1458,10 +1483,14 @@ namespace OpenVisionLab
             internal Func<bool> TemplateReady { get; set; }
             internal Func<OpenVisionLab.Contracts.VisionToolTemplateStatus> GetTemplateStatus { get; set; }
             internal Func<System.Windows.Media.ImageSource> GetTemplateThumbnail { get; set; }
-            internal Func<bool, bool?> ChangeTemplate { get; set; }
+            internal Action<bool, Action<bool?>> ChangeTemplate { get; set; }
             internal Func<bool> IsRunning { get; set; }
             // 실행 중인 툴 실행(F8)을 취소합니다. 문서의 실행 경계가 결과를 취소로 게시합니다. 없으면 중지할 수 없습니다.
             internal Func<bool> CanCancelRun { get; set; }
+            internal Func<bool> LivePreviewAvailable { get; set; }
+            internal Func<bool> IsLivePreviewRunning { get; set; }
+            internal Func<bool> GetLivePreview { get; set; }
+            internal Action<bool> SetLivePreview { get; set; }
             internal Action CancelRun { get; set; }
             internal Func<bool> AutoPreviewOptedIn { get; set; }
             internal Action Run { get; set; }

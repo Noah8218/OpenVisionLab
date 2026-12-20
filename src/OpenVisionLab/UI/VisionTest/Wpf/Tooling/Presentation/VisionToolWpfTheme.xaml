@@ -903,7 +903,7 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal">
-                    <Border x:Name="resultChip" CornerRadius="4" Padding="7,2" Background="{DynamicResource OpenVision.Workbench.RaisedBrush}">
+                    <Border x:Name="resultChip" ToolTip="{Binding ResultHint}" CornerRadius="4" Padding="7,2" Background="{DynamicResource OpenVision.Workbench.RaisedBrush}">
                         <StackPanel Orientation="Horizontal">
                             <iconPacks:PackIconMaterial x:Name="previousIcon" Kind="AlertOutline" Width="13" Height="13" Margin="0,0,4,0"
                                                        Foreground="{DynamicResource OpenVision.Workbench.StaleBrush}" Visibility="Collapsed" VerticalAlignment="Center" />
@@ -922,17 +922,16 @@
                                       IsEnabled="{Binding CanToggleAutoRun}" AutomationProperties.Name="{Binding [Workbench.Result.AutoRun]}" AutomationProperties.AutomationId="WorkbenchAutoRun" />
                     </StackPanel>
                 </Grid>
-                <TextBlock x:Name="resultSummary" Text="{Binding ResultSummaryText}" Margin="0,7,0,0" FontSize="12" TextWrapping="Wrap"
+                <TextBlock x:Name="resultSummary" Text="{Binding ResultSummaryText}" Margin="0,7,0,0" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold"
                            Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" AutomationProperties.AutomationId="WorkbenchResultSummary" />
-                <ItemsControl ItemsSource="{Binding ResultMetrics}" Margin="0,4,0,0" AutomationProperties.AutomationId="WorkbenchResultMetrics">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl x:Name="metricList" ItemsSource="{Binding ResultMetrics}" Margin="0,4,0,0" AutomationProperties.AutomationId="WorkbenchResultMetrics">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid Margin="0,2,8,2">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Key}" TextWrapping="Wrap" FontSize="12" Margin="0,0,6,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
-                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" />
-                            </Grid>
+                            <StackPanel Margin="2,3,6,3">
+                                <TextBlock Text="{Binding Key}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}"/>
+                                <TextBlock Text="{Binding Value}" FontSize="14" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -945,6 +944,16 @@
             </StackPanel>
         </Border>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding ResultKind}" Value="Ok">
+                <Setter TargetName="resultHint" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding ResultKind}" Value="Ok"/>
+                <Condition Binding="{Binding HasItems, ElementName=metricList}" Value="True"/>
+              </MultiDataTrigger.Conditions>
+              <Setter TargetName="resultSummary" Property="Visibility" Value="Collapsed"/>
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding HasAutoRunOption}" Value="False"><Setter TargetName="autoRunOption" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding ResultSummaryText}" Value=""><Setter TargetName="resultSummary" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding ResultReason}" Value=""><Setter TargetName="resultReason" Property="Visibility" Value="Collapsed" /></DataTrigger>
@@ -971,6 +980,36 @@
         <Setter Property="HorizontalContentAlignment" Value="Right" />
     </Style>
 
+    <Style x:Key="VisionTool.InspectorDisclosure" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.PanelBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="MinWidth" Value="28"/>
+        <Setter Property="Padding" Value="6,3"/>
+        <Setter Property="Margin" Value="5,0,0,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="5">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="surface" Property="Background" Value="{DynamicResource OpenVision.Workbench.AccentSoftBrush}"/>
+                            <Setter TargetName="surface" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="surface" Property="Background" Value="{DynamicResource OpenVision.Workbench.HoverBrush}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="surface" Property="Background" Value="{DynamicResource OpenVision.Workbench.PressedBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="surface" Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="surface" Property="Opacity" Value="0.55"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <BooleanToVisibilityConverter x:Key="VisionTool.Reveal"/>
     <DataTemplate x:Key="VisionTool.WorkbenchRepeatMatchTemplate">
         <Border Padding="8,6" Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}"
                 BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="1" CornerRadius="5">
@@ -1000,10 +1039,31 @@
                 </Style>
             </Border.Resources>
             <StackPanel>
+                <DockPanel>
+                    <ToggleButton DockPanel.Dock="Right" Visibility="{Binding Enabled, Converter={StaticResource VisionTool.Reveal}}" x:Name="helpRepeat" Style="{StaticResource VisionTool.InspectorDisclosure}"
+                                  AutomationProperties.AutomationId="InspectorRepeatHelp" AutomationProperties.Name="{Binding [Workbench.Inspector.Help]}"
+                                  ToolTip="{Binding RunInstruction}">
+                        <iconPacks:PackIconMaterial Kind="HelpCircleOutline" Width="15" Height="15"/>
+                    </ToggleButton>
+                    <ToggleButton DockPanel.Dock="Right" Visibility="{Binding Enabled, Converter={StaticResource VisionTool.Reveal}}" x:Name="moreRepeat" Style="{StaticResource VisionTool.InspectorDisclosure}"
+                                  Content="{Binding [Workbench.Inspector.Advanced]}" AutomationProperties.AutomationId="InspectorRepeat"
+                                  AutomationProperties.Name="{Binding [Workbench.Inspector.RepeatTip]}" ToolTip="{Binding [Workbench.Inspector.RepeatTip]}"/>
                 <CheckBox Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" Content="{Binding [Workbench.Repeat.Enable]}" IsChecked="{Binding Enabled, Mode=TwoWay}"
                           IsEnabled="{Binding CanEdit}" AutomationProperties.AutomationId="WorkbenchRepeatToggle" />
+                </DockPanel>
                 <StackPanel x:Name="repeatSettings" Margin="0,6,0,0" IsEnabled="{Binding CanEdit}">
-                    <TextBlock Text="{Binding RunInstruction}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding [Workbench.Inspector.Limits]}" FontSize="12" Margin="8,2"
+                           Foreground="{DynamicResource OpenVision.Workbench.AccentBrush}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasCustomRepeat}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=moreRepeat}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                    <TextBlock AutomationProperties.AutomationId="InspectorRepeatHint" Visibility="{Binding IsChecked, ElementName=helpRepeat, Converter={StaticResource VisionTool.Reveal}}" Text="{Binding RunInstruction}" TextWrapping="Wrap" Margin="0,0,0,6" />
                     <TextBlock Text="{Binding [Workbench.Repeat.Reference]}" />
                     <ComboBox Style="{StaticResource RepeatCombo}" Margin="0,0,0,6" ItemsSource="{Binding References}"
                               TextSearch.TextPath="Value" SelectedValuePath="Key" IsSynchronizedWithCurrentItem="False"
@@ -1016,6 +1076,15 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <StackPanel x:Name="localPose">
+                    <TextBlock Text="{Binding [Workbench.Repeat.Placement]}" TextWrapping="Wrap" />
+                    <ComboBox Style="{StaticResource RepeatCombo}" Margin="0,0,0,6" ItemsSource="{Binding Placements}"
+                              TextSearch.TextPath="Value" SelectedValuePath="Key" IsSynchronizedWithCurrentItem="False"
+                              SelectedValue="{Binding Placement, Mode=TwoWay}"
+                              AutomationProperties.AutomationId="WorkbenchRepeatPlacement" AutomationProperties.Name="{Binding [Workbench.Repeat.Placement]}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Text="{Binding [Workbench.Repeat.Source]}" />
                     <ComboBox Margin="0,0,0,6" Style="{StaticResource RepeatCombo}"
                               IsEditable="True" IsReadOnly="True" IsSynchronizedWithCurrentItem="False"
@@ -1032,12 +1101,12 @@
                         <TextBox Style="{StaticResource VisionTool.WorkbenchNumberStyle}" Text="{Binding ReferenceY, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                  AutomationProperties.AutomationId="WorkbenchRepeatReferenceY" AutomationProperties.Name="{Binding [Workbench.Repeat.ReferenceY]}" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,6,6">
+                    <StackPanel x:Name="repeatAngle" Margin="0,0,6,6">
                         <TextBlock Text="{Binding [Workbench.Repeat.ReferenceAngle]}" TextWrapping="Wrap" />
                         <TextBox Style="{StaticResource VisionTool.WorkbenchNumberStyle}" Text="{Binding ReferenceAngle, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                  AutomationProperties.AutomationId="WorkbenchRepeatReferenceAngle" AutomationProperties.Name="{Binding [Workbench.Repeat.ReferenceAngle]}" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,6,6">
+                    <StackPanel x:Name="repeatScale" Margin="0,0,6,6">
                         <TextBlock Text="{Binding [Workbench.Repeat.ReferenceScale]}" TextWrapping="Wrap" />
                         <TextBox Style="{StaticResource VisionTool.WorkbenchNumberStyle}" Text="{Binding ReferenceScale, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                  AutomationProperties.AutomationId="WorkbenchRepeatReferenceScale" AutomationProperties.Name="{Binding [Workbench.Repeat.ReferenceScale]}" />
@@ -1078,7 +1147,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     </StackPanel>
-                    <UniformGrid Columns="2">
+                    <UniformGrid Visibility="{Binding IsChecked, ElementName=moreRepeat, Converter={StaticResource VisionTool.Reveal}}" Columns="2">
                     <StackPanel Margin="0,0,6,6">
                         <TextBlock Text="{Binding [Workbench.Repeat.MinimumInstances]}" TextWrapping="Wrap" />
                         <TextBox Style="{StaticResource VisionTool.WorkbenchNumberStyle}" Text="{Binding MinimumInstances, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
@@ -1124,6 +1193,17 @@
                                  AutomationProperties.AutomationId="WorkbenchRepeatMaximum" AutomationProperties.Name="{Binding [Workbench.Repeat.Maximum]}" />
                     </StackPanel>
                     </UniformGrid>
+                    <StackPanel x:Name="repeatAdditional">
+                        <TextBlock Text="{Binding [Workbench.Repeat.Additional]}" TextWrapping="Wrap" />
+                        <ComboBox Style="{StaticResource RepeatCombo}" Margin="0,0,0,6" ItemsSource="{Binding AdditionalMetrics}"
+                                  TextSearch.TextPath="Value" SelectedValuePath="Key" IsSynchronizedWithCurrentItem="False"
+                                  SelectedValue="{Binding AdditionalMetric, Mode=TwoWay}"
+                                  AutomationProperties.AutomationId="WorkbenchRepeatAdditional" AutomationProperties.Name="{Binding [Workbench.Repeat.Additional]}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
                     <Image Source="{Binding Preview}" MaxHeight="220" Stretch="Uniform"
                            AutomationProperties.AutomationId="WorkbenchRepeatPreview" AutomationProperties.Name="{Binding PreviewText}" />
                     <TextBlock Text="{Binding PreviewText}" TextWrapping="Wrap" AutomationProperties.AutomationId="WorkbenchRepeatPreviewText" />
@@ -1137,6 +1217,11 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Enabled}" Value="False"><Setter TargetName="repeatSettings" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding Shared}" Value="True"><Setter TargetName="localPose" Property="Visibility" Value="Collapsed" /></DataTrigger>
+            <DataTrigger Binding="{Binding UsesPoints}" Value="True">
+                <Setter TargetName="repeatAngle" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="repeatScale" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasAdditionalMetrics}" Value="False"><Setter TargetName="repeatAdditional" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding CanMask}" Value="False"><Setter TargetName="maskChoice" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding RequireAll}" Value="True"><Setter TargetName="minimumPassCount" Property="Visibility" Value="Collapsed" /></DataTrigger>
             <DataTrigger Binding="{Binding HasAggregateGate}" Value="False"><Setter TargetName="aggregateNotice" Property="Visibility" Value="Collapsed" /></DataTrigger>
@@ -1187,16 +1272,36 @@
                 <SolidColorBrush x:Key="OpenVision.ControlErrorBrush" Color="{DynamicResource OpenVision.Workbench.NgBrush.Color}" />
             </Border.Resources>
             <StackPanel>
-                <Border Padding="10,8" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="0,0,0,1">
+                <Border Padding="10,5" BorderBrush="{DynamicResource OpenVision.Workbench.LineAltBrush}" BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="True">
-                        <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding UseAcceptance, Mode=TwoWay}" IsEnabled="{Binding CanToggleAcceptance}"
+                    <ToggleButton DockPanel.Dock="Right" x:Name="helpAcceptance" Style="{StaticResource VisionTool.InspectorDisclosure}"
+                                  AutomationProperties.AutomationId="InspectorAcceptanceHelp" AutomationProperties.Name="{Binding [Workbench.Inspector.Help]}"
+                                  ToolTip="{Binding [Workbench.Inspector.AcceptanceGuide]}">
+                        <iconPacks:PackIconMaterial Kind="HelpCircleOutline" Width="15" Height="15"/>
+                    </ToggleButton>
+                    <ToggleButton DockPanel.Dock="Right" x:Name="moreAcceptance" Style="{StaticResource VisionTool.InspectorDisclosure}"
+                                  Content="{Binding [Workbench.Inspector.Advanced]}" AutomationProperties.AutomationId="InspectorAcceptance"
+                                  AutomationProperties.Name="{Binding [Workbench.Inspector.AcceptanceTip]}" ToolTip="{Binding [Workbench.Inspector.AcceptanceTip]}"/>
+                        <ToggleButton DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding UseAcceptance, Mode=TwoWay}" IsEnabled="{Binding CanToggleAcceptance}"
                                       Style="{StaticResource VisionTool.WorkbenchSwitchStyle}" AutomationProperties.AutomationId="WorkbenchToolAcceptanceToggle" AutomationProperties.Name="{Binding [Workbench.Acc.Title]}" />
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <iconPacks:PackIconMaterial Kind="ScaleBalance" Width="14" Height="14" Margin="0,0,5,0" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" />
                             <TextBlock Text="{Binding [Workbench.Acc.Title]}" FontWeight="SemiBold" FontSize="13" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding [Workbench.Inspector.Limits]}" FontSize="11" Margin="10,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasCustomAcceptance}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=moreAcceptance}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                    </StackPanel>
                     </DockPanel>
                 </Border>
+                <TextBlock Text="{Binding [Workbench.Inspector.AcceptanceGuide]}" TextWrapping="Wrap" Margin="10,6,10,0" AutomationProperties.AutomationId="InspectorAcceptanceHint" Visibility="{Binding IsChecked, ElementName=helpAcceptance, Converter={StaticResource VisionTool.Reveal}}"/>
                 <Grid Margin="10,8" IsEnabled="{Binding CanEditAcceptance}">
                     <Grid.Style><Style TargetType="Grid"><Setter Property="Opacity" Value="1" /><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55" /></Trigger></Style.Triggers></Style></Grid.Style>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -1207,7 +1312,8 @@
                               ItemsSource="{Binding AcceptanceMetrics}" SelectedValuePath="Key"
                               SelectedItem="{Binding SelectedAcceptanceMetric, Mode=TwoWay}" AutomationProperties.AutomationId="WorkbenchToolAcceptanceMetric" AutomationProperties.Name="{Binding [Workbench.Acc.Metric]}" />
                     <TextBlock Grid.Row="2" Text="{Binding [Workbench.Acc.Limits]}" />
-                    <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
+                    <WrapPanel Grid.Row="2" Grid.Column="2">
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                         <CheckBox Content="{Binding [Workbench.Acc.Lower]}" IsChecked="{Binding UseAcceptanceMinimum, Mode=TwoWay}" AutomationProperties.AutomationId="WorkbenchToolAcceptanceUseMinimum" />
                         <TextBox Width="58" Margin="4,0,0,0" Style="{StaticResource VisionTool.WorkbenchNumberStyle}" IsEnabled="{Binding CanEditAcceptanceMinimum}"
                                  Text="{Binding AcceptanceMinimumText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
@@ -1222,9 +1328,10 @@
                             <TextBox.InputBindings><KeyBinding Key="Escape" Command="{Binding CancelAcceptanceEditCommand}" CommandParameter="AcceptanceMaximumText" /></TextBox.InputBindings>
                         </TextBox>
                         <TextBlock Text="{Binding AcceptanceUnit}" Margin="6,0,0,0" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="4" Text="{Binding [Workbench.Acc.TimeLimit]}" />
-                    <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal">
+                    </StackPanel><Button Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" VerticalAlignment="Center" Margin="10,0,0,0" IsEnabled="{Binding CanEditAcceptance}" Command="{Binding PreviewAcceptanceCommand}"
+                                HorizontalAlignment="Left" Height="28" Padding="10,0" Content="{Binding [Workbench.Acc.Preview]}" AutomationProperties.AutomationId="WorkbenchAcceptancePreview" /></WrapPanel>
+                    <TextBlock Grid.Row="4" Visibility="{Binding IsChecked, ElementName=moreAcceptance, Converter={StaticResource VisionTool.Reveal}}" Text="{Binding [Workbench.Acc.TimeLimit]}" />
+                    <StackPanel Grid.Row="4" Grid.Column="2" Visibility="{Binding IsChecked, ElementName=moreAcceptance, Converter={StaticResource VisionTool.Reveal}}" Orientation="Horizontal">
                         <TextBox Width="72" Style="{StaticResource VisionTool.WorkbenchNumberStyle}" Text="{Binding AcceptanceTimeLimitText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                                  AutomationProperties.AutomationId="WorkbenchToolAcceptanceTime" AutomationProperties.Name="{Binding [Workbench.Acc.TimeLimit]}">
                             <TextBox.InputBindings><KeyBinding Key="Escape" Command="{Binding CancelAcceptanceEditCommand}" CommandParameter="AcceptanceTimeLimitText" /></TextBox.InputBindings>
@@ -1233,7 +1340,7 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel Margin="10,0,10,8" IsEnabled="{Binding CanEditAcceptance}">
-                    <Grid>
+                    <Grid Visibility="{Binding IsChecked, ElementName=moreAcceptance, Converter={StaticResource VisionTool.Reveal}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="2*" />
@@ -1251,9 +1358,12 @@
                         </StackPanel>
                     </Grid>
                     <DockPanel>
-                        <Button Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" VerticalAlignment="Top" Command="{Binding PreviewAcceptanceCommand}"
-                                Content="{Binding [Workbench.Acc.Preview]}" AutomationProperties.AutomationId="WorkbenchAcceptancePreview" />
-                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding AcceptancePreview}" TextWrapping="Wrap" />
+
+                        <TextBlock Margin="0,0,0,0" VerticalAlignment="Center" Text="{Binding AcceptancePreview}" TextWrapping="Wrap">
+                         <TextBlock.Style><Style TargetType="TextBlock">
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                         </Style></TextBlock.Style>
+                        </TextBlock>
                     </DockPanel>
                 </StackPanel>
                 <Border Margin="10,0,10,8" Padding="6" CornerRadius="4" Background="{DynamicResource OpenVision.Workbench.NgSoftBrush}">

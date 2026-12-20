@@ -78,7 +78,7 @@ namespace OpenVisionLab
             Bitmap image;
             try
             {
-                image = new Bitmap(path);
+                image = LoadWorkspaceBitmap(path);
             }
             catch (Exception ex)
             {
@@ -93,6 +93,32 @@ namespace OpenVisionLab
 
             ApplyMainLayerImage(image, disposeAfterApply: true, sourcePath: path);
             return true;
+        }
+
+        private static Bitmap LoadWorkspaceBitmap(string path)
+        {
+            // GDI+ expands true Gray8 PNGs to ARGB. Preserve their samples without
+            // treating palette, transparent or RGB images as grayscale by appearance.
+            if (string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase))
+            {
+                using var input = File.OpenRead(path);
+                var frame = System.Windows.Media.Imaging.BitmapFrame.Create(input,
+                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat |
+                    System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile,
+                    System.Windows.Media.Imaging.BitmapCacheOption.None);
+                if (frame.Decoder is System.Windows.Media.Imaging.PngBitmapDecoder
+                    && frame.Format == System.Windows.Media.PixelFormats.Gray8)
+                {
+                    if ((long)frame.PixelWidth * frame.PixelHeight > OpenVisionWorkspaceImageAdmission.MaxPixels)
+                        throw new InvalidDataException("The PNG exceeds the workspace pixel limit.");
+                    using var gray = new OpenCvSharp.Mat(frame.PixelHeight, frame.PixelWidth, OpenCvSharp.MatType.CV_8UC1);
+                    frame.CopyPixels(System.Windows.Int32Rect.Empty, gray.Data,
+                        checked(frame.PixelWidth * frame.PixelHeight), frame.PixelWidth);
+                    return OpenVisionLab.Common.BitmapImageConverter.ToBitmap(gray);
+                }
+            }
+
+            return new Bitmap(path);
         }
 
         internal Bitmap CaptureMainInput()

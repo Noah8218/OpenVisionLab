@@ -141,6 +141,18 @@ namespace OpenVisionLab
             }
         }
         private VisionPipelineMeasurementItem selectedMeasurement;
+        private bool measurementLocated;
+        public bool HasSelectedMeasurement => selectedMeasurement != null;
+        public string MeasurementOrigin
+        {
+            get
+            {
+                if (selectedMeasurement == null) return string.Empty;
+                string step = trialSelected ? TrialName : workbench.Pipeline.SelectedRow.Number + " " + DetailName;
+                string location = measurementLocated ? currentSummary.OutputLayer : this["Workbench.Results.MeasuredLocationUnavailable"];
+                return string.Format(CultureInfo.CurrentCulture, this["Workbench.Results.MeasurementOrigin"], step, location);
+            }
+        }
 
         public VisionPipelineMeasurementItem SelectedMeasurement
         {
@@ -156,24 +168,24 @@ namespace OpenVisionLab
                 }
                 if (value != null && index < 0) return;
                 selectedMeasurement = value;
-                OnPropertyChanged(nameof(SelectedMeasurement));
                 var raw = index < 0 ? null : MeasurementItems[index];
-                VisionToolOverlay shape = null;
-                if (raw != null)
-                {
-                    shape = currentSummary.Overlays.FirstOrDefault(o => Identifies(o.Label, raw.Id));
-                    if (shape == null && raw.ExpectedPosition is OpenCvSharp.Point2d point)
-                    {
-                        shape = new VisionToolOverlay
-                        {
-                            Kind = VisionToolOverlayKind.Point,
-                            Center = new PointF((float)point.X, (float)point.Y),
-                            Label = this["Workbench.Flow.Nominal"] + " " + raw.Id
-                        };
-                    }
-                }
-                workbench.Viewer.SetResultObjects(CurrentStep?.OutputLayer, Array.Empty<VisionToolOverlay>(), shape, CurrentStep?.UseAcceptance == true);
+                measurementLocated = workbench.Viewer.ShowMeasuredLocation(currentSummary,
+                    raw == null ? null : MeasurementShape(raw), trialSelected, raw?.Id);
+                OnPropertyChanged(nameof(SelectedMeasurement));
+                OnPropertyChanged(nameof(HasSelectedMeasurement));
+                OnPropertyChanged(nameof(MeasurementOrigin));
             }
+        }
+
+        private VisionToolOverlay MeasurementShape(VisionPipelineMeasurementItem item)
+        {
+            var overlays = currentSummary.Overlays;
+            if (item.MeasuredOverlayIndex is int index) return overlays.ElementAtOrDefault(index);
+            if (item.Metric == "Candidate")
+                return overlays.FirstOrDefault(overlay => Identifies(overlay.Label, item.SourceId));
+            if (!item.Value.HasValue) return null;
+            return overlays.FirstOrDefault(overlay => Identifies(overlay.Label, item.Id))
+                ?? overlays.FirstOrDefault(overlay => Identifies(overlay.Label, item.SourceId));
         }
 
         private static bool Identifies(string label, string id) => !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(label)
@@ -257,6 +269,7 @@ namespace OpenVisionLab
                     detailTrial = trialSelected;
                     selectedObject = null;
                     selectedMeasurement = null;
+                    measurementLocated = false;
                     allObjects = IsObjects ? (currentSummary.ObjectResults ?? Array.Empty<VisionPipelineObjectResult>()).Select(OpenVisionWorkbenchResultObjectViewModel.FromObject).ToArray()
                         : IsMatching ? (currentSummary.MatchResults ?? Array.Empty<VisionPipelineMatchResultEvidence>()).Select((item, index) => OpenVisionWorkbenchResultObjectViewModel.FromMatch(item, index + 1)).ToArray()
                         : Array.Empty<OpenVisionWorkbenchResultObjectViewModel>();
@@ -378,7 +391,10 @@ namespace OpenVisionLab
 
         private void OnLanguageChanged(object sender, EventArgs e)
         {
+            int selection = selectedMeasurement == null ? -1 : Array.FindIndex(DisplayMeasurementItems.ToArray(),
+                item => ReferenceEquals(item, selectedMeasurement));
             DisplayMeasurementItems = LocalizeMeasurements();
+            selectedMeasurement = DisplayMeasurementItems.ElementAtOrDefault(selection);
             BuildAreaHistogram();
             Refresh();
         }

@@ -6,7 +6,7 @@
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:mvvmBehaviors="clr-namespace:OpenVisionLab.Mvvm.Behaviors;assembly=OpenVisionLab.Mvvm"
              xmlns:imageCanvasViews="clr-namespace:OpenVisionLab.ImageCanvas.Views;assembly=OpenVisionLab.ImageCanvas"
-             local:OpenVisionWorkbenchThemeBehavior.ThemeName="{Binding DataContext.ThemeName, RelativeSource={RelativeSource AncestorType=local:OpenVisionShellHostWindow}}"
+             local:OpenVisionWorkbenchThemeBehavior.ThemeName="{Binding Path=(local:OpenVisionWorkbenchThemeBehavior.ThemeName), RelativeSource={RelativeSource AncestorType=Window}}"
              MinWidth="420"
              MinHeight="300"
              Background="#071114"
@@ -17,13 +17,14 @@
                 <ResourceDictionary Source="../../../Wpf/OpenVisionLabWpfTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="MainPane.FrameStyle" TargetType="Border"><Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.LineBrush}"/><Setter Property="Background" Value="{DynamicResource OpenVision.Workbench.CanvasBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsActive}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource OpenVision.Workbench.AccentBrush}"/></DataTrigger></Style.Triggers></Style>
+            <BooleanToVisibilityConverter x:Key="MainPane.BooleanToVisibilityConverter"/>
             <Style x:Key="MainPane.SourceStyle" TargetType="ComboBox" BasedOn="{StaticResource OpenVision.Workbench.LanguageComboBoxStyle}">
                 <Setter Property="mvvmBehaviors:ComboBoxInteractionBehavior.OpenOnFieldClick" Value="True"/>
                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
                     <Grid>
-                        <Border x:Name="sourceChrome" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1" CornerRadius="3"/>
+                        <Border x:Name="sourceChrome" Background="{DynamicResource OpenVision.Workbench.PanelBrush}" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="0" CornerRadius="3"/>
                         <Grid Margin="5,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource OpenVision.Workbench.MutedTextBrush}" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNarrow}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                            <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource OpenVision.Workbench.AccentOnSoftBrush}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNarrow}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                             <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                             <iconPacks:PackIconMaterial Grid.Column="2" Kind="ChevronDown" Width="12" Height="12" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" VerticalAlignment="Center"/>
                         </Grid>
@@ -56,12 +57,29 @@
 
             <Border x:Name="mainPaneHeader" Grid.Row="0" Height="32" Visibility="Collapsed" Padding="4,2" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" Background="{DynamicResource OpenVision.Workbench.PanelBrush}">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="26"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="26"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
                     <iconPacks:PackIconMaterial Kind="{Binding Icon}" Width="14" Height="14" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" VerticalAlignment="Center"/>
                     <ComboBox x:Name="mainPaneSource" Grid.Column="1" ItemsSource="{Binding Sources}" SelectedValuePath="Key" SelectedValue="{Binding Source, Mode=TwoWay}" Style="{StaticResource MainPane.SourceStyle}" MinHeight="26" MinWidth="0" Padding="4,0" ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}" AutomationProperties.AutomationId="MainPaneSource"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" TextWrapping="Wrap" MaxWidth="390"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="10" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" VerticalAlignment="Center" Margin="3,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNarrow}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-                    <Button x:Name="mainPanePin" Grid.Column="3" Command="{Binding PinCommand}" ToolTip="{Binding [Workbench.Pane.Pin]}" AutomationProperties.Name="{Binding [Workbench.Pane.Pin]}" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Width="24" MinWidth="0" Height="26" MinHeight="0" Padding="0" AutomationProperties.AutomationId="MainPanePin"><iconPacks:PackIconMaterial Kind="{Binding PinIcon}" Width="14" Height="14"/></Button>
-                    <Menu Grid.Column="4" Background="Transparent" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
+                    <ToggleButton Grid.Column="2" Height="26" Margin="4,0,0,0" Style="{DynamicResource MainViewerPresetStyle}"
+                                  Visibility="{Binding ShowFixtureCoordinates, Converter={StaticResource MainPane.BooleanToVisibilityConverter}}"
+                                  IsChecked="{Binding IsFixtureCoordinatesVisible, Mode=OneWay}"
+                                  Command="{Binding ToggleFixtureCoordinatesCommand}"
+                                  Content="{Binding [Workbench.Viewer.FixtureCoordinates]}"
+                                  ToolTip="{Binding [Workbench.Viewer.FixtureCoordinatesHint]}"
+                                  AutomationProperties.Name="{Binding [Workbench.Viewer.FixtureCoordinates]}"
+                                  AutomationProperties.AutomationId="MainViewerFixtureCoordinates"/>
+                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontSize="11" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource OpenVision.Workbench.SecondaryTextBrush}" VerticalAlignment="Center" Margin="3,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsNarrow}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                    <ToggleButton Grid.Column="4" Width="26" Height="26" Margin="2,0,1,0" Style="{DynamicResource MainViewerPresetStyle}"
+                                  Visibility="{Binding ShowAlignedComparison, Converter={StaticResource MainPane.BooleanToVisibilityConverter}}"
+                                  IsEnabled="{Binding CanCompareOriginal}" IsChecked="{Binding IsComparing, Mode=TwoWay}"
+                                  ToolTip="{Binding CompareOriginalHint}" ToolTipService.ShowOnDisabled="True"
+                                  AutomationProperties.Name="{Binding [Workbench.Viewer.CompareOriginal]}"
+                                  AutomationProperties.HelpText="{Binding CompareOriginalHint}"
+                                  AutomationProperties.AutomationId="MainViewerAlignedCompare">
+                        <iconPacks:PackIconMaterial Kind="CompareHorizontal" Width="14" Height="14" />
+                    </ToggleButton>
+                    <Button x:Name="mainPanePin" Grid.Column="5" Command="{Binding PinCommand}" ToolTip="{Binding [Workbench.Pane.Pin]}" AutomationProperties.Name="{Binding [Workbench.Pane.Pin]}" Style="{StaticResource OpenVision.Workbench.ButtonStyle}" Width="24" MinWidth="0" Height="26" MinHeight="0" Padding="0" AutomationProperties.AutomationId="MainPanePin"><iconPacks:PackIconMaterial Kind="{Binding PinIcon}" Width="14" Height="14"/></Button>
+                    <Menu Grid.Column="6" Background="Transparent" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"><Menu.Resources><Style TargetType="MenuItem" BasedOn="{StaticResource OpenVision.Workbench.MenuItemStyle}"/></Menu.Resources>
                         <MenuItem x:Name="mainPaneMenu" Height="26" MinHeight="0" Padding="5,2" ToolTip="{Binding [Workbench.Pane.Menu]}" AutomationProperties.AutomationId="MainPaneMenu">
                             <MenuItem.Header><iconPacks:PackIconMaterial Kind="DotsVertical" Width="14" Height="14"/></MenuItem.Header>
                             <MenuItem x:Name="lineProfileItem" Header="{Binding [Workbench.Pane.Inspect.Line]}" Click="OpenLineProfile" IsEnabled="{Binding HasImage}" AutomationProperties.AutomationId="WorkbenchViewerLineProfile"/>
@@ -133,6 +151,59 @@
                     BorderBrush="#157C86"
                     BorderThickness="1"
                     ClipToBounds="True">
+                <DockPanel>
+                    <Border x:Name="maskShapeTools" DockPanel.Dock="Top"
+                            Padding="6,4" Visibility="Collapsed"
+                            Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+                            BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="0,0,0,1">
+                        <StackPanel>
+                            <Button x:Name="editMaskOnImage" HorizontalAlignment="Left" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                    AutomationProperties.AutomationId="EditMaskOnImage"
+                                    Content="{uiText:ViewText Key=Workbench.Region.EditOnImage}" Click="EditMaskOnImage"/>
+                            <StackPanel x:Name="activeMaskTools" Visibility="Collapsed">
+                                <WrapPanel>
+                                    <Button AutomationProperties.AutomationId="MaskDrawPolygon" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                            Content="{uiText:ViewText Key=Workbench.Region.DrawPolygon}" Click="DrawMaskPolygon"/>
+                                    <Button AutomationProperties.AutomationId="MaskDrawRectangle" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                            Margin="4,0" Content="{uiText:ViewText Key=Workbench.Region.DrawRectangle}" Click="DrawMaskRectangle"/>
+                                    <Button x:Name="finishMaskPolygon" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                            AutomationProperties.AutomationId="MaskFinishPolygon" Content="{uiText:ViewText Key=Workbench.Region.DrawFinish}" Click="FinishMaskPolygon"/>
+                                    <Button x:Name="undoMaskShape" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" Margin="4,0,0,0"
+                                            Content="{uiText:ViewText Key=Workbench.Region.Undo}" Click="UndoMaskShape"/>
+                                    <Button x:Name="redoMaskShape" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" Margin="4,0,0,0"
+                                            Content="{uiText:ViewText Key=Workbench.Region.Redo}" Click="RedoMaskShape"/>
+                                    <Button x:Name="deleteMaskShape" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" Margin="4,0,0,0"
+                                            Content="{uiText:ViewText Key=Workbench.Region.DeleteShape}" Click="DeleteMaskShape"/>
+                                    <Button x:Name="deleteMaskVertex" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" Margin="4,0,0,0"
+                                            Content="{uiText:ViewText Key=Workbench.Region.DeleteVertex}" Click="DeleteMaskVertex"/>
+                                    <Button AutomationProperties.AutomationId="MaskImageApply" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                            Content="{uiText:ViewText Key=Workbench.Detail.Apply}" Click="ApplyMaskShape" />
+                                    <Button AutomationProperties.AutomationId="MaskImageCancel" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}"
+                                            Margin="4,0,0,0" Content="{uiText:ViewText Key=Workbench.Region.Cancel}" Command="{Binding CancelCommand}" />
+                                </WrapPanel>
+                                <WrapPanel x:Name="maskRectangleFields" Margin="0,4,0,0" Visibility="Collapsed">
+                                    <TextBlock x:Name="maskRectangleLabel" VerticalAlignment="Center" Margin="2,0,4,0"
+                                               Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                                               Text="{uiText:ViewText Key=Workbench.Region.ExactRectangle}"/>
+                                    <TextBox x:Name="maskRectangleCoordinates" MinWidth="128" MaxWidth="230" MaxHeight="100"
+                                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             AutomationProperties.LabeledBy="{Binding ElementName=maskRectangleLabel}"
+                                             VerticalContentAlignment="Center" Padding="4,1"
+                                             Background="{DynamicResource OpenVision.Workbench.RaisedBrush}"
+                                             BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}"
+                                             Foreground="{DynamicResource OpenVision.Workbench.TextBrush}" KeyDown="MaskRectangleKeyDown"/>
+                                    <Button Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" Margin="4,0,0,0"
+                                            Content="{uiText:ViewText Key=Workbench.Region.UpdateShape}" Click="UpdateMaskRectangle"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="maskShapeHint" Margin="2,4,2,0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Margin="2,0"
+                                       Foreground="{DynamicResource OpenVision.Workbench.ErrorBrush}">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Warning}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 <Grid x:Name="layerImageSurface" ClipToBounds="True">
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <imageCanvasViews:RoiImageCanvasView x:Name="layerCanvas" Grid.RowSpan="2"
@@ -148,6 +219,25 @@
                            Visibility="Collapsed" />
                     <Canvas x:Name="mainDisplayOverlays" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
                     <Canvas x:Name="inspectionSelection" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
+                    <Canvas x:Name="maskShapeDrawing" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
+                    <Border VerticalAlignment="Top" Margin="6" Padding="6,2" CornerRadius="4"
+                            Background="{DynamicResource OpenVision.Workbench.PanelBrush}"
+                            BorderBrush="{DynamicResource OpenVision.Workbench.LineBrush}" BorderThickness="1"
+                            Visibility="{Binding IsComparing, Converter={StaticResource MainPane.BooleanToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding [Workbench.Pane.Original]}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                            <Slider Grid.Column="1" Margin="8,0" Minimum="0" Maximum="100"
+                                    Value="{Binding ComparisonDivider, Mode=TwoWay}"
+                                    AutomationProperties.Name="{Binding [Workbench.Viewer.CompareDivider]}"
+                                    AutomationProperties.AutomationId="ViewerDivider"/>
+                            <TextBlock Grid.Column="2" Text="{Binding [Workbench.Viewer.CompareResult]}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"/>
+                        </Grid>
+                    </Border>
                     <Grid x:Name="mainPaneFinalPresentation" MaxWidth="420" HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="8">
                         <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShowFinalVerdict}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -254,6 +344,7 @@
                         </Border>
                     </Grid>
                 </Grid>
+                </DockPanel>
             </Border>
 
             <Border x:Name="inspectionPanel" Grid.Row="2" Visibility="Collapsed" Padding="6,4" BorderThickness="0,1,0,0"

@@ -27,12 +27,14 @@ namespace OpenVisionLab
         private string operandMetric = string.Empty;
         private string constant = string.Empty;
         private bool useMetricOperand;
+        private string rounding = string.Empty;
         private string feedback = string.Empty;
+        private bool draftEdited;
 
         internal WorkbenchParameterLinkViewModel(Func<VisionPipelineStep, bool> apply)
         {
             this.apply = apply;
-            ApplyCommand = new RelayCommand(Apply, () => CanEdit && Draft != null && Draft != saved);
+            ApplyCommand = new RelayCommand(Apply, () => CanEdit && CreateDraft(out _) is { } link && link != saved);
             RemoveCommand = new RelayCommand(Remove, () => CanEdit && saved != null);
         }
 
@@ -42,6 +44,20 @@ namespace OpenVisionLab
         public IReadOnlyList<Option> Targets { get; private set; } = Array.Empty<Option>();
         public IReadOnlyList<MetricOption> Sources { get; private set; } = Array.Empty<MetricOption>();
         public IReadOnlyList<Option> Operations => Links.Operations.Select(key => new Option(key, this[key])).ToArray();
+        public IReadOnlyList<Option> RoundingModes => Links.RoundingModes.Select(key =>
+            new Option(key, this[key.Length == 0 ? "RejectFraction" : key])).ToArray();
+        public bool HasIntegerTarget => Links.IsInteger(target);
+        public string Rounding
+        {
+            get => rounding;
+            set
+            {
+                if (value == null || rounding == value) return;
+                rounding = value;
+                UpdateDraft();
+            }
+        }
+
         public bool NeedsOperand => Links.NeedsOperand(operation);
         public bool UseConstant => NeedsOperand && !useMetricOperand;
         public bool UseMetric => NeedsOperand && useMetricOperand;
@@ -54,8 +70,38 @@ namespace OpenVisionLab
                 string right = link.OperandStep.Length > 0
                     ? " · " + link.OperandStep + " / " + MetricName(link.OperandMetric)
                     : link.Constant.Length > 0 ? " · " + link.Constant : string.Empty;
-                return $"{ParameterName(target)} ← {link.SourceStep} / {MetricName(link.Metric)} · {this[link.Operation]}{right}";
+                return $"{ParameterName(target)} ← {link.SourceStep} / {MetricName(link.Metric)} · {this[link.Operation]}{right}"
+                    + (link.Rounding.Length == 0 ? string.Empty : " · " + this[link.Rounding]);
             }));
+        public string Expression
+        {
+            get
+            {
+                if (step == null || target.Length == 0) return string.Empty;
+
+                string unit = !draftEdited && saved != null ? saved.Unit : Links.TargetUnit(step, target);
+                string destination = ParameterName(target);
+                if (unit.Length > 0 && unit != TwoDIntegrationMetricUnits.Unknown) destination += " (" + unit + ")";
+
+                string left = SelectedSource?.Title ?? "?";
+                string right = UseMetric ? SelectedOperand?.Title ?? "?"
+                    : UseConstant ? FormatConstantOperand() : string.Empty;
+                string expression = operation switch
+                {
+                    "Copy" => left,
+                    "Add" => $"{left} + {right}",
+                    "Subtract" => $"{left} − {right}",
+                    "Multiply" => $"{left} × {right}",
+                    "Divide" or "Ratio" => $"{left} ÷ {right}",
+                    "Absolute" => $"|{left}|",
+                    "Difference" => $"|{left} − {right}|",
+                    _ => "?"
+                };
+
+                string conversion = rounding.Length == 0 ? this["RejectFraction"] : this[rounding];
+                return $"{destination} = {expression}" + (HasIntegerTarget ? " · " + conversion : string.Empty);
+            }
+        }
         public ICommand ApplyCommand { get; }
         public ICommand RemoveCommand { get; }
 
@@ -78,7 +124,7 @@ namespace OpenVisionLab
                 if (value == null || SelectedSource == value) return;
                 sourceStep = value.Step;
                 sourceMetric = value.Metric;
-                Update();
+                UpdateDraft();
             }
         }
 
@@ -89,7 +135,7 @@ namespace OpenVisionLab
             {
                 if (value == null || operation == value) return;
                 operation = value;
-                Update();
+                UpdateDraft();
             }
         }
 
@@ -100,7 +146,7 @@ namespace OpenVisionLab
             {
                 if (useMetricOperand == value) return;
                 useMetricOperand = value;
-                Update();
+                UpdateDraft();
             }
         }
 
@@ -112,7 +158,7 @@ namespace OpenVisionLab
                 if (value == null || SelectedOperand == value) return;
                 operandStep = value.Step;
                 operandMetric = value.Metric;
-                Update();
+                UpdateDraft();
             }
         }
 
@@ -123,25 +169,47 @@ namespace OpenVisionLab
             {
                 if (constant == value) return;
                 constant = value ?? string.Empty;
-                feedback = constant.Length > 0 && (!double.TryParse(constant, NumberStyles.Float, CultureInfo.CurrentCulture, out double number)
-                    || !double.IsFinite(number)) ? this["InvalidConstant"] : string.Empty;
-                OnPropertyChanged(nameof(Feedback));
-                CommandManager.InvalidateRequerySuggested();
+                UpdateDraft(nameof(Constant));
             }
         }
 
-        private VisionPipelineParameterLink Draft
+        private VisionPipelineParameterLink CreateDraft(out string error)
         {
-            get
+            error = null;
+            if (step == null || target.Length == 0) return null;
+
+            string normalizedConstant = string.Empty;
+            if (UseConstant)
             {
-                if (SelectedSource == null || target.Length == 0) return null;
-                if (!NeedsOperand) return new(target, sourceStep, sourceMetric, operation);
-                if (UseMetric) return SelectedOperand == null ? null
-                    : new(target, sourceStep, sourceMetric, operation, "", operandStep, operandMetric);
-                if (!double.TryParse(Constant, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
-                    || !double.IsFinite(value)) return null;
-                return new(target, sourceStep, sourceMetric, operation, value.ToString("R", CultureInfo.InvariantCulture));
+                if (!TryReadConstant(out double value))
+                {
+                    if (sourceStep.Length > 0 || constant.Length > 0) error = this["InvalidConstant"];
+                    return null;
+                }
+                normalizedConstant = value.ToString("R", CultureInfo.InvariantCulture);
             }
+
+            if (SelectedSource == null || UseMetric && SelectedOperand == null)
+            {
+                if (sourceStep.Length > 0) error = string.Format(CultureInfo.CurrentCulture, this["Invalid"], target);
+                return null;
+            }
+
+            return new(target, sourceStep, sourceMetric, operation, normalizedConstant,
+                UseMetric ? operandStep : string.Empty, UseMetric ? operandMetric : string.Empty, Links.TargetUnit(step, target), rounding);
+        }
+
+        private bool TryReadConstant(out double value) =>
+            double.TryParse(constant, NumberStyles.Float, CultureInfo.CurrentCulture, out value) && double.IsFinite(value);
+
+        private string FormatConstantOperand()
+        {
+            if (!TryReadConstant(out double value)) return "?";
+
+            string operand = value.ToString("R", CultureInfo.CurrentCulture);
+            string unit = VisionPipelineScalarCalculation.MeasurementUnit(sourceMetric);
+            return operation is "Multiply" or "Divide" || unit is TwoDIntegrationMetricUnits.Unknown or TwoDIntegrationMetricUnits.Unitless
+                ? operand : operand + " (" + unit + ")";
         }
 
         internal void Reload(VisionPipelineStep current, IReadOnlyList<VisionPipelineStep> previous, bool canEdit)
@@ -152,7 +220,11 @@ namespace OpenVisionLab
             CanEdit = canEdit && current != null;
             string[] stored = current == null ? Array.Empty<string>() : Links.ConfiguredTargets(current);
             Targets = current == null ? Array.Empty<Option>() : Links.Targets(current).Concat(stored).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(key => new Option(key, ParameterName(key))).ToArray();
+                .Select(key =>
+                {
+                    string unit = Links.TargetUnit(current, key);
+                    return new Option(key, ParameterName(key) + (unit == TwoDIntegrationMetricUnits.Unknown ? string.Empty : " (" + unit + ")"));
+                }).ToArray();
             Sources = current == null ? Array.Empty<MetricOption>() : previous
                 .Where(source => source?.Enabled == true && !string.IsNullOrWhiteSpace(source.Name))
                 .GroupBy(source => source.Name.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -173,6 +245,7 @@ namespace OpenVisionLab
         private void SelectTarget(string key)
         {
             target = key;
+            draftEdited = false;
             saved = GetSaved(key);
             sourceStep = saved?.SourceStep ?? string.Empty;
             sourceMetric = saved?.Metric ?? string.Empty;
@@ -180,17 +253,15 @@ namespace OpenVisionLab
             operandStep = saved?.OperandStep ?? string.Empty;
             operandMetric = saved?.OperandMetric ?? string.Empty;
             useMetricOperand = operandStep.Length > 0;
+            rounding = saved?.Rounding ?? string.Empty;
             constant = Links.Number(saved?.Constant, out double value) ? value.ToString("R", CultureInfo.CurrentCulture)
                 : saved?.Constant ?? string.Empty;
         }
 
         private void Apply()
         {
-            VisionPipelineParameterLink link = Draft;
-            if (!CanEdit || link == null) return;
-            var copy = VisionPipelineStepEditService.CopyStep(step);
-            Links.Set(copy, link);
-            string error = Links.Validate(copy, earlier);
+            if (!CanEdit || CreateDraft(out _) is not { } link || link == saved) return;
+            string error = ValidateDraft(link, out var copy);
             if (error == null && apply(copy)) Reload(copy, earlier, CanEdit);
             else ShowFeedback(error ?? this["EditRejected"]);
         }
@@ -204,10 +275,36 @@ namespace OpenVisionLab
             else ShowFeedback(this["EditRejected"]);
         }
 
-        private void Update()
+        private string ValidateDraft(VisionPipelineParameterLink link, out VisionPipelineStep copy)
         {
-            feedback = step != null && Links.Configured(step) ? Links.Validate(step, earlier) ?? string.Empty : string.Empty;
-            OnPropertyChanged(string.Empty);
+            copy = VisionPipelineStepEditService.CopyStep(step);
+            Links.Set(copy, link);
+            return Links.Validate(copy, earlier);
+        }
+
+        private void UpdateDraft(string propertyName = "")
+        {
+            draftEdited = true;
+            Update(propertyName);
+        }
+
+        private void Update(string propertyName = "")
+        {
+            if (draftEdited)
+            {
+                var link = CreateDraft(out string error);
+                feedback = (link == null ? error : ValidateDraft(link, out _)) ?? string.Empty;
+            }
+            else
+            {
+                feedback = Links.Validate(step, earlier) ?? string.Empty;
+            }
+            OnPropertyChanged(propertyName);
+            if (propertyName.Length > 0)
+            {
+                OnPropertyChanged(nameof(Feedback));
+                OnPropertyChanged(nameof(Expression));
+            }
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -232,7 +329,7 @@ namespace OpenVisionLab
         private static string MetricName(string key)
         {
             string label = OpenVisionPipelineReviewResultPresenter.WorkbenchMetricName(key);
-            string unit = TwoDIntegrationMetricUnits.Resolve(key);
+            string unit = VisionPipelineScalarCalculation.MeasurementUnit(key);
             return unit == TwoDIntegrationMetricUnits.Unknown || label.Contains("(" + unit + ")", StringComparison.Ordinal)
                 ? label : label + " (" + unit + ")";
         }

@@ -94,7 +94,7 @@
         <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                       TitleIconKind="ShapeOutline"
                                                       LearnButtonVisibility="Visible"
-                                                      LearnButtonText="Learn Morph"
+                                                      LearnButtonText="{local:ViewText Key=View.MorphologyToolWpfView.LearnButtonText}"
                                                       LearnTopicIndex="4"
                                                       PropertyGridHostVisibility="Collapsed"
                                                       ParameterContentVisibility="Visible"

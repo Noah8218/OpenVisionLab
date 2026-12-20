@@ -145,7 +145,9 @@ namespace OpenVisionLab.Contracts
     {
         VisionToolTemplateStatus TemplateStatus { get; }
 
-        bool ApplyTemplatePath(string path);
+        TProperty CaptureParameters();
+
+        void ApplyTemplateImage(string path, OpenCvSharp.Mat image);
 
         void ApplyTemplatePathForTest(string path);
 

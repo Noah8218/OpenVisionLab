@@ -23,7 +23,10 @@ namespace OpenVisionLab
             return -1;
         }
 
-        internal static int[][] Resolve(IList<VisionPipelineStep> steps, bool includeConditions = true)
+        internal static int[][] Resolve(
+            IList<VisionPipelineStep> steps,
+            bool includeConditions = true,
+            bool useLegacyOverlayMergeSkipLinks = false)
         {
             var links = new int[steps.Count][];
             for (int i = 0; i < steps.Count; i++)
@@ -50,7 +53,8 @@ namespace OpenVisionLab
                         }
                         if (match >= 0) set.Add(match);
                     }
-                    if (includeConditions) Name(Read(s, VisionPipelineRunCondition.Source));
+                    if (includeConditions)
+                        foreach (var clause in VisionPipelineRunCondition.Clauses(s)) Name(clause.Step);
                     Name(Read(s, VisionPipelineFeatureRoi.Source));
                     foreach (string key in s.Parameters.Keys.Where(VisionPipelineParameterLinks.IsSourceKey)) Name(Read(s, key));
                     Layer(s.InputLayer);
@@ -89,13 +93,24 @@ namespace OpenVisionLab
                     }
                     if (VisionPipelineOverlayMergeService.IsMergeTool(s.ToolType))
                     {
-                        bool Matches(string key, string value)
+                        bool MatchesLegacyFilter(string key, string value)
                         {
                             string pattern = Read(s, key);
                             return pattern.Length == 0 || pattern.Split(';').Any(v => Same(v, value));
                         }
+
+                        var layers = VisionPipelineOverlayMergeService.ReadSourceFilter(s.Parameters, "SourceLayers");
+                        var names = VisionPipelineOverlayMergeService.ReadSourceFilter(s.Parameters, "SourceSteps");
                         for (int j = 0; j < i; j++)
-                            if (steps[j]?.Enabled == true && Matches("SourceLayers", steps[j].OutputLayer) && Matches("SourceSteps", steps[j].Name)) set.Add(j);
+                        {
+                            var prior = steps[j];
+                            if (prior?.Enabled != true) continue;
+
+                            bool selected = useLegacyOverlayMergeSkipLinks
+                                ? MatchesLegacyFilter("SourceLayers", prior.OutputLayer) && MatchesLegacyFilter("SourceSteps", prior.Name)
+                                : VisionPipelineOverlayMergeService.MatchesSource(prior, layers, names);
+                            if (selected) set.Add(j);
+                        }
                     }
                 }
                 links[i] = set.OrderBy(n => n).ToArray();
@@ -114,6 +129,7 @@ namespace OpenVisionLab
         internal static string State(VisionPipelineStepResultSummary row)
         {
             if (row?.Executed != true || row.Skipped) return Text("Stopped");
+            if (row.ExecutionState == VisionPipelineResultSummaryService.CancelledState) return OpenVisionLanguageService.T("Workbench.Status.Cancelled");
             if (row.IsToolError) return Text("Failed");
             if (row.IsNoDetection) return OpenVisionLanguageService.T("Workbench.Status.NoDetection");
             return row.Status;

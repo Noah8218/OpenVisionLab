@@ -43,7 +43,7 @@ namespace OpenVisionLab.ImageCanvas.Views
 			{
 				SaveFileDialog dialog = new SaveFileDialog
 				{
-					Title = "Save Image",
+					Title = global::OpenVisionLab.OpenVisionLanguageService.T("ImageCanvas.SaveImage"),
 					Filter = "PNG (*.png)|*.png|Bitmap (*.bmp)|*.bmp|JPEG (*.jpg)|*.jpg;*.jpeg|TIFF (*.tif)|*.tif;*.tiff",
 					FileName = defaultFileName,
 					InitialDirectory = initialDirectory,

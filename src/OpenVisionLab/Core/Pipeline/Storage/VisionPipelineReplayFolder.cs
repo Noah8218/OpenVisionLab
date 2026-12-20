@@ -17,10 +17,19 @@ namespace OpenVisionLab
 
         private sealed record Manifest(int Schema, string Source, string OriginalDefinition, bool Gray, bool Normalized,
             Dictionary<string, string> Layers, Dictionary<string, string> Files, VisionReplayResult Result,
-            VisionReplayCase[] Cases = null);
+            VisionReplayCase[] Cases = null)
+        {
+            [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+            public int? IntermediateStep { get; init; }
+        }
 
-        internal static string Save(string parent, VisionPipelineReplay plan, VisionReplayFile source, VisionReplayResult result) =>
-            Write(parent, plan, source, result, null, CancellationToken.None);
+        internal sealed record Intermediate(int Index, byte[] Png)
+        {
+            internal static string FileName(int index) => $"image-step-{index + 1:D3}.png";
+        }
+
+        internal static string Save(string parent, VisionPipelineReplay plan, VisionReplayFile source, VisionReplayResult result, Intermediate capture = null) =>
+            Write(parent, plan, source, result, null, CancellationToken.None, capture);
 
         internal static string Export(string parent, VisionPipelineReplay plan, VisionReplaySet set, CancellationToken token)
         {
@@ -29,7 +38,7 @@ namespace OpenVisionLab
         }
 
         private static string Write(string parent, VisionPipelineReplay plan, VisionReplayFile source, VisionReplayResult result,
-            VisionReplayCase[] cases, CancellationToken token)
+            VisionReplayCase[] cases, CancellationToken token, Intermediate capture = null)
         {
             token.ThrowIfCancellationRequested();
             using var verified = plan.Verify();
@@ -39,7 +48,7 @@ namespace OpenVisionLab
             string root = Path.Combine(Path.GetFullPath(parent), (cases == null ? "Replay-" : "Recipe-") + Guid.NewGuid().ToString("N"));
             if (Directory.Exists(root)) { throw VisionReplayFile.Changed(root); }
             string destination = root;
-            if (cases != null) { root += ".partial"; }
+            if (cases != null || capture != null) { root += ".partial"; }
             if (Directory.Exists(root)) { throw VisionReplayFile.Changed(root); }
             Directory.CreateDirectory(root);
             CheckLocal(root);
@@ -76,7 +85,16 @@ namespace OpenVisionLab
             }
             files.Add(Recipe, VisionReplayFile.Capture(recipePath).Sha256);
             var relativeCases = cases?.Select(item => item with { Image = item.Image with { Path = Copy(item.Image) } }).ToArray();
-            var receipt = new Manifest(cases == null ? 1 : 2, input, plan.XmlHash, plan.Gray, plan.Normalized, layers, files, result, relativeCases);
+            if (capture != null)
+            {
+                if (capture.Index < 0 || capture.Index >= result.Steps.Length || capture.Png.Length == 0)
+                    throw VisionReplaySet.Invalid();
+                string name = Intermediate.FileName(capture.Index);
+                string path = Path.Combine(root, name);
+                File.WriteAllBytes(path, capture.Png);
+                files.Add(name, VisionReplayFile.Capture(path).Sha256);
+            }
+            var receipt = new Manifest(cases == null ? (capture == null ? 1 : 4) : cases.Any(c => c.Extended) ? 3 : 2, input, plan.XmlHash, plan.Gray, plan.Normalized, layers, files, result, relativeCases) { IntermediateStep = capture?.Index };
             string resultPath = Path.Combine(root, Result);
             File.WriteAllBytes(resultPath, JsonSerializer.SerializeToUtf8Bytes(receipt, new JsonSerializerOptions { WriteIndented = true }));
             File.WriteAllText(Path.Combine(root, Receipt), VisionReplayFile.Capture(resultPath).Sha256);
@@ -84,6 +102,11 @@ namespace OpenVisionLab
             {
                 token.ThrowIfCancellationRequested();
                 OpenPackage(root, token);
+                Directory.Move(root, destination);
+            }
+            else if (capture != null)
+            {
+                Open(root);
                 Directory.Move(root, destination);
             }
             return destination;
@@ -126,7 +149,7 @@ namespace OpenVisionLab
             var receipt = new VisionReplayFile(Local(Result), File.ReadAllText(Local(Receipt)).Trim());
             using var file = receipt.Open();
             var manifest = JsonSerializer.Deserialize<Manifest>(file);
-            if (manifest?.Schema != (package ? 2 : 1) || manifest.Layers == null || manifest.Files == null
+            if (manifest == null || (package ? manifest.Schema is not (2 or 3) : manifest.Schema is not (1 or 4)) || (manifest.Schema == 4) != manifest.IntermediateStep.HasValue || manifest.Layers == null || manifest.Files == null
                 || (package ? manifest.Cases == null || manifest.Source != null || manifest.Result != null
                     : manifest.Result?.Steps == null || manifest.Result.Steps.Any(s => s?.Metrics == null)))
             {
@@ -179,6 +202,12 @@ namespace OpenVisionLab
                 return item with { Image = image };
             }).ToArray() : null;
             var inputs = manifest.Layers.ToDictionary(pair => pair.Key, pair => Image(pair.Value), StringComparer.OrdinalIgnoreCase);
+            if (manifest.IntermediateStep is int index)
+            {
+                if (index < 0 || index >= manifest.Result.Steps.Length) throw VisionReplaySet.Invalid();
+                var retained = Image(Intermediate.FileName(index));
+                using var verifiedImage = retained.Open();
+            }
             if (used.Count != manifest.Files.Count || !package && pipeline.Steps.Count != manifest.Result.Steps.Length)
             {
                 throw VisionReplayFile.Changed(Result);
@@ -188,6 +217,7 @@ namespace OpenVisionLab
             {
                 if (manifest.Files[Path.GetFileName(image.Path)] != image.Sha256) { throw VisionReplayFile.Changed(image.Path); }
             }
+            if (manifest.Schema == 2 && loaded.Any(item => item.Extended)) throw VisionReplaySet.Invalid();
             if (loaded?.Length > 0) { VisionReplaySet.Create(plan, loaded).Verify(plan, token); }
             return (plan, source, manifest.Result, loaded);
         }

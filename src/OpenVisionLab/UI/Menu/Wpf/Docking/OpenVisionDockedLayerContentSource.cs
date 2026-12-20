@@ -43,9 +43,13 @@ namespace OpenVisionLab
             if (pane != null)
             {
                 OpenVisionLayerViewerView paneView = currentContent as OpenVisionLayerViewerView ?? new OpenVisionLayerViewerView();
-                paneView.SetCompactChrome(true);
-                paneView.SetMainPane(pane);
-                MainViewer.ReadImage(pane, image =>
+                // Rebinding the same pane on every image refresh rebuilds WPF bindings and invalidates layout.
+                if (!ReferenceEquals(paneView.MainPane, pane) || !ReferenceEquals(pane.FitAction?.Target, paneView))
+                {
+                    paneView.SetCompactChrome(true);
+                    paneView.SetMainPane(pane);
+                }
+                MainViewer.ReadDisplayImage(pane, image =>
                 {
                     pane.UpdateImage(image);
                     using Bitmap preview = image == null ? null : MainViewer.CreateDisplayPreview(pane);

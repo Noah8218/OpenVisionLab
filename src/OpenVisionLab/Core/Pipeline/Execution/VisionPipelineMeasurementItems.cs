@@ -11,6 +11,7 @@ namespace OpenVisionLab
         string Unit, double? Value, string Reason)
     {
         internal OpenCvSharp.Point2d? ExpectedPosition { get; init; }
+        internal int? MeasuredOverlayIndex { get; init; }
         public string SiteId { get; init; }
     }
 
@@ -30,16 +31,23 @@ namespace OpenVisionLab
             var track = VisionPipelineCaliperPairTrackTool.GetEvidence(result);
             if (track != null)
             {
+                // The track emits one overlay for each measured sample, in sample order.
+                int overlayIndex = 0;
                 return Array.AsReadOnly(track.Samples.Select(s => new VisionPipelineMeasurementItem(
                     FormattableString.Invariant($"S{s.StationId}"), string.Empty, s.Status.ToString(), "Width", "px",
                     s.Status == CaliperTrackStatus.Measured ? s.Pair.WidthPx : null,
-                    s.Status == CaliperTrackStatus.Measured ? string.Empty : s.Status.ToString())).ToArray());
+                    s.Status == CaliperTrackStatus.Measured ? string.Empty : s.Status.ToString())
+                {
+                    MeasuredOverlayIndex = s.Status == CaliperTrackStatus.Measured ? overlayIndex++ : null
+                }).ToArray());
             }
             return Array.Empty<VisionPipelineMeasurementItem>();
         }
 
         private static IEnumerable<VisionPipelineMeasurementItem> DescribeStations(IReadOnlyList<VisionPipelineCaliperPairStation> stations)
         {
+            // The profile emits pair-width segments in station/pair order.
+            int overlayIndex = 0;
             foreach (var station in stations)
             {
                 string source = FormattableString.Invariant($"S{station.StationId}");
@@ -50,7 +58,10 @@ namespace OpenVisionLab
                 foreach (var pair in station.Evidence.Pairs)
                 {
                     string id = FormattableString.Invariant($"{source}.{pair.Ordinal}");
-                    yield return new(id, source, "Measured", "Width", "px", pair.WidthPx, string.Empty);
+                    yield return new(id, source, "Measured", "Width", "px", pair.WidthPx, string.Empty)
+                    {
+                        MeasuredOverlayIndex = overlayIndex++
+                    };
                     if (pair.Ordinal == 0) { continue; }
                     yield return new(id, source, pair.GapBeforePx.HasValue ? "Measured" : "Unavailable", "Gap", "px",
                         pair.GapBeforePx, pair.GapBeforePx.HasValue ? string.Empty : "NoSupport");

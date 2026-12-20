@@ -143,6 +143,83 @@
           <TextBlock Text="{Binding BatchMessage}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
       </TabItem>
+      <TabItem Header="{Binding [Workbench.Edit.Settings]}" AutomationProperties.AutomationId="WorkbenchCompareSettingsTab">
+        <ScrollViewer MaxHeight="254" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="7" DataContext="{Binding Parts}">
+            <DockPanel Margin="0,0,0,3">
+              <CheckBox x:Name="showSettingsHelp" DockPanel.Dock="Right" Content="{Binding [Workbench.Edit.SettingsHelp]}"
+                        Style="{DynamicResource ShellHost.MainResultCheckBoxStyle}" Margin="4,0,0,0"/>
+              <TextBlock Text="{Binding SettingsTarget}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Text="{Binding [Workbench.Edit.SettingsSource]}" Margin="0,4,0,2"/>
+            <ComboBox ItemsSource="{Binding SettingsSources}" SelectedItem="{Binding SettingsSource}" MinHeight="28" MaxDropDownHeight="220"
+                      Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" AutomationProperties.AutomationId="WorkbenchSettingsSource"
+                      AutomationProperties.Name="{Binding [Workbench.Edit.SettingsSource]}">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding [Workbench.Edit.SettingsHint]}" TextWrapping="Wrap" Margin="0,4,0,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=showSettingsHelp}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding SettingsDifferences}" Margin="0,4,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <CheckBox Style="{DynamicResource ShellHost.MainResultCheckBoxStyle}" IsChecked="{Binding Selected}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                            AutomationProperties.Name="{Binding Caption}" AutomationProperties.AutomationId="WorkbenchSettingsChoice"
+                            Checked="OnSettingsChoiceChanged" Unchecked="OnSettingsChoiceChanged" Margin="0,2">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Caption}" TextWrapping="Wrap"/>
+                      <TextBlock TextWrapping="Wrap"><Run Text="{Binding Current, Mode=OneWay}"/><Run Text=" → "/><Run Text="{Binding Proposed, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{Binding [Workbench.Edit.SettingsApply]}" Command="{Binding ApplySettingsCommand}" Margin="0,5,0,0"
+                    Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchApplySettings"/>
+            <TextBlock Text="{Binding SettingsMessage}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="{Binding [Workbench.Edit.Bounds]}" AutomationProperties.AutomationId="WorkbenchBoundsTab">
+        <ScrollViewer MaxHeight="254" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="7" DataContext="{Binding Parts}">
+            <TextBlock Text="{Binding BulkMetric}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            <StackPanel>
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanEnterBulkBounds}" Value="True">
+                      <Setter Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Text="{Binding [Workbench.Edit.BoundsHint]}" TextWrapping="Wrap" Margin="0,3,0,5"/>
+              <TextBlock Text="{Binding [Workbench.Acc.Lower]}"/>
+              <TextBox Text="{Binding BulkLower, UpdateSourceTrigger=PropertyChanged}" MinHeight="28" Margin="0,2,0,5"
+                       Style="{DynamicResource OpenVision.ControlTextBoxStyle}"
+                       Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                       BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}" CaretBrush="{DynamicResource OpenVision.Workbench.TextBrush}"
+                       AutomationProperties.Name="{Binding [Workbench.Acc.Lower]}" AutomationProperties.AutomationId="WorkbenchBulkLower"/>
+              <TextBlock Text="{Binding [Workbench.Acc.Upper]}"/>
+              <TextBox Text="{Binding BulkUpper, UpdateSourceTrigger=PropertyChanged}" MinHeight="28" Margin="0,2,0,5"
+                       Style="{DynamicResource OpenVision.ControlTextBoxStyle}"
+                       Background="{DynamicResource OpenVision.Workbench.PanelAltBrush}" Foreground="{DynamicResource OpenVision.Workbench.TextBrush}"
+                       BorderBrush="{DynamicResource OpenVision.Workbench.FieldBorderBrush}" CaretBrush="{DynamicResource OpenVision.Workbench.TextBrush}"
+                       AutomationProperties.Name="{Binding [Workbench.Acc.Upper]}" AutomationProperties.AutomationId="WorkbenchBulkUpper"/>
+              <Button Content="{Binding [BatchApplyLabel]}" Command="{Binding ApplyBoundsCommand}"
+                      Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchApplyBounds"/>
+            </StackPanel>
+            <TextBlock Text="{Binding BulkMessage}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
       <TabItem Header="{Binding [Workbench.Edit.History]}" AutomationProperties.AutomationId="WorkbenchEditHistoryTab"
                IsSelected="{Binding EditHistory.Expanded, Mode=TwoWay}">
         <ScrollViewer MaxHeight="254" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -163,14 +240,20 @@
           <TextBlock Text="{Binding [Workbench.Edit.StoredCheckpointHint]}" TextWrapping="Wrap" Margin="0,2,0,5"/>
           <ComboBox ItemsSource="{Binding EditHistory.StoredEntries}" SelectedItem="{Binding EditHistory.StoredSelection}"
                     Style="{DynamicResource OpenVision.Workbench.LanguageComboBoxStyle}" MinHeight="28" Margin="0,2,0,5"
-                    AutomationProperties.Name="{Binding [Workbench.Edit.StoredCheckpoints]}" AutomationProperties.AutomationId="WorkbenchStoredCheckpoint">
+                    AutomationProperties.Name="{Binding [Workbench.Edit.StoredCheckpoints]}" AutomationProperties.AutomationId="WorkbenchStoredCheckpoint" SelectionChanged="OnStoredCheckpointSelected">
             <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
           </ComboBox>
+          <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <TextBlock Text="{Binding EditHistory.StoredComparison}" TextWrapping="Wrap" Margin="0,0,0,5"
+                       AutomationProperties.AutomationId="WorkbenchStoredCheckpointDetails"/>
+          </ScrollViewer>
+          <TextBlock Text="{Binding [Workbench.Edit.CheckpointRestoreHint]}" TextWrapping="Wrap" Margin="0,0,0,5"/>
+          <Button x:Name="restoreStoredCheckpoint" Content="{Binding [Workbench.Edit.CheckpointRestoreWorkingCopy]}"
+                  Command="{Binding EditHistory.RestoreStoredCommand}" Margin="0,0,0,5"
+                  Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchRestoreStoredCheckpoint"/>
           <WrapPanel>
             <Button Content="{Binding [Workbench.Edit.SaveStoredCheckpoint]}" Command="{Binding EditHistory.SaveStoredCommand}"
                     Margin="0,0,4,4" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchSaveStoredCheckpoint"/>
-            <Button Content="{Binding [Workbench.Edit.Restore]}" Command="{Binding EditHistory.RestoreStoredCommand}"
-                    Margin="0,0,4,4" Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchRestoreStoredCheckpoint"/>
             <Button Content="{Binding [Workbench.Edit.ResetStoredCheckpoints]}" Click="OnResetCheckpoints"
                     IsEnabled="{Binding EditHistory.HasStoredEntries}" Margin="0,0,4,4"
                     Style="{DynamicResource OpenVision.Workbench.ButtonStyle}" AutomationProperties.AutomationId="WorkbenchResetStoredCheckpoint"/>

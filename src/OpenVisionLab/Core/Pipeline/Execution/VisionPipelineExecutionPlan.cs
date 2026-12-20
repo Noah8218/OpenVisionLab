@@ -414,7 +414,10 @@ namespace OpenVisionLab
                     }
 
                     FileInfo actualFile = new FileInfo(filePath);
-                    string actualHash = ComputeFileSha256(filePath);
+                    // Reuse the digest only for the exact file within this manifest check.
+                    string actualHash = string.Equals(filePath, loadedAssembly.FullName, StringComparison.Ordinal)
+                        ? loadedAssemblyHash
+                        : ComputeFileSha256(filePath);
                     if (actualFile.Length != expectedLength
                         || !string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
                     {

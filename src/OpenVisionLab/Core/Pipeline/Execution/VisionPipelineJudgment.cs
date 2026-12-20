@@ -3,9 +3,12 @@ using OpenVisionLab.Vision2D.Pipeline;
 using OpenVisionLab.Vision2D.Tool;
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace OpenVisionLab
 {
+    internal enum VisionPipelineObservation { Completed, NoDetection, Unmeasured }
+
     // 안정 계약 "검출 결과와 판정 기준": 알고리즘은 판정하지 않습니다. 정상 실행의 OK·NG·검출 없음은 시퀀스(판정 조건, 툴 게이트,
     // 앞 단계 결과를 쓰는 뒤 단계)가 정합니다. 앱이 구현한 툴은 SDK의 VisionToolErrorCode에 해당 값이 없어서 정상 결과에
     // 표시 지표를 붙여 보내고, 실행 서비스와 툴 실행(F8)이 그 지표를 떼어 내며 단계를 기록합니다.
@@ -15,6 +18,22 @@ namespace OpenVisionLab
     // VisionToolResult.Failed로 오류를 돌려줍니다.
     internal static class VisionPipelineJudgment
     {
+        private sealed record ObservationState(VisionPipelineObservation Status);
+        private static readonly ConditionalWeakTable<VisionToolResult, ObservationState> Observations = new();
+
+        internal static VisionPipelineObservation Observation(VisionToolResult result) =>
+            result != null && Observations.TryGetValue(result, out var state) ? state.Status : VisionPipelineObservation.Completed;
+
+        internal static void SetObservation(VisionToolResult result, VisionPipelineObservation status) =>
+            Observations.AddOrUpdate(result, new ObservationState(status));
+
+        internal static VisionToolResult Unmeasured(string message, TimeSpan elapsed, Mat resultImage = null)
+        {
+            var result = Ng(message, elapsed, resultImage);
+            SetObservation(result, VisionPipelineObservation.Unmeasured);
+            return result;
+        }
+
         private const string NgMetric = "__JudgmentNg";
         private const string NoDetectionMetric = "__JudgmentNoDetection";
 

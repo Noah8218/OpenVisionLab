@@ -103,10 +103,10 @@ namespace OpenVisionLab
 
         internal Task<VisionRecipeRunResult> RunAsync(VisionPipeline pipeline, Mat sourceImage, string inputLayerName,
             int stepTimeoutMilliseconds, CancellationToken cancellationToken, IReadOnlyDictionary<string, Mat> additionalSources,
-            bool pipelineIsNormalized = false)
+            bool pipelineIsNormalized = false, Action<VisionRecipeRunResult> onFailure = null)
         {
             return RunAsync(pipeline, sourceImage, inputLayerName, stepTimeoutMilliseconds, cancellationToken, null, null,
-                additionalSources, pipelineIsNormalized: pipelineIsNormalized);
+                additionalSources, pipelineIsNormalized: pipelineIsNormalized, onFailure: onFailure);
         }
 
         internal Task<VisionRecipeRunResult> RunPlanarMeasurementAsync(
@@ -128,7 +128,7 @@ namespace OpenVisionLab
             string originalXmlText,
             byte[] originalXmlBytes, IReadOnlyDictionary<string, Mat> additionalSources = null,
             VisionPlanarMeasurementBinding planarBinding = null, bool pipelineIsNormalized = false,
-            string recipeXmlPath = null)
+            string recipeXmlPath = null, Action<VisionRecipeRunResult> onFailure = null)
         {
             if (pipeline == null)
             {
@@ -202,6 +202,11 @@ namespace OpenVisionLab
 
                     VisionRecipeRunResult created = CreateResult(executionPlan, context, runResult, normalizationMessages, planarRun);
                     created.ValidationWarnings = validation.Warnings.ToList();
+                    if (!created.Success && onFailure != null)
+                    {
+                        try { onFailure(created); }
+                        catch { created.Dispose(); throw; }
+                    }
                     return created;
                 }
                 finally

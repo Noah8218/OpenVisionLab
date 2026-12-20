@@ -12,6 +12,7 @@ namespace OpenVisionLab
     {
         private readonly Dictionary<int, Bitmap> outputs;
         private bool disposed;
+        private int outputReaders;
 
         internal OpenVisionWorkbenchImageResult(string context, long revision, VisionPipeline definition,
             Dictionary<int, VisionPipelineStepResultSummary> summaries, Dictionary<int, Bitmap> outputs,
@@ -37,6 +38,7 @@ namespace OpenVisionLab
         internal string Source { get; }
         internal string LoadErrorImageName { get; }
         internal string Error => string.IsNullOrEmpty(LoadErrorImageName) ? "" : string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.Batch.LoadError"), LoadErrorImageName);
+        internal long BatchRun { get; set; }
         internal bool IsStale { get; set; }
         internal string FailedStep => !string.IsNullOrEmpty(Error) ? Error : Summaries.OrderBy(item => item.Key)
             .Where(item => item.Value.Executed && !item.Value.Skipped && (!item.Value.Success || item.Value.IsAcceptanceNg))
@@ -48,10 +50,33 @@ namespace OpenVisionLab
                         ? OpenVisionPipelineReviewResultPresenter.WorkbenchMetricValue(item.step.AcceptanceMetricName, value) : "—")));
         internal Bitmap CloneOutput(int index) => !disposed && outputs.TryGetValue(index, out Bitmap image) ? new Bitmap(image) : null;
 
+        // Output readers and image-list disposal run on the Workbench dispatcher.
+        internal void ReadOutput(int index, Action<Bitmap> read)
+        {
+            if (disposed || !outputs.TryGetValue(index, out Bitmap image))
+            {
+                read(null);
+                return;
+            }
+
+            outputReaders++;
+            try { read(image); }
+            finally
+            {
+                outputReaders--;
+                if (disposed && outputReaders == 0) { DisposeOutputs(); }
+            }
+        }
+
         public void Dispose()
         {
             if (disposed) { return; }
             disposed = true;
+            if (outputReaders == 0) { DisposeOutputs(); }
+        }
+
+        private void DisposeOutputs()
+        {
             foreach (Bitmap image in outputs.Values) { image.Dispose(); }
             outputs.Clear();
         }

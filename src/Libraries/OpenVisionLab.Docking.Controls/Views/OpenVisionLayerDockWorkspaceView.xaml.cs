@@ -53,11 +53,30 @@ namespace OpenVisionLab.Docking.Controls
         public OpenVisionLayerDockWorkspaceView()
         {
             InitializeComponent();
+            Loaded += OnWorkspaceLoaded;
+            Unloaded += OnWorkspaceUnloaded;
             HookDockingManagerEvents();
             ApplyIsWorkspaceDropEnabled();
             ApplyGuideOverlayVisible();
             ApplyActiveGuideZone();
             ApplyPaneGuideMargin();
+        }
+
+        private void OnWorkspaceLoaded(object sender, RoutedEventArgs e)
+        {
+            OpenVisionLanguageService.LanguageChanged -= RefreshDockingText;
+            OpenVisionLanguageService.LanguageChanged += RefreshDockingText;
+            RefreshDockingText(this, EventArgs.Empty);
+        }
+
+        private void OnWorkspaceUnloaded(object sender, RoutedEventArgs e) =>
+            OpenVisionLanguageService.LanguageChanged -= RefreshDockingText;
+
+        private void RefreshDockingText(object sender, EventArgs e)
+        {
+            Resources["Docking.CloseView"] = OpenVisionLanguageService.T("Docking.CloseView");
+            Resources["Docking.TabDrag"] = OpenVisionLanguageService.T("Docking.TabDrag");
+            Resources["Docking.TitleDrag"] = OpenVisionLanguageService.T("Docking.TitleDrag");
         }
 
         public event EventHandler DockingLayoutChanged;

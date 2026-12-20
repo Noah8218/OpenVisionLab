@@ -86,7 +86,9 @@ namespace OpenVisionLab
             {
                 layout.ColumnDefinitions[0].Width = workbench ? GridLength.Auto : new GridLength(1D, GridUnitType.Star);
                 layout.ColumnDefinitions[1].Width = new GridLength(workbench ? 8D : 12D);
-                layout.HorizontalAlignment = workbench ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+                layout.HorizontalAlignment = HorizontalAlignment.Stretch;
+                layout.ColumnDefinitions[2].Width = workbench ? new GridLength(1D, GridUnitType.Star) : GridLength.Auto;
+                ((FrameworkElement)shell.PresetTitleText.Parent).VerticalAlignment = VerticalAlignment.Center;
                 ((FrameworkElement)shell.PresetTitleText.Parent).MinWidth = workbench ? 0D : 160D;
             }
             if (workbench)

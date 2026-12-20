@@ -167,7 +167,7 @@ namespace OpenVisionLab
             TProperty property,
             Func<TProperty, ITemplateBackedPropertyGridToolViewModel<TProperty>> createViewModel,
             Func<VisionToolPropertyGridPresenter<TProperty>, TView> createView,
-            Func<TView, OpenVisionNativePreviewOperation> capturePreview,
+            Func<TView, Func<TProperty>, Func<string, Mat, System.Windows.Media.ImageSource, bool>, OpenVisionNativePreviewOperation> capturePreview,
             bool forWorkbench, Func<Mat> getTemplateImage)
             where TView : FrameworkElement, ISingleInputVisionToolWpfView
             where TProperty : OpenCvPropertyBase
@@ -191,7 +191,10 @@ namespace OpenVisionLab
                     applyTemplatePathForTest: viewModel.ApplyTemplatePathForTest,
                     reloadTemplateIfPatternChanged: viewModel.ReloadTemplateIfPatternChanged,
                     persistSelectedObject: () => document?.RecordParameterChange(() => OpenVisionNativeToolPropertySessionStore.Save(toolName, property)),
-                    capturePreview: capturePreview)));
+                    capturePreview: view => capturePreview(
+                        view,
+                        forWorkbench ? viewModel.CaptureParameters : null,
+                        forWorkbench ? document.CapturePreviewTemplateRefresh() : null))));
             ConfigureParameterState(document, property, forWorkbench, () => activePresenter.NotifyParametersRestored(), viewModel);
             Mat thumbnailSource = null;
             System.Windows.Media.ImageSource thumbnail = null;
@@ -200,20 +203,21 @@ namespace OpenVisionLab
                 Mat image = getTemplateImage();
                 if (ReferenceEquals(image, thumbnailSource)) { return thumbnail; }
                 thumbnailSource = image;
-                if (image == null || image.Empty()) { thumbnail = null; }
-                else
-                {
-                    using System.Drawing.Bitmap bitmap = OpenVisionLab.Common.BitmapImageConverter.ToBitmap(image);
-                    thumbnail = OpenVisionBitmapImagePreviewFactory.Create(bitmap);
-                }
+                thumbnail = image == null || image.Empty() ? null : CreateTemplateThumbnail(image);
                 return thumbnail;
-            }, path =>
+            }, (path, image, preview) =>
             {
-                if (!viewModel.ApplyTemplatePath(path)) { return false; }
-                activePresenter.NotifyParametersRestored();
-                return true;
-            });
+                viewModel.ApplyTemplateImage(path, image);
+                thumbnailSource = image;
+                thumbnail = preview;
+            }, activePresenter.NotifyParametersRestored);
             return ApplyLoadFailureStatus(document, property.NAME);
+        }
+
+        internal static System.Windows.Media.ImageSource CreateTemplateThumbnail(Mat image)
+        {
+            using System.Drawing.Bitmap bitmap = OpenVisionLab.Common.BitmapImageConverter.ToBitmap(image);
+            return OpenVisionBitmapImagePreviewFactory.Create(bitmap);
         }
 
         private static void ConfigureParameterState<TProperty>(OpenVisionNativeToolDocument document, TProperty property, bool forWorkbench, Action refreshPresentation,
@@ -245,6 +249,7 @@ namespace OpenVisionLab
                     finally { VisionPipelineStepPropertyMapper.ReleaseNativeParameterResources(source); }
                 },
                 () => template == null || template.TemplateStatus.IsReady,
+                captureStep: template == null ? null : (input, output) => VisionPipelineStepBuilder.FromProperty(template.CaptureParameters(), input, output),
                 createDefaults: () => (byte[])defaults.Clone(),
                 autoPreviewOptedIn: property is MatchingProperty matching ? () => matching.AUTO_PREVIEW : null);
         }

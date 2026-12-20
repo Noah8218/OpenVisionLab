@@ -53,13 +53,14 @@ namespace OpenVisionLab
             if (result?.EdgeBasedMatchingDiagnostics == null) { yield break; }
             foreach (VisionToolOverlay overlay in result.Overlays)
             {
-                PointF[] corners = Corners(result, overlay);
-                if (corners != null) { yield return new(VisionPipelineOverlayMergeService.CloneOverlay(overlay), false, false, Footprint: corners); }
+                PointF[] corners = Corners(result, overlay, out double? scale);
+                if (corners != null) { yield return new(VisionPipelineOverlayMergeService.CloneOverlay(overlay), false, false, Footprint: corners, MatchScale: scale); }
             }
         }
 
-        internal static PointF[] Corners(VisionPipelineStepResultSummary result, VisionToolOverlay overlay)
+        internal static PointF[] Corners(VisionPipelineStepResultSummary result, VisionToolOverlay overlay, out double? scale)
         {
+            scale = null;
             if (result is not { Executed: true, Skipped: false, IsToolError: false, IsNoDetection: false }
                 || result.EdgeBasedMatchingDiagnostics is not { State: "Success", TemplateWidth: > 0, TemplateHeight: > 0 } evidence
                 || overlay.Kind != VisionToolOverlayKind.Rectangle)
@@ -75,6 +76,7 @@ namespace OpenVisionLab
                 return null;
             }
 
+            scale = pose.Scale;
             double halfWidth = evidence.TemplateWidth * pose.Scale / 2;
             double halfHeight = evidence.TemplateHeight * pose.Scale / 2;
             double radians = pose.Angle * Math.PI / 180;

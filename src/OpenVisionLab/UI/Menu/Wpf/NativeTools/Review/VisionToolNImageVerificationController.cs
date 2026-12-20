@@ -594,8 +594,12 @@ namespace OpenVisionLab
 
             if (!SelectedRow.IsCompleted)
             {
-                SelectedSourceImage = OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(SelectedRow.ImagePath, decodePixelWidth: 0);
-                SelectedEvidenceText = OpenVisionLanguageService.T("VisionTool.NImage.ReadyToRunTheDecision");
+                string sizeError = OpenVisionWorkspaceImageAdmission.GetPixelLimitError(SelectedRow.ImagePath);
+                if (sizeError == null)
+                {
+                    SelectedSourceImage = OpenVisionBitmapImagePreviewFactory.TryCreateFromPath(SelectedRow.ImagePath, decodePixelWidth: 0);
+                }
+                SelectedEvidenceText = sizeError ?? OpenVisionLanguageService.T("VisionTool.NImage.ReadyToRunTheDecision");
                 return;
             }
 

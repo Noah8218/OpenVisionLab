@@ -49,7 +49,7 @@ namespace OpenVisionLab
                 if (string.Equals(parameter.Key, ConvertColorToGray, StringComparison.OrdinalIgnoreCase)
                     || VisionPipelineNormalizer.IsBranchInputParameter(parameter.Key)
                     || (isCaliper ? IsCaliperHostOption(parameter.Key) || VisionPipelineMatchRepeat.IsParameter(parameter.Key)
-                        : IsMaskLayerParameter(parameter.Key)))
+                        : IsMaskLayerParameter(parameter.Key) || VisionPipelineRegionMask.IsKey(parameter.Key)))
                 {
                     continue;
                 }
@@ -165,7 +165,7 @@ namespace OpenVisionLab
             if (!evidence.HasSamples)
             {
                 string message = string.Format(CultureInfo.CurrentCulture, OpenVisionLanguageService.T("Workbench.MaskStatistics.Empty"), maskLayer);
-                VisionToolResult empty = VisionPipelineJudgment.Ng(message, stopwatch.Elapsed);
+                VisionToolResult empty = VisionPipelineJudgment.Unmeasured(message, stopwatch.Elapsed);
                 empty.Metrics["GrayRegion.PixelCount"] = 0d;
                 return empty;
             }

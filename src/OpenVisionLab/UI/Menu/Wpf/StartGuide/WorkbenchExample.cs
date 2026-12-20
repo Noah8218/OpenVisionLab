@@ -120,8 +120,11 @@ namespace OpenVisionLab
             using Stream source = Application.GetResourceStream(InputImage)?.Stream
                 ?? throw new FileNotFoundException(Id + ".png");
             string path = Path.Combine(RecipeWorkspaceService.GetRecipeWorkspaceDirectory(recipeName), Id + ".png");
-            using FileStream copy = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            source.CopyTo(copy);
+            using (FileStream copy = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                source.CopyTo(copy);
+            }
+            OpenVisionWorkspaceImageAdmission.EnsureWithinPixelLimit(path);
             return path;
         }
 

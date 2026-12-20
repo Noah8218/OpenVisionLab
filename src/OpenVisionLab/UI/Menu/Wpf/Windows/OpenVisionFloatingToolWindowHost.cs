@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -305,6 +306,11 @@ namespace OpenVisionLab
                 return;
             }
 
+            if (window.Owner != null)
+            {
+                window.SetBinding(OpenVisionWorkbenchThemeBehavior.ThemeNameProperty, new Binding { Source = window.Owner, Path = new PropertyPath("(0)", OpenVisionWorkbenchThemeBehavior.ThemeNameProperty) });
+            }
+
             window.Closed += ActiveWindow_Closed;
             window.DockRequested += ActiveWindow_DockRequested;
             AttachPlacementTracking(window);
@@ -317,6 +323,7 @@ namespace OpenVisionLab
                 return;
             }
 
+            BindingOperations.ClearBinding(window, OpenVisionWorkbenchThemeBehavior.ThemeNameProperty);
             window.Closed -= ActiveWindow_Closed;
             window.DockRequested -= ActiveWindow_DockRequested;
             DetachPlacementTracking(window);

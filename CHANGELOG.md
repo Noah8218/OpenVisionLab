@@ -3,6 +3,33 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
+## [2.5.0] - 2026-12-21
+
+### Added
+
+- Open All connections to trace inputs across the pipeline. Drag a tool icon to a later step to review an image connection before applying it.
+- Run a step with just the inputs it needs. The previous full inspection result stays marked as a previous result.
+- Preview a formula before linking one tool’s measurement to another tool’s settings.
+- Connect measurements to later steps, combine conditions and inspect the last completed step while paused at a breakpoint.
+- Draw and rotate masks in the image, compare original and processed pixels at the same zoom, and display fixture displacement.
+- Compare recipe settings on the same images, review per-step timings and see what a saved checkpoint will change before restoring it.
+- Inspect the selected step's input and output together and expand the area distribution from the results table.
+
+### Changed
+
+- Build step thumbnails on demand when you select a step or open its preview.
+
+### Fixed
+
+- Show incompatible units and invalid numbers while editing a link.
+- Show the correct overlay sources when a recipe uses mixed separators.
+- Fix an error when editing shared limits for multiple geometry measurements.
+- Keep single-channel 8-bit PNG files in grayscale when opening them in the workspace.
+- Save integer slider changes and show zero in the value field.
+- Keep the Line thickness setting when you drag the slider or use the arrow keys.
+- Preserve the original inspection image in saved run evidence and keep the review controls working when the window is detached.
+- Avoid duplicate save prompts after an edit fails and ignore late progress updates after the viewer closes.
+
 ## [2.4.0] - 2026-12-16
 
 ### Added

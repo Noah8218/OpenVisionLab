@@ -203,7 +203,23 @@ namespace OpenVisionLab
                 });
             }
             var (hue, saturation, value) = pixel.Hsv;
-            return string.Format(CultureInfo.CurrentCulture, T("PixelFormat"), x, y, pixel.Gray, pixel.Red, pixel.Green, pixel.Blue, hue, saturation, value);
+            string readout = string.Format(CultureInfo.CurrentCulture, T("PixelFormat"), x, y, pixel.Gray, pixel.Red, pixel.Green, pixel.Blue, hue, saturation, value);
+            if (displayedOriginal != null && (originalCoversImage || x < visibleSplit)) return readout;
+            var (input, alignment, calibration) = pointEvidence;
+            if (input)
+            {
+                readout = string.Format(CultureInfo.CurrentCulture, T("InputCoordinates"), readout);
+            }
+            if (alignment is System.Windows.Media.Matrix matrix && ownedLayerImage != null)
+            {
+                Point aligned = matrix.Transform(new Point(x, y));
+                if (aligned.X >= 0 && aligned.Y >= 0 && aligned.X < ownedLayerImage.Width && aligned.Y < ownedLayerImage.Height)
+                    readout += "\n" + string.Format(CultureInfo.CurrentCulture, T("AlignedCoordinates"), aligned.X, aligned.Y);
+            }
+            if (calibration != null)
+                readout += "\n" + string.Format(CultureInfo.CurrentCulture, T("CalibratedCoordinates"),
+                    (x - calibration.PointAX) * calibration.MillimetersPerPixel, (y - calibration.PointAY) * calibration.MillimetersPerPixel);
+            return readout;
         }
 
         private BitmapSource originalSignal;
@@ -241,9 +257,13 @@ namespace OpenVisionLab
             if (inspectionMode == InspectionMode.Profile)
             {
                 var (gray, edge) = signal.Profile(a, b);
-                inspectionPlot.Plot(gray, edge);
-                inspectionDescription.Text = string.Format(CultureInfo.CurrentCulture, T("LineFormat"), a.X, a.Y, b.X, b.Y, (b - a).Length);
-                inspectionScale.Text = string.Format(CultureInfo.CurrentCulture, T("LineScale"), edge.Max());
+                int peak = edge.Max();
+                int sample = peak == 0 ? -1 : Array.IndexOf(edge, peak);
+                inspectionPlot.Plot(gray, edge, peakSample: sample);
+                double length = (b - a).Length;
+                inspectionDescription.Text = string.Format(CultureInfo.CurrentCulture, T("LineFormat"), a.X, a.Y, b.X, b.Y, length);
+                inspectionScale.Text = sample < 0 ? T("LineNoEdge") : string.Format(CultureInfo.CurrentCulture,
+                    T("LinePeakEdge"), (sample - .5) * length / (gray.Length - 1), peak);
                 return;
             }
             Int32Rect roi = new((int)Math.Min(a.X, b.X), (int)Math.Min(a.Y, b.Y), (int)Math.Abs(a.X - b.X) + 1, (int)Math.Abs(a.Y - b.Y) + 1);

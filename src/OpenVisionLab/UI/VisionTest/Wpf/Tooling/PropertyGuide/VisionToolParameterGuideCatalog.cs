@@ -762,9 +762,7 @@ namespace OpenVisionLab
                 descriptor.Description);
             object value = descriptor.GetValue(selectedObject);
             string unit = ResolveUnit(propertyName);
-            string identity = propertyName
-                + " = "
-                + FormatValue(value)
+            string identity = FormatValue(value)
                 + (string.IsNullOrWhiteSpace(unit) ? string.Empty : " " + unit);
             bool detailed = definition != null && HasGuideText(definition.KeyBase + ".Summary");
             string summary = detailed
@@ -815,7 +813,13 @@ namespace OpenVisionLab
                 BestWhen = bestWhen,
                 Risk = risk,
                 CheckAfterPreview = check,
-                RelatedPropertyNames = definition?.RelatedPropertyNames ?? Array.Empty<string>()
+                RelatedProperties = (definition?.RelatedPropertyNames ?? Array.Empty<string>())
+                    .Select(name => GetPropertyDescriptor(selectedObject, name))
+                    .Where(property => property != null)
+                    .Select(property => new KeyValuePair<string, string>(property.Name,
+                        ResolvePropertyText(selectedObject.GetType(), property, "DisplayName", property.DisplayName)))
+                    .Where(property => property.Key != property.Value)
+                    .ToArray()
             };
         }
 
@@ -843,14 +847,13 @@ namespace OpenVisionLab
             {
                 PropertyName = propertyName,
                 Title = T(key),
-                Identity = propertyName + " = " + parameter.Value,
+                Identity = parameter.Value,
                 Coverage = T("VisionTool.ParameterGuide.BasicCoverage"),
                 Summary = T("VisionTool.ParameterGuide.FallbackSummary"),
                 Impact = ResolveFallbackImpact(propertyName == "HistogramType" ? typeof(HistogramPreviewType) : typeof(double)),
                 BestWhen = T("VisionTool.ParameterGuide.FallbackBestWhen"),
                 Risk = T("VisionTool.ParameterGuide.FallbackRisk"),
-                CheckAfterPreview = T("VisionTool.ParameterGuide.FallbackCheck"),
-                RelatedPropertyNames = Array.Empty<string>()
+                CheckAfterPreview = T("VisionTool.ParameterGuide.FallbackCheck")
             };
         }
 

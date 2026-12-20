@@ -67,7 +67,8 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <local:OpenVisionWindowTitleBar x:Name="windowTitleBar" />
+            <local:OpenVisionWindowTitleBar x:Name="windowTitleBar"
+                                            local:OpenVisionWorkbenchThemeBehavior.ThemeName="{Binding Path=(local:OpenVisionWorkbenchThemeBehavior.ThemeName), RelativeSource={RelativeSource AncestorType=local:OpenVisionFloatingToolWindow}}" />
 
             <ContentControl x:Name="contentHost"
                             Grid.Row="1"

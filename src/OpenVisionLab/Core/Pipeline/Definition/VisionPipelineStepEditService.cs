@@ -29,6 +29,26 @@ namespace OpenVisionLab
 
     internal static class VisionPipelineStepEditService
     {
+        internal static string CommonAcceptanceMetric(VisionPipeline pipeline, int[] selection)
+        {
+            if (selection.Length < 2 || selection.Any(index => index < 0 || index >= pipeline.Steps.Count)) return null;
+            string metric = pipeline.Steps[selection[0]]?.AcceptanceMetricName;
+            return selection.All(index => SupportsCommonMetric(pipeline.Steps[index], metric)) ? metric : null;
+        }
+
+        private static bool SupportsCommonMetric(VisionPipelineStep step, string metric)
+        {
+            if (step?.Enabled != true || !step.UseAcceptance || string.IsNullOrWhiteSpace(metric)
+                || !VisionPipelineStepLinks.Same(step.AcceptanceMetricName, metric)) return false;
+            if (VisionPipelineMatchRepeat.IsEnabled(step))
+                return VisionPipelineMatchRepeat.GetAggregateMetricKeys(step).Contains(metric, StringComparer.OrdinalIgnoreCase);
+            if (VisionPipelineGeometryMeasureService.IsGeometryMeasure(step.ToolType)
+                && VisionPipelineGeometryMeasureService.TryGetMode(step, out var mode)
+                && VisionPipelineKnownMetrics.GetProfileMetricNames(mode) is { } metrics)
+                return metrics.Contains(metric, StringComparer.OrdinalIgnoreCase);
+            return VisionPipelineKnownMetrics.IsKnownMetric(metric) && VisionPipelineKnownMetrics.IsMetricRecommendedForTool(step.ToolType, metric);
+        }
+
         public static VisionPipelineStepEditResult Insert(VisionPipeline pipeline, int index, VisionPipelineStep step, IEnumerable<string> sourceLayers = null)
         {
             if (step == null) { throw new ArgumentNullException(nameof(step)); }
@@ -58,7 +78,7 @@ namespace OpenVisionLab
             VisionPipelineStep producer = copy.Steps[index];
             string producerName = producer?.Name?.Trim();
             if (!string.IsNullOrEmpty(producerName) && copy.Steps.Any(s => s != null && !ReferenceEquals(s, producer)
-                && ReferencesStep(s, VisionPipelineRunCondition.Source, producerName)))
+                && s.Parameters.Keys.Any(key => VisionPipelineRunCondition.IsSourceKey(key) && ReferencesStep(s, key, producerName))))
                 return Complete(pipeline, copy, sourceLayers, index, index, VisionPipelineStepLinks.Text("ConditionDelete"));
             if (!string.IsNullOrEmpty(producerName) && copy.Steps.Any(s => s != null && !ReferenceEquals(s, producer)
                 && s.Parameters.Keys.Any(key => VisionPipelineParameterLinks.IsSourceKey(key) && ReferencesStep(s, key, producerName))))
@@ -197,7 +217,8 @@ namespace OpenVisionLab
 
                 if (nameChanged)
                 {
-                    RewriteStepParameter(VisionPipelineRunCondition.Source);
+                    foreach (string key in follower.Parameters.Keys.Where(VisionPipelineRunCondition.IsSourceKey).ToArray())
+                        RewriteStepParameter(key);
                     RewriteStepParameter(VisionPipelineFeatureRoi.Source);
                     foreach (string key in follower.Parameters.Keys.Where(VisionPipelineParameterLinks.IsSourceKey).ToArray())
                         RewriteStepParameter(key);

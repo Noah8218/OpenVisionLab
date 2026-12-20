@@ -5,7 +5,7 @@
     <local:VisionToolSingleInputPropertyToolShell x:Name="toolShell"
                                                   TitleIconKind="CrosshairsGps"
                                                   LearnButtonVisibility="Visible"
-                                                  LearnButtonText="Learn Matching"
+                                                  LearnButtonText="{local:ViewText Key=View.MatchingToolWpfView.LearnButtonText}"
                                                   LearnTopicIndex="9"
                                                   TemplateStatusVisibility="Visible" />
 </local:VisionToolSingleInputPropertyToolViewBase>

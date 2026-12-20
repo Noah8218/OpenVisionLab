@@ -34,7 +34,7 @@ namespace OpenVisionLab
         private static readonly StringComparer Comparer = StringComparer.OrdinalIgnoreCase;
         private static readonly HashSet<string> StepKeys = new(Comparer)
         {
-            VisionPipelineRunCondition.Source, "SourceStepA", "SourceStepB", "LayoutPoseStep", "ROI_FEATURE_STEP",
+            "SourceStepA", "SourceStepB", "LayoutPoseStep", "ROI_FEATURE_STEP",
             "SOURCE_STEP", "RepeatSiteStep", "RepeatReferenceStep", "RepeatMaskStep"
         };
         private readonly VisionPipeline fragment;
@@ -214,7 +214,7 @@ namespace OpenVisionLab
                     next = point.Substring(0, slash);
                     if (write) Set(step, pointKey, point.Substring(slash + 1));
                 }
-                else if (StepKeys.Contains(key)) next = Remap(PartSource.Step, value);
+                else if (StepKeys.Contains(key) || VisionPipelineRunCondition.IsSourceKey(key) || VisionPipelineParameterLinks.IsSourceKey(key)) next = Remap(PartSource.Step, value);
                 else if (Same(key, VisionPipelineArithmeticStep.ParameterInputLayerB) || Same(key, VisionPipelineGrayMeasurement.MaskLayerParameter)
                     || Same(key, VisionPipelineContourRefinement.SourceLayerParameter)) next = Remap(PartSource.Layer, value);
                 else if (Same(key, VisionPipelineFixtureFrameService.FrameNameParameter) && VisionPipelineFixtureFrameService.IsConsumer(step))
