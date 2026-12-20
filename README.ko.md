@@ -7,7 +7,9 @@ OpenVisionLab은 Windows용 2D 머신비전 프로그램입니다. 툴을 연결
 
 [English](README.md) | 한국어
 
-현재 버전 `v2.5.0` · [변경 이력](CHANGELOG.md)
+현재 버전 `v2.5.1` · [변경 이력](CHANGELOG.md)
+
+현재 다운로드할 수 있는 Windows 실행 파일은 v2.5.0입니다.
 
 ![기판을 양쪽으로 돌려도 같은 인덕터를 찾고, 그 부품을 가리면 측정을 건너뛰는 과정](docs/assets/demo/readme-workflows/matching.gif)
 

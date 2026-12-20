@@ -1,17 +1,17 @@
 {
   "schemaVersion": 2,
   "manualVersion": "2026-08-01",
-  "applicationVersion": "2.5.0",
+  "applicationVersion": "2.5.1",
   "manuals": [
     {
       "language": "ko",
       "file": "OpenVisionLab_User_Manual.ko.html",
-      "sha256": "1BD4BA35669180E633B3671221D2BEC4F264C8BDAB94CA9EC703CFC92C8F0EF7"
+      "sha256": "09CE00170D447340DC25698C9F4EEDA85049705A905A5C804201DC66D2A2DA94"
     },
     {
       "language": "en",
       "file": "OpenVisionLab_User_Manual.en.html",
-      "sha256": "5E2F827984E3E4AC90FA45FCC2C53792BAD228223D5B30AAC4694BEB245975DB"
+      "sha256": "B4D8F5373E663C06F251E613D3F13167A850C6E374D8DE3AA9B09FBFAEB90400"
     }
   ]
 }

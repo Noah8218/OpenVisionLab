@@ -35,6 +35,8 @@ namespace OpenVisionLab
                 return 2;
             }
 
+            ConfigureImageWorkers();
+
             #if OPENVISIONLAB_EMBEDDED_SMOKE
             if (OpenVisionLabDirectSmokeRunner.TryRun(args))
             {
@@ -44,6 +46,14 @@ namespace OpenVisionLab
 
             _ = typeof(OpenVisionShellHostWindow);
             return new OpenVisionLabApplication().Run(args);
+        }
+
+        // This OpenCV setting is process-wide. Call once, before any inspection or preview starts.
+        internal static void ConfigureImageWorkers()
+        {
+            const int maxInnerWorkers = 4;
+            if (OpenCvSharp.Cv2.GetNumThreads() > maxInnerWorkers)
+                OpenCvSharp.Cv2.SetNumThreads(maxInnerWorkers);
         }
     }
 }

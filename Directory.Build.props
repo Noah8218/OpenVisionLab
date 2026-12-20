@@ -18,4 +18,12 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>
+  <!-- Keep long inspections and their replay hosts on the same JIT policy. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'OpenVisionLab' Or '$(MSBuildProjectName)' == 'VisionRecipeRunnerSmoke' Or '$(MSBuildProjectName)' == 'PipelineViewerScreenshotSmoke'">
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <!-- Retain a bounded set of workers already used by the inspection hosts, without limiting concurrency. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'OpenVisionLab' Or '$(MSBuildProjectName)' == 'VisionRecipeRunnerSmoke' Or '$(MSBuildProjectName)' == 'PipelineViewerScreenshotSmoke'">
+    <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.ThreadsToKeepAlive" Value="6" />
+  </ItemGroup>
 </Project>

@@ -3,6 +3,13 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
+## [2.5.1] - 2026-12-21
+
+### Fixed
+
+- Reduce handle fluctuations during repeated inspections. The Workbench and recipe runner limit OpenCV to four threads and reuse .NET workers. Launching the command-line runner for a single image can take longer.
+- Check cancellation and timeouts when a step finishes. Discard late images and keep results that finished on time even if the UI receives them later.
+
 ## [2.5.0] - 2026-12-21
 
 ### Added

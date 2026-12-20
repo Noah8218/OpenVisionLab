@@ -7,7 +7,9 @@ Build an inspection one tool at a time. Follow the image through each step, chec
 
 English | [한국어](README.ko.md)
 
-Current version `v2.5.0` · [Changelog](CHANGELOG.md)
+Current version `v2.5.1` · [Changelog](CHANGELOG.md)
+
+The Windows ZIP is still at v2.5.0.
 
 ![The outline follows the same inductor through two rotations. Covering that part stops the measurement.](docs/assets/demo/readme-workflows/matching.gif)
 

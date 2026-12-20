@@ -15,6 +15,8 @@ if (args.Length < 2)
     return 2;
 }
 
+OpenVisionLab.Program.ConfigureImageWorkers();
+
 string imagePath = Path.GetFullPath(args[0]);
 
 string pipelineXmlPath = Path.GetFullPath(args[1]);

@@ -433,7 +433,7 @@ namespace OpenVisionLab
                 // using 선언은 역순으로 해제되므로 마감 감시를 먼저 풀고 그다음 토큰 원본을 해제합니다.
                 using StepDeadline stepDeadline = StepDeadline.Start(stepCancellation, stepTimeoutMilliseconds);
                 bool planarTarget = planarRun?.AppliesTo(runtimeStep) == true;
-                Task<VisionToolResult> runTask = Task.Run(() =>
+                VisionToolResult RunOperation() =>
                     VisionPipelineMatchRepeat.IsEnabled(runtimeStep)
                         ? VisionPipelineMatchRepeat.Execute(runtimeStep, input, runResult, inputFrame, stepToken,
                             (operation, image) => ExecuteStep(operation, image, stepToken, cancellationToken, stepTimeoutMilliseconds,
@@ -452,12 +452,19 @@ namespace OpenVisionLab
                         : VisionPipelineArithmeticStep.IsArithmetic(runtimeStep)
                             ? VisionPipelineArithmeticStep.Execute(runtimeStep, input, context)
                             : ExecuteStep(runtimeStep, input, stepToken, cancellationToken, stepTimeoutMilliseconds,
-                                maskLayer, selectionMask, refineSourceLayer, refineSource, runResult, inputFrame));
-                VisionPipelineStepCompletion completion = await WaitForStepCompletionStatusAsync(
+                                maskLayer, selectionMask, refineSourceLayer, refineSource, runResult, inputFrame);
+
+                Task<VisionToolResult> runTask = Task.Run(() =>
+                {
+                    try { return RunOperation(); }
+                    finally { stepDeadline?.RecordCompletion(cancellationToken); }
+                });
+                VisionPipelineStepCompletion completion = await WaitForStepCoreAsync(
                     runTask,
                     stepTimeoutMilliseconds,
                     cancellationToken,
-                    stepCancellation).ConfigureAwait(false);
+                    stepCancellation,
+                    stepDeadline).ConfigureAwait(false);
 
                 VisionToolResult toolResult;
                 if (!completion.CompletedWithinDeadline)
@@ -474,8 +481,7 @@ namespace OpenVisionLab
                 }
 
                 // 중단된 단계는 툴이 끝까지 실행되지 않았으므로 검출 없음·툴 게이트 NG·앞 단계 검출 없음으로 바꾸지 않습니다.
-                // 취소된 툴이 대기 타이머보다 먼저 끝나면 Completed로 오고 결과 코드만 StepCanceled/StepTimeout입니다.
-                // 마감 감시(StepDeadline)가 단계 토큰을 취소한 시간 초과는 대부분 이 경로로 오므로 결과 코드도 함께 봅니다.
+                // 작업 종료 시점의 판정과 툴이 직접 반환한 중단 코드를 모두 확인합니다.
                 bool interrupted = !completion.CompletedWithinDeadline || IsInterruptedResult(toolResult);
                 bool noDetection = !interrupted && TreatNoDetectionAsEmptyResult(toolResult, input);
                 bool toolGateNg = !interrupted && !noDetection && TreatToolGateNgAsRanResult(toolResult, maskLayer == null ? input : null);
@@ -1305,39 +1311,53 @@ namespace OpenVisionLab
             });
         }
 
-        internal static async Task<VisionPipelineStepCompletion> WaitForStepCompletionStatusAsync(
+        internal static Task<VisionPipelineStepCompletion> WaitForStepCompletionStatusAsync(
             Task<VisionToolResult> runTask,
             int timeoutMilliseconds,
             CancellationToken cancellationToken,
-            CancellationTokenSource stepCancellation = null)
+            CancellationTokenSource stepCancellation = null) =>
+            WaitForStepCoreAsync(runTask, timeoutMilliseconds, cancellationToken, stepCancellation, null);
+
+        private static async Task<VisionPipelineStepCompletion> WaitForStepCoreAsync(
+            Task<VisionToolResult> runTask,
+            int timeoutMilliseconds,
+            CancellationToken cancellationToken,
+            CancellationTokenSource stepCancellation,
+            StepDeadline deadline)
         {
             if (runTask == null)
             {
                 throw new ArgumentNullException(nameof(runTask));
             }
 
-            if (runTask.IsCompleted)
+            VisionPipelineStepCompletionStatus status;
+            if (deadline != null)
             {
-                return new VisionPipelineStepCompletion(
-                    VisionPipelineStepCompletionStatus.Completed,
-                    workerDrained: true);
+                // The watchdog owns cancellation. Always drain; the worker records when it actually finished.
+                // The caller observes normal faults when it awaits the typed task. Late faults are logged below.
+                await ((Task)runTask).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                status = deadline.Completion ?? deadline.StatusAtExit(cancellationToken);
+            }
+            else
+            {
+                if (runTask.IsCompleted)
+                    return new VisionPipelineStepCompletion(VisionPipelineStepCompletionStatus.Completed, workerDrained: true);
+
+                // Standalone callers have no watchdog and still need a finite timeout.
+                using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                Task delayTask = Task.Delay(timeoutMilliseconds, waitCancellation.Token);
+                if (ReferenceEquals(await Task.WhenAny(runTask, delayTask).ConfigureAwait(false), runTask))
+                {
+                    waitCancellation.Cancel();
+                    return new VisionPipelineStepCompletion(VisionPipelineStepCompletionStatus.Completed, workerDrained: true);
+                }
+                status = cancellationToken.IsCancellationRequested
+                    ? VisionPipelineStepCompletionStatus.Canceled : VisionPipelineStepCompletionStatus.TimedOut;
             }
 
-            // A successful step no longer needs its timer. Never cancel the caller or worker on success.
-            using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            Task delayTask = Task.Delay(timeoutMilliseconds, waitCancellation.Token);
-            Task completedTask = await Task.WhenAny(runTask, delayTask).ConfigureAwait(false);
-            if (ReferenceEquals(completedTask, runTask))
-            {
-                waitCancellation.Cancel();
-                return new VisionPipelineStepCompletion(
-                    VisionPipelineStepCompletionStatus.Completed,
-                    workerDrained: true);
-            }
+            if (status == VisionPipelineStepCompletionStatus.Completed)
+                return new VisionPipelineStepCompletion(status, workerDrained: true);
 
-            VisionPipelineStepCompletionStatus status = cancellationToken.IsCancellationRequested
-                ? VisionPipelineStepCompletionStatus.Canceled
-                : VisionPipelineStepCompletionStatus.TimedOut;
             // 작업 스레드가 입력 Mat과 툴을 쓰고 있으므로 끝날 때까지 기다리는 계약은 유지합니다.
             // 기다리기 전에 단계 토큰을 취소해야 취소를 지원하는 툴이 다음 확인 지점에서 멈추고, 대기가 툴 전체 실행 시간만큼 길어지지 않습니다.
             // 이미 실행 중인 OpenCV 네이티브 호출 하나는 중간에 끊을 수 없어 그 호출이 끝날 때까지는 기다립니다.
@@ -1410,6 +1430,18 @@ namespace OpenVisionLab
                 this.deadlineTimestamp = deadlineTimestamp;
             }
 
+            public VisionPipelineStepCompletionStatus? Completion { get; private set; }
+
+            public void RecordCompletion(CancellationToken caller) => Completion = StatusAtExit(caller);
+
+            public VisionPipelineStepCompletionStatus StatusAtExit(CancellationToken caller)
+            {
+                bool expired = Stopwatch.GetTimestamp() >= deadlineTimestamp;
+                if (caller.IsCancellationRequested) return VisionPipelineStepCompletionStatus.Canceled;
+                return expired
+                    ? VisionPipelineStepCompletionStatus.TimedOut : VisionPipelineStepCompletionStatus.Completed;
+            }
+
             public static StepDeadline Start(CancellationTokenSource source, int timeoutMilliseconds)
             {
                 if (source == null || timeoutMilliseconds <= 0)
@@ -1430,7 +1462,7 @@ namespace OpenVisionLab
                             IsBackground = true,
                             Name = "OpenVisionLab pipeline step deadline"
                         };
-                        watchdog.Start();
+                        watchdog.UnsafeStart();
                     }
 
                     // 완료된 단계의 예약 시각에는 일찍 깰 수 있지만, 더 빠른 마감은 즉시 알려야 합니다.
