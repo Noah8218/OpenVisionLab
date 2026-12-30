@@ -4,8 +4,8 @@
 
 ## Published ZIP
 
-The published release is [v2.5.0](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.5.0).
-The source on main is v2.5.1. Build from source to use the latest fixes.
+The published release is [v2.5.2](https://github.com/Noah8218/OpenVisionLab/releases/tag/v2.5.2).
+It is built from the `v2.5.2` source shown in the README.
 Download `OpenVisionLab-win-x64-framework-dependent.zip`, extract it into a
 new folder, and run `OpenVisionLab.exe`. Install the
 [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)

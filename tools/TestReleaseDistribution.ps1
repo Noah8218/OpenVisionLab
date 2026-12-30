@@ -62,6 +62,12 @@ $requiredNames = @(
     "NOTICE",
     "DEPLOYMENT_README.txt"
 )
+$openCvSharpLicenseRoot = Join-Path $repoRoot "dll\OpenCVSharp\licenses"
+$openCvSharpLicenses = @(Get-ChildItem -LiteralPath $openCvSharpLicenseRoot -File)
+if ($openCvSharpLicenses.Count -eq 0) {
+    throw "OpenCvSharp license folder is empty: $openCvSharpLicenseRoot"
+}
+$requiredNames += @($openCvSharpLicenses | ForEach-Object { "licenses\OpenCvSharp\$($_.Name)" })
 foreach ($requiredName in $requiredNames) {
     $requiredPath = Join-Path $distributionFullPath $requiredName
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-30",
   "scope": "Tracked DLL files under dll. This is a repository inventory and release-admission record; it is not a legal opinion.",
   "rules": {
     "required": "The file is part of the current application/runtime contract and must remain hash-verified.",
@@ -231,11 +231,12 @@
         "dll/OpenVisionLab-Vision-SDK/sdk-manifest.json",
         "docs/contracts/openvisionlab/OPENVISIONLAB_EXTERNAL_REFERENCE_POLICY.md",
         "NOTICE",
-        "https://github.com/shimat/opencvsharp"
+        "https://github.com/shimat/opencvsharp/releases/tag/4.3.0.20200708",
+        "dll/OpenCVSharp/licenses/OpenCvSharp-BSD-3-Clause.txt"
       ],
-      "noticeMarker": "OpenCvSharp",
+      "noticeMarker": "Copyright (c) 2019, shimat",
       "releasePolicy": "allow-with-third-party-notice",
-      "action": "Retain as the single shared native runtime; keep the SDK manifest hash gate and root NOTICE coverage."
+      "action": "Retain as the single shared native runtime; keep the SDK manifest hash gate and root NOTICE coverage, and keep the dll/OpenCVSharp/licenses folder with the DLL."
     },
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenCvSharp.Blob.dll",
@@ -273,15 +274,16 @@
       ],
       "buildCopy": "clean-runtime-observed",
       "publishCopy": "clean-runtime-observed",
-      "licenseStatus": "manifest-provenance-recorded-upstream-Apache-2.0-notice-covered",
+      "licenseStatus": "manifest-provenance-recorded-upstream-BSD-3-Clause-notice-covered",
       "licenseEvidence": [
         "dll/OpenVisionLab-Vision-SDK/sdk-manifest.json",
         "NOTICE",
-        "https://github.com/shimat/opencvsharp"
+        "https://github.com/shimat/opencvsharp",
+        "dll/OpenCVSharp/licenses/OpenCvSharp-BSD-3-Clause.txt"
       ],
-      "noticeMarker": "OpenCvSharp",
+      "noticeMarker": "Copyright (c) 2019, shimat",
       "releasePolicy": "allow-with-third-party-notice",
-      "action": "Retain and verify through sdk-manifest.json; root NOTICE covers the OpenCvSharp Apache attribution."
+      "action": "Retain and verify through sdk-manifest.json; root NOTICE covers the OpenCvSharp BSD 3-Clause attribution."
     },
     {
       "path": "dll/OpenVisionLab-Vision-SDK/OpenVisionLab.Compute.dll",
@@ -456,13 +458,14 @@
       ],
       "buildCopy": "clean-runtime-observed",
       "publishCopy": "clean-runtime-observed",
-      "licenseStatus": "user-created-owner-declaration",
+      "licenseStatus": "upstream-Apache-2.0-confirmed-notice-covered",
       "licenseEvidence": [
-        "NOTICE"
+        "NOTICE",
+        "https://github.com/Noah8218/WPG-CUSTOM/blob/b926fcc/LICENSE"
       ],
-      "noticeMarker": "WPG-CUSTOM",
-      "releasePolicy": "allow-with-user-ownership-declaration",
-      "action": "Retain as the current PropertyGrid contract. The user explicitly declares WPG-CUSTOM user-created; do not treat it as a third-party license blocker. Preserve the DLL/XML hash and runtime-reference gate."
+      "noticeMarker": "Copyright (c) 2010-2011 Denys Vuika",
+      "releasePolicy": "allow-with-third-party-notice",
+      "action": "Retain as the current PropertyGrid contract. WPG-CUSTOM is a modified version of WPF PropertyGrid by Denys Vuika; root NOTICE covers the Apache-2.0 attribution. Preserve the DLL/XML hash and runtime-reference gate."
     },
     {
       "path": "dll/TabControl.dll",

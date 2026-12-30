@@ -3,6 +3,13 @@
 User-facing changes to OpenVisionLab. Product and dependency versioning follows
 [the version policy](docs/OPENVISIONLAB_RELEASE_VERSION_POLICY.md).
 
+## [2.5.2] - 2026-12-30
+
+### Fixed
+
+- Credit WPF PropertyGrid to Denys Vuika under the Apache License 2.0 in `NOTICE`. Earlier versions described the bundled property grid as the project owner's own work.
+- State the OpenCvSharp license correctly as BSD 3-Clause in `NOTICE`, and ship the license texts of OpenCvSharp, OpenCV and the libraries linked with them in `licenses/OpenCvSharp` of the distribution.
+
 ## [2.5.1] - 2026-12-21
 
 ### Fixed

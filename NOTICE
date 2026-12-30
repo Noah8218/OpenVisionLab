@@ -44,10 +44,24 @@ OpenCvSharp
 
 The retained files dll/OpenVisionLab-Vision-SDK/OpenCvSharp.dll and
 dll/OpenCVSharp/OpenCvSharpExtern.dll are the managed and shared native
-OpenCvSharp runtime. OpenCvSharp is distributed under the Apache License,
-Version 2.0. Source: https://github.com/shimat/opencvsharp
+OpenCvSharp runtime. OpenCvSharp is distributed under the BSD 3-Clause License.
+Source: https://github.com/shimat/opencvsharp
 
-Copyright 2008 shimat.
+Copyright (c) 2019, shimat. All rights reserved.
+
+OpenCvSharp.dll is the file from the NuGet package OpenCvSharp4
+4.4.0.20200915 (commit daa955c6e0263a7ba201404e5aa72f4c1bd144ae).
+
+OpenCvSharpExtern.dll is the x64 file from the OpenCvSharp GitHub release
+4.3.0.20200708 (commit 206eba074db5e85b09843ae1f9275ef192969e1c). It contains
+OpenCV 4.3.0 (commit d40fe356e3ea77fd6b68c6e1ccac6d0a391775ba), opencv_contrib
+(commit 0d92fd8041ae36d855ca40dd444b2102e754bfe3), Tesseract 4.1.1 (Apache
+License, Version 2.0), Leptonica 1.78.0, giflib 5.1.4, liblzma 5.2.4 and the
+libraries built with OpenCV.
+
+The license texts of OpenCvSharp and these libraries are in
+dll/OpenCVSharp/licenses. A Release distribution carries them in
+licenses/OpenCvSharp.
 
 OpenVisionLab Vision SDK
 
@@ -98,12 +112,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-OpenVisionLab-owned prepared runtime
+WPF PropertyGrid (WPG-CUSTOM)
 
-The WPG-CUSTOM files dll/System.Windows.Controls.WpfPropertyGrid.dll and
-dll/System.Windows.Controls.WpfPropertyGrid.xml are user-created owner
-artifacts, not third-party software. Their identity and retention policy are
-recorded in docs/contracts/openvisionlab/OPENVISIONLAB_EXTERNAL_BINARY_MANIFEST.json.
+The retained files dll/System.Windows.Controls.WpfPropertyGrid.dll and
+dll/System.Windows.Controls.WpfPropertyGrid.xml come from WPG-CUSTOM, a modified
+version of WPF PropertyGrid by Denys Vuika. WPF PropertyGrid is distributed
+under the Apache License, Version 2.0. The full license text is in the LICENSE
+file. Source: https://github.com/Noah8218/WPG-CUSTOM
+
+Copyright (c) 2010-2011 Denys Vuika.
+
+WPG-CUSTOM contains changes by 최노아(Noah-Choi).
 
 Pretendard
 

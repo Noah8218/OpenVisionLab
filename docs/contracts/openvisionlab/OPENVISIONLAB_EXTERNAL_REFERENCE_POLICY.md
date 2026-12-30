@@ -75,10 +75,11 @@ PropertyGrid는 준비된 다음 파일을 사용합니다.
 - `dll\System.Windows.Controls.WpfPropertyGrid.dll`
 - `dll\System.Windows.Controls.WpfPropertyGrid.xml`
 
-사용자는 `WPG-CUSTOM` DLL/XML을 직접 제작한 것으로 명시했다. 따라서 이
-파일들은 현재 PropertyGrid 런타임 계약과 SHA-256 검사를 유지한다. 제3자 라이선스 분류와 구별한다. 이 분류는
-`OPENVISIONLAB_EXTERNAL_BINARY_MANIFEST.json`의
-`user-created-owner-declaration` 상태가 소유한다.
+`WPG-CUSTOM`은 Denys Vuika의 WPF PropertyGrid(Apache License 2.0)를 고친
+버전입니다. DLL의 저작권 속성, 소스 파일의 머리말, WPG-CUSTOM의 `README.md`와
+`LICENSE`가 이를 밝히고 있습니다. 배포본에는 루트 `NOTICE`의 원저작자·변경
+고지와 `LICENSE`의 Apache License 2.0 전문을 함께 넣습니다. DLL의 SHA-256
+검사는 유지합니다. v2.5.1까지는 사용자가 만든 파일로 잘못 분류했습니다.
 
 WPG-CUSTOM을 변경한 경우 별도 저장소에서 빌드한 DLL/XML만 위 위치에 갱신하고 PropertyGrid bridge와 UI 상태 검사를 다시 실행합니다.
 

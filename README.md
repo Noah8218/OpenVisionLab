@@ -7,9 +7,7 @@ Build an inspection one tool at a time. Follow the image through each step, chec
 
 English | [한국어](README.ko.md)
 
-Current version `v2.5.1` · [Changelog](CHANGELOG.md)
-
-The Windows ZIP is still at v2.5.0.
+Current version `v2.5.2` · [Changelog](CHANGELOG.md)
 
 ![The outline follows the same inductor through two rotations. Covering that part stops the measurement.](docs/assets/demo/readme-workflows/matching.gif)
 
@@ -21,7 +19,7 @@ The Windows ZIP is still at v2.5.0.
 
 Windows 10/11 x64 · [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-Download the [Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.0/OpenVisionLab-win-x64-framework-dependent.zip), extract it to a new folder and run `OpenVisionLab.exe`.
+Download the [Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.2/OpenVisionLab-win-x64-framework-dependent.zip), extract it to a new folder and run `OpenVisionLab.exe`.
 
 1. On first launch, choose **Try example**. You can reopen it from **Help → Example gallery → Count bright parts**.
 2. Press **F5**. Threshold isolates the bright regions and Blob counts **4 contacts · OK**.

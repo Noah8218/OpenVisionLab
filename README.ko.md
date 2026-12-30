@@ -7,9 +7,7 @@ OpenVisionLab은 Windows용 2D 머신비전 프로그램입니다. 툴을 연결
 
 [English](README.md) | 한국어
 
-현재 버전 `v2.5.1` · [변경 이력](CHANGELOG.md)
-
-현재 다운로드할 수 있는 Windows 실행 파일은 v2.5.0입니다.
+현재 버전 `v2.5.2` · [변경 이력](CHANGELOG.md)
 
 ![기판을 양쪽으로 돌려도 같은 인덕터를 찾고, 그 부품을 가리면 측정을 건너뛰는 과정](docs/assets/demo/readme-workflows/matching.gif)
 
@@ -21,7 +19,7 @@ OpenVisionLab은 Windows용 2D 머신비전 프로그램입니다. 툴을 연결
 
 Windows 10/11 x64 · [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-[Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.0/OpenVisionLab-win-x64-framework-dependent.zip)을 새 폴더에 풀고 `OpenVisionLab.exe`를 실행하세요.
+[Windows x64 ZIP](https://github.com/Noah8218/OpenVisionLab/releases/download/v2.5.2/OpenVisionLab-win-x64-framework-dependent.zip)을 새 폴더에 풀고 `OpenVisionLab.exe`를 실행하세요.
 
 1. 처음 실행하면 **예제 따라 하기**를 누르세요. 나중에는 **도움말 → 예제 갤러리 → 밝은 부품 개수 확인**에서 같은 예제를 열 수 있습니다.
 2. **F5**를 누르세요. 이진화 결과에서 흰색으로 남은 부분을 Blob이 찾아 **4개 · OK**로 표시합니다.
